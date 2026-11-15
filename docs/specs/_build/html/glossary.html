@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Glossary &#8212; RXF specifications</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="The architecture" href="architecture/index.html" />
+    <link rel="prev" title="Conventions" href="conventions.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="glossary">
+<h1>Glossary<a class="headerlink" href="#glossary" title="Link to this heading">¶</a></h1>
+<p>The one vocabulary of the specifications. A spec cites a term; it never
+redefines one. A term that is not here is defined where it is introduced and
+then added here in the same change.</p>
+<dl class="simple glossary">
+<dt id="term-arena">arena<a class="headerlink" href="#term-arena" title="Link to this term">¶</a></dt><dd><p>The one memory region the objects live in. The word belongs to the memory
+layer; the identity layer has no claim on it.</p>
+</dd>
+<dt id="term-object">object<a class="headerlink" href="#term-object" title="Link to this term">¶</a></dt><dd><p>A span of words in the arena: one header word (the caps) followed by the
+body words its caps name, in bit order. Everything in the arena is an
+object; nothing outside it is.</p>
+</dd>
+<dt id="term-caps">caps<a class="headerlink" href="#term-caps" title="Link to this term">¶</a></dt><dd><p>The header word of an object: 64 bits, one bit per body word, in the order
+the words follow the header. The bit 0 is the header itself.</p>
+</dd>
+<dt id="term-form">form<a class="headerlink" href="#term-form" title="Link to this term">¶</a></dt><dd><p>The template of an object: a C struct that lays the header and the body
+words out together, with the caps constant that names them. A form is a
+template; the ready-made thing is a separate file in <code class="docutils literal notranslate"><span class="pre">object/</span></code>.</p>
+</dd>
+<dt id="term-door">door<a class="headerlink" href="#term-door" title="Link to this term">¶</a></dt><dd><p>A named operation of a module, spelled as its full path:
+<code class="docutils literal notranslate"><span class="pre">pymergetic_rxf_object_header_value_of</span></code> reads as
+<code class="docutils literal notranslate"><span class="pre">pymergetic.rxf.object.header.value.of</span></code>.</p>
+</dd>
+<dt id="term-id">id<a class="headerlink" href="#term-id" title="Link to this term">¶</a></dt><dd><p>An object’s identity: one flat 64-bit word, never split, never reused. The
+id is a logical thing above the allocator; it resolves through the
+allocator’s word offsets, never inside it.</p>
+</dd>
+<dt id="term-word">word<a class="headerlink" href="#term-word" title="Link to this term">¶</a></dt><dd><p>The eight bytes everything in the arena is counted in. Sizes, positions,
+and the caps are all in words.</p>
+</dd>
+<dt id="term-band">band<a class="headerlink" href="#term-band" title="Link to this term">¶</a></dt><dd><p>The arena seen as one linear strip of words, from byte 0 to the limit:
+the packer’s terrain. A spatial neighbour is a band neighbour.</p>
+</dd>
+<dt id="term-packer">packer<a class="headerlink" href="#term-packer" title="Link to this term">¶</a></dt><dd><p>The gravitating compactor of the band: stable, long-lived objects drift
+forward, young and short-lived ones back; gaps close, and a little room
+stays free behind the stable front. The <code class="docutils literal notranslate"><span class="pre">object.alloc.*</span></code> words are its
+inventory.</p>
+</dd>
+</dl>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">RXF specifications</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="conventions.html">Conventions</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Glossary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/index.html">The architecture</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="conventions.html" title="previous chapter">Conventions</a></li>
+      <li>Next: <a href="architecture/index.html" title="next chapter">The architecture</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, pymergetic.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.2.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="_sources/glossary.md.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

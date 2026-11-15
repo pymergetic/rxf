@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>The identity relation — the chain, drawn &#8212; RXF specifications</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../../_static/alabaster.css?v=27fed22d" />
+    <script src="../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="The ring relation — the tree, drawn" href="ring.html" />
+    <link rel="prev" title="The alloc relation — the band, drawn" href="alloc.html" />
+   
+  <link rel="stylesheet" href="../../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="the-identity-relation-the-chain-drawn">
+<h1>The identity relation — the chain, drawn<a class="headerlink" href="#the-identity-relation-the-chain-drawn" title="Link to this heading">¶</a></h1>
+<div class="admonition-status-draft admonition">
+<p class="admonition-title">Status: draft</p>
+<p>The logical linkage: how ids name objects, and how the chain orders them.
+Files: <code class="docutils literal notranslate"><span class="pre">words/identity/</span></code>.</p>
+</div>
+<section id="problem">
+<h2>Problem<a class="headerlink" href="#problem" title="Link to this heading">¶</a></h2>
+<p>How does the id 1 find its object — and in what order do the nodes stand,
+when ids are counters and never places?</p>
+</section>
+<section id="decision">
+<h2>Decision<a class="headerlink" href="#decision" title="Link to this heading">¶</a></h2>
+<section id="the-chain-over-the-band-the-live-scene">
+<h3>The chain over the band (the live scene)<a class="headerlink" href="#the-chain-over-the-band-the-live-scene" title="Link to this heading">¶</a></h3>
+<p>The chain is a LOGICAL thread — prev/next carry IDS, and the drawing shows
+both truths at once: the ids above, the places below (which only the scan
+computes):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>   THE CHAIN IS A CIRCLE (the ids' own words — live-read after two mints),
+   read in mint-order, the tail closing at the root:
+
+           next = 1             next = 2             next = 0
+        ┌──────────┐  ────────►  ┌────────────┐  ────────►  ┌──────────┐
+        │   ROOT   │             │ pymergetic │             │   rxf    │
+        │  me = 0  │             │   me = 1   │             │  me = 2  │
+        │ prev = 2 │  ◄────────  │  prev = 0  │  ◄────────  │ prev = 1 │
+        └────┬─────┘  prev = 2   └────────────┘  prev = 1   └────┬─────┘
+             │                                                   │
+             └───────── the tail's next comes HOME (0 = the root) ──┘
+
+        root.next = 1: the head — pymergetic, the OLDEST (first minted)
+        root.prev = 2: the tail — rxf, the NEWEST (last minted)
+        rxf.next  = 0: HOME — 0 is the root's own id; the circle closes
+
+   THE PLACES (where the ids live — the scan's answers, NOT stored):
+
+        me = 0 ─────► byte 0x000
+        me = 1 ─────► byte 0x0A0   (found by walking the band: root span 20w)
+        me = 2 ─────► byte 0x0F8   (root span + pymergetic span = 20w + 11w)
+</pre></div>
+</div>
+<p><strong>Note the order:</strong> the mint threads every newborn AT THE TAIL — the
+circle reads in MINT-ORDER: root → pymergetic(1) → rxf(2) → HOME, oldest
+first, the way they were born. The tail’s next says 0 — THE ROOT’S OWN
+ID: the circle closes at home, nothing ever “ends”. <code class="docutils literal notranslate"><span class="pre">find</span></code> walks the
+circle ONCE and comes home; a stranger is not in the circle and stays dead.</p>
+</section>
+<section id="the-resolution-id-place-the-scan">
+<h3>The resolution: id → place (the scan)<a class="headerlink" href="#the-resolution-id-place-the-scan" title="Link to this heading">¶</a></h3>
+<p>A naked id is a counter. To find its object, the scan walks THE ALLOC
+RELATION (the band) and asks each object’s me:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>   find(id = 1):
+        at = 0x000 ── read me ──► 0   (≠ 1, step by span 20w)
+        at = 0x0A0 ── read me ──► 1   (= 1: FOUND, the object lives here)
+   find(id = 99):
+        at = 0x000 ── me 0, step
+        at = 0x0A0 ── me 1, step
+        at = 0x0F8 ── me 2, step
+        at = 0x150 ── free band (no bit 0): THE STRANGER IS DEAD
+</pre></div>
+</div>
+</section>
+<section id="the-mint-how-the-chain-grows">
+<h3>The mint: how the chain grows<a class="headerlink" href="#the-mint-how-the-chain-grows" title="Link to this heading">¶</a></h3>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>   before:   root ⇄ (nothing)          world.mint = 1
+   mint(1):  root.next = 1, pkg.prev = 0, pkg.next = (old first = none)
+             root.prev = 1  (the tail is pkg now)
+             world.mint = 2
+   mint(2):  root.next = 2, rxf.prev = 0, rxf.next = 1  (the old first)
+             pkg.prev = 2  (the old first hangs at the newborn)
+             world.mint = 3
+</pre></div>
+</div>
+</section>
+</section>
+<section id="reason">
+<h2>Reason<a class="headerlink" href="#reason" title="Link to this heading">¶</a></h2>
+<p>Ids as counters keep the logical layer clean of the spatial one: the chain
+answers “which node comes next” (order), the scan answers “where does this
+id live” (place). When the packer moves objects, the chain’s ids stand
+still — only the scan’s arithmetic changes. Freed unlinks AND smashes: a
+stale id’s me reads wrong, the scan passes it by, the name stays dead.</p>
+</section>
+<section id="proof">
+<h2>Proof<a class="headerlink" href="#proof" title="Link to this heading">¶</a></h2>
+<p>The scene: <code class="docutils literal notranslate"><span class="pre">place(1)</span></code> answers byte 160, <code class="docutils literal notranslate"><span class="pre">place(2)</span></code> answers 248 — both found
+by spans alone. The circle is live-read: root.next=1 (the head is
+pymergetic, the oldest), root.prev=2 (the tail is rxf, the newest),
+rxf.next=0 — HOME, and <code class="docutils literal notranslate"><span class="pre">find(99)</span></code> walks the circle once, comes home, and
+answers none: the stranger is not in the circle.</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../../index.html">RXF specifications</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../conventions.html">Conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">The architecture</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../index.html#problem">Problem</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../index.html#decision">Decision</a><ul class="current">
+<li class="toctree-l3 current"><a class="reference internal" href="index.html">The object</a><ul class="current">
+<li class="toctree-l4"><a class="reference internal" href="index.html#problem">Problem</a></li>
+<li class="toctree-l4 current"><a class="reference internal" href="index.html#decision">Decision</a><ul class="current">
+<li class="toctree-l5"><a class="reference internal" href="header.html">The header words</a></li>
+<li class="toctree-l5"><a class="reference internal" href="alloc.html">The alloc relation — the band, drawn</a></li>
+<li class="toctree-l5 current"><a class="current reference internal" href="#">The identity relation — the chain, drawn</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="#problem">Problem</a></li>
+<li class="toctree-l6"><a class="reference internal" href="#decision">Decision</a><ul>
+<li class="toctree-l7"><a class="reference internal" href="#the-chain-over-the-band-the-live-scene">The chain over the band (the live scene)</a></li>
+<li class="toctree-l7"><a class="reference internal" href="#the-resolution-id-place-the-scan">The resolution: id → place (the scan)</a></li>
+<li class="toctree-l7"><a class="reference internal" href="#the-mint-how-the-chain-grows">The mint: how the chain grows</a></li>
+</ul>
+</li>
+<li class="toctree-l6"><a class="reference internal" href="#reason">Reason</a></li>
+<li class="toctree-l6"><a class="reference internal" href="#proof">Proof</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="ring.html">The ring relation — the tree, drawn</a></li>
+<li class="toctree-l5"><a class="reference internal" href="hold.html">The hold words</a></li>
+<li class="toctree-l5"><a class="reference internal" href="version.html">The version words</a></li>
+<li class="toctree-l5"><a class="reference internal" href="acl.html">The access words</a></li>
+<li class="toctree-l5"><a class="reference internal" href="index.html#the-forms">The forms</a></li>
+<li class="toctree-l5"><a class="reference internal" href="index.html#which-form-to-take">Which form to take</a></li>
+<li class="toctree-l5"><a class="reference internal" href="index.html#the-doors">The doors</a></li>
+<li class="toctree-l5"><a class="reference internal" href="index.html#the-standard-types">The standard types</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="index.html#reason">Reason</a></li>
+<li class="toctree-l4"><a class="reference internal" href="index.html#proof">Proof</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../arena-words.html">The arena, word by word</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../index.html#reason">Reason</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../index.html#proof">Proof</a></li>
+</ul>
+</li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../../index.html">Documentation overview</a><ul>
+  <li><a href="../index.html">The architecture</a><ul>
+  <li><a href="index.html">The object</a><ul>
+      <li>Previous: <a href="alloc.html" title="previous chapter">The alloc relation — the band, drawn</a></li>
+      <li>Next: <a href="ring.html" title="next chapter">The ring relation — the tree, drawn</a></li>
+  </ul></li>
+  </ul></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, pymergetic.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.2.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="../../_sources/architecture/object/identity.md.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

@@ -19,7 +19,7 @@ CompileFlags:
     - -isystem/home/ladmin/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/include/python3.14
 ---
 If:
-  PathMatch: .*\.(cpp|hpp)
+  PathMatch: .*\.(cpp|hpp)$
 CompileFlags:
   Add:
     - -std=c++20
@@ -29,7 +29,7 @@ CompileFlags:
 If:
   PathMatch: .*native/wrap/.*\.(c|h)$
 CompileFlags:
-  CompilationDatabase: None
+  CompilationDatabase: "None"
   Add:
     - -target
     - x86_64-unknown-linux-gnu
@@ -46,7 +46,7 @@ CompileFlags:
 If:
   PathMatch: .*boot/(image_stub/)?.*\.(c|h)$
 CompileFlags:
-  CompilationDatabase: None
+  CompilationDatabase: "None"
   Add:
     - -ffreestanding
     - -fno-builtin
@@ -93,3 +93,12 @@ If:
   PathMatch: .*boot/.*\.(S|s)$
 Diagnostics:
   Suppress: ["*"]
+---
+# The __init__ files are umbrellas: their whole purpose is to include what their caller
+# does not name directly, so clangd's "not used directly" finding does not apply. This
+# is the IncludeCleaner equivalent of IWYU's keep - one list for every umbrella.
+If:
+  PathMatch: .*/__init__\.(h|hpp)$
+Diagnostics:
+  UnusedIncludes: None
+  MissingIncludes: Strict

@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>The object &#8212; RXF specifications</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../../_static/alabaster.css?v=27fed22d" />
+    <script src="../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="The header words" href="header.html" />
+    <link rel="prev" title="The architecture" href="../index.html" />
+   
+  <link rel="stylesheet" href="../../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="the-object">
+<h1>The object<a class="headerlink" href="#the-object" title="Link to this heading">¶</a></h1>
+<div class="admonition-status-draft admonition">
+<p class="admonition-title">Status: draft</p>
+<p>The object model as it stands in the code. Every claim names the file that
+holds it and the proof that runs it. One page per word group — the octets
+in the map below.</p>
+</div>
+<section id="problem">
+<h2>Problem<a class="headerlink" href="#problem" title="Link to this heading">¶</a></h2>
+<p>What is an object, exactly — in memory, in words, so that every reader
+( C, C++, Python) sees the same thing and the build catches a lie.</p>
+</section>
+<section id="decision">
+<h2>Decision<a class="headerlink" href="#decision" title="Link to this heading">¶</a></h2>
+<p>An <a class="reference internal" href="../../glossary.html#term-object"><span class="xref std std-term">object</span></a> is a span of <a class="reference internal" href="../../glossary.html#term-word"><span class="xref std std-term">word</span></a> positions in the <a class="reference internal" href="../../glossary.html#term-arena"><span class="xref std std-term">arena</span></a>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">word</span> <span class="mi">0</span>     <span class="n">the</span> <span class="n">caps</span> <span class="p">(</span><span class="n">the</span> <span class="n">header</span><span class="p">)</span>
+<span class="n">word</span> <span class="mf">1.</span><span class="o">.</span>   <span class="n">the</span> <span class="n">body</span> <span class="n">words</span> <span class="n">its</span> <span class="n">caps</span> <span class="n">name</span><span class="p">,</span> <span class="ow">in</span> <span class="n">bit</span> <span class="n">order</span>
+</pre></div>
+</div>
+<p>The <a class="reference internal" href="../../glossary.html#term-caps"><span class="xref std std-term">caps</span></a> are 64 bits, one per body word, in the order the words
+follow the header. THE OCTETS: the 64 bits are eight groups of eight, one
+byte per group — each group fills its octet from the bottom and keeps the
+rest as its own reserve, so a group grows inside its byte and never moves
+another group’s word. One folder per group under <code class="docutils literal notranslate"><span class="pre">words/</span></code>, one octet per
+group in the map, one page per group in this folder. The bit numbers are
+the truth; <code class="docutils literal notranslate"><span class="pre">object/words/header/caps.h</span></code> is their one source:</p>
+<div class="toctree-wrapper compound">
+</div>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Octet</p></th>
+<th class="head"><p>Group</p></th>
+<th class="head"><p>The page</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>0</p></td>
+<td><p>the header — the object’s own words</p></td>
+<td><p><a class="reference internal" href="header.html"><span class="doc">The header words</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>1</p></td>
+<td><p>the allocator — the band’s words</p></td>
+<td><p><a class="reference internal" href="alloc.html"><span class="doc">The alloc relation — the band, drawn</span></a></p></td>
+</tr>
+<tr class="row-even"><td><p>2</p></td>
+<td><p>the identity — who, what, where</p></td>
+<td><p><a class="reference internal" href="identity.html"><span class="doc">The identity relation — the chain, drawn</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>3</p></td>
+<td><p>the child ring — the place among siblings</p></td>
+<td><p><a class="reference internal" href="ring.html"><span class="doc">The ring relation — the tree, drawn</span></a></p></td>
+</tr>
+<tr class="row-even"><td><p>4</p></td>
+<td><p>the held children — the parent’s view</p></td>
+<td><p><a class="reference internal" href="hold.html"><span class="doc">The hold words</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>5</p></td>
+<td><p>the versions — the reader’s foothold</p></td>
+<td><p><a class="reference internal" href="version.html"><span class="doc">The version words</span></a></p></td>
+</tr>
+<tr class="row-even"><td><p>6</p></td>
+<td><p>the access — who may touch</p></td>
+<td><p><a class="reference internal" href="acl.html"><span class="doc">The access words</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>7</p></td>
+<td><p>the world’s reserve</p></td>
+<td><p>—</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>The three linkage laws</strong> — space, name, tree: the alloc relation
+(<a class="reference internal" href="alloc.html"><span class="doc">The alloc relation — the band, drawn</span></a>), the identity relation (<a class="reference internal" href="identity.html"><span class="doc">The identity relation — the chain, drawn</span></a>), the ring relation
+(<a class="reference internal" href="ring.html"><span class="doc">The ring relation — the tree, drawn</span></a>) — each drawn with the live scene’s real places and ids.</p>
+<p><strong>The size of an object is the set bits of its caps times 8</strong> — the header is
+one of the words, nothing else is stored about an object’s shape. The whole
+footprint adds the context words and the payload bytes (<code class="docutils literal notranslate"><span class="pre">object.bytes</span></code>). A
+form is born WITH its words: an object does not grow a role later; what never
+grows stays narrow.</p>
+<p><strong>The form is the template; the ready thing is the thing.</strong> A <a class="reference internal" href="../../glossary.html#term-form"><span class="xref std std-term">form</span></a>
+(the C struct in <code class="docutils literal notranslate"><span class="pre">object/forms/</span></code>) lays the words out with the caps constant;
+the ready-made object (in <code class="docutils literal notranslate"><span class="pre">object/</span></code>) is the thing itself (the root is no
+form - it exists exactly once, so the ready thing IS the thing). The form
+never appears bare in the arena.</p>
+<p><strong>The word map.</strong> Every form documents its whole object as a word list in
+its header comment; the build-checked rule is <code class="docutils literal notranslate"><span class="pre">sizeof(form)</span> <span class="pre">==</span> <span class="pre">words</span> <span class="pre">*</span> <span class="pre">8</span></code>.</p>
+<section id="the-forms">
+<h3>The forms<a class="headerlink" href="#the-forms" title="Link to this heading">¶</a></h3>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>form</p></th>
+<th class="head"><p>the words (in bit order)</p></th>
+<th class="head"><p>words</p></th>
+<th class="head"><p>bytes</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>item</p></td>
+<td><p>caps, identity.type, ring.parent, ring.prev, ring.next</p></td>
+<td><p>5</p></td>
+<td><p>40</p></td>
+</tr>
+<tr class="row-odd"><td><p>member</p></td>
+<td><p>caps, identity.type, identity.name, ring.parent, ring.prev, ring.next</p></td>
+<td><p>6</p></td>
+<td><p>48</p></td>
+</tr>
+<tr class="row-even"><td><p>holder</p></td>
+<td><p>caps, identity.type, ring.parent, ring.prev, ring.next, hold.head, hold.count</p></td>
+<td><p>7</p></td>
+<td><p>56</p></td>
+</tr>
+<tr class="row-odd"><td><p>named holder</p></td>
+<td><p>caps, identity.me/type/prev/next/name, ring.parent/prev/next, hold.head/count</p></td>
+<td><p>11</p></td>
+<td><p>88</p></td>
+</tr>
+<tr class="row-even"><td><p>blob (a node)</p></td>
+<td><p>caps, header.payload, identity.me/type/prev/next</p></td>
+<td><p>6</p></td>
+<td><p>48</p></td>
+</tr>
+<tr class="row-odd"><td><p>blob item</p></td>
+<td><p>caps, header.payload, identity.type, ring.parent/prev/next</p></td>
+<td><p>6</p></td>
+<td><p>48</p></td>
+</tr>
+<tr class="row-even"><td><p>guarded</p></td>
+<td><p>caps, header.lock, identity.type/name, ring.parent/prev/next, version.current/back/prev/next, acl.allow/deny</p></td>
+<td><p>13</p></td>
+<td><p>104</p></td>
+</tr>
+<tr class="row-odd"><td><p>type (a node)</p></td>
+<td><p>caps, header.payload, identity.me/type/prev/next/name, ring.parent/prev/next</p></td>
+<td><p>10</p></td>
+<td><p>80</p></td>
+</tr>
+</tbody>
+</table>
+<p>A ring member carries NO identity block — its existence is its place in the
+parent’s ring. A NODE — a value, a blob, a type, the root, a module that a
+naked handle must reach — carries the block. “bytes” counts the words only;
+the payload bytes follow when the payload bit is set, and are NOT in these
+numbers.</p>
+<p>A KIND is not a form: “module”, “class”, “function” are the value of the type
+word — a module IS the named holder whose type says “module”. The forms are
+the roles; the kinds live in the tree. THE ROOT IS THE ONE EXCEPTION: no type
+object may claim it (the type would have to contain itself — the first
+circular lie), so its type word is the ROOT TYPE, type id 0 — not an object,
+a reserved word of the type space. Everything else hangs in the tree and
+takes its type from it; the beginning stands alone and says 0.</p>
+</section>
+<section id="which-form-to-take">
+<h3>Which form to take<a class="headerlink" href="#which-form-to-take" title="Link to this heading">¶</a></h3>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>you have / want</p></th>
+<th class="head"><p>the form</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>an entry of a list</p></td>
+<td><p>item</p></td>
+</tr>
+<tr class="row-odd"><td><p>a member of a module</p></td>
+<td><p>member</p></td>
+</tr>
+<tr class="row-even"><td><p>a list that sits in a list</p></td>
+<td><p>holder</p></td>
+</tr>
+<tr class="row-odd"><td><p>a node: a module, a class, a package</p></td>
+<td><p>named holder</p></td>
+</tr>
+<tr class="row-even"><td><p>the first object of a tree</p></td>
+<td><p>no form: the ready root (<code class="docutils literal notranslate"><span class="pre">object/root.h</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p>bytes with their size at the object</p></td>
+<td><p>blob</p></td>
+</tr>
+<tr class="row-even"><td><p>a list entry that carries bytes</p></td>
+<td><p>blob item</p></td>
+</tr>
+<tr class="row-odd"><td><p>a shared, edited thing</p></td>
+<td><p>guarded</p></td>
+</tr>
+<tr class="row-even"><td><p>a type</p></td>
+<td><p>type (its words in the payload)</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="the-doors">
+<h3>The doors<a class="headerlink" href="#the-doors" title="Link to this heading">¶</a></h3>
+<p>The makers and takers live WITH THEIR KIND — every maker takes the arena
+first:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">forms/named_holder.h</span></code> — <code class="docutils literal notranslate"><span class="pre">..._find</span></code> (a child by name), <code class="docutils literal notranslate"><span class="pre">..._make</span></code> (THE
+children-maker: a node in the tree, minted and pushed), <code class="docutils literal notranslate"><span class="pre">..._release</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">forms/blob.h</span></code> — the sequence doors (string, bytearray; a fixed <code class="docutils literal notranslate"><span class="pre">string&lt;N&gt;</span></code>
+refuses a count above N), the struct doors (the instance’s payload is the
+field bytes; the fields are the TYPE’s named children)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">words/identity/identity.h</span></code> — <code class="docutils literal notranslate"><span class="pre">..._place</span></code> (the band scan: where the id
+lives), <code class="docutils literal notranslate"><span class="pre">..._find</span></code> (the chain walk), <code class="docutils literal notranslate"><span class="pre">..._mint</span></code> (a fresh id from the
+world’s counter, threaded at the chain’s head), <code class="docutils literal notranslate"><span class="pre">..._unlink</span></code> (cut and smash)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">words/ring/ring.h</span></code> — <code class="docutils literal notranslate"><span class="pre">..._push</span></code>, <code class="docutils literal notranslate"><span class="pre">..._unhook</span></code>, <code class="docutils literal notranslate"><span class="pre">..._find</span></code> (the ring
+operations; the ring holds ids, never data in place)</p></li>
+<li><p>the owning handles (in the forms’ <code class="docutils literal notranslate"><span class="pre">.hpp</span></code>, the root’s in <code class="docutils literal notranslate"><span class="pre">root.hpp</span></code>) —
+<code class="docutils literal notranslate"><span class="pre">root_own_t</span></code> and its kin: constructor = make, destructor = plain
+destruction — there is no refs word; the ring and the chain are the
+object’s holders</p></li>
+</ul>
+</section>
+<section id="the-standard-types">
+<h3>The standard types<a class="headerlink" href="#the-standard-types" title="Link to this heading">¶</a></h3>
+<p>A type IS an object (<code class="docutils literal notranslate"><span class="pre">forms/type.h</span></code>); its payload carries the words of its
+kind (<code class="docutils literal notranslate"><span class="pre">forms/words.h</span></code>). The instances are forms that already exist:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>type</p></th>
+<th class="head"><p>instance form</p></th>
+<th class="head"><p>the type’s words</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>string, string&lt;N&gt;</p></td>
+<td><p>blob</p></td>
+<td><p>element, encoding, fixed</p></td>
+</tr>
+<tr class="row-odd"><td><p>bytearray</p></td>
+<td><p>blob</p></td>
+<td><p>element, encoding, fixed</p></td>
+</tr>
+<tr class="row-even"><td><p>list&lt;T&gt;</p></td>
+<td><p>holder; elements are blob item children</p></td>
+<td><p>element</p></td>
+</tr>
+<tr class="row-odd"><td><p>map&lt;K,V&gt;</p></td>
+<td><p>holder; entries are blob item children with {key-id, value-id}</p></td>
+<td><p>key, value</p></td>
+</tr>
+<tr class="row-even"><td><p>struct</p></td>
+<td><p>blob; fields are the TYPE’s named children</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-odd"><td><p>class</p></td>
+<td><p>blob; fields and functions are the TYPE’s children</p></td>
+<td><p>none</p></td>
+</tr>
+</tbody>
+</table>
+<p>The rule for list and map: <strong>a child is an object allocated through the
+allocator — what the ring holds is its id.</strong> A list never stores data in
+place; it stores references, so nothing inline moves when the list grows.</p>
+<p>The word-by-word scene — a freshly opened arena, the root, the first two
+spawns — lives in <a class="reference internal" href="../arena-words.html"><span class="doc">The arena, word by word</span></a>.</p>
+</section>
+</section>
+<section id="reason">
+<h2>Reason<a class="headerlink" href="#reason" title="Link to this heading">¶</a></h2>
+<p>One header word with one bit per body word gives every reader the same
+arithmetic: the size is a popcount, the offset of a word is the count of set
+bits before it. No table, no per-object bookkeeping beside the span. The bit
+order — the header’s own five words first (map, question, write set, the
+two lengths), the graph’s groups behind them, the cargo at the end — keeps
+the cheap reads cheap: the self-description leads, the data closes.</p>
+</section>
+<section id="proof">
+<h2>Proof<a class="headerlink" href="#proof" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>The word maps hold: every form’s struct, comment and caps constant agree
+(<code class="docutils literal notranslate"><span class="pre">tools/map_check.py</span></code>, the map-check sweep: <code class="docutils literal notranslate"><span class="pre">sizeof</span> <span class="pre">==</span> <span class="pre">8</span> <span class="pre">*</span> <span class="pre">popcount</span></code>, every
+word at its bit’s offset, no bit claimed above the named words).</p></li>
+<li><p>The scene runs: a root, two minted modules, both pushed into the ring, the
+chain finds them, the scan places them, a stranger stays dead.</p></li>
+</ul>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../../index.html">RXF specifications</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../conventions.html">Conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">The architecture</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../index.html#problem">Problem</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../index.html#decision">Decision</a><ul class="current">
+<li class="toctree-l3 current"><a class="current reference internal" href="#">The object</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#problem">Problem</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#decision">Decision</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="header.html">The header words</a></li>
+<li class="toctree-l5"><a class="reference internal" href="alloc.html">The alloc relation — the band, drawn</a></li>
+<li class="toctree-l5"><a class="reference internal" href="identity.html">The identity relation — the chain, drawn</a></li>
+<li class="toctree-l5"><a class="reference internal" href="ring.html">The ring relation — the tree, drawn</a></li>
+<li class="toctree-l5"><a class="reference internal" href="hold.html">The hold words</a></li>
+<li class="toctree-l5"><a class="reference internal" href="version.html">The version words</a></li>
+<li class="toctree-l5"><a class="reference internal" href="acl.html">The access words</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#the-forms">The forms</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#which-form-to-take">Which form to take</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#the-doors">The doors</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#the-standard-types">The standard types</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="#reason">Reason</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#proof">Proof</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../arena-words.html">The arena, word by word</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../index.html#reason">Reason</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../index.html#proof">Proof</a></li>
+</ul>
+</li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../../index.html">Documentation overview</a><ul>
+  <li><a href="../index.html">The architecture</a><ul>
+      <li>Previous: <a href="../index.html" title="previous chapter">The architecture</a></li>
+      <li>Next: <a href="header.html" title="next chapter">The header words</a></li>
+  </ul></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, pymergetic.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.2.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="../../_sources/architecture/object/index.md.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

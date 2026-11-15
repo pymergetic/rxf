@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>The alloc relation — the band, drawn &#8212; RXF specifications</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../../_static/alabaster.css?v=27fed22d" />
+    <script src="../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="The identity relation — the chain, drawn" href="identity.html" />
+    <link rel="prev" title="The header words" href="header.html" />
+   
+  <link rel="stylesheet" href="../../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="the-alloc-relation-the-band-drawn">
+<h1>The alloc relation — the band, drawn<a class="headerlink" href="#the-alloc-relation-the-band-drawn" title="Link to this heading">¶</a></h1>
+<div class="admonition-status-draft admonition">
+<p class="admonition-title">Status: draft</p>
+<p>The spatial linkage: how objects lie in the band, how gaps open and close,
+how ids and places resolve into each other — and the index weave that keeps
+the resolution fast without a global table. Files: <code class="docutils literal notranslate"><span class="pre">words/alloc/</span></code>.</p>
+</div>
+<section id="problem">
+<h2>Problem<a class="headerlink" href="#problem" title="Link to this heading">¶</a></h2>
+<p>Where does each object BEGIN and where does it END — how do gaps open, how
+does compaction close them, how does an id become a place and back — and
+how does that stay fast when the band holds a million objects?</p>
+</section>
+<section id="decision">
+<h2>Decision<a class="headerlink" href="#decision" title="Link to this heading">¶</a></h2>
+<section id="the-band-with-three-objects-the-live-scene">
+<h3>The band with three objects (the live scene)<a class="headerlink" href="#the-band-with-three-objects-the-live-scene" title="Link to this heading">¶</a></h3>
+<p>Every box is an object at its byte address; the numbers under the boxes
+are the REAL places from the scene. One step = the object’s span
+(<code class="docutils literal notranslate"><span class="pre">alloc.span</span></code>); ABSENT span means the caps’ own words say it.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>byte:      0x000            0x0A0              0x0F8
+           ┌────────────────┬──────────────────┬──────────────────┬───────────┐
+           │ ROOT           │ pymergetic       │ rxf              │ free      │
+           │ id 0          │ id 1             │ id 2             │ band      │
+           │ span = 20w    │ span = 11w       │ span = 11w       │           │
+           └────────────────┴──────────────────┴──────────────────┴───────────┘
+           ◄── 160 B ────►  ◄── 88 B ────►     ◄── 88 B ────►     frontier
+           root.alloc.prev = 0  (nothing before the beginning)      = 336 (0x150)
+           root.alloc.next = 0  (nothing behind it YET)
+</pre></div>
+</div>
+</section>
+<section id="the-gap-how-it-opens-how-the-anchors-jump-over-it">
+<h3>The gap: how it opens, how the anchors jump over it<a class="headerlink" href="#the-gap-how-it-opens-how-the-anchors-jump-over-it" title="Link to this heading">¶</a></h3>
+<p>The packer moves <code class="docutils literal notranslate"><span class="pre">rxf</span></code> forward to make room for a growing neighbour. The
+gap itself keeps NO record — it exists only as the difference between two
+anchors:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>BEFORE (packed dense — the anchors are ABSENT, the caps' own words say):
+           ┌──────────────┐┌──────────────┐
+           │ pymergetic   ││ rxf          │
+           └──────────────┘└──────────────┘
+           0x0A0           0x0F8
+           pymergetic has NO alloc.next: packed dense, rxf begins
+           exactly where pymergetic ends — no word needed
+
+AFTER the packer moved rxf (a gap opens — the anchors WAKE UP):
+           ┌──────────────┐···················┌──────────────┐
+           │ pymergetic   ││     GAP 80B    ││     rxf      │
+           └──────────────┘└─────────────────┘└──────────────┘
+           0x0A0           0x0F8              0x148
+           pymergetic.alloc.next = 41w ───────┐
+                                               │ the anchors jump over the gap
+           rxf.alloc.prev = 20w ◄─────────────┘
+           NO word anywhere says "gap 0x0F8..0x148" —
+           the gap IS next - (place + span) = 41w - 31w = 10w = 80 B
+</pre></div>
+</div>
+</section>
+<section id="the-compaction-how-the-gap-closes">
+<h3>The compaction: how the gap closes<a class="headerlink" href="#the-compaction-how-the-gap-closes" title="Link to this heading">¶</a></h3>
+<p>Compaction is the packer walking the anchors and closing every gap — the
+objects move, the anchors FALL AWAY (packed dense again needs no word),
+the ids stay:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>THE PACKER CLOSES THE GAP (rxf slides back home):
+
+           ┌──────────────┐┌──────────────┐
+           │ pymergetic   ││ rxf          │
+           └──────────────┘└──────────────┘
+           0x0A0           0x0F8          ← rxf moved: byte 0x148 → 0x0F8
+
+   what changed:
+     - rxf's WORDS moved (memcpy: 88 bytes from 0x148 to 0x0F8)
+     - rxf.alloc.prev FALLS AWAY (packed dense: no word needed)
+     - pymergetic.alloc.next FALLS AWAY (same)
+     - the frontier stays at the tail's end; the freed bytes
+       return to the free band
+     - rxf.identity.me STAYS 2, pymergetic's STAYS 1:
+       NOT ONE IDENTITY WORD MOVED
+</pre></div>
+</div>
+</section>
+<section id="the-resolution-id-place-and-place-id">
+<h3>The resolution: id → place, and place → id<a class="headerlink" href="#the-resolution-id-place-and-place-id" title="Link to this heading">¶</a></h3>
+<p>The alloc relation and the identity relation resolve into each other
+through THE SCAN — the identity walks the alloc’s footprints:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>   ID → PLACE (the scan, identity's ..._place):
+
+        id 1:  0x000 ──read me: 0, step 20w──►
+               0x0A0 ──read me: 1 ──► FOUND: pymergetic lives at byte 160
+
+   PLACE → ID (the existence check, the same word read backwards):
+
+        byte 0x0A0: read the object's identity.me ──► 1
+        the me word IS the answer: whoever lives here says so
+
+   WHAT NEVER CROSSES:
+        the alloc words hold OFFSETS (41w, 20w) — never ids
+        the identity words hold IDS (1, 2) — never offsets
+        the scan is the ONLY bridge: id → walk the footprints → me
+</pre></div>
+</div>
+<p>The gap case is the reason the two languages stay apart: when rxf moves,
+its PLACE changes and its ANCHORS change, but its NAME (me = 2) does not —
+a reader holding id 2 finds it again after the compaction by the same
+scan.</p>
+</section>
+<section id="the-index-weave-the-scan-that-stays-fast">
+<h3>The index weave: the scan that stays fast<a class="headerlink" href="#the-index-weave-the-scan-that-stays-fast" title="Link to this heading">¶</a></h3>
+<p>The honest scan is O(n) — a million objects, a million me-reads per
+place. The fix is not a global table (the root’s context is bounded): the
+index becomes OBJECTS IN THE CHAIN, one every 4096 ids — the weave grows
+with the world, at the world’s own pace:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>   THE PAGES (the thumb tabs of a book):
+   64 ids per page; a page's entry says WHERE its first object lies.
+
+   THE ROOT'S CONTEXT holds the FIRST table — bounded, 64 entries:
+   it covers ids 0..4095.
+
+        root.context:  [ page 0 ][ page 1 ][ page 2 ]...[ page 63 ]
+                         id 1     id 65    id 129       id 4033
+                       (each entry: the byte place of the page's first object)
+
+   THE WEAVE — every 4096 ids, an INDEX OBJECT is minted into the chain
+   (a node like any other: identity, ring, chain — its payload is the NEXT
+   table of 64 page entries, plus one word: the next index object's id):
+
+        the chain, in mint-order, with the weave at work:
+
+        root ──► pymergetic ──► rxf ──► ... 4093 more nodes ...
+              ──► INDEX-1 (id 4096: table[64] covers ids 4096..8191,
+                            its last word names INDEX-2's id)
+              ──► ... 4095 more nodes ...
+              ──► INDEX-2 (id 8192: table[64] covers ids 8192..12287, ...)
+              ──► ...
+
+        the index object is a BLOB NODE: 6 caps words + 65 payload words
+        = 568 bytes per 4096 objects ≈ 0.14 bytes per object of overhead
+</pre></div>
+</div>
+<p><strong>The resolution through the weave:</strong></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>   place(id) with the weave:
+     page = id / 64
+     page &lt; 64?      → root's table[page]        (ONE word read)
+     page &lt; 128?     → INDEX-1's table[page % 64] (one hop: root → INDEX-1)
+     ...each index object covers the NEXT 64 pages = 4096 ids...
+     then: from the page's entry, ≤ 63 band steps to the wanted me
+
+   the cost: O(hops) + O(63) — and the hops are ONE WORD per 4096 ids;
+   a million objects: at most 244 hops, always ≤ 63 steps inside the page.
+   The young arena (the scene) never mints an index object at all:
+   the root's table covers everything, the weave is dormant.
+</pre></div>
+</div>
+<p><strong>Who maintains the weave:</strong></p>
+<ul class="simple">
+<li><p>THE MINT — every 4096th mint spawns the next index object (minted into
+the chain like every node, its table filled from the places it saw).</p></li>
+<li><p>THE PACKER — it performs the moves, so it corrects the touched page
+entries as it packs: no search, its own movement log says which.</p></li>
+<li><p>THE FREED — cost nothing: a freed id stays a gap; the page entry still
+names the block, the walker steps over the wreck (its smashed me never
+matches), the dead stay dead.</p></li>
+</ul>
+</section>
+</section>
+<section id="reason">
+<h2>Reason<a class="headerlink" href="#reason" title="Link to this heading">¶</a></h2>
+<p>Word offsets are the memory layer’s ONLY language, and ids never appear
+in an alloc word — the weave keeps that law: its tables speak PLACES
+(payload bytes, alloc’s language), its identity speaks names, and the
+index objects are ordinary nodes (minted, ringed, packed like any other).
+The root’s context stays bounded (64 entries); the growth lives in the
+chain, where everything that grows lives. A global table in the root
+would be a second arena inside the arena — the weave IS the arena,
+indexed by itself.</p>
+</section>
+<section id="proof">
+<h2>Proof<a class="headerlink" href="#proof" title="Link to this heading">¶</a></h2>
+<p>The scene: the scan places id 1 at byte 160 and id 2 at byte 248 by spans
+alone (no index needed — the root’s table would cover it in one word);
+the drawings carry the live addresses. The packer and the weave are the
+next build: the anchors, the scan and the mint already speak their
+language, and this document is their contract.</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../../index.html">RXF specifications</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../conventions.html">Conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">The architecture</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../index.html#problem">Problem</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../index.html#decision">Decision</a><ul class="current">
+<li class="toctree-l3 current"><a class="reference internal" href="index.html">The object</a><ul class="current">
+<li class="toctree-l4"><a class="reference internal" href="index.html#problem">Problem</a></li>
+<li class="toctree-l4 current"><a class="reference internal" href="index.html#decision">Decision</a><ul class="current">
+<li class="toctree-l5"><a class="reference internal" href="header.html">The header words</a></li>
+<li class="toctree-l5 current"><a class="current reference internal" href="#">The alloc relation — the band, drawn</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="#problem">Problem</a></li>
+<li class="toctree-l6"><a class="reference internal" href="#decision">Decision</a><ul>
+<li class="toctree-l7"><a class="reference internal" href="#the-band-with-three-objects-the-live-scene">The band with three objects (the live scene)</a></li>
+<li class="toctree-l7"><a class="reference internal" href="#the-gap-how-it-opens-how-the-anchors-jump-over-it">The gap: how it opens, how the anchors jump over it</a></li>
+<li class="toctree-l7"><a class="reference internal" href="#the-compaction-how-the-gap-closes">The compaction: how the gap closes</a></li>
+<li class="toctree-l7"><a class="reference internal" href="#the-resolution-id-place-and-place-id">The resolution: id → place, and place → id</a></li>
+<li class="toctree-l7"><a class="reference internal" href="#the-index-weave-the-scan-that-stays-fast">The index weave: the scan that stays fast</a></li>
+</ul>
+</li>
+<li class="toctree-l6"><a class="reference internal" href="#reason">Reason</a></li>
+<li class="toctree-l6"><a class="reference internal" href="#proof">Proof</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="identity.html">The identity relation — the chain, drawn</a></li>
+<li class="toctree-l5"><a class="reference internal" href="ring.html">The ring relation — the tree, drawn</a></li>
+<li class="toctree-l5"><a class="reference internal" href="hold.html">The hold words</a></li>
+<li class="toctree-l5"><a class="reference internal" href="version.html">The version words</a></li>
+<li class="toctree-l5"><a class="reference internal" href="acl.html">The access words</a></li>
+<li class="toctree-l5"><a class="reference internal" href="index.html#the-forms">The forms</a></li>
+<li class="toctree-l5"><a class="reference internal" href="index.html#which-form-to-take">Which form to take</a></li>
+<li class="toctree-l5"><a class="reference internal" href="index.html#the-doors">The doors</a></li>
+<li class="toctree-l5"><a class="reference internal" href="index.html#the-standard-types">The standard types</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="index.html#reason">Reason</a></li>
+<li class="toctree-l4"><a class="reference internal" href="index.html#proof">Proof</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../arena-words.html">The arena, word by word</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../index.html#reason">Reason</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../index.html#proof">Proof</a></li>
+</ul>
+</li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../../index.html">Documentation overview</a><ul>
+  <li><a href="../index.html">The architecture</a><ul>
+  <li><a href="index.html">The object</a><ul>
+      <li>Previous: <a href="header.html" title="previous chapter">The header words</a></li>
+      <li>Next: <a href="identity.html" title="next chapter">The identity relation — the chain, drawn</a></li>
+  </ul></li>
+  </ul></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, pymergetic.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.2.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="../../_sources/architecture/object/alloc.md.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>
