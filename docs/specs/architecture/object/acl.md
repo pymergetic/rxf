@@ -1,6 +1,9 @@
 # The access words
 
-```{admonition} Status: draft
+```{admonition} Status: v1, history
+The word grid of v1. The built format is the byte band, see {doc}`../arena-bytes`:
+the acl words are the roles `acl_allow` and `acl_deny` of its caps map.
+
 Octet 6: who may touch this object. Files: `words/acl/`.
 ```
 
@@ -45,5 +48,5 @@ that trusts its ring carries none.
 
 ## Proof
 
-- The word maps hold (`tools/map_check.py`): the guarded form's two acl
+- The word maps held (the v1 sweep, removed with the word grid): the guarded form's two acl
   words sit at bits 48/49's offsets.

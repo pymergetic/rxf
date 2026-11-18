@@ -1,59 +1,40 @@
-/* The ring, the C++ way: the same words and the same doors as words/ring.h, only
- * sweeter. Include either; the words do not change.
- *
- * THE NAMESPACE IS THE PATH: this file lives at pymergetic/rxf/object/words/ring.hpp,
- * so its types live at pymergetic::rxf::object::words::ring - the C name's segments
- * (pymergetic_rxf_object_words_ring) spelled as a namespace, one per folder. The C++
- * name of the C typedef is the LAST segment with _t: ring_t, in that namespace.
- *
- * PAIR WITH THE .H: nothing exists here that the .h does not have. The .h has the ring
- * words and the three doors (push, unhook, find); this file has the words as an object
- * and the same three doors as static methods - no more, no less.
- *
- * NO FIELD METHODS: the fields are inherited and public - read and write them as they
- * are (a field method that calls no C accessor adds nothing but a second name). A
- * method earns its place only when it FORWARDS to a C door: the doors below do.
- *
- * THE WORDS ARE INHERITED, not wrapped: ring_t IS the POD, and the static methods are
- * added on top. The struct stays standard-layout - a ring laid out by C reads through
- * C++ unchanged. */
- 
+/* The ring, the C++ way: the .h's doors as static methods. The namespace is the
+ * file's path. */
 #ifndef PYMERGETIC_RXF_OBJECT_WORDS_RING_HPP
 #define PYMERGETIC_RXF_OBJECT_WORDS_RING_HPP
 
 #include "ring.h"
-#include "../../../id/__init__.h"
-#include "../../../id/__init__.hpp"
+#include "../../head.hpp"
+
+#include <cstdint>
 
 #ifdef __cplusplus
 
 namespace pymergetic::rxf::object::words::ring {
 
-using id_t = pymergetic::rxf::id::id_t; /* the strong id (id/__init__.hpp), by its path */
+using status_t = head::status_t;
 
-/* THE RING'S WORDS, as an object: the POD inherited, its fields public, and the .h's
- * doors as static methods - one per declaration in the .h, the same arguments,
- * forwarding to the C door the day its body exists. */
-struct ring_t : pymergetic_rxf_object_words_ring_t {
-    /* pymergetic_rxf_object_words_ring_push: grow the ring - last.next = new, new.prev = last,
-     * new.next = head, head.prev = new, count += 1 (the .h's rules, in one call) */
-    static void push(uint8_t *arena, id_t holder, id_t child) {
-        pymergetic_rxf_object_words_ring_push(arena,
-                                 static_cast<pymergetic_rxf_id_t>(holder),
-                                 static_cast<pymergetic_rxf_id_t>(child));
+struct ring_t {
+    /* pymergetic_rxf_object_words_ring_push: put a child at the end of a ring */
+    static status_t push(uint8_t *arena, uint64_t holder, uint64_t child) {
+        return static_cast<status_t>(pymergetic_rxf_object_words_ring_push(arena, holder, child));
     }
 
-    /* pymergetic_rxf_object_words_ring_unhook: a child unhooks itself - prev.next = next,
-     * next.prev = prev, count -= 1; a head child hands its place to its next */
-    static void unhook(uint8_t *arena, id_t child) {
-        pymergetic_rxf_object_words_ring_unhook(arena, static_cast<pymergetic_rxf_id_t>(child));
+    /* pymergetic_rxf_object_words_ring_unhook: cut a child out of its ring */
+    static status_t unhook(uint8_t *arena, uint64_t child) {
+        return static_cast<status_t>(pymergetic_rxf_object_words_ring_unhook(arena, child));
     }
 
-    /* pymergetic_rxf_object_words_ring_find: a member by its name object, 0 none */
-    static id_t find(uint8_t *arena, id_t holder, id_t member) {
-        return static_cast<id_t>(pymergetic_rxf_object_words_ring_find(arena,
-                                 static_cast<pymergetic_rxf_id_t>(holder),
-                                 static_cast<pymergetic_rxf_id_t>(member)));
+    /* pymergetic_rxf_object_words_ring_next: the next child, the first when the round is over */
+    static status_t next(uint8_t *arena, uint64_t member, uint64_t *next) {
+        return static_cast<status_t>(pymergetic_rxf_object_words_ring_next(arena, member, next));
+    }
+
+    /* pymergetic_rxf_object_words_ring_find: the child of a holder with a name */
+    static status_t find(uint8_t *arena, uint64_t holder, const uint8_t *name, uint64_t name_len,
+                         uint64_t *member) {
+        return static_cast<status_t>(
+            pymergetic_rxf_object_words_ring_find(arena, holder, name, name_len, member));
     }
 };
 

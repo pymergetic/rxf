@@ -1,20 +1,14 @@
-/* The words of an object, one group per octet - the header among them.
+/* The words of an object: the caps map, and one folder per group that has doors.
  *
- * The GROUPS have their own folders and their own umbrellas: this file pulls
- * the seven groups, each group pulls its words. words/header/caps.h is the
- * ONE source of the bit map: every bit that names a word is declared there,
- * in one place, in one order.
- *
- * Include this file to get them all; include one group when you mean one. */
+ * words/header/caps.h is the one source of the bit map. The groups without
+ * doors (the alloc, version and acl words) are plain word roles of the map,
+ * and get a folder when they get doors. */
 #ifndef PYMERGETIC_RXF_OBJECT_WORDS_H
 #define PYMERGETIC_RXF_OBJECT_WORDS_H
 
-#include "acl/__init__.h"
-#include "alloc/__init__.h"
-#include "header/__init__.h"
-#include "hold/__init__.h"
-#include "identity/__init__.h"
-#include "ring/__init__.h"
-#include "version/__init__.h"
+#include "header/caps.h"
+#include "hold/hold.h"
+#include "identity/identity.h"
+#include "ring/ring.h"
 
 #endif /* PYMERGETIC_RXF_OBJECT_WORDS_H */

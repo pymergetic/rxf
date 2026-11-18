@@ -1,6 +1,10 @@
 # The version words
 
-```{admonition} Status: draft
+```{admonition} Status: v1, history
+The word grid of v1. The built format is the byte band, see {doc}`../arena-bytes`:
+the version words are the roles `version_current`, `version_back`, `version_prev`
+and `version_next` of its caps map.
+
 Octet 5: the reader's foothold. Files: `words/version/`.
 ```
 
@@ -62,5 +66,5 @@ guarded form carries all four; an object that never changes carries none.
 
 ## Proof
 
-- The word maps hold (`tools/map_check.py`): the guarded form's four version
+- The word maps held (the v1 sweep, removed with the word grid): the guarded form's four version
   words sit at bits 40..43's offsets, current first.

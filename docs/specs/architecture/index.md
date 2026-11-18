@@ -1,6 +1,6 @@
 # The architecture
 
-```{admonition} Status: draft
+```{admonition} Status: built
 The layer map as it stands. Each document names its proof.
 ```
 
@@ -20,18 +20,15 @@ arena-words
 arena-bytes
 ```
 
-- The **allocator** owns the memory: word offsets in, word offsets out. It
-  knows nothing of ids.
-- The **arena** opens the region: it places the ready-made root object and
-  answers where the free memory starts.
-- The **object** is the span: header word, body words, bit order — the form
-  is the template, the ready thing is the thing.
-- The **identity** is logical: the id names an object, the resolution goes
-  through the allocator, the id is never part of the allocation.
-- The **format** has two ages: v1, the word grid (built, proven —
-  {doc}`arena-words`), and v2, the byte band (proposed — {doc}`arena-bytes`):
-  the gate byte masks its own description, roles have width laws instead of
-  word slots, and absence is free down to the byte.
+- The **arena** is plain space: no header, nothing lives in it. The root at
+  its byte 0 carries what the arena knows about itself (the capacity, the fill
+  marker, the mint), and positions are bytes from arena byte 0.
+- The **object** is bytes that describe themselves: the gate byte masks the
+  caps bytes, the caps bits switch the fields, one reader for every kind.
+- The **identity** is logical: the id names an object, the resolution walks
+  the band, the id is never part of the allocation.
+- The **format** is the byte band ({doc}`arena-bytes`), built and proven. The
+  word grid it grew out of is history ({doc}`arena-words`).
 
 ## Reason
 
@@ -41,7 +38,7 @@ about as memory. The separation is what keeps each layer small and provable.
 
 ## Proof
 
-The running proofs: the arena test (open, spawn, find, free) and the
-allocator test (bump, release, fit reuses, split, refuse) hold their layers
-separately — the allocator test mentions no id, and the arena test builds
-the identity on top.
+`tests/test_rxf_object_model.py` holds the layers to the laws of the band:
+the format on its own (encode and decode of one object, no arena), then the
+arena with the identity, the rings and the tree on top. {doc}`arena-bytes`
+lists what is proven.

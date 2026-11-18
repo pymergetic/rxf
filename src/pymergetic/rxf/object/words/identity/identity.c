@@ -1,157 +1,138 @@
-/* The identity doors, implemented: place, find, mint, unlink.
- *
- * AN ID IS A COUNTER, NEVER A PLACE: the root is 0, the mint hands out 1, 2,
- * 3 - plain counting (the mint is the root's own world word). The BAND is the
- * memory: resolution WALKS the band from byte 0, reads each object's me, and
- * steps on by the object's whole footprint - the identity resolves THROUGH
- * the allocator's arithmetic (object.words_bytes, object.context_bytes,
- * object.payload_bytes), never with an id of its own.
- *
- * THE CHAIN IS A CIRCLE, like the children's ring: the root's next is the
- * newest node (the head), the root's prev is the oldest (the tail), and the
- * tail's next closes the circle back at the root. No next is ever none - the
- * walk ends by coming home, not by falling off. A freed node is cut out and
- * smashed: the circle closes over the gap, and a stale id is never found,
- * loudly.
- *
- * THE ME WORD IS THE EXISTENCE CHECK: the scan reads me first - only a living
- * me (me == the id asked for) is a hit; a wreck's smashed words never match. */
+/* The identity words, implemented: find an id, thread an object, unlink it. */
 
 #include "identity.h"
-#include "../../__init__.h" /* the object's laws: the scan steps by them, the block is reached through the caps */
-#include "../../root.h"     /* the root kind's doors: the world carries the mint, the limit, the frontier */
+#include "../../root.h"
 
-#include <string.h>
+#define ROLE_ME pymergetic_rxf_object_words_header_word_identity_me
+#define ROLE_PREV pymergetic_rxf_object_words_header_word_identity_prev
+#define ROLE_NEXT pymergetic_rxf_object_words_header_word_identity_next
 
-/* the identity block of an object at a place: the ONE door every reader
- * shares - the object's own caps name its place. */
-static pymergetic_rxf_object_words_identity_t *block_at(uint8_t *arena, uint64_t at) {
-    pymergetic_rxf_object_t *header = (pymergetic_rxf_object_t *)(arena + at);
-    return pymergetic_rxf_object_identity_at(header);
+int32_t pymergetic_rxf_object_words_identity_locate(
+    uint8_t *arena, uint64_t id, uint64_t *at, pymergetic_rxf_object_head_t *head) {
+    pymergetic_rxf_object_root_world_t *world;
+    int32_t status = pymergetic_rxf_object_root_world_at(arena, &world);
+    if (status != pymergetic_rxf_object_status_ok) {
+        return status;
+    }
+    uint64_t pos = 0;
+    while (pos < world->frontier) {
+        status = pymergetic_rxf_object_head_read(arena + pos, world->limit - pos, head);
+        if (status != pymergetic_rxf_object_status_ok) {
+            return status;
+        }
+        uint64_t me;
+        if (pymergetic_rxf_object_word_get(arena + pos, head, ROLE_ME, &me) == 0 && me == id) {
+            *at = pos;
+            return pymergetic_rxf_object_status_ok;
+        }
+        pos += head->size;
+    }
+    return pymergetic_rxf_object_status_missing;
 }
 
-/* the band scan: where does this id live? walks from byte 0, reads each
- * object's me, steps on by the whole footprint. 0 when the band ends. */
-uint64_t pymergetic_rxf_object_words_identity_place(
-    uint8_t *arena, pymergetic_rxf_id_t wanted) {
-    uint64_t limit = pymergetic_rxf_object_root_limit(arena);
-    uint64_t frontier = pymergetic_rxf_object_root_frontier(arena);
-    uint64_t at = 0;
-    while (at < frontier && at < limit) {
-        pymergetic_rxf_object_t *header = (pymergetic_rxf_object_t *)(arena + at);
-        if ((header->caps & pymergetic_rxf_object_words_header_caps) == 0) {
-            break; /* no object here: the band's carved part ends */
-        }
-        pymergetic_rxf_object_words_identity_t *block = block_at(arena, at);
-        if (block->me == wanted) {
-            return at; /* the existence check answers: the id lives here */
-        }
-        uint64_t step = pymergetic_rxf_object_bytes(header);
-        if (step == 0) {
-            break; /* a wreck or a lie: the walk ends, loudly */
-        }
-        at += step; /* the whole footprint */
-    }
-    return 0; /* the band ends: not found */
+int32_t pymergetic_rxf_object_words_identity_place(
+    uint8_t *arena, uint64_t id, uint64_t *at) {
+    pymergetic_rxf_object_head_t head;
+    return pymergetic_rxf_object_words_identity_locate(arena, id, at, &head);
 }
 
-pymergetic_rxf_id_t pymergetic_rxf_object_words_identity_type_of(
-    uint8_t *arena, pymergetic_rxf_id_t handle) {
-    uint64_t at = pymergetic_rxf_object_words_identity_place(arena, handle);
-    if (at == 0 && handle != 0) {
-        return PYMERGETIC_RXF_ID_NONE; /* not found: no type to answer */
+/* the three identity words of the object with an id */
+static int32_t words_of(uint8_t *arena, uint64_t id, uint64_t *me_prev_next) {
+    uint64_t at;
+    pymergetic_rxf_object_head_t head;
+    int32_t status = pymergetic_rxf_object_words_identity_locate(arena, id, &at, &head);
+    if (status != pymergetic_rxf_object_status_ok) {
+        return status;
     }
-    return block_at(arena, at)->type;
+    pymergetic_rxf_object_word_get(arena + at, &head, ROLE_ME, &me_prev_next[0]);
+    pymergetic_rxf_object_word_get(arena + at, &head, ROLE_PREV, &me_prev_next[1]);
+    return pymergetic_rxf_object_word_get(arena + at, &head, ROLE_NEXT, &me_prev_next[2]);
 }
 
-/* the find: ONE PASS over the band - the scan reads each object's me, and
- * that IS the existence check. The chain is the ORDER truth (next/prev),
- * not a faster finder: walking it would re-scan per step (the chain holds
- * ids, and every id resolves by the scan). Until the index weave lands
- * (docs: the alloc page), the band pass is the honest finder. */
-pymergetic_rxf_id_t pymergetic_rxf_object_words_identity_find(
-    uint8_t *arena, pymergetic_rxf_id_t wanted) {
-    if (wanted == 0) {
-        return 0; /* the root: the beginning is always found */
+/* set prev or next of the object with an id */
+static int32_t set_link(uint8_t *arena, uint64_t id,
+                        pymergetic_rxf_object_words_header_word_t role, uint64_t value) {
+    uint64_t at;
+    pymergetic_rxf_object_head_t head;
+    int32_t status = pymergetic_rxf_object_words_identity_locate(arena, id, &at, &head);
+    if (status != pymergetic_rxf_object_status_ok) {
+        return status;
     }
-    uint64_t limit = pymergetic_rxf_object_root_limit(arena);
-    uint64_t frontier = pymergetic_rxf_object_root_frontier(arena);
-    uint64_t at = 0;
-    while (at < frontier && at < limit) {
-        pymergetic_rxf_object_t *header = (pymergetic_rxf_object_t *)(arena + at);
-        if ((header->caps & pymergetic_rxf_object_words_header_caps) == 0) {
-            break; /* no object here: the carved band ends */
-        }
-        if (block_at(arena, at)->me == wanted) {
-            return wanted; /* in the band: the node lives */
-        }
-        uint64_t step = pymergetic_rxf_object_bytes(header);
-        if (step == 0) {
-            break; /* a wreck or a lie: the pass ends */
-        }
-        at += step;
-    }
-    return PYMERGETIC_RXF_ID_NONE; /* the band ends: not in it */
+    return pymergetic_rxf_object_word_set(arena + at, &head, role, value);
 }
 
-/* the mint: a fresh id from the world's counter, threaded into the circle
- * AT THE TAIL - the circle reads in MINT-ORDER: root → pymergetic → rxf →
- * home, oldest first, the way they were born. The counter never gives
- * back - ids are names, and a freed name stays dead. */
-pymergetic_rxf_id_t pymergetic_rxf_object_words_identity_mint(
-    uint8_t *arena, uint64_t at) {
-    pymergetic_rxf_object_root_world_t *world = pymergetic_rxf_object_root_world_at(arena);
-    pymergetic_rxf_id_t fresh = (pymergetic_rxf_id_t)world->mint;
-    world->mint += 1; /* plain counting, never a place */
+int32_t pymergetic_rxf_object_words_identity_thread(
+    uint8_t *arena, uint64_t at, uint64_t *id) {
+    pymergetic_rxf_object_root_world_t *world;
+    int32_t status = pymergetic_rxf_object_root_world_at(arena, &world);
+    if (status != pymergetic_rxf_object_status_ok) {
+        return status;
+    }
+    pymergetic_rxf_object_head_t head;
+    status = pymergetic_rxf_object_head_read(arena + at, world->limit - at, &head);
+    if (status != pymergetic_rxf_object_status_ok) {
+        return status;
+    }
+    uint64_t fresh = world->mint++;
 
-    pymergetic_rxf_object_words_identity_t *root_id = block_at(arena, 0);
-    pymergetic_rxf_object_words_identity_t *fresh_id = block_at(arena, at);
-    fresh_id->me = fresh;
-
-    /* splice in at the tail, into the circle: the old tail's next becomes
-     * the newborn; the newborn's next closes the circle back at the root */
-    pymergetic_rxf_id_t old_tail = root_id->prev;
+    /* the root's own words: its next is the oldest, its prev the newest */
+    uint64_t root[3] = {0, 0, 0};
+    status = words_of(arena, 0, root);
+    if (status != pymergetic_rxf_object_status_ok) {
+        world->mint--;
+        return status;
+    }
+    uint64_t old_tail = root[1];
+    pymergetic_rxf_object_word_set(arena + at, &head, ROLE_ME, fresh);
+    pymergetic_rxf_object_word_set(arena + at, &head, ROLE_NEXT, 0); /* closes at the root */
     if (old_tail == 0) {
-        /* the empty circle: the newborn closes it on itself through the root */
-        fresh_id->prev = 0; /* behind the root */
-        fresh_id->next = 0; /* and back at the root: the circle of root and one */
-        root_id->next = fresh; /* the newborn is head AND tail */
+        pymergetic_rxf_object_word_set(arena + at, &head, ROLE_PREV, 0);
+        set_link(arena, 0, ROLE_NEXT, fresh); /* the first one: the root's oldest */
     } else {
-        uint64_t place = pymergetic_rxf_object_words_identity_place(arena, old_tail);
-        pymergetic_rxf_object_words_identity_t *tail_id = block_at(arena, place);
-        fresh_id->prev = old_tail;      /* behind the old tail */
-        fresh_id->next = 0;             /* the newborn closes at the root */
-        tail_id->next = fresh;          /* the old tail points at the newborn */
+        pymergetic_rxf_object_word_set(arena + at, &head, ROLE_PREV, old_tail);
+        set_link(arena, old_tail, ROLE_NEXT, fresh);
     }
-    root_id->prev = fresh; /* the tail is the newborn: the circle grew at its end */
-    return fresh;
+    set_link(arena, 0, ROLE_PREV, fresh); /* the newest */
+    *id = fresh;
+    return pymergetic_rxf_object_status_ok;
 }
 
-void pymergetic_rxf_object_words_identity_unlink(
-    uint8_t *arena, pymergetic_rxf_id_t doomed) {
-    uint64_t at = pymergetic_rxf_object_words_identity_place(arena, doomed);
-    pymergetic_rxf_object_words_identity_t *id = block_at(arena, at);
-    pymergetic_rxf_id_t prev = id->prev;
-    pymergetic_rxf_id_t next = id->next;
+int32_t pymergetic_rxf_object_words_identity_next(
+    uint8_t *arena, uint64_t id, uint64_t *next) {
+    uint64_t words[3] = {0, 0, 0};
+    int32_t status = words_of(arena, id, words);
+    if (status == pymergetic_rxf_object_status_ok) {
+        *next = words[2];
+    }
+    return status;
+}
 
-    /* patch the neighbours (their places resolve by the scan); the circle
-     * closes over the gap */
-    if (prev != PYMERGETIC_RXF_ID_NONE) {
-        uint64_t place = pymergetic_rxf_object_words_identity_place(arena, prev);
-        block_at(arena, place)->next = next;
+int32_t pymergetic_rxf_object_words_identity_unlink(uint8_t *arena, uint64_t id) {
+    uint64_t at;
+    pymergetic_rxf_object_head_t head;
+    if (id == 0) {
+        return pymergetic_rxf_object_status_invalid; /* the root is never released */
     }
-    if (next != PYMERGETIC_RXF_ID_NONE) {
-        uint64_t place = pymergetic_rxf_object_words_identity_place(arena, next);
-        block_at(arena, place)->prev = prev;
+    int32_t status = pymergetic_rxf_object_words_identity_locate(arena, id, &at, &head);
+    if (status != pymergetic_rxf_object_status_ok) {
+        return status;
     }
-    if (prev == 0 && next == 0) {
-        /* the node was the circle's only member: the root stands alone again */
-        pymergetic_rxf_object_words_identity_t *root_id = block_at(arena, 0);
-        root_id->next = 0;
-        root_id->prev = 0;
+    uint64_t prev = 0;
+    uint64_t next = 0;
+    if (pymergetic_rxf_object_word_get(arena + at, &head, ROLE_PREV, &prev) != 0
+        || pymergetic_rxf_object_word_get(arena + at, &head, ROLE_NEXT, &next) != 0) {
+        return pymergetic_rxf_object_status_invalid; /* no identity words: not in the circle */
     }
 
-    /* smash: the identity block becomes wreckage - the scan reads a me that
-     * no mint ever handed out again, so the id is never found, loudly */
-    memset(id, 0, sizeof(*id));
+    /* the circle closes over the gap: the neighbours point at each other */
+    set_link(arena, prev, ROLE_NEXT, next);
+    set_link(arena, next, ROLE_PREV, prev);
+
+    pymergetic_rxf_object_word_set(arena + at, &head, ROLE_ME,
+                                   PYMERGETIC_RXF_OBJECT_WORDS_IDENTITY_WRECK);
+    pymergetic_rxf_object_word_set(arena + at, &head, ROLE_PREV,
+                                   PYMERGETIC_RXF_OBJECT_WORDS_IDENTITY_WRECK);
+    pymergetic_rxf_object_word_set(arena + at, &head, ROLE_NEXT,
+                                   PYMERGETIC_RXF_OBJECT_WORDS_IDENTITY_WRECK);
+    return pymergetic_rxf_object_status_ok;
 }

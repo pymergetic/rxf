@@ -1,61 +1,87 @@
-/* The root kind's doors, implemented: the band's own words and the tree's
- * ring. The object lies at the band's base; the world rides as its context,
- * read through the ONE doors (object/__init__.h) - no second layout. */
+/* The root, implemented: place it, find the world. */
 
 #include "root.h"
+#include "spec.h"
 
 #include <string.h>
 
-/* open: place the root at byte 0 of a fresh band - the superblock with its
- * magic, the loop-of-one chain, the world's six context words (base, limit,
- * frontier, mint, the wreck register) */
-void pymergetic_rxf_object_root_open(
-    uint8_t *arena, uint64_t bytes) {
-    memset(arena, 0, bytes);
-    pymergetic_rxf_object_t *root = (pymergetic_rxf_object_t *)arena;
-    root->caps = pymergetic_rxf_object_root_caps;
-    pymergetic_rxf_object_magic_at(root)->magic =
-        PYMERGETIC_RXF_OBJECT_WORDS_HEADER_MAGIC_OBJECT;
-    /* the context length word sits at ITS bit's place (bit 3, behind magic) */
-    {
-        const pymergetic_rxf_object_words_header_cap_word_t before_context =
-            (pymergetic_rxf_object_words_header_context - 1)
-            & ~pymergetic_rxf_object_words_header_caps;
-        *(uint64_t *)((uint8_t *)root + 8
-            + 8 * (uint64_t)__builtin_popcountll(
-                root->caps & before_context)) = 6;
+/* the root has a fixed set of fields, so its size is known before an arena
+ * is: it is read with this many bytes */
+#define ROOT_AVAIL 256u
+
+#define WORLD_WORDS (sizeof(pymergetic_rxf_object_root_world_t) / 8u)
+
+int32_t pymergetic_rxf_object_root_make(
+    uint8_t *arena, uint64_t capacity, uint64_t type) {
+    pymergetic_rxf_object_spec_t spec;
+    pymergetic_rxf_object_head_t head;
+    pymergetic_rxf_object_root_world_t world;
+
+    pymergetic_rxf_object_spec_init(&spec);
+    spec.has_type = 1;
+    spec.type = type;
+    spec.has_context = 1;
+    spec.context = (const uint64_t *)&world;
+    spec.context_words = WORLD_WORDS;
+    /* identity id 0, the circle of one: it is its own head and tail */
+    pymergetic_rxf_object_spec_word(&spec, pymergetic_rxf_object_words_header_word_identity_me, 0);
+    pymergetic_rxf_object_spec_word(&spec, pymergetic_rxf_object_words_header_word_identity_prev, 0);
+    pymergetic_rxf_object_spec_word(&spec, pymergetic_rxf_object_words_header_word_identity_next, 0);
+    pymergetic_rxf_object_spec_word(&spec, pymergetic_rxf_object_words_header_word_hold_head, 0);
+    pymergetic_rxf_object_spec_word(&spec, pymergetic_rxf_object_words_header_word_hold_count, 0);
+    /* the anchor of the band: pinned (the heaviest weight), nothing before it */
+    pymergetic_rxf_object_spec_word(&spec, pymergetic_rxf_object_words_header_word_alloc_weight, UINT64_MAX);
+    pymergetic_rxf_object_spec_word(&spec, pymergetic_rxf_object_words_header_word_alloc_span, 0);
+    pymergetic_rxf_object_spec_word(&spec, pymergetic_rxf_object_words_header_word_alloc_prev, 0);
+    pymergetic_rxf_object_spec_word(&spec, pymergetic_rxf_object_words_header_word_alloc_next, 0);
+    pymergetic_rxf_object_spec_word(&spec, pymergetic_rxf_object_words_header_word_magic,
+                                    PYMERGETIC_RXF_OBJECT_ROOT_MAGIC);
+
+    memset(&world, 0, sizeof(world));
+    int32_t status = pymergetic_rxf_object_spec_plan(&spec, &head);
+    if (status != pymergetic_rxf_object_status_ok) {
+        return status;
     }
-    pymergetic_rxf_object_identity_at(root)->me = 0;   /* the root: id 0, the band's beginning */
-    pymergetic_rxf_object_identity_at(root)->type = 0; /* the ROOT TYPE: the world, not a module */
-    /* the band's anchor is born with the full alloc set (the doc's promise,
-     * now kept): weight at max - PINNED, the beginning never moves; span -
-     * the whole footprint, written below once the world is known; the two
-     * anchors - nothing before, nothing behind */
-    pymergetic_rxf_object_alloc_at(root)->weight = ~pymergetic_rxf_object_words_alloc_weight; /* PINNED: max */
-    pymergetic_rxf_object_alloc_at(root)->prev = 0; /* nothing before the beginning */
-    pymergetic_rxf_object_alloc_at(root)->next = 0; /* nothing behind it yet: the free band */
-    pymergetic_rxf_object_root_world_t *world = pymergetic_rxf_object_root_world_at(arena);
-    world->base = (uint64_t)(uintptr_t)arena;
-    world->limit = bytes;
-    world->frontier = pymergetic_rxf_object_whole_bytes(root->caps, 6, 0);
-    /* the span says the whole footprint in WORDS: 14 caps words + 6 context */
-    pymergetic_rxf_object_alloc_at(root)->span =
-        (world->frontier + 7) / 8;
-    world->mint = 1; /* the root is 0; the next is 1 */
+    if (head.size > ROOT_AVAIL || capacity < head.size) {
+        return pymergetic_rxf_object_status_no_space;
+    }
+    spec.word[pymergetic_rxf_object_words_header_word_alloc_span] = head.size;
+    world.limit = capacity & ~(uint64_t)7;
+    world.frontier = head.size;
+    world.mint = 1; /* the root is 0, the next is 1 */
+
+    memset(arena, 0, capacity);
+    int64_t written = pymergetic_rxf_object_spec_write(arena, capacity, &spec, &head);
+    return written < 0 ? (int32_t)-written : pymergetic_rxf_object_status_ok;
 }
 
-uint64_t pymergetic_rxf_object_root_limit(uint8_t *arena) {
-    return pymergetic_rxf_object_root_world_at(arena)->limit;
+int32_t pymergetic_rxf_object_root_world_at(
+    uint8_t *arena, pymergetic_rxf_object_root_world_t **world) {
+    pymergetic_rxf_object_head_t head;
+    int32_t status = pymergetic_rxf_object_head_read(arena, ROOT_AVAIL, &head);
+    if (status != pymergetic_rxf_object_status_ok) {
+        return status;
+    }
+    uint64_t magic = 0;
+    if (!head.has_context || head.context_len != WORLD_WORDS
+        || pymergetic_rxf_object_word_get(
+               arena, &head, pymergetic_rxf_object_words_header_word_magic, &magic) != 0
+        || magic != PYMERGETIC_RXF_OBJECT_ROOT_MAGIC) {
+        return pymergetic_rxf_object_status_missing; /* not a root */
+    }
+    *world = (pymergetic_rxf_object_root_world_t *)(arena + head.context_at);
+    return pymergetic_rxf_object_status_ok;
 }
 
-uint64_t pymergetic_rxf_object_root_frontier(uint8_t *arena) {
-    return pymergetic_rxf_object_root_world_at(arena)->frontier;
-}
-
-void pymergetic_rxf_object_root_grow(uint8_t *arena, uint64_t bytes) {
-    pymergetic_rxf_object_root_world_at(arena)->limit = bytes;
-}
-
-pymergetic_rxf_id_t pymergetic_rxf_object_root_first_child(uint8_t *arena) {
-    return pymergetic_rxf_object_hold_at((pymergetic_rxf_object_t *)arena)->head;
+int32_t pymergetic_rxf_object_root_mint_set(uint8_t *arena, uint64_t mint) {
+    pymergetic_rxf_object_root_world_t *world;
+    int32_t status = pymergetic_rxf_object_root_world_at(arena, &world);
+    if (status != pymergetic_rxf_object_status_ok) {
+        return status;
+    }
+    if (mint < world->mint) {
+        return pymergetic_rxf_object_status_invalid; /* ids are never given back */
+    }
+    world->mint = mint;
+    return pymergetic_rxf_object_status_ok;
 }

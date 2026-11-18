@@ -1,6 +1,9 @@
 # The identity relation — the chain, drawn
 
-```{admonition} Status: draft
+```{admonition} Status: v1, history
+The word grid of v1. The built format is the byte band, see {doc}`../arena-bytes`:
+the name is part of the object there, and the type is a field with its own widths.
+
 The logical linkage: how ids name objects, and how the chain orders them.
 Files: `words/identity/`.
 ```

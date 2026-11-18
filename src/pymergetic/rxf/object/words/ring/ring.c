@@ -1,149 +1,186 @@
-/* The ring doors, implemented: push, unhook, find.
- *
- * THE ARENA is the first argument, the way every door takes its subject first.
- * The ring words (parent, prev, next) hold IDS - logical names - and every
- * place resolves through the identity scan: the ring is the graph's truth, the
- * band is where it lives.
- *
- * THE RULES (words/ring/ring.h): the head child's prev is the last child; next
- * from the last returns to the head. Push: last.next = new, new.prev = last,
- * new.next = head, head.prev = new, count += 1. Unhook: prev.next = next,
- * next.prev = prev, count -= 1; when the child was the head, the parent's head
- * becomes its next (0 when the ring ends). */
+/* The ring, implemented: push, unhook, next, find. */
 
 #include "ring.h"
-#include "../hold/hold.h"
 #include "../identity/identity.h"
-#include "../../__init__.h"
 
-/* the ring words of an object at a place: the ONE door every reader shares */
-static pymergetic_rxf_object_words_ring_t *ring_at(uint8_t *arena, uint64_t at) {
-    pymergetic_rxf_object_t *header = (pymergetic_rxf_object_t *)(arena + at);
-    return pymergetic_rxf_object_ring_at(header);
+#include <string.h>
+
+#define W(name) pymergetic_rxf_object_words_header_word_##name
+
+/* an object of the band: where it stands and its head */
+typedef struct {
+    uint64_t at;
+    pymergetic_rxf_object_head_t head;
+} located_t;
+
+static int32_t locate(uint8_t *arena, uint64_t id, located_t *where) {
+    return pymergetic_rxf_object_words_identity_locate(arena, id, &where->at, &where->head);
 }
 
-/* the hold words of a holder at a place: the ONE door every reader shares */
-static pymergetic_rxf_object_words_hold_t *hold_at(uint8_t *arena, uint64_t at) {
-    pymergetic_rxf_object_t *header = (pymergetic_rxf_object_t *)(arena + at);
-    return pymergetic_rxf_object_hold_at(header);
+static int32_t get(uint8_t *arena, const located_t *where,
+                   pymergetic_rxf_object_words_header_word_t role, uint64_t *value) {
+    return pymergetic_rxf_object_word_get(arena + where->at, &where->head, role, value);
 }
 
-void pymergetic_rxf_object_words_ring_push(
-    uint8_t *arena, pymergetic_rxf_id_t holder, pymergetic_rxf_id_t child) {
-    uint64_t holder_at = pymergetic_rxf_object_words_identity_place(arena, holder);
-    uint64_t child_at = pymergetic_rxf_object_words_identity_place(arena, child);
-    pymergetic_rxf_object_words_ring_t *child_ring = ring_at(arena, child_at);
-    pymergetic_rxf_object_words_hold_t *holder_hold = hold_at(arena, holder_at);
+static int32_t set(uint8_t *arena, const located_t *where,
+                   pymergetic_rxf_object_words_header_word_t role, uint64_t value) {
+    return pymergetic_rxf_object_word_set(arena + where->at, &where->head, role, value);
+}
 
-    pymergetic_rxf_id_t head = holder_hold->head;
-    child_ring->parent = holder;
-    if (head == PYMERGETIC_RXF_ID_NONE) {
-        /* the ring of one: the child closes on itself */
-        child_ring->prev = child;
-        child_ring->next = child;
-        holder_hold->head = child;
+/* the ring words of an object: all three, or the object is no ring member */
+static int32_t has_ring(const located_t *where) {
+    return pymergetic_rxf_object_head_word_at(&where->head, W(ring_parent)) != 0
+        && pymergetic_rxf_object_head_word_at(&where->head, W(ring_prev)) != 0
+        && pymergetic_rxf_object_head_word_at(&where->head, W(ring_next)) != 0;
+}
+
+/* the hold words of an object: both, or the object holds nothing */
+static int32_t has_hold(const located_t *where) {
+    return pymergetic_rxf_object_head_word_at(&where->head, W(hold_head)) != 0
+        && pymergetic_rxf_object_head_word_at(&where->head, W(hold_count)) != 0;
+}
+
+int32_t pymergetic_rxf_object_words_ring_push(
+    uint8_t *arena, uint64_t holder, uint64_t child) {
+    located_t parent, member;
+    int32_t status = locate(arena, holder, &parent);
+    if (status == pymergetic_rxf_object_status_ok) {
+        status = locate(arena, child, &member);
+    }
+    if (status != pymergetic_rxf_object_status_ok) {
+        return status;
+    }
+    if (!has_hold(&parent) || !has_ring(&member)) {
+        return pymergetic_rxf_object_status_invalid;
+    }
+
+    uint64_t head = 0;
+    uint64_t count = 0;
+    get(arena, &parent, W(hold_head), &head);
+    get(arena, &parent, W(hold_count), &count);
+    set(arena, &member, W(ring_parent), holder);
+    if (head == 0) {
+        /* the ring of one: the child closes the circle on itself */
+        set(arena, &member, W(ring_prev), child);
+        set(arena, &member, W(ring_next), child);
+        set(arena, &parent, W(hold_head), child);
     } else {
-        /* the ring of many: the last child's next closes back at the head */
-        uint64_t head_at = pymergetic_rxf_object_words_identity_place(arena, head);
-        pymergetic_rxf_object_words_ring_t *head_ring = ring_at(arena, head_at);
-        pymergetic_rxf_id_t last = head_ring->prev;
-        uint64_t last_at = pymergetic_rxf_object_words_identity_place(arena, last);
-        pymergetic_rxf_object_words_ring_t *last_ring = ring_at(arena, last_at);
-
-        child_ring->prev = last;
-        child_ring->next = head;
-        last_ring->next = child;
-        head_ring->prev = child;
+        located_t first, last;
+        uint64_t last_id = 0;
+        status = locate(arena, head, &first);
+        if (status != pymergetic_rxf_object_status_ok) {
+            return status;
+        }
+        get(arena, &first, W(ring_prev), &last_id);
+        status = locate(arena, last_id, &last);
+        if (status != pymergetic_rxf_object_status_ok) {
+            return status;
+        }
+        set(arena, &member, W(ring_prev), last_id);
+        set(arena, &member, W(ring_next), head);
+        set(arena, &last, W(ring_next), child);
+        set(arena, &first, W(ring_prev), child);
     }
-    holder_hold->count += 1; /* cached: the ring is the truth, the count is its shadow */
+    set(arena, &parent, W(hold_count), count + 1);
+    return pymergetic_rxf_object_status_ok;
 }
 
-void pymergetic_rxf_object_words_ring_unhook(
-    uint8_t *arena, pymergetic_rxf_id_t child) {
-    uint64_t child_at = pymergetic_rxf_object_words_identity_place(arena, child);
-    pymergetic_rxf_object_words_ring_t *child_ring = ring_at(arena, child_at);
-    pymergetic_rxf_id_t parent = child_ring->parent;
-    pymergetic_rxf_id_t prev = child_ring->prev;
-    pymergetic_rxf_id_t next = child_ring->next;
+int32_t pymergetic_rxf_object_words_ring_unhook(uint8_t *arena, uint64_t child) {
+    located_t member;
+    int32_t status = locate(arena, child, &member);
+    if (status != pymergetic_rxf_object_status_ok) {
+        return status;
+    }
+    if (!has_ring(&member)) {
+        return pymergetic_rxf_object_status_invalid;
+    }
+    uint64_t parent_id = 0;
+    uint64_t prev = 0;
+    uint64_t next = 0;
+    get(arena, &member, W(ring_parent), &parent_id);
+    get(arena, &member, W(ring_prev), &prev);
+    get(arena, &member, W(ring_next), &next);
+    if (prev == 0) {
+        return pymergetic_rxf_object_status_invalid; /* hooked children have a sibling: itself at least */
+    }
 
-    /* THE PARENT IS THE PARENT, 0 INCLUDED: the root's id is 0, and 0 is a
-     * valid parent - only a child that was never pushed has no ring at all.
-     * The child's own words answer whether it was hooked: a pushed child
-     * carries prev/next (itself, at least, in the ring of one). A child
-     * standing alone (all three words 0 after a prior unhook) hooks nothing
-     * and unhooks nothing - the caller asked for a stone to leave a room. */
-    int hooked = (child_ring->parent != PYMERGETIC_RXF_ID_NONE)
-              || (child_ring->prev != PYMERGETIC_RXF_ID_NONE)
-              || (child_ring->next != PYMERGETIC_RXF_ID_NONE)
-              || (prev == child); /* the ring of one: parent 0, prev/next itself */
+    located_t parent;
+    status = locate(arena, parent_id, &parent);
+    if (status != pymergetic_rxf_object_status_ok) {
+        return status;
+    }
+    uint64_t head = 0;
+    uint64_t count = 0;
+    get(arena, &parent, W(hold_head), &head);
+    get(arena, &parent, W(hold_count), &count);
 
-    /* the ring of one unhooks into nothing */
     if (prev == child && next == child) {
-        if (hooked) {
-            uint64_t parent_at = pymergetic_rxf_object_words_identity_place(arena, parent);
-            pymergetic_rxf_object_words_hold_t *parent_hold = hold_at(arena, parent_at);
-            parent_hold->head = PYMERGETIC_RXF_ID_NONE;
-            if (parent_hold->count > 0) {
-                parent_hold->count -= 1;
-            }
+        set(arena, &parent, W(hold_head), 0); /* the ring of one unhooks into nothing */
+    } else {
+        located_t before, after;
+        status = locate(arena, prev, &before);
+        if (status == pymergetic_rxf_object_status_ok) {
+            status = locate(arena, next, &after);
         }
-        child_ring->parent = PYMERGETIC_RXF_ID_NONE;
-        child_ring->prev = PYMERGETIC_RXF_ID_NONE;
-        child_ring->next = PYMERGETIC_RXF_ID_NONE;
-        return;
-    }
-
-    /* the ring of many: patch the neighbours */
-    uint64_t prev_at = pymergetic_rxf_object_words_identity_place(arena, prev);
-    uint64_t next_at = pymergetic_rxf_object_words_identity_place(arena, next);
-    ring_at(arena, prev_at)->next = next;
-    ring_at(arena, next_at)->prev = prev;
-
-    if (hooked) {
-        uint64_t parent_at = pymergetic_rxf_object_words_identity_place(arena, parent);
-        pymergetic_rxf_object_words_hold_t *parent_hold = hold_at(arena, parent_at);
-        if (parent_hold->head == child) {
-            parent_hold->head = next; /* the head hands its place to its next */
+        if (status != pymergetic_rxf_object_status_ok) {
+            return status;
         }
-        if (parent_hold->count > 0) {
-            parent_hold->count -= 1;
+        set(arena, &before, W(ring_next), next);
+        set(arena, &after, W(ring_prev), prev);
+        if (head == child) {
+            set(arena, &parent, W(hold_head), next); /* the first one hands its place on */
         }
     }
-    child_ring->parent = PYMERGETIC_RXF_ID_NONE;
-    child_ring->prev = PYMERGETIC_RXF_ID_NONE;
-    child_ring->next = PYMERGETIC_RXF_ID_NONE;
+    set(arena, &parent, W(hold_count), count ? count - 1 : 0);
+    set(arena, &member, W(ring_parent), 0);
+    set(arena, &member, W(ring_prev), 0);
+    set(arena, &member, W(ring_next), 0);
+    return pymergetic_rxf_object_status_ok;
 }
 
-pymergetic_rxf_id_t pymergetic_rxf_object_words_ring_find(
-    uint8_t *arena, pymergetic_rxf_id_t holder, pymergetic_rxf_id_t name) {
-    uint64_t holder_at = pymergetic_rxf_object_words_identity_place(arena, holder);
-    pymergetic_rxf_object_words_hold_t *holder_hold = hold_at(arena, holder_at);
-    pymergetic_rxf_id_t at = holder_hold->head;
-    if (at == PYMERGETIC_RXF_ID_NONE) {
-        return PYMERGETIC_RXF_ID_NONE; /* empty: nothing to find */
+int32_t pymergetic_rxf_object_words_ring_next(
+    uint8_t *arena, uint64_t member, uint64_t *next) {
+    located_t where;
+    int32_t status = locate(arena, member, &where);
+    if (status != pymergetic_rxf_object_status_ok) {
+        return status;
     }
-    /* walk the ring once: the head's prev is the last, so one round is all */
-    for (;;) {
-        uint64_t member_at = pymergetic_rxf_object_words_identity_place(arena, at);
-        pymergetic_rxf_object_words_ring_t *member_ring = ring_at(arena, member_at);
-        if (member_ring->parent != holder) {
-            break; /* the ring broke: not our member */
-        }
-        /* the name ask is the member's own (words/hold/hold.h): a member is
-         * known by its name object. THE MEMBER'S identity.name word carries
-         * it - this door compares the WALKED member's name against the one
-         * asked, so the caller passes the NAME OBJECT's id, not the member's. */
-        pymergetic_rxf_object_words_identity_t *member_block =
-            pymergetic_rxf_object_identity_at(
-                (pymergetic_rxf_object_t *)(arena + member_at));
-        if (member_block->name == name) {
-            return at; /* the name answers: this member is the one asked */
-        }
-        pymergetic_rxf_id_t next = member_ring->next;
-        if (next == holder_hold->head) {
-            return PYMERGETIC_RXF_ID_NONE; /* the round is over: not in it */
-        }
-        at = next;
+    return get(arena, &where, W(ring_next), next);
+}
+
+int32_t pymergetic_rxf_object_words_ring_find(
+    uint8_t *arena, uint64_t holder, const uint8_t *name, uint64_t name_len,
+    uint64_t *member) {
+    located_t parent;
+    int32_t status = locate(arena, holder, &parent);
+    if (status != pymergetic_rxf_object_status_ok) {
+        return status;
     }
-    return PYMERGETIC_RXF_ID_NONE;
+    uint64_t first;
+    status = get(arena, &parent, W(hold_head), &first);
+    if (status != pymergetic_rxf_object_status_ok) {
+        return status;
+    }
+    uint64_t id = first;
+    while (id != 0) {
+        located_t child;
+        status = locate(arena, id, &child);
+        if (status != pymergetic_rxf_object_status_ok) {
+            return status;
+        }
+        if (child.head.has_name && child.head.name_len == name_len
+            && memcmp(arena + child.at + child.head.name_at, name, name_len) == 0) {
+            *member = id;
+            return pymergetic_rxf_object_status_ok;
+        }
+        uint64_t next;
+        if (get(arena, &child, W(ring_next), &next) != pymergetic_rxf_object_status_ok) {
+            break;
+        }
+        if (next == first) {
+            break; /* the round is over */
+        }
+        id = next;
+    }
+    return pymergetic_rxf_object_status_missing;
 }

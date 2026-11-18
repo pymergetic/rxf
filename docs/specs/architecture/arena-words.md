@@ -1,11 +1,10 @@
 # The arena, word by word
 
-```{admonition} Status: v1 — the built truth
-This is the band's FIRST format: the word grid. The code in
-`src/pymergetic/rxf/object/` speaks this page, and the proofs
-(sample, analyst, sweep) run against it. The SECOND format — the
-byte band, where the gate byte masks its own description and roles
-have width laws — is proposed in {doc}`arena-bytes`.
+```{admonition} Status: v1, history
+This is the band's FIRST format: the word grid. It is no longer built: the
+code speaks the byte band, where the gate byte masks its own description and
+the fields have width laws ({doc}`arena-bytes`). The page stays as the record
+of the design the byte band grew out of.
 ```
 
 A freshly opened arena, read the way the machine reads it: from memory

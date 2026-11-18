@@ -1,6 +1,9 @@
 # The hold words
 
-```{admonition} Status: draft
+```{admonition} Status: v1, history
+The word grid of v1. The built format is the byte band, see {doc}`../arena-bytes`:
+the hold words are the roles `hold_head` and `hold_count` of its caps map.
+
 Octet 4: the parent's view of its ring. Files: `words/hold/`.
 ```
 
@@ -59,5 +62,5 @@ and count moved at every push and unhook — head 0→1→2→0, count
 0→1→2→1→0 — and the empty ring came home (0/0), as it began. In the TREE
 case (import pymergetic.rxf): the root's count says ONE (rxf hangs at
 pymergetic, whose own count says one) — every parent's hold tells only its
-own ring, and the dotted name is the path of hold.heads down the tree. The word maps hold (`tools/map_check.py`): every
+own ring, and the dotted name is the path of hold.heads down the tree. The word maps held (the v1 sweep, removed with the word grid): every
 holding form's head and count sit at bits 32/33's offsets.

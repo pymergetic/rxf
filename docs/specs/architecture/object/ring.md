@@ -1,6 +1,9 @@
 # The ring relation — the tree, drawn
 
-```{admonition} Status: draft
+```{admonition} Status: v1, history
+The word grid of v1. The built format is the byte band, see {doc}`../arena-bytes`:
+the ring words are the roles `ring_parent`, `ring_prev` and `ring_next` of its caps map.
+
 The structural linkage: how children hang under a parent, seen from both
 sides. Files: `words/ring/`, `words/hold/`.
 ```

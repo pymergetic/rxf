@@ -1,6 +1,9 @@
 # The alloc relation — the band, drawn
 
-```{admonition} Status: draft
+```{admonition} Status: v1, history
+The word grid of v1. The built format is the byte band, see {doc}`../arena-bytes`:
+positions are bytes from arena byte 0, and the borders and the reserve live there.
+
 The spatial linkage: how objects lie in the band, how gaps open and close,
 how ids and places resolve into each other — and the index weave that keeps
 the resolution fast without a global table. Files: `words/alloc/`.

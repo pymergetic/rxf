@@ -1,41 +1,40 @@
-/* The ring: this object's place in its parent's children.
- * (object.words.ring.parent, object.words.ring.prev, object.words.ring.next)
+/* The ring: an object's place among the children of its parent.
+ * (ring.parent, ring.prev, ring.next)
  *
- * THE RULES: the head child's prev is the last child; next from the last returns to the
- * head. Growth: last.next = new, new.prev = last, new.next = head, head.prev = new,
- * parent's count += 1. Unhook: prev.next = next, next.prev = prev, count -= 1; when the
- * child was the head, the parent's head becomes its next (0 when the ring ends).
+ * The children of a holder form a circle. The first child is the holder's
+ * hold.head, its prev is the last child, and the last child's next is the
+ * first one again. Pushing a child puts it at the end of the circle: the old
+ * last child's next and the first child's prev become the newcomer, and the
+ * holder's count grows. Unhooking cuts a child out: its neighbours point at
+ * each other, the holder's head moves on when the child was the first one,
+ * and the count shrinks.
  *
- * THE WORDS HOLD IDS - logical names, never places; every place resolves
- * through the identity scan. The arena is the first argument, the way every
- * door takes its subject first. */
+ * The words hold ids, never places: every id is found by the band walk of
+ * the identity. A ring member therefore has an identity of its own. */
 #ifndef PYMERGETIC_RXF_OBJECT_WORDS_RING_H
 #define PYMERGETIC_RXF_OBJECT_WORDS_RING_H
 
-#include "../../../id/__init__.h"
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/* The ring words, at the child. */
-typedef struct pymergetic_rxf_ring {
-    pymergetic_rxf_id_t parent; /* the containing object */
-    pymergetic_rxf_id_t prev;   /* the previous sibling (the last child, at the head) */
-    pymergetic_rxf_id_t next;   /* the next sibling (back at the head, at the last) */
-} pymergetic_rxf_object_words_ring_t;
+/* put a child at the end of the ring of a holder */
+int32_t pymergetic_rxf_object_words_ring_push(
+    uint8_t *arena, uint64_t holder, uint64_t child);
 
-/* The operations on the ring - NAMES and SHAPES only, no bodies. A name reads as its
- * path: pymergetic_rxf_object_words_ring_push is pymergetic.rxf.object.words.ring.push. */
+/* cut a child out of the ring it is in; its ring words become 0 */
+int32_t pymergetic_rxf_object_words_ring_unhook(uint8_t *arena, uint64_t child);
 
-void pymergetic_rxf_object_words_ring_push(
-    uint8_t *arena, pymergetic_rxf_id_t holder, pymergetic_rxf_id_t child);
+/* the next child in the ring, the first one again when the round is over */
+int32_t pymergetic_rxf_object_words_ring_next(
+    uint8_t *arena, uint64_t member, uint64_t *next);
 
-void pymergetic_rxf_object_words_ring_unhook(
-    uint8_t *arena, pymergetic_rxf_id_t child); /* the child's own words answer the ring it is in */
-
-pymergetic_rxf_id_t pymergetic_rxf_object_words_ring_find(
-    uint8_t *arena, pymergetic_rxf_id_t holder, pymergetic_rxf_id_t member); /* a member by id, walking the ring once */
+/* the child of a holder with this name, ok or missing */
+int32_t pymergetic_rxf_object_words_ring_find(
+    uint8_t *arena, uint64_t holder, const uint8_t *name, uint64_t name_len,
+    uint64_t *member);
 
 #ifdef __cplusplus
 }

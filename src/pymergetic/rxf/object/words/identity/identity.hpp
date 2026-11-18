@@ -1,45 +1,44 @@
-/* The identity words, the C++ way: the .h's words as an object and the .h's doors as static
- * methods - nothing more (the pairing rule). The namespace is the file's path. */
+/* The identity words, the C++ way: the .h's doors as static methods. The namespace
+ * is the file's path. */
 #ifndef PYMERGETIC_RXF_OBJECT_WORDS_IDENTITY_HPP
 #define PYMERGETIC_RXF_OBJECT_WORDS_IDENTITY_HPP
 
 #include "identity.h"
-#include "../../../id/__init__.h" /* pymergetic_rxf_id_t: the id's C type, named here and not by transit */
-#include "../../../id/__init__.hpp"
+#include "../../head.hpp"
+
+#include <cstdint>
 
 #ifdef __cplusplus
 
 namespace pymergetic::rxf::object::words::identity {
 
-using id_t = pymergetic::rxf::id::id_t; /* the strong id, by its path */
+using status_t = head::status_t;
 
-/* THE IDENTITY BLOCK, as an object: the POD inherited, its fields public, and the
- * .h's doors as static methods. */
-struct identity_t : pymergetic_rxf_object_words_identity_t {
-    /* pymergetic_rxf_object_words_identity_type_of: the type word of the object - the block's
-     * first word, answered as an id */
-    static id_t type_of(uint8_t *arena, id_t handle) {
-        return static_cast<id_t>(pymergetic_rxf_object_words_identity_type_of(
-            arena, static_cast<pymergetic_rxf_id_t>(handle)));
+struct identity_t {
+    /* pymergetic_rxf_object_words_identity_locate: where an id lives, and its head */
+    static status_t locate(uint8_t *arena, uint64_t id, uint64_t *at, head::head_t *head) {
+        return static_cast<status_t>(
+            pymergetic_rxf_object_words_identity_locate(arena, id, at, head));
     }
 
-    /* pymergetic_rxf_object_words_identity_find: the chain from the root along next - the object's
-     * own address, or none when it is not in the chain */
-    static id_t find(uint8_t *arena, id_t wanted) {
-        return static_cast<id_t>(pymergetic_rxf_object_words_identity_find(
-            arena, static_cast<pymergetic_rxf_id_t>(wanted)));
+    /* pymergetic_rxf_object_words_identity_place: where an id lives */
+    static status_t place(uint8_t *arena, uint64_t id, uint64_t *at) {
+        return static_cast<status_t>(pymergetic_rxf_object_words_identity_place(arena, id, at));
     }
 
-    /* pymergetic_rxf_object_words_identity_mint: thread a newborn at the chain's head behind the
-     * root; the ids ARE the chain's threads */
-    static id_t mint(uint8_t *arena, uint64_t at) {
-        return static_cast<id_t>(pymergetic_rxf_object_words_identity_mint(arena, at));
+    /* pymergetic_rxf_object_words_identity_thread: the object at `at` joins the circle */
+    static status_t thread(uint8_t *arena, uint64_t at, uint64_t *id) {
+        return static_cast<status_t>(pymergetic_rxf_object_words_identity_thread(arena, at, id));
     }
 
-    /* pymergetic_rxf_object_words_identity_unlink: cut from the chain and smash - a stale id never
-     * resolves */
-    static void unlink(uint8_t *arena, id_t doomed) {
-        pymergetic_rxf_object_words_identity_unlink(arena, static_cast<pymergetic_rxf_id_t>(doomed));
+    /* pymergetic_rxf_object_words_identity_next: the next id in the circle */
+    static status_t next(uint8_t *arena, uint64_t id, uint64_t *next) {
+        return static_cast<status_t>(pymergetic_rxf_object_words_identity_next(arena, id, next));
+    }
+
+    /* pymergetic_rxf_object_words_identity_unlink: cut an object out and mark it a wreck */
+    static status_t unlink(uint8_t *arena, uint64_t id) {
+        return static_cast<status_t>(pymergetic_rxf_object_words_identity_unlink(arena, id));
     }
 };
 

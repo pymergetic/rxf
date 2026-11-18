@@ -1,6 +1,9 @@
 # The header words
 
-```{admonition} Status: draft
+```{admonition} Status: v1, history
+The word grid of v1. The built format is the byte band, see {doc}`../arena-bytes`:
+byte 0 is the gate, and the lengths, the type and the magic have their own laws there.
+
 Octet 0: the object's own five words. Files: `words/header/` (one per word).
 ```
 
@@ -87,7 +90,7 @@ recognition or the size reads the header's own five words and nothing else.
 
 ## Proof
 
-- The word maps hold (`tools/map_check.py`): every form's struct, comment and
+- The word maps held (the v1 sweep, removed with the word grid): every form's struct, comment and
   caps constant agree — `sizeof == 8 * popcount`, every word at its bit's offset.
 - The scene runs: the root carries the magic ("rxf0bj!" at byte 8) and the
   context length (six: base, limit, frontier, mint, wreck head, wreck count).

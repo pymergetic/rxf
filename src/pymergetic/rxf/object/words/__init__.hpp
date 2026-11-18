@@ -1,17 +1,11 @@
-/* The words of an object, the C++ way: the seven groups' umbrellas together.
- *
- * The includes are deliberate: an umbrella's whole purpose is to pull in what
- * its caller does not name directly, so the "not used directly" finding does
- * not apply here. */
+/* The words of an object, the C++ way: the umbrella over the groups' views. */
 #ifndef PYMERGETIC_RXF_OBJECT_WORDS_HPP
 #define PYMERGETIC_RXF_OBJECT_WORDS_HPP
 
-#include "acl/__init__.hpp"
-#include "alloc/__init__.hpp"
-#include "header/__init__.hpp"
-#include "hold/__init__.hpp"
-#include "identity/__init__.hpp"
-#include "ring/__init__.hpp"
-#include "version/__init__.hpp"
+#include "__init__.h"
+#include "header/caps.hpp"
+#include "hold/hold.hpp"
+#include "identity/identity.hpp"
+#include "ring/ring.hpp"
 
 #endif /* PYMERGETIC_RXF_OBJECT_WORDS_HPP */
