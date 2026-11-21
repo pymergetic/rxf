@@ -26,15 +26,39 @@ namespace pymergetic::rxf::bind {
 
 namespace {
 
-/* the bytes of the arena, on a grid of 8 */
+/* the bytes of the arena, on a grid of 8: its own, or memory that someone else gave (a buffer: shared memory,
+ * a mapped file) which is used where it is, not copied */
 struct space_t {
-    std::vector<uint64_t> store;
-    uint64_t size;
+    std::vector<uint64_t> store; /* empty when the memory is not ours */
+    uint8_t *external = nullptr;
+    Py_buffer held{};
+    bool has_buffer = false;
+    bool writable = true;
+    uint64_t size = 0;
 
     explicit space_t(uint64_t capacity) : store((capacity + 7) / 8, 0), size(capacity) {}
+    space_t() = default;
+    space_t(const space_t &) = delete;
+    space_t &operator=(const space_t &) = delete;
+    ~space_t() {
+        if (has_buffer) {
+            PyBuffer_Release(&held);
+        }
+    }
 
-    uint8_t *base() { return reinterpret_cast<uint8_t *>(store.data()); }
+    uint8_t *base() { return external != nullptr ? external : reinterpret_cast<uint8_t *>(store.data()); }
     arena::band_t band() { return arena::band_t{base()}; }
+    /* the band for a door that writes: refused when the memory was attached read-only */
+    arena::band_t wband() {
+        refuse_when_read_only();
+        return band();
+    }
+    void refuse_when_read_only() const {
+        if (!writable) {
+            PyErr_SetString(PyExc_PermissionError, "the arena is attached read-only");
+            throw nb::python_error();
+        }
+    }
 };
 
 /* a view of the object at a position of an arena: it holds the arena, so the bytes outlive the view */
@@ -133,11 +157,15 @@ void bind_arena(nb::module_ &m) {
              nb::arg("name"), "a word by the name of its role, None when the object has not switched it on")
         .def("set_word",
              [](const view_t &v, const std::string &name, uint64_t value) {
+                 v.space->refuse_when_read_only();
                  check(object_of(v)->word_set(layout_of(v), role_of(name), value));
              },
              nb::arg("name"), nb::arg("value"), "set a word the object has; refused (missing) when it has not")
         .def("set_type",
-             [](const view_t &v, uint64_t value) { check(object_of(v)->type_set(layout_of(v), value)); },
+             [](const view_t &v, uint64_t value) {
+                 v.space->refuse_when_read_only();
+                 check(object_of(v)->type_set(layout_of(v), value));
+             },
              nb::arg("value"), "set the type; the value has to fit the width the caps chose")
         .def_prop_ro("id", [](const view_t &v) {
                  return object_of(v)->word(layout_of(v), pymergetic_rxf_object_word_identity_me);
@@ -178,6 +206,50 @@ void bind_arena(nb::module_ &m) {
              },
              nb::arg("raw"), nb::arg("capacity") = nb::none(),
              "open the bytes of an arena, optionally in more room than they had")
+        .def_static("attach",
+             [](nb::object buffer, bool writable, bool create) {
+                 auto space = std::make_unique<space_t>();
+                 const int flags = writable ? PyBUF_WRITABLE : PyBUF_SIMPLE;
+                 if (PyObject_GetBuffer(buffer.ptr(), &space->held, flags) != 0) {
+                     throw nb::python_error();
+                 }
+                 space->has_buffer = true; /* from here the arena releases the buffer, whatever happens next */
+                 space->external = static_cast<uint8_t *>(space->held.buf);
+                 space->writable = writable;
+                 space->size = static_cast<uint64_t>(space->held.len);
+                 if (reinterpret_cast<uintptr_t>(space->external) % 8 != 0) {
+                     throw nb::value_error("the memory is not on a grid of 8");
+                 }
+                 if (create) {
+                     if (!writable) {
+                         throw nb::value_error("an arena is made in memory that can be written");
+                     }
+                     if (space->size < pymergetic_rxf_arena_root_size) {
+                         throw nb::value_error("an arena holds at least the root");
+                     }
+                     std::memset(space->external, 0, space->size);
+                     check(space->band().init(space->size));
+                     return space;
+                 }
+                 /* memory that holds an arena already: it is checked once, here, and then used where it is */
+                 const int32_t status = space->band().open(space->size);
+                 if (status != pymergetic_rxf_status_ok) {
+                     const std::optional<uint64_t> promised = space->band().world(pymergetic_rxf_arena_world_limit);
+                     if (promised && *promised > space->size) {
+                         throw nb::value_error("the root says more room than there is");
+                     }
+                     check(status);
+                 }
+                 return space;
+             },
+             nb::arg("buffer"), nb::arg("writable") = true, nb::arg("create") = false,
+             "use memory as an arena without copying it: any buffer (shared memory, a mapped file); `create` "
+             "zeroes it and writes the root, otherwise it is opened as it is. A read-only attach refuses every "
+             "change. The arena keeps the buffer until it is gone")
+        .def_prop_ro("writable", [](const space_t &s) { return s.writable; },
+                     "false when the memory was attached read-only")
+        .def_prop_ro("owns_memory", [](const space_t &s) { return s.external == nullptr; },
+                     "true when the bytes are the arena's own, false when they are memory it was attached to")
         .def_prop_ro("capacity", [](const space_t &s) { return s.size; }, "the bytes of the arena")
         .def_prop_ro("limit", [](space_t &s) { return world_of(s, pymergetic_rxf_arena_world_limit); },
                      "the capacity as the root says it")
@@ -190,7 +262,7 @@ void bind_arena(nb::module_ &m) {
                  if (mint < world_of(s, pymergetic_rxf_arena_world_mint)) {
                      throw nb::value_error("the mint only moves forward");
                  }
-                 check(s.band().world_set(pymergetic_rxf_arena_world_mint, mint));
+                 check(s.wband().world_set(pymergetic_rxf_arena_world_mint, mint));
              },
              nb::arg("mint"), "move the mint forward: the ids in between are never given")
         .def("make",
@@ -255,7 +327,7 @@ void bind_arena(nb::module_ &m) {
                  }
                  spec.form = form;
                  uint64_t id;
-                 check(s.band().make(spec, id));
+                 check(s.wband().make(spec, id));
                  return id;
              },
              nb::kw_only(), nb::arg("parent"), nb::arg("type") = nb::none(), nb::arg("name") = nb::none(),
@@ -274,7 +346,7 @@ void bind_arena(nb::module_ &m) {
              },
              nb::arg("bound"), "the position an object of at most `bound` bytes would stand at; takes nothing")
         .def("commit",
-             [](space_t &s, uint64_t at, uint64_t actual) { check(s.band().commit(at, actual)); },
+             [](space_t &s, uint64_t at, uint64_t actual) { check(s.wband().commit(at, actual)); },
              nb::arg("at"), nb::arg("actual"), "take the room: the object at `at` is `actual` bytes")
         .def_prop_ro("hole_head", [](space_t &s) { return world_of(s, pymergetic_rxf_arena_world_hole_head); },
                      "the position of the lowest hole, 0 when there is none")
@@ -291,7 +363,7 @@ void bind_arena(nb::module_ &m) {
              },
              nb::arg("type"), "the payload length the instances of a type have, None when the type gives none")
         .def("set_fixed_length",
-             [](space_t &s, uint64_t type, uint64_t length) { check(s.band().fixed_length_set(type, length)); },
+             [](space_t &s, uint64_t type, uint64_t length) { check(s.wband().fixed_length_set(type, length)); },
              nb::arg("type"), nb::arg("length"),
              "say that the instances of a type (an object below 256) have a payload of this many bytes, "
              "0 to 254; refused while objects have the type, unless it is the length it already has")
@@ -321,7 +393,7 @@ void bind_arena(nb::module_ &m) {
                      flat.push_back(range.first);
                      flat.push_back(range.second);
                  }
-                 check(s.band().free_ranges_set(flat.data(), ranges.size()));
+                 check(s.wband().free_ranges_set(flat.data(), ranges.size()));
              },
              nb::arg("ranges"),
              "write the register of the free ids: ranges (start, number), sorted, apart from each other and "
@@ -370,11 +442,11 @@ void bind_arena(nb::module_ &m) {
              nb::arg("holder"), nb::arg("name"), "the child of a holder with that name, None when it has none")
         .def("move",
              [](space_t &s, uint64_t id, uint64_t holder, std::optional<uint64_t> before) {
-                 check(s.band().move(id, holder, before.value_or(0)));
+                 check(s.wband().move(id, holder, before.value_or(0)));
              },
              nb::arg("id"), nb::arg("holder"), nb::arg("before") = nb::none(),
              "hang an object under another holder: last in its ring, or in front of its child `before`; same id")
-        .def("release", [](space_t &s, uint64_t id) { check(s.band().release(id)); }, nb::arg("id"),
+        .def("release", [](space_t &s, uint64_t id) { check(s.wband().release(id)); }, nb::arg("id"),
              "release an object: it leaves its ring and the circle, its id is free again, and its room is a hole")
         .def("locate",
              [](space_t &s, uint64_t id) -> std::optional<uint64_t> {
@@ -426,6 +498,7 @@ void bind_arena(nb::module_ &m) {
              "the band: the bytes from arena byte 0 to the frontier")
         .def("poke",
              [](space_t &s, uint64_t at, nb::bytes data) {
+                 s.refuse_when_read_only();
                  if (at > s.size || data.size() > s.size - at) {
                      throw nb::index_error("beyond the arena");
                  }

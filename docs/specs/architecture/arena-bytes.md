@@ -107,6 +107,25 @@ not part of the format:
 3. with state data, for a living image
 4. with all temp data: the end
 
+### Shared memory
+
+An arena can live in memory that someone else owns: a buffer, or a file that processes map (`/dev/shm` is
+shared memory on Linux). `Arena.attach` uses the memory where it is, with no copy; `pymergetic.rxf.shared` makes or
+maps the file. Taken during the night run, see `docs/night-decisions.md`, so far not confirmed:
+
+- `create` zeroes the memory and writes the root; otherwise the memory is opened as it is, by the same check as
+  every band that comes from elsewhere (`open`). A root that promises more room than the memory has is refused.
+- The memory is on a grid of 8; a page of a mapping always is.
+- A read-only attach reads, and every door that writes refuses (`PermissionError`). A reader is attached
+  read-only unless it asks for more.
+- What a writer makes is seen by the readers as it is written: they hold the same bytes. A second process,
+  in python or in C, finds the object without opening the arena again, and an object a C process makes is
+  found by the python arena that was attached before.
+- The format has no lock. There is one writer at a time, and a reader reads between two doors: a `make` is
+  several writes, and a reader that looks while it runs can see the band half way.
+- The arena holds the buffer as long as it or one of its views exists, so a mapping is not closed under it
+  (`close` raises while a view is held).
+
 ### Native code
 
 The functions of the library are also machine code. `object/snippets.c` wraps single functions, and built
@@ -821,6 +840,12 @@ comes out as flat bytes: no relocation, no data section.
   shape the caps can say, the core writes the very bytes the model writes and
   reads them back; what is no object is refused for the reason that makes it
   none, and an object that is cut is never read.
+- `tests/test_rxf_shared.py`: an arena over a buffer is that buffer (a byte written into it is read through
+  the view); a buffer that holds an arena is opened as it is; a read-only attach refuses every door that
+  writes; what is no arena, is too short for its root, or is not on a grid of 8 is refused; a reader sees what
+  the writer makes without attaching again; a second python process and a C process
+  (`tests/rxf_c/shm_tool.c`, built with both compilers under the sanitizers) list the same arena as the
+  writer; an object that the C process makes is found by the python arena that was attached before it ran.
 - `tests/test_rxf_native.py`: for every compiler and optimisation level, the blobs are every function of the
   library; `fill` makes the module, the machine type that inherits `intrinsic` and one object per function with
   the bytes as its payload; the arena stays lawful, survives its own bytes, and refuses to release what the

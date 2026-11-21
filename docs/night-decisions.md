@@ -131,3 +131,38 @@ not x86_64 Linux refuses with `NotImplementedError`; the code for other machines
 
 **Not done:** an emulator (unicorn) to run other machines, and calls from one intrinsic into another. A blob
 has no relocation, so a call from one into another would have to go through the caller.
+
+## Topic C: the arena in shared memory
+
+### How memory is given
+
+**Chosen:** `Arena.attach(buffer, writable, create)` takes any object with the buffer protocol and keeps the
+`Py_buffer` as long as the arena lives. `pymergetic.rxf.shared` maps a file with `mmap` and attaches to it.
+
+**Why:** a buffer is the one thing that python shared memory, mapped files, `bytearray` and C extensions have in
+common, and the buffer keeps its owner alive. `multiprocessing.shared_memory` was not used: before Python 3.13
+its resource tracker unlinks a segment that a reader attached, and a file in `/dev/shm` is the same memory.
+
+### Read-only readers
+
+**Chosen:** a reader is attached read-only by default, and the doors that write refuse with `PermissionError`.
+
+**Why:** a reader that changes the band is a second writer, and the format has no lock.
+
+### No lock
+
+**Chosen:** the format gets none. One writer, readers read between two doors.
+
+**Why:** a lock is a word in the root, and what it means (a spin, a futex, a sequence number that the reader
+checks) depends on how many writers there are and what a reader may lose. Not decided, and nothing needs it
+for the first use.
+
+**Cost:** a reader that looks while a `make` runs may see a band that is half written. The tests run one process
+at a time on the file.
+
+### The C process
+
+**Chosen:** `tests/rxf_c/shm_tool.c` is a plain C program on the same core file as the fuzzer, and it
+lists, finds and makes. It is the proof that the band is the same bytes in two languages. Rust (named in the
+first-use decision) is not built: no Rust toolchain was used in this package, and a Rust reader would link
+the same C core through its door in the same way.

@@ -88,6 +88,22 @@ class Arena:
     def from_bytes(raw: bytes, capacity: int | None = None) -> Arena:
         """open the bytes of an arena, optionally in more room than they had"""
 
+    @staticmethod
+    def attach(buffer: object, writable: bool = True, create: bool = False) -> Arena:
+        """
+        use memory as an arena without copying it: any buffer (shared memory, a mapped file); `create` zeroes it and writes the root, otherwise it is opened as it is. A read-only attach refuses every change. The arena keeps the buffer until it is gone
+        """
+
+    @property
+    def writable(self) -> bool:
+        """false when the memory was attached read-only"""
+
+    @property
+    def owns_memory(self) -> bool:
+        """
+        true when the bytes are the arena's own, false when they are memory it was attached to
+        """
+
     @property
     def capacity(self) -> int:
         """the bytes of the arena"""

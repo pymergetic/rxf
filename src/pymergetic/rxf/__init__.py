@@ -11,6 +11,7 @@ and this package is the python face:
 - `gaps`: the ids that were given and are free again
 - `schema`: the fields of a type, as objects, and the context words by name
 - `native`: machine code in the band, the snippets of the library as intrinsics
+- `shared`: an arena in shared memory, used where it is by every process that maps it
 - `analyst`: the laws of the band, checked on a whole arena
 
 The extension module is built with `tools/build_ext.py`.
@@ -19,7 +20,7 @@ The extension module is built with `tools/build_ext.py`.
 from __future__ import annotations
 
 try:
-    from . import analyst, bootstrap, gaps, native, schema
+    from . import analyst, bootstrap, gaps, native, schema, shared
     from .rxf import (
         FIXED_IDS,
         Arena,
@@ -53,6 +54,7 @@ __all__ = [
     "ids",
     "native",
     "schema",
+    "shared",
     "status_name",
     "words",
 ]
