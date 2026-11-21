@@ -29,12 +29,17 @@ from tests.rxf_doc import PLACES, TREE
 
 
 def fresh() -> Arena:
-    return bootstrap.new_arena(1 << 15)
+    return bootstrap.new_arena(1 << 15, reserve=False)
+
+
+def bare() -> Arena:
+    """The base types and nothing behind them: no borders, so the band is one section and any hole is open."""
+    return bootstrap.new_arena(1 << 15, image=False, with_schema=False)
 
 
 def plain() -> Arena:
-    """The 39 bootstrap objects and the image, without the schema: the ids and positions the documentation lists."""
-    return bootstrap.new_arena(1 << 15, with_schema=False)
+    """The 39 bootstrap objects and the image, without the schema and the reserves: no hole anywhere."""
+    return bootstrap.new_arena(1 << 15, with_schema=False, reserve=False)
 
 
 def refused(reason: str) -> pytest.RaisesExc[ObjectError]:
@@ -310,7 +315,7 @@ def test_a_hole_at_the_end_is_room_again() -> None:
 
 
 def test_a_hole_that_fits_is_used_before_the_frontier_is() -> None:
-    arena = fresh()
+    arena = bare()
     where = arena.locate(28)  # none and ref (29) stand side by side: two objects of 80
     assert where is not None
     arena.release(28)
@@ -344,7 +349,7 @@ def test_an_object_that_does_not_fit_any_hole_goes_to_the_frontier() -> None:
 
 def test_a_hole_is_not_split_into_something_smaller_than_an_object() -> None:
     """A hole of 80 and an object of 72 leave 8: a hole is at least 8 bytes, so that is a hole."""
-    arena = fresh()
+    arena = bare()
     where = arena.locate(ids.U8)
     assert where is not None
     arena.release(ids.U8)
@@ -419,7 +424,7 @@ def test_a_hole_is_a_valid_object_of_every_size() -> None:
         4000,
         70000,
     ):
-        arena = bootstrap.new_arena(1 << 18, with_schema=False)
+        arena = bootstrap.new_arena(1 << 18, with_schema=False, reserve=False)
         victim = arena.make(
             parent=ids.IMAGE, type=ids.MODULE, name="v", payload=bytes(payload)
         )

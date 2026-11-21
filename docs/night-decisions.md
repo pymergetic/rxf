@@ -41,3 +41,58 @@ that have a fixed length are the base types, which have the low ids. A larger ta
 - The release check looks at no more than 64 fields of the kind id.
 - The run of a field is counted by a context word of the same object.
 - The schema is part of every arena made by `new_arena` (confirmed by the user, kept here for the record).
+
+## Topic B: weight and a compact start
+
+The design of the page said that the band is sorted by weight and that the borders carry a weight and a reserve.
+The build (`make`, `fill_image`, the analyst) had none of it. What was built, and what was chosen on the way:
+
+### The rule for the section of a weight
+
+**Chosen:** an object of weight `w` stands in the section that ends at the first border whose weight is not above
+`w` (so the weight of a border puts an object in front of that border). An object without a weight, or with a
+weight of 0, stands behind the last border.
+
+**Why:** with the borders in the order of falling weight, "the first border not above `w`" is one comparison
+per border, and the last section is the open one where the band grows, so unweighted objects keep working as
+before the borders existed.
+
+**Alternative:** strictly above (the weight of a border is then in the section behind it).
+
+### The room before a border
+
+**Chosen:** a hole, left in front of each border by `make` with `gap` (one step with the border, so a band
+that is too small never ends with a hole at its end). Its size is the reserve of the border in percent of
+the used size of its section, at least 256 bytes (`bootstrap.GAP_FLOOR`), on the grid of 8. The first guess for
+the percents (5, 10, 20, 20) stays as it was.
+
+**Why:** the sections behind the first are empty when the image is made, so a percentage of nothing would be no
+room; a floor makes every section usable. 256 bytes hold three small objects.
+
+**Cost:** the fill is 1024 bytes larger (4664), the default arena has four holes from the start, and the
+tests that count holes use `reserve=False`.
+
+### What an unweighted `make` may use
+
+**Chosen:** an unweighted object takes holes behind the last border only (or the frontier). Holes of released
+bootstrap objects in front of the borders are for weighted objects. Tests that released bootstrap objects and
+expected a plain `make` to reuse the hole now use an arena without borders (`image=False`).
+
+**Why:** otherwise the first plain object would eat the reserve of the first section and the weights would
+mean nothing.
+
+### A full section
+
+**Chosen:** `no_space`, nothing is moved. Growing a section means moving the objects behind it, which needs the
+alloc positions to be adjusted: that is the dump of the design ("Reserve"), not built.
+
+### A border is not put into a hole
+
+**Chosen:** a border always stands at the frontier. Its own reserve hole, which is in front of it, would
+otherwise be the first hole that fits.
+
+### Cost of the section search
+
+`make` walks the band to find the borders when the object has a weight or when there are holes. That is as long
+as the band. The alloc words of the borders (prev, next) are empty and could chain them, so the walk would
+be as long as the number of borders; not done.

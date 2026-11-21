@@ -107,9 +107,9 @@ class Arena:
     def set_mint(self, mint: int) -> None:
         """move the mint forward: the ids in between are never given"""
 
-    def make(self, *, parent: int, type: int | None = None, name: bytes | str | None = None, payload: bytes | str | None = None, context: Sequence[int] | None = None, hold: bool = False, words: Mapping[str, int] | None = None, forward_type: bool = False, before: int | None = None) -> int:
+    def make(self, *, parent: int, type: int | None = None, name: bytes | str | None = None, payload: bytes | str | None = None, context: Sequence[int] | None = None, hold: bool = False, words: Mapping[str, int] | None = None, forward_type: bool = False, before: int | None = None, gap: int = 0) -> int:
         """
-        make an object (in a hole that fits, or at the frontier) and link it: its id. It gets an identity, a place in the ring of the parent, and hold words when asked. Its type has to be an object that exists; only the bootstrap names a type that is made later (forward_type)
+        make an object (in a hole of its section that fits, or at the frontier) and link it: its id. It gets an identity, a place in the ring of the parent, and hold words when asked. Its type has to be an object that exists; only the bootstrap names a type that is made later (forward_type). `gap` is room left as a hole in front of it (at the frontier only): the reserve of the section a border ends
         """
 
     def reserve(self, bound: int) -> int:

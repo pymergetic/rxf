@@ -98,6 +98,7 @@ typedef struct {
     const uint64_t *context;  /* context_len words, NULL for zeros */
     uint64_t before;          /* the id of the child of the parent to hang in front of; 0: last in the ring */
     uint8_t forward_type;     /* 1: the type is made later (only the bootstrap needs this), see `make` */
+    uint64_t gap;             /* bytes left as a hole in front of the object: the reserve of the section it ends */
 } pymergetic_rxf_arena_spec_t;
 
 void pymergetic_rxf_arena_spec_init(pymergetic_rxf_arena_spec_t *spec);

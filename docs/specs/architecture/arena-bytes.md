@@ -5,7 +5,7 @@ The format of the band. The core is rebuilt on the new format: the caps bytes,
 the layout law, forms and `make`, the arena with its root, the walk, the
 identity circle and the rings, finding by name, moving and releasing objects with
 holes and free ids, the fields of the types, and the fill of the 39 bootstrap objects. The numbers on this
-page (sizes, positions, the end of the band at 3640 bytes) are checked against it
+page (sizes, positions, the end of the band at 4664 bytes) are checked against it
 by tests (see "Proof"). The first format, the word grid, is history:
 {doc}`arena-words`.
 ```
@@ -106,6 +106,35 @@ not part of the format:
    anyway)
 3. with state data, for a living image
 4. with all temp data: the end
+
+### Weights and sections
+
+The band is sorted by weight, and a border ends a section. Taken during the night run, see
+`docs/night-decisions.md`, so far not confirmed:
+
+- An object has a weight when it has the word `alloc.weight` and it is not 0. The borders stand in the order
+  of falling weight; the first guess is 4000, 3000, 2000 and 1000. The weight of the root is the highest there
+  is, and it is in no section.
+- An object of weight `w` stands in the section that ends at the first border whose weight is not above `w`.
+  So 5000 and 4000 are before `original`, 3500 before `changed`, 2500 before `state`, 1500 before `temp`.
+  An object without a weight, or with a weight of 0, and an object with a weight below every border stand behind
+  the last border, where the band grows.
+- The room in front of a border is the reserve of its section: a hole, left by `make` with `gap` in front of the
+  border (the room and the border are one step, so a band that runs out of room has neither). The first guess is
+  the reserve of the border in percent of the used size of the section, and at least 256 bytes, on the grid of 8.
+- `make` takes, for an object of a weight, the lowest hole of its section that fits, first fit. When there is
+  none, the section is full and `make` says `no_space`: nothing is moved to make room. An object without a
+  weight takes the lowest hole behind the last border, or the frontier; the holes in front of a border are
+  for the objects of that section only. A border is never put into a hole: it stands at the frontier.
+- A high weight is not the child of a lower one: `make` and `move` refuse it (invalid). An object or a parent
+  without a weight says nothing.
+- A hole of a released object that touches the reserve is one hole with it: the section gets the room back.
+
+The analyst names a border that is not lighter than the one before it, an object that stands outside the
+section of its weight, and a child that is heavier than its parent.
+
+Not decided: how a full section grows. Moving the objects behind it down is what the dump does with the gaps
+(see "Reserve"), and that needs the positions in the alloc words to be adjusted.
 
 ## Room, opening and finding
 
@@ -300,10 +329,10 @@ The root (id 0). It is 400 bytes.
 +80   alloc.next    = 400  pymergetic
 +88   magic         = "rxf0bj!"
 +96   world.limit        = the capacity of the arena
-+104  world.frontier     = 3640  the fill marker
++104  world.frontier     = 4664  the fill marker
 +112  world.mint         = 39
-+120  world.hole_head    = 0  the lowest hole, 0 when there is none
-+128  world.hole_count   = 0
++120  world.hole_head    = 3192  the lowest hole, 0 when there is none
++128  world.hole_count   = 4  the four rooms before the borders
 +136  world.free_ids     = 0  the id of the register of the free ids, 0 while there is none
 +144  payload: the lengths    256 bytes, one per type id, 0xFF = none
 +400  end
@@ -450,7 +479,7 @@ reader of an object, which can call its context words by name. The check of a
 release reads the fields of the kind id in one walk of the band and the contexts
 of their instances in a second, so it needs no index and is as long as the band.
 Fields come with a step of their own behind the image (`fill_schema`), and every
-arena made by `new_arena` takes it: 52 objects, the band ends at 4808 bytes. The
+arena made by `new_arena` takes it: 52 objects and the 4 rooms, the band ends at 5832 bytes. The
 39 bootstrap objects below are the part of it that is the same in every arena;
 an arena made without the step does not know which context words are ids. The
 fields of a type are not moved to another type: a field describes the type it
@@ -551,10 +580,14 @@ id  object      at    size      id  object      at    size
 33  field       3016   96
 
 34  image       3112   80
-35  original    3192  112
-36  changed     3304  112
-37  state       3416  112
-38  temp        3528  112                      end 3640
+    (room       3192  256)
+35  original    3448  112
+    (room       3560  256)
+36  changed     3816  112
+    (room       3928  256)
+37  state       4184  112
+    (room       4296  256)
+38  temp        4552  112                      end 4664
 ```
 
 Inheritance concerns the types, so it belongs to the type, not to the
@@ -626,7 +659,8 @@ Numbers are stored little endian, on every host: an image is the same bytes
 wherever it is opened.
 
 The 34 base objects end at 3112, the root being 400 bytes of them. Together with
-the image and its borders (39 objects) the band ends at 3640.
+the image and its borders (39 objects) the band ends at 4664: the borders have the room of their sections in front
+of them, four holes of 256 bytes (see "Weights and sections"). Without those rooms it ends at 3640.
 
 ## Releasing, holes and free ids
 
@@ -755,8 +789,13 @@ comes out as flat bytes: no relocation, no data section.
   shape the caps can say, the core writes the very bytes the model writes and
   reads them back; what is no object is refused for the reason that makes it
   none, and an object that is cut is never read.
+- `tests/test_rxf_weight.py`: an object of a weight stands in the room before the border its section
+  ends at, a full section says `no_space` and writes nothing, an object without a weight does not take that
+  room, a border stands at the frontier, a high weight is not the child of a lower one, the analyst names
+  what stands in the wrong section, an opened band keeps its rooms, and random weighted makes, releases
+  and moves keep every law.
 - `tests/test_rxf_arena.py`: the fill makes the 39 objects at the positions and
-  with the sizes of "Bootstrap objects", the band ends at 3640, the tree is the
+  with the sizes of "Bootstrap objects", the band ends at 4664 with the four rooms in front of the borders, the tree is the
   one listed, the root carries the world; the laws of the band (`analyst.py`:
   the walk covers the band, every id lives once, the circle and the rings close,
   counts are true, nothing is an orphan, spans are sizes, types are objects)
@@ -805,8 +844,9 @@ comes out as flat bytes: no relocation, no data section.
   not yet confirmed.
 - **The weight, and a compact start.** No id is set aside any more. Decided: the
   band keeps its start compact by the weight of its objects (the band is sorted by
-  weight, see Boundaries). Nothing sorts by weight yet: `make` puts an object into
-  the lowest hole or at the frontier.
+  weight, see Boundaries). Built during the night run, see "Weights and sections":
+  a weight puts an object into the room of its section. Not decided: how a full
+  section grows, and the weights and reserves of the borders (a first guess).
 
 Taken while building, so far not confirmed on this page:
 

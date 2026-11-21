@@ -25,6 +25,7 @@ void pymergetic_rxf_arena_spec_init(pymergetic_rxf_arena_spec_t *spec) {
     spec->context = NULL;
     spec->before = 0;
     spec->forward_type = 0;
+    spec->gap = 0;
 }
 
 /* ---- words of located objects ------------------------------------------------------------- */
@@ -701,8 +702,45 @@ static int32_t coalesce(uint8_t *band) {
     return OK;
 }
 
-/* The lowest hole that an object of `needed` bytes fits into: exactly, or with room for a hole behind it. */
-static int32_t take_hole(const uint8_t *band, uint64_t needed, uint64_t *at, uint64_t *room, int *found) {
+/* The band is sorted by weight, and a border ends a section; the borders stand in the order of falling
+ * weight. An object of weight w stands in the section that ends at the first border whose weight is not above
+ * w, so that [lo, hi) is the part of the band that holds it: from the end of the border before to that border.
+ * An object without a weight is of the last section, behind every border: it ends at the frontier. The root
+ * is the first object, and it is never in a section. */
+static int32_t section(const uint8_t *band, uint64_t frontier, int weighted, uint64_t weight, uint64_t *lo,
+                       uint64_t *hi) {
+    located_t root;
+    const int32_t status = load_root(band, &root);
+    if (status != OK) {
+        return status;
+    }
+    *lo = root.layout.size;
+    *hi = frontier;
+    for (uint64_t at = root.layout.size; at < frontier;) {
+        located_t where;
+        where.at = at;
+        const int32_t found = pymergetic_rxf_arena_layout_at(band, at, &where.layout);
+        if (found != OK) {
+            return found;
+        }
+        uint64_t border_weight;
+        if (!is_hole(&where) && where.layout.type_width && where.layout.type == pymergetic_rxf_id_border
+            && get_word(band, &where, ROLE(alloc_weight), &border_weight) == OK) {
+            if (weighted && border_weight <= weight) {
+                *hi = at;
+                return OK;
+            }
+            *lo = at + where.layout.size;
+        }
+        at += where.layout.size;
+    }
+    return OK;
+}
+
+/* The lowest hole inside [lo, hi) that an object of `needed` bytes fits into: exactly, or with room for a hole
+ * behind it. A hole never crosses a border, so a hole that starts inside a section ends inside it. */
+static int32_t take_hole(const uint8_t *band, uint64_t needed, uint64_t lo, uint64_t hi, uint64_t *at,
+                         uint64_t *room, int *found) {
     *found = 0;
     uint64_t head;
     uint64_t count;
@@ -722,14 +760,14 @@ static int32_t take_hole(const uint8_t *band, uint64_t needed, uint64_t *at, uin
         return OK;
     }
     uint64_t pos = head;
-    while (pos < frontier) {
+    while (pos < frontier && pos < hi) {
         located_t where;
         where.at = pos;
         status = pymergetic_rxf_arena_layout_at(band, pos, &where.layout);
         if (status != OK) {
             return status;
         }
-        if (is_hole(&where) && (where.layout.size == needed || where.layout.size >= needed + 8)) {
+        if (pos >= lo && is_hole(&where) && (where.layout.size == needed || where.layout.size >= needed + 8)) {
             *at = pos;
             *room = where.layout.size;
             *found = 1;
@@ -1186,6 +1224,13 @@ int32_t pymergetic_rxf_arena_move(uint8_t *band, uint64_t child, uint64_t holder
     if (status != OK) {
         return status;
     }
+    uint64_t child_weight;
+    uint64_t holder_weight;
+    if (get_word(band, &member, ROLE(alloc_weight), &child_weight) == OK
+        && get_word(band, &target, ROLE(alloc_weight), &holder_weight) == OK && holder_weight != 0
+        && holder_weight < child_weight) {
+        return pymergetic_rxf_status_invalid; /* a high weight is not the child of a lower one */
+    }
     status = unhook(band, child);
     if (status != OK) {
         return status;
@@ -1241,6 +1286,12 @@ int32_t pymergetic_rxf_arena_make(uint8_t *band, const pymergetic_rxf_arena_spec
     if (status != OK) {
         return status;
     }
+    /* a high weight is not the child of a lower one (a parent without a weight says nothing) */
+    uint64_t parent_weight;
+    if (pymergetic_rxf_form_has_word(form, ROLE(alloc_weight)) && get_word(band, &parent, ROLE(alloc_weight), &parent_weight) == OK
+        && parent_weight != 0 && parent_weight < spec->word[ROLE(alloc_weight)]) {
+        return pymergetic_rxf_status_invalid;
+    }
 
     uint64_t size;
     status = pymergetic_rxf_form_size(form, &size);
@@ -1253,20 +1304,43 @@ int32_t pymergetic_rxf_arena_make(uint8_t *band, const pymergetic_rxf_arena_spec
     if (status != OK) {
         return status;
     }
-    /* the room: the lowest hole that fits, or the frontier */
+    /* the room: the lowest hole of its section that fits, or the frontier when the section is the last */
+    const int weighted = pymergetic_rxf_form_has_word(form, ROLE(alloc_weight)) && spec->word[ROLE(alloc_weight)] != 0;
+    uint64_t holes;
+    status = pymergetic_rxf_arena_world_get(band, pymergetic_rxf_arena_world_hole_count, &holes);
+    if (status != OK) {
+        return status;
+    }
+    uint64_t lo = 0;
+    uint64_t hi = frontier;
+    /* a border ends the section whose reserve the holes before it are: it stands at the frontier, behind the
+     * borders that are there (it is no object of the section that it ends) */
+    const int is_border = (form->caps[1] & 0x0Fu) && form->type == pymergetic_rxf_id_border;
+    const uint64_t gap = spec->gap;
+    if (gap % 8 != 0 || (gap != 0 && weighted && !is_border)) {
+        return pymergetic_rxf_status_invalid; /* a hole is on the grid of 8, and a weighted object has its section */
+    }
+    if (is_border || gap != 0) {
+        lo = frontier;
+    } else if (weighted || holes != 0) {
+        status = section(band, frontier, weighted, spec->word[ROLE(alloc_weight)], &lo, &hi);
+        if (status != OK) {
+            return status;
+        }
+    }
     uint64_t at = 0;
     uint64_t room = 0;
     int in_hole;
-    status = take_hole(band, size, &at, &room, &in_hole);
+    status = take_hole(band, size, lo, hi, &at, &room, &in_hole);
     if (status != OK) {
         return status;
     }
     if (!in_hole) {
-        if (size > limit - frontier) {
+        if (hi != frontier || gap > limit - frontier || size > limit - frontier - gap) {
             return pymergetic_rxf_status_no_space;
         }
-        at = frontier;
-        room = limit - frontier;
+        at = frontier + gap; /* the gap is made below, when the object stands */
+        room = limit - at;
     }
     status = pymergetic_rxf_form_make(band + at, room, form, &size);
     if (status != OK) {
@@ -1303,6 +1377,21 @@ int32_t pymergetic_rxf_arena_make(uint8_t *band, const pymergetic_rxf_arena_spec
         status = use_hole(band, at, room, size);
     } else {
         status = pymergetic_rxf_arena_world_set(band, pymergetic_rxf_arena_world_frontier, at + size);
+        if (status == OK && gap != 0) {
+            uint64_t head;
+            uint64_t count;
+            make_hole(band + frontier, gap);
+            status = pymergetic_rxf_arena_world_get(band, pymergetic_rxf_arena_world_hole_head, &head);
+            if (status == OK) {
+                status = pymergetic_rxf_arena_world_get(band, pymergetic_rxf_arena_world_hole_count, &count);
+            }
+            if (status == OK) {
+                pymergetic_rxf_arena_world_set(band, pymergetic_rxf_arena_world_hole_count, count + 1);
+                if (head == 0) {
+                    pymergetic_rxf_arena_world_set(band, pymergetic_rxf_arena_world_hole_head, frontier);
+                }
+            }
+        }
     }
     if (status != OK) {
         return status;

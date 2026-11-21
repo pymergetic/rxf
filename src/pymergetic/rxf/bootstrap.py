@@ -141,9 +141,10 @@ LATE = [
 ]
 
 
-def _place(arena: Arena, row: Row, *, forward_type: bool = False) -> None:
+def _place(arena: Arena, row: Row, *, forward_type: bool = False, gap: int = 0) -> None:
     made = arena.make(
         forward_type=forward_type,
+        gap=gap,
         parent=row.parent,
         type=row.type,
         name=row.name,
@@ -170,10 +171,34 @@ def fill(arena: Arena) -> None:
         _place(arena, row, forward_type=True)
 
 
-def fill_image(arena: Arena) -> None:
-    """Place the image and its borders behind the base types: they take the next ids, 34 to 38."""
+# the least room before a border, in bytes: a section that is empty still has room to grow
+GAP_FLOOR = 256
+
+
+def _gap(used: int, percent: int) -> int:
+    """The room before a border: its reserve in percent of the used size of the section, at least the floor,
+    on the grid of 8."""
+    return max(GAP_FLOOR, (used * percent // 100 + 7) // 8 * 8)
+
+
+def fill_image(arena: Arena, *, reserve: bool = True) -> None:
+    """Place the image and its borders behind the base types: they take the next ids, 34 to 38.
+
+    A border ends a section, and the room before it is the reserve of that section: the objects that
+    have a weight of the section take it (the band is sorted by weight, see `make`). The room is left
+    as a hole in front of each border, unless `reserve` is off.
+    """
+    section_start = (
+        0  # the section that the first border ends: the bootstrap, and the image
+    )
     for row in LATE:
-        _place(arena, row)
+        gap = 0
+        if reserve and row.type == ids.BORDER:
+            _weight, percent = BORDER_WEIGHTS[row.id]
+            gap = _gap(arena.frontier - section_start, percent)
+        _place(arena, row, gap=gap)
+        if row.type == ids.BORDER:
+            section_start = arena.frontier
 
 
 # The fields of the base types that have context words: type, name, kind, position, run (None: one word).
@@ -205,15 +230,20 @@ def fill_schema(arena: Arena) -> None:
 
 
 def new_arena(
-    capacity: int = 1 << 16, *, image: bool = True, with_schema: bool = True
+    capacity: int = 1 << 16,
+    *,
+    image: bool = True,
+    with_schema: bool = True,
+    reserve: bool = True,
 ) -> Arena:
     """An arena with the root and the base types; with the image and its borders and with the fields of the
     base types (`fill_schema`) unless told not to. The schema is the default: without it the arena does not
-    know which context words are ids and cannot refuse to release an object that a type names."""
+    know which context words are ids and cannot refuse to release an object that a type names. `reserve`
+    is the room before the borders (`fill_image`); the tests that count holes leave it out."""
     arena = Arena(capacity)
     fill(arena)
     if image:
-        fill_image(arena)
+        fill_image(arena, reserve=reserve)
     if with_schema:
         fill_schema(arena)
     return arena

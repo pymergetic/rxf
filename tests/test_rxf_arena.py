@@ -21,13 +21,13 @@ build_ext.build()
 
 from pymergetic.rxf import Arena, ObjectError, analyst, bootstrap, ids
 from tests import rxf_model as model
-from tests.rxf_doc import END, HELD, PLACES, TREE
+from tests.rxf_doc import END, GAPS, HELD, PLACES, TREE
 
 
 # Where the root keeps what it holds: read from the root of a filled arena, so that the damage below
 # lands on the words it means to damage.
 def _describe_the_root() -> dict[str, Any]:
-    root = bootstrap.new_arena(1 << 14, with_schema=False).object(0)
+    root = bootstrap.new_arena(1 << 14, with_schema=False, reserve=False).object(0)
     assert root is not None
     return root.describe()
 
@@ -71,8 +71,10 @@ def filled() -> Arena:
 def test_the_fill_places_the_objects_where_the_documentation_says(
     filled: Arena,
 ) -> None:
-    got = [(v.id, v.at, v.size) for v in filled.objects()]
+    got = [(v.id, v.at, v.size) for v in filled.objects() if v.id is not None]
     assert got == [(id, at, size) for id, _name, at, size in PLACES]
+    # and in front of each border the room that is its section's reserve: a hole
+    assert [(v.at, v.size) for v in filled.objects() if v.id is None] == GAPS
     assert filled.frontier == END
     assert len(got) == 39
 
@@ -126,7 +128,7 @@ def test_the_root_carries_the_world(filled: Arena) -> None:
     root = filled.object(0)
     assert root is not None
     # limit, frontier, mint, hole head, hole count, free ranges
-    assert root.context == [1 << 14, END, 39, 0, 0, 0]
+    assert root.context == [1 << 14, END, 39, GAPS[0][0], len(GAPS), 0]
     assert (filled.limit, filled.frontier, filled.mint) == (1 << 14, END, 39)
     assert root.size == 400
     assert root.word("alloc_weight") == 2**64 - 1  # pinned
@@ -155,7 +157,7 @@ def test_the_root_holds_the_lengths_the_types_give(filled: Arena) -> None:
 
 
 def test_a_type_gives_its_length_before_it_has_instances(filled: Arena) -> None:
-    arena = bootstrap.new_arena(1 << 14, with_schema=False)
+    arena = bootstrap.new_arena(1 << 14, with_schema=False, reserve=False)
     arena.set_fixed_length(ids.U8, 1)  # the length it already has: nothing changes
     arena.set_fixed_length(ids.BYTES, 12)  # no instances yet
     assert arena.fixed_length(ids.BYTES) == 12
@@ -185,7 +187,7 @@ def test_a_type_gives_its_length_before_it_has_instances(filled: Arena) -> None:
 def test_a_value_of_a_type_that_gives_its_length_has_none_of_its_own(
     filled: Arena,
 ) -> None:
-    arena = bootstrap.new_arena(1 << 14, with_schema=False)
+    arena = bootstrap.new_arena(1 << 14, with_schema=False, reserve=False)
     value = arena.make(parent=ids.IMAGE, type=ids.U8, payload=b"\x07")
     view = arena.object(value)
     assert view is not None
@@ -206,7 +208,7 @@ def test_a_value_of_a_type_that_gives_its_length_has_none_of_its_own(
 
 
 def test_an_object_cannot_have_a_type_that_does_not_exist() -> None:
-    arena = bootstrap.new_arena(1 << 14, with_schema=False)
+    arena = bootstrap.new_arena(1 << 14, with_schema=False, reserve=False)
     before = arena.bytes()
     with pytest.raises(ObjectError, match="missing"):
         arena.make(parent=ids.IMAGE, type=999)
@@ -218,13 +220,13 @@ def test_an_object_cannot_have_a_type_that_does_not_exist() -> None:
 
 def test_the_image_takes_the_next_ids(filled: Arena) -> None:
     """No id is set aside: what is made behind the base types takes the next id."""
-    ids_ = [v.id for v in filled.objects()]
+    ids_ = [v.id for v in filled.objects() if v.id is not None]
     assert ids_[31:39] == [31, 32, 33, 34, 35, 36, 37, 38]
     assert ids_[34] == ids.IMAGE == 34
 
 
 def test_the_bootstrap_is_the_base_types_and_nothing_else() -> None:
-    arena = bootstrap.new_arena(1 << 14, image=False, with_schema=False)
+    arena = bootstrap.new_arena(1 << 14, image=False, with_schema=False, reserve=False)
     got = [(v.id, v.at, v.size) for v in arena.objects()]
     assert [id for id, _at, _size in got] == list(range(34))  # ids 0 to 33
     assert (arena.frontier, arena.mint) == (3112, 34)  # where the image would start
@@ -236,7 +238,7 @@ def test_the_bootstrap_is_the_base_types_and_nothing_else() -> None:
 def test_the_image_is_a_step_behind_the_bootstrap() -> None:
     arena = bootstrap.new_arena(1 << 14, image=False, with_schema=False)
     bootstrap.fill_image(arena)
-    assert [(v.id, v.at, v.size) for v in arena.objects()] == [
+    assert [(v.id, v.at, v.size) for v in arena.objects() if v.id is not None] == [
         (id, at, size) for id, _name, at, size in PLACES
     ]
     assert arena.frontier == END
@@ -263,7 +265,7 @@ def test_the_borders_say_their_weight_and_reserve(filled: Arena) -> None:
 
 
 def test_an_object_is_what_make_was_told() -> None:
-    arena = bootstrap.new_arena(1 << 12, with_schema=False)
+    arena = bootstrap.new_arena(1 << 12, with_schema=False, reserve=False)
     id = arena.make(
         parent=ids.TYPES,
         type=ids.TYPE,
@@ -295,7 +297,7 @@ def test_an_object_is_what_make_was_told() -> None:
 
 
 def test_a_span_that_is_zero_becomes_the_size() -> None:
-    arena = bootstrap.new_arena(1 << 12, with_schema=False)
+    arena = bootstrap.new_arena(1 << 12, with_schema=False, reserve=False)
     id = arena.make(parent=ids.TYPES, type=ids.TYPE, name="t", words={"alloc_span": 0})
     view = arena.object(id)
     assert view is not None
@@ -303,7 +305,7 @@ def test_a_span_that_is_zero_becomes_the_size() -> None:
 
 
 def test_the_type_is_set_inside_the_width_the_caps_chose() -> None:
-    arena = bootstrap.new_arena(1 << 12, with_schema=False)
+    arena = bootstrap.new_arena(1 << 12, with_schema=False, reserve=False)
     view = arena.object(ids.U8)
     assert view is not None
     view.set_type(ids.TYPE)
@@ -317,7 +319,7 @@ def test_the_type_is_set_inside_the_width_the_caps_chose() -> None:
 
 
 def test_a_view_keeps_its_arena_alive() -> None:
-    arena = bootstrap.new_arena(1 << 12, with_schema=False)
+    arena = bootstrap.new_arena(1 << 12, with_schema=False, reserve=False)
     view = arena.object(ids.MODULE)
     assert view is not None
     del arena
@@ -348,7 +350,7 @@ def test_the_arena_refuses_what_is_not_made_of_it() -> None:
 
 
 def test_a_refusal_leaves_no_trace() -> None:
-    arena = bootstrap.new_arena(1 << 12, with_schema=False)
+    arena = bootstrap.new_arena(1 << 12, with_schema=False, reserve=False)
     before = arena.bytes()
     mint = arena.mint
     with pytest.raises(ObjectError, match="missing"):
@@ -404,7 +406,7 @@ def test_an_arena_too_small_for_the_fill_runs_out_in_the_middle() -> None:
 
 
 def test_an_arena_opened_from_its_bytes_is_the_same_arena() -> None:
-    arena = bootstrap.new_arena(1 << 14, with_schema=False)
+    arena = bootstrap.new_arena(1 << 14, with_schema=False, reserve=False)
     again = Arena.from_bytes(arena.bytes(), 1 << 14)
     assert again.bytes() == arena.bytes()
     assert analyst.check(again) == []
@@ -414,7 +416,7 @@ def test_an_arena_opened_from_its_bytes_is_the_same_arena() -> None:
 
 
 def test_an_arena_can_be_opened_in_more_room() -> None:
-    arena = bootstrap.new_arena(1 << 13, with_schema=False)
+    arena = bootstrap.new_arena(1 << 13, with_schema=False, reserve=False)
     bigger = Arena.from_bytes(arena.bytes(), 1 << 16)
     assert (bigger.capacity, bigger.limit) == (1 << 16, 1 << 16)
     with pytest.raises(ValueError, match="more room than there is"):
@@ -432,7 +434,9 @@ def opened(
     cut: int | None = None,
 ) -> Arena:
     """Bytes of the filled arena, damaged at the given places, opened as bytes from elsewhere."""
-    raw = bytearray(bootstrap.new_arena(1 << 14, with_schema=False).bytes())
+    raw = bytearray(
+        bootstrap.new_arena(1 << 14, with_schema=False, reserve=False).bytes()
+    )
     for at, data in (damage or {}).items():
         raw[at : at + len(data)] = data
     return Arena.from_bytes(
@@ -478,7 +482,7 @@ def test_bytes_from_elsewhere_are_checked_once_when_they_are_opened(
 
 def register_damage(damage: dict[str, bytes]) -> Arena:
     """An arena whose register of free ids holds three ranges, damaged in the register, opened as bytes."""
-    arena = bootstrap.new_arena(1 << 14, with_schema=False)
+    arena = bootstrap.new_arena(1 << 14, with_schema=False, reserve=False)
     for id in (9, 12, 15):
         arena.release(id)
     register = arena.object(arena.object(0).context[5])  # type: ignore[union-attr]
@@ -548,7 +552,7 @@ MAKEABLE = [
 def random_band(seed: int, count: int) -> Arena:
     """An arena after `count` random makes: every kind of object, under random holders."""
     rng = random.Random(seed)
-    arena = bootstrap.new_arena(1 << 20, with_schema=False)
+    arena = bootstrap.new_arena(1 << 20, with_schema=False, reserve=False)
     holders = [0, ids.TYPES, ids.RXF, ids.IMAGE]
     made = [v.id for v in arena.objects()]
     for _ in range(count):
@@ -575,7 +579,8 @@ def random_band(seed: int, count: int) -> Arena:
         if rng.random() < 0.5:
             # a span is the size of its object: 0 asks the arena to say it
             kwargs["words"] = {
-                n: 0 if n == "alloc_span" else rng.getrandbits(64)
+                # a weight has a meaning (the section the object stands in): the random band has none
+                n: 0 if n in ("alloc_span", "alloc_weight") else rng.getrandbits(64)
                 for n in MAKEABLE
                 if rng.random() < 0.3
             }
@@ -615,7 +620,7 @@ def test_every_object_of_a_random_band_is_what_the_model_says(seed: int) -> None
 
 
 def broken(mutate: Any) -> list[str]:
-    arena = bootstrap.new_arena(1 << 14, with_schema=False)
+    arena = bootstrap.new_arena(1 << 14, with_schema=False, reserve=False)
     mutate(arena)
     return sorted({finding.law for finding in analyst.check(arena)})
 

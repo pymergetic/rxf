@@ -20,7 +20,7 @@ from tests import rxf_model as model
 
 
 def fresh() -> Arena:
-    return bootstrap.new_arena(1 << 15)
+    return bootstrap.new_arena(1 << 15, reserve=False)
 
 
 def obj(arena: Arena, id: int) -> Object:
@@ -274,7 +274,7 @@ def test_a_type_with_fields_is_released_when_its_fields_are_gone() -> None:
 
 def test_without_the_fields_the_arena_does_not_know_which_words_are_ids() -> None:
     """The schema is a step of its own: an arena without it lets go of an object that a context names."""
-    arena = bootstrap.new_arena(1 << 15, with_schema=False)
+    arena = bootstrap.new_arena(1 << 15, with_schema=False, reserve=False)
     base = arena.make(parent=ids.TYPES, type=ids.TYPE, name="base", context=[0])
     arena.make(parent=ids.TYPES, type=ids.TYPE, name="derived", context=[1, base])
     arena.release(base)  # nothing says that this word of `derived` is an id
@@ -282,15 +282,16 @@ def test_without_the_fields_the_arena_does_not_know_which_words_are_ids() -> Non
 
 
 def test_the_schema_is_part_of_every_arena_unless_it_is_left_out() -> None:
-    """The default arena is the 39 bootstrap objects and the 13 fields behind them: 52 objects, 4808 bytes."""
+    """The default arena is the 39 bootstrap objects, the 4 rooms before the borders and the 13 fields behind them."""
     arena = bootstrap.new_arena(1 << 15)
-    assert (len(list(arena.objects())), arena.frontier, arena.mint) == (52, 4808, 52)
+    objects = [v for v in arena.objects() if v.id is not None]
+    assert (len(objects), arena.frontier, arena.mint) == (52, 5832, 52)
     assert [f.name for f in schema.fields(arena, ids.FIELD)] == [
         "kind",
         "position",
         "run",
     ]
-    bare = bootstrap.new_arena(1 << 15, with_schema=False)
+    bare = bootstrap.new_arena(1 << 15, with_schema=False, reserve=False)
     assert (len(list(bare.objects())), bare.frontier, bare.mint) == (39, 3640, 39)
     assert schema.fields(bare, ids.FIELD) == []
 

@@ -197,8 +197,9 @@ void bind_arena(nb::module_ &m) {
              [](space_t &s, uint64_t parent, std::optional<uint64_t> type, const std::optional<text_t> &name,
                 const std::optional<text_t> &payload, std::optional<std::vector<uint64_t>> context, bool hold,
                 std::optional<std::map<std::string, uint64_t>> words, bool forward_type,
-                std::optional<uint64_t> before) {
+                std::optional<uint64_t> before, uint64_t gap) {
                  arena::spec_t spec;
+                 spec.gap = gap;
                  spec.forward_type = forward_type ? 1 : 0;
                  spec.before = before.value_or(0);
                  object::form::form_t form;
@@ -260,10 +261,11 @@ void bind_arena(nb::module_ &m) {
              nb::kw_only(), nb::arg("parent"), nb::arg("type") = nb::none(), nb::arg("name") = nb::none(),
              nb::arg("payload") = nb::none(), nb::arg("context") = nb::none(), nb::arg("hold") = false,
              nb::arg("words") = nb::none(), nb::arg("forward_type") = false,
-             nb::arg("before") = nb::none(),
-             "make an object (in a hole that fits, or at the frontier) and link it: its id. It gets an identity, "
-             "a place in the ring of the parent, and hold words when asked. Its type has to be an object that "
-             "exists; only the bootstrap names a type that is made later (forward_type)")
+             nb::arg("before") = nb::none(), nb::arg("gap") = 0,
+             "make an object (in a hole of its section that fits, or at the frontier) and link it: its id. It gets "
+             "an identity, a place in the ring of the parent, and hold words when asked. Its type has to be an "
+             "object that exists; only the bootstrap names a type that is made later (forward_type). `gap` is "
+             "room left as a hole in front of it (at the frontier only): the reserve of the section a border ends")
         .def("reserve",
              [](space_t &s, uint64_t bound) {
                  uint64_t at;

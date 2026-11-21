@@ -39,13 +39,16 @@ PLACES = [
     (32, "intrinsic", 2928, 88),
     (33, "field", 3016, 96),
     (34, "image", 3112, 80),
-    (35, "original", 3192, 112),
-    (36, "changed", 3304, 112),
-    (37, "state", 3416, 112),
-    (38, "temp", 3528, 112),
+    (35, "original", 3448, 112),
+    (36, "changed", 3816, 112),
+    (37, "state", 4184, 112),
+    (38, "temp", 4552, 112),
 ]
 
-END = 3640
+END = 4664
+
+# the room left in front of each border, the reserve of the section it ends: at, size
+GAPS = [(3192, 256), (3560, 256), (3928, 256), (4296, 256)]
 
 # the tree of "Bootstrap objects": id -> (parent, type, bases); a type has bases, the others none
 TREE: dict[int, tuple[int | None, int | None, list[int] | None]] = {

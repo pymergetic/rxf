@@ -1,0 +1,260 @@
+"""The band is sorted by weight: the borders end the sections, the room before a border is its reserve.
+
+The image has four borders, `original` 4000, `changed` 3000, `state` 2000 and `temp` 1000, in the order of falling
+weight, and 256 bytes of room (a hole) in front of each. An object that has a weight stands in the section that
+ends at the first border whose weight is not above its own; an object without a weight stands behind the last
+border. These tests hold `make`, `move`, the analyst and the opened band to that.
+"""
+
+from __future__ import annotations
+
+import random
+from typing import Any
+
+import build_ext
+import pytest
+
+build_ext.build()
+
+from pymergetic.rxf import Arena, Object, ObjectError, analyst, bootstrap, ids
+from tests.rxf_doc import GAPS
+
+# the sections by weight: a weight, and where the room of its section stands (the hole in front of its border)
+ORIGINAL_GAP, CHANGED_GAP, STATE_GAP, TEMP_GAP = (at for at, _size in GAPS)
+SECTIONS = [
+    (5000, ORIGINAL_GAP),  # above original
+    (4000, ORIGINAL_GAP),  # the weight of the border: before it
+    (3500, CHANGED_GAP),
+    (2500, STATE_GAP),
+    (1500, TEMP_GAP),
+]
+
+
+def fresh() -> Arena:
+    return bootstrap.new_arena(1 << 15)
+
+
+def refused(reason: str) -> pytest.RaisesExc[ObjectError]:
+    return pytest.raises(ObjectError, match=reason)
+
+
+def leaf(arena: Arena, weight: int | None = None, name: str = "x", **more: Any) -> int:
+    """A small object under the image: with a weight when told one."""
+    words = None if weight is None else {"alloc_weight": weight}
+    return arena.make(parent=ids.IMAGE, type=ids.MODULE, name=name, words=words, **more)
+
+
+def view(arena: Arena, id: int) -> Object:
+    found = arena.object(id)
+    assert found is not None, id
+    return found
+
+
+def stands(arena: Arena, id: int) -> int:
+    at = arena.locate(id)
+    assert at is not None, id
+    return at
+
+
+def test_every_border_has_room_in_front_of_it_and_the_laws_hold() -> None:
+    arena = fresh()
+    holes = [(v.at, v.size) for v in arena.objects() if v.id is None]
+    assert holes == GAPS
+    assert arena.hole_count == len(GAPS) and arena.hole_head == GAPS[0][0]
+    assert [
+        view(arena, border).word("alloc_weight")
+        for border in (ids.ORIGINAL, ids.CHANGED, ids.STATE, ids.TEMP)
+    ] == [4000, 3000, 2000, 1000]
+    assert analyst.check(arena) == []
+
+
+@pytest.mark.parametrize(("weight", "room"), SECTIONS)
+def test_an_object_stands_in_the_room_of_its_section(weight: int, room: int) -> None:
+    arena = fresh()
+    made = leaf(arena, weight)
+    assert stands(arena, made) == room
+    assert view(arena, made).word("alloc_weight") == weight
+    assert analyst.check(arena) == []
+
+
+def test_a_weight_below_every_border_stands_behind_the_last_one() -> None:
+    arena = fresh()
+    end = arena.frontier
+    made = leaf(arena, 500)
+    assert stands(arena, made) == end
+    assert analyst.check(arena) == []
+
+
+def test_an_object_without_a_weight_does_not_take_the_reserve() -> None:
+    arena = fresh()
+    end = arena.frontier
+    first = leaf(arena)
+    zero = leaf(arena, 0, name="y")  # a weight of 0 is no weight
+    assert stands(arena, first) == end
+    assert stands(arena, zero) > end
+    assert arena.hole_count == len(GAPS)  # the four rooms are untouched
+    assert analyst.check(arena) == []
+
+
+def test_the_room_of_a_section_is_used_up_and_then_the_section_is_full() -> None:
+    arena = fresh()
+    size = view(arena, leaf(arena, 5000, name="a")).size
+    taken = 1
+    while True:
+        before = arena.bytes()
+        try:
+            leaf(arena, 5000, name=f"{taken}")
+        except ObjectError as stopped:
+            assert "no_space" in str(stopped)
+            assert arena.bytes() == before  # refused, nothing written
+            break
+        taken += 1
+    assert taken == GAPS[0][1] // size  # as many as the 256 bytes hold
+    assert analyst.check(arena) == []
+    # the other sections have their own room, and the arena itself still has room
+    assert stands(arena, leaf(arena, 3500, name="c")) == CHANGED_GAP
+
+
+def test_a_released_object_of_a_section_is_room_for_that_section_only() -> None:
+    arena = fresh()
+    # `intrinsic` is a type nobody has: its room, among the objects of the first section, is a hole of 88 bytes
+    where = stands(arena, ids.INTRINSIC)
+    arena.release(ids.INTRINSIC)
+    end = arena.frontier
+    plain = arena.make(
+        parent=ids.UINT, type=ids.TYPE, name="p", context=[1, ids.TYPE]
+    )  # no weight: not into that hole
+    assert stands(arena, plain) >= end and stands(arena, plain) != where
+    heavy = arena.make(
+        parent=ids.UINT,
+        type=ids.TYPE,
+        name="h",
+        context=[1, ids.TYPE],
+        words={"alloc_weight": 5000},
+    )
+    assert stands(arena, heavy) == where  # the lowest room of its section that fits
+    assert analyst.check(arena) == []
+
+
+def test_a_border_stands_at_the_frontier_whatever_the_rooms_are() -> None:
+    arena = fresh()
+    end = arena.frontier
+    border = arena.make(
+        parent=ids.IMAGE,
+        type=ids.BORDER,
+        name="late",
+        context=[0, 0],
+        words={"alloc_weight": 500},
+    )
+    assert stands(arena, border) == end
+    assert analyst.check(arena) == []
+
+
+def test_a_high_weight_is_not_the_child_of_a_lower_one() -> None:
+    arena = fresh()
+    holder = leaf(arena, 3500, name="holder", hold=True)
+    assert arena.make(
+        parent=holder, type=ids.MODULE, name="light", words={"alloc_weight": 3000}
+    )
+    before = arena.bytes()
+    with refused("invalid"):
+        arena.make(
+            parent=holder, type=ids.MODULE, name="heavy", words={"alloc_weight": 5000}
+        )
+    assert arena.bytes() == before
+    # an object without a weight says nothing: it can hang anywhere
+    assert arena.make(parent=holder, type=ids.MODULE, name="none")
+    # and the same rule holds for a move
+    heavy = leaf(arena, 5000, name="heavy")
+    with refused("invalid"):
+        arena.move(heavy, holder)
+    assert analyst.check(arena) == []
+
+
+def test_a_gap_is_on_the_grid_and_only_for_an_object_that_has_no_section() -> None:
+    arena = fresh()
+    before = arena.bytes()
+    with refused("invalid"):
+        leaf(arena, gap=7)
+    with refused("invalid"):
+        leaf(arena, 5000, gap=8)  # a weighted object stands in its section
+    with refused("no_space"):
+        leaf(arena, gap=1 << 20)
+    assert arena.bytes() == before
+    holes = arena.hole_count
+    end = arena.frontier
+    made = leaf(arena, gap=24)  # room of its own in front of it
+    assert (stands(arena, made), arena.hole_count) == (end + 24, holes + 1)
+    assert analyst.check(arena) == []
+
+
+def test_the_analyst_names_an_object_that_stands_in_the_wrong_section() -> None:
+    arena = fresh()
+    made = leaf(arena, 0)  # the word is there, with no weight
+    view(arena, made).set_word("alloc_weight", 5000)
+    laws = [f.law for f in analyst.check(arena)]
+    assert laws == ["weights"]
+
+
+def test_the_analyst_names_borders_that_are_not_in_the_order_of_falling_weight() -> (
+    None
+):
+    arena = fresh()
+    view(arena, ids.CHANGED).set_word("alloc_weight", 4500)
+    assert {f.law for f in analyst.check(arena)} == {"weights"}
+
+
+def test_an_opened_band_keeps_its_rooms() -> None:
+    arena = fresh()
+    leaf(arena, 5000)
+    again = Arena.from_bytes(arena.bytes(), arena.capacity)
+    assert analyst.check(again) == []
+    assert (again.hole_count, again.hole_head) == (arena.hole_count, arena.hole_head)
+    made = leaf(again, 3500)
+    assert stands(again, made) == CHANGED_GAP
+
+
+@pytest.mark.parametrize("seed", range(15))
+def test_random_weights_keep_every_law(seed: int) -> None:
+    """Weighted and plain makes, releases and moves: every refusal leaves the bytes alone, and the laws hold."""
+    rng = random.Random(seed)
+    arena = fresh()
+    made: list[int] = []
+    for step in range(300):
+        choice = rng.random()
+        before = arena.bytes()
+        if choice < 0.6 or not made:
+            weight = rng.choice([None, None, 0, 500, 1500, 2500, 3500, 4000, 5000])
+            try:
+                made.append(
+                    leaf(
+                        arena,
+                        weight,
+                        name=rng.choice("abcdefgh"),
+                        hold=rng.random() < 0.3,
+                    )
+                )
+            except ObjectError as refused_by:
+                assert "no_space" in str(refused_by)
+                assert arena.bytes() == before
+        elif choice < 0.9:
+            victim = rng.choice(made)
+            try:
+                arena.release(victim)
+                made.remove(victim)
+            except ObjectError as refused_by:
+                assert str(refused_by).endswith("invalid")  # it holds children
+                assert arena.bytes() == before
+        else:
+            who = rng.choice(made)
+            to = rng.choice(made)
+            try:
+                arena.move(who, to)
+            except ObjectError as refused_by:
+                assert str(refused_by).endswith("invalid")
+                assert arena.bytes() == before
+        if step % 20 == 0:
+            assert analyst.check(arena) == [], (seed, step)
+    assert analyst.check(arena) == []
+    again = Arena.from_bytes(arena.bytes(), arena.capacity)
+    assert analyst.check(again) == []

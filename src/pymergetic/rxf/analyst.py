@@ -21,6 +21,10 @@ what an image can be asked before it is trusted.
                one stands
     free ids   the register of free ids is well formed, and no id in it is in use
     fields     a field has a kind, a position and a run, and a kind that exists
+    weights    the borders stand in the order of falling weight; an object that has a
+               weight stands in the section that its weight says (it ends at the first
+               border whose weight is not above it), and is not the child of an object
+               with a lower weight
     references every context word that a field of its type says is an id holds the
                id of an object
     world      the frontier is inside the limit, and the mint is ahead of all ids
@@ -86,6 +90,7 @@ def check(arena: Arena) -> list[Finding]:
     found += _holes_of_the_world(arena, holes)
     found += _free_ids(arena, by_id)
     found += _schema(described, by_id)
+    found += _weights(described, by_id)
     found += _circle(by_id)
     found += _rings(by_id)
     found += _types(by_id)
@@ -159,6 +164,56 @@ def _free_ids(arena: Arena, by_id: dict[int, dict[str, Any]]) -> list[Finding]:
                 found.append(Finding("free ids", f"id {id} is free and in use"))
                 break
         previous_end = start + number
+    return found
+
+
+def _weights(
+    described: list[dict[str, Any]], by_id: dict[int, dict[str, Any]]
+) -> list[Finding]:
+    """The band is sorted by weight, with the borders in between."""
+    found: list[Finding] = []
+    borders = [
+        item
+        for item in described
+        if item["type"] == ids.BORDER and "alloc_weight" in item["words"]
+    ]
+    for earlier, later in itertools.pairwise(borders):
+        if later["words"]["alloc_weight"] >= earlier["words"]["alloc_weight"]:
+            found.append(
+                Finding(
+                    "weights",
+                    f"the border at {later['at']} is not lighter than the one at {earlier['at']}",
+                )
+            )
+    for item in described:
+        me = item["words"].get("identity_me")
+        weight = item["words"].get("alloc_weight")
+        if me is None or me == 0 or not weight or item["type"] == ids.BORDER:
+            continue
+        start = 0
+        end = None
+        for border in borders:
+            if border["words"]["alloc_weight"] <= weight:
+                end = border["at"]
+                break
+            start = border["at"] + border["size"]
+        if item["at"] < start or (end is not None and item["at"] >= end):
+            where = "" if end is None else f" before {end}"
+            found.append(
+                Finding(
+                    "weights",
+                    f"id {me}, weight {weight}, stands at {item['at']}, its section is from {start}{where}",
+                )
+            )
+        parent = by_id.get(item["words"].get("ring_parent", -1))
+        parent_weight = parent["words"].get("alloc_weight") if parent else None
+        if parent_weight and parent_weight < weight:
+            found.append(
+                Finding(
+                    "weights",
+                    f"id {me}, weight {weight}, is the child of a weight of {parent_weight}",
+                )
+            )
     return found
 
 
