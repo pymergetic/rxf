@@ -275,6 +275,92 @@ def test_an_object_that_a_c_process_makes_is_there_for_the_python_writer(
     assert analyst.check(writer.arena) == []
 
 
+@pytest.fixture(
+    scope="module",
+    params=[
+        (c, x)
+        for c, x in (("gcc", "g++"), ("clang", "clang++"))
+        if shutil.which(c) and shutil.which(x)
+    ]
+    or [pytest.param(("none", "none"), marks=pytest.mark.skip("no C++ compiler"))],
+)
+def cpp_reader(
+    request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
+) -> Path:
+    """The C++ reader, linked with the core that the C compiler of the same family built."""
+    cc, cxx = request.param
+    out = tmp_path_factory.mktemp("shm_cpp")
+    flags = ["-O2", "-g", "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-Wall", "-Wextra", "-Werror", "-Wconversion", "-Wshadow", f"-I{SRC}"]  # fmt: skip
+    core = subprocess.run(
+        [cc, "-std=c11", *flags, "-c", str(SRC / "pymergetic" / "rxf" / "arena" / "arena.c"), "-o", str(out / "arena.o")],
+        capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    assert core.returncode == 0, core.stderr
+    exe = out / "shm_peek"
+    build = subprocess.run(
+        [cxx, "-std=c++20", *flags, str(HERE / "rxf_cpp" / "shm_peek.cpp"), str(out / "arena.o"), "-o", str(exe)],
+        capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    assert build.returncode == 0, build.stderr
+    return exe
+
+
+@pytest.fixture(scope="module")
+def rust_reader(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The Rust reader, linked with the objects of the core (the door `arena` and the snippet `word_offset`)."""
+    if not (shutil.which("rustc") and COMPILERS):
+        pytest.skip("no Rust or no C compiler")
+    out = tmp_path_factory.mktemp("shm_rust")
+    objects: list[str] = []
+    for source in ("arena/arena.c", "object/snippets.c"):
+        obj = out / (Path(source).stem + ".o")
+        built = subprocess.run(
+            [COMPILERS[0], "-std=c11", "-O2", "-fPIC", f"-I{SRC}", "-c", str(SRC / "pymergetic" / "rxf" / source), "-o", str(obj)],
+            capture_output=True, text=True, check=False,
+        )  # fmt: skip
+        assert built.returncode == 0, built.stderr
+        objects += ["-C", f"link-arg={obj}"]
+    exe = out / "shm_peek"
+    build = subprocess.run(
+        ["rustc", "--edition", "2021", "-O", str(HERE / "rxf_rust" / "shm_peek.rs"), "-o", str(exe), *objects],
+        capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    assert build.returncode == 0, build.stderr
+    return exe
+
+
+def test_a_cpp_process_lists_the_arena_python_made(
+    cpp_reader: Path, segment: Path
+) -> None:
+    writer = written(segment)
+    done = run(cpp_reader, str(segment))
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.splitlines() == lines(writer.arena)
+
+
+def test_a_rust_process_lists_the_arena_python_made(
+    rust_reader: Path, segment: Path
+) -> None:
+    writer = written(segment)
+    done = run(rust_reader, str(segment))
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.splitlines() == lines(writer.arena)
+    # what a C process adds is listed by Rust too: one band, four languages
+    writer.arena.make(parent=ids.IMAGE, type=ids.MODULE, name="after")
+    assert run(rust_reader, str(segment)).stdout.splitlines() == lines(writer.arena)
+
+
+def test_the_readers_in_every_language_refuse_a_file_that_is_no_arena(
+    cpp_reader: Path, rust_reader: Path, tmp_path: Path
+) -> None:
+    junk = tmp_path / "junk"
+    junk.write_bytes(bytes(4096))
+    for reader in (cpp_reader, rust_reader):
+        done = run(reader, str(junk))
+        assert done.returncode == 1, reader
+        assert "status" in done.stderr
+
+
 def test_a_c_process_refuses_a_file_that_is_no_arena(
     tool: Path, tmp_path: Path
 ) -> None:

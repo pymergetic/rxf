@@ -844,7 +844,8 @@ comes out as flat bytes: no relocation, no data section.
   the view); a buffer that holds an arena is opened as it is; a read-only attach refuses every door that
   writes; what is no arena, is too short for its root, or is not on a grid of 8 is refused; a reader sees what
   the writer makes without attaching again; a second python process and a C process
-  (`tests/rxf_c/shm_tool.c`, built with both compilers under the sanitizers) list the same arena as the
+  (`tests/rxf_c/shm_tool.c`, built with both compilers under the sanitizers), a C++ process
+  (`tests/rxf_cpp/shm_peek.cpp`) and a Rust process (`tests/rxf_rust/shm_peek.rs`) list the same arena as the
   writer; an object that the C process makes is found by the python arena that was attached before it ran.
 - `tests/test_rxf_native.py`: for every compiler and optimisation level, the blobs are every function of the
   library; `fill` makes the module, the machine type that inherits `intrinsic` and one object per function with

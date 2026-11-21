@@ -23,9 +23,9 @@ struct form_t : pymergetic_rxf_form_t {
         pymergetic_rxf_form_type(this, id);
         return *this;
     }
-    /* `fixed` is the length the type gives, -1 when it gives none */
-    form_t &payload(uint64_t length, int64_t fixed = -1) {
-        pymergetic_rxf_form_payload(this, length, fixed);
+    /* `given` is the length the type gives, -1 when it gives none */
+    form_t &payload(uint64_t length, int64_t given = -1) {
+        pymergetic_rxf_form_payload(this, length, given);
         return *this;
     }
     form_t &name(uint8_t length) {

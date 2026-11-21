@@ -160,9 +160,17 @@ for the first use.
 **Cost:** a reader that looks while a `make` runs may see a band that is half written. The tests run one process
 at a time on the file.
 
-### The C process
+### The other languages
 
-**Chosen:** `tests/rxf_c/shm_tool.c` is a plain C program on the same core file as the fuzzer, and it
-lists, finds and makes. It is the proof that the band is the same bytes in two languages. Rust (named in the
-first-use decision) is not built: no Rust toolchain was used in this package, and a Rust reader would link
-the same C core through its door in the same way.
+**Chosen:** three readers on the same file, each a plain program on the same C core: `tests/rxf_c/shm_tool.c` lists,
+finds and makes; `tests/rxf_cpp/shm_peek.cpp` lists through the C++ views; `tests/rxf_rust/shm_peek.rs` lists through
+the C door (the object files of the core are linked into it). Each prints the lines that the python reader prints,
+and the tests compare them with the writer.
+
+**Why:** the band is one set of bytes, and the proof is that every language reads the same ones. The Rust
+program links the core and does not read the format itself: the core stays the one defining language.
+
+**Found on the way:** the strict C++ build (`-Wshadow -Werror`) found a parameter in `form.hpp` that hid a member;
+it was renamed.
+
+**Not done:** a writer in Rust or C++ (the C tool shows that a second process can write), and any lock.
