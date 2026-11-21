@@ -96,3 +96,38 @@ otherwise be the first hole that fits.
 `make` walks the band to find the borders when the object has a weight or when there are holes. That is as long
 as the band. The alloc words of the borders (prev, next) are empty and could chain them, so the walk would
 be as long as the number of borders; not done.
+
+## Topic A: native code in the band (stage 3, x86_64)
+
+### Where the intrinsics stand
+
+**Chosen:** `rxf/native/<machine>/<function>`, instances of the type `types/<machine>`, which has `intrinsic` as
+its base. The module `native` and the types are made by a step behind the schema (`pymergetic.rxf.native.fill`),
+not by the bootstrap.
+
+**Why:** the bootstrap must not grow (decided earlier). A machine type per machine lets the schema say what an
+intrinsic is, and `native.load` walks only what belongs to one machine.
+
+### How the bytes get in
+
+**Chosen:** `native.fill(arena, blobs)` takes bytes. A build step, `tools/snippet_blobs.py`, compiles
+`snippets.c` freestanding and cuts one section per function; it is shared by the tests and the step.
+
+**Why:** the rules say a build step may make bytes and no source text. The tests that proved the blobs flat now
+use the same tool, so there is one way of building them.
+
+### Weight of the intrinsics
+
+**Chosen:** none. The intrinsics are unweighted and stand at the frontier, behind the last border.
+
+**Why:** the reserve of a section is 256 bytes and the code of the library is about 3 KB: it would not fit. A
+weight for the code belongs to the decision how a full section grows (topic B, not decided).
+
+### Running
+
+**Chosen:** `native.load` copies the payload into an executable `mmap` page and calls it through `ctypes`. It
+needs the C signature of the function (`native.ABI`), which is kept in Python next to the module. A host that is
+not x86_64 Linux refuses with `NotImplementedError`; the code for other machines is carried.
+
+**Not done:** an emulator (unicorn) to run other machines, and calls from one intrinsic into another. A blob
+has no relocation, so a call from one into another would have to go through the caller.

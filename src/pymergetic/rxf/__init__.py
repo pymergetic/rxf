@@ -10,6 +10,7 @@ and this package is the python face:
 - `bootstrap`: the objects that exist from the start
 - `gaps`: the ids that were given and are free again
 - `schema`: the fields of a type, as objects, and the context words by name
+- `native`: machine code in the band, the snippets of the library as intrinsics
 - `analyst`: the laws of the band, checked on a whole arena
 
 The extension module is built with `tools/build_ext.py`.
@@ -18,7 +19,7 @@ The extension module is built with `tools/build_ext.py`.
 from __future__ import annotations
 
 try:
-    from . import analyst, bootstrap, gaps, schema
+    from . import analyst, bootstrap, gaps, native, schema
     from .rxf import (
         FIXED_IDS,
         Arena,
@@ -50,6 +51,7 @@ __all__ = [
     "form_size",
     "gaps",
     "ids",
+    "native",
     "schema",
     "status_name",
     "words",

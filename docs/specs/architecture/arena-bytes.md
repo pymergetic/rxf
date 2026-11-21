@@ -107,6 +107,38 @@ not part of the format:
 3. with state data, for a living image
 4. with all temp data: the end
 
+### Native code
+
+The functions of the library are also machine code. `object/snippets.c` wraps single functions, and built
+freestanding each wrapper is one flat blob: no relocation, no data section, no helper left, at every optimisation
+level, so the bytes run at any address. A step behind the bootstrap puts them into a band as objects
+(`pymergetic.rxf.native`); the bootstrap does not know it. Taken during the night run, see
+`docs/night-decisions.md`, so far not confirmed:
+
+```
+rxf
+`- native                 module
+   `- x86_64              module, one per machine
+      |- caps_at          instance of the type x86_64: its payload is the machine code
+      |- layout
+      `- ...
+types
+`- x86_64                 type, base `intrinsic` (context [1, 32]): what its instances are
+```
+
+- The type of a machine inherits `intrinsic` (id 32), one type per machine. Its instances are the functions, the
+  name is the name of the function, the payload is the code. The type gives no payload length: a function is
+  as long as its code.
+- The module and the types are made behind the schema, so they take the next ids. Nothing of it is a bootstrap
+  object, and a second machine takes the module `native` that is there.
+- The step carries code for any machine. Running needs the machine: `load` copies the bytes into an
+  executable page and calls them as C functions, on x86_64 Linux only, and refuses on another host.
+- Nothing is compiled by the arena. A build step (`tools/snippet_blobs.py`) makes the bytes and gives them to
+  `fill`, so the band holds bytes and no source.
+- What the type library says is protected by the schema: the machine type names `intrinsic` as its base, so
+  `intrinsic` is not released while the type stands, and the machine type is not released while a function
+  is an instance of it.
+
 ### Weights and sections
 
 The band is sorted by weight, and a border ends a section. Taken during the night run, see
@@ -789,6 +821,11 @@ comes out as flat bytes: no relocation, no data section.
   shape the caps can say, the core writes the very bytes the model writes and
   reads them back; what is no object is refused for the reason that makes it
   none, and an object that is cut is never read.
+- `tests/test_rxf_native.py`: for every compiler and optimisation level, the blobs are every function of the
+  library; `fill` makes the module, the machine type that inherits `intrinsic` and one object per function with
+  the bytes as its payload; the arena stays lawful, survives its own bytes, and refuses to release what the
+  code stands on; and the `layout` that stands in the band runs and answers, for every object of that band,
+  what the views of the arena answer.
 - `tests/test_rxf_weight.py`: an object of a weight stands in the room before the border its section
   ends at, a full section says `no_space` and writes nothing, an object without a weight does not take that
   room, a border stands at the frontier, a high weight is not the child of a lower one, the analyst names

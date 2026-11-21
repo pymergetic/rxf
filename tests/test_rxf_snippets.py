@@ -14,110 +14,30 @@ function becomes one blob. The tests hold that chain to itself:
 from __future__ import annotations
 
 import ctypes
-import mmap
-import platform
 import random
-import re
-import shutil
 import subprocess
-import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import build_ext
 import pytest
+import snippet_blobs
+from snippet_blobs import BINUTILS, CONFIGS, PREFIX, SNIPPETS, SRC
 
+build_ext.build()
+
+from pymergetic.rxf import native
 from tests import rxf_model as model
+from tests.rxf_mirrors import Form, Layout
 
-HERE = Path(__file__).resolve().parent
-SRC = HERE.parent / "src"
-SNIPPETS = SRC / "pymergetic" / "rxf" / "object" / "snippets.c"
-
-CAN_RUN = sys.platform == "linux" and platform.machine() == "x86_64"
-
-FLAGS = [
-    "-std=c11",
-    "-ffreestanding",
-    "-fno-builtin",
-    "-fno-stack-protector",
-    "-fno-jump-tables",
-    "-fno-asynchronous-unwind-tables",
-    "-fno-unwind-tables",
-    "-fcf-protection=none",
-    "-fno-pic",
-    "-fno-plt",
-    "-ffunction-sections",
-    "-Wall",
-    "-Wextra",
-    "-Werror",
-    "-Wconversion",
-    "-Wshadow",
-    # no vector registers: a vectorised loop brings constants in a data section
-    *(["-mgeneral-regs-only"] if platform.machine() in ("x86_64", "aarch64") else []),
-]
-# a switch can become a table of data, and neighbouring byte operations can be merged into one
-# operation with a constant from memory: both compilers are told not to
-EXTRA = {
-    "gcc": [
-        "-fno-tree-switch-conversion",
-        "-fno-tree-vectorize",
-        "-fno-tree-slp-vectorize",
-    ],
-    "clang": ["-fno-vectorize", "-fno-slp-vectorize"],
-}
-CONFIGS = [
-    (compiler, optimisation)
-    for compiler in ("gcc", "clang")
-    if shutil.which(compiler)
-    for optimisation in ("-O0", "-Os", "-O2", "-O3")
-]
-BINUTILS = all(shutil.which(tool) for tool in ("readelf", "objcopy", "size"))
-
-# the sections of an object file that are no code and no data of the program
-IGNORED = {
-    ".comment",
-    ".llvm_addrsig",
-    ".symtab",
-    ".strtab",
-    ".shstrtab",
-    ".note.GNU-stack",
-    ".note.gnu.property",
-}
-
-PREFIX = "pymergetic_rxf_snippet_"
-ABI = {
-    # name: (return type, argument types)
-    "caps_at": (ctypes.c_void_p, (ctypes.c_void_p, ctypes.c_uint)),
-    "caps_add_at": (ctypes.c_void_p, (ctypes.c_void_p, ctypes.c_uint)),
-    "caps_2": (ctypes.c_void_p, (ctypes.c_void_p,)),
-    "caps_bytes": (ctypes.c_uint, (ctypes.c_void_p,)),
-    "place": (ctypes.c_void_p, (ctypes.c_void_p,)),
-    "exists": (ctypes.c_int, (ctypes.c_void_p,)),
-    "words_mask": (ctypes.c_uint32, (ctypes.c_void_p,)),
-    "layout": (
-        ctypes.c_int32,
-        (ctypes.c_void_p, ctypes.c_uint64, ctypes.c_int64, ctypes.c_void_p),
-    ),
-    "word_offset": (ctypes.c_uint64, (ctypes.c_void_p, ctypes.c_uint)),
-    "word_set": (
-        ctypes.c_int32,
-        (ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint, ctypes.c_uint64),
-    ),
-    "type_set": (ctypes.c_int32, (ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint64)),
-    "form_init": (None, (ctypes.c_void_p,)),
-    "form_bits": (None, (ctypes.c_void_p, ctypes.c_uint, ctypes.c_uint)),
-    "form_word": (None, (ctypes.c_void_p, ctypes.c_uint)),
-    "form_type": (None, (ctypes.c_void_p, ctypes.c_uint64)),
-    "form_payload": (None, (ctypes.c_void_p, ctypes.c_uint64, ctypes.c_int64)),
-    "form_name": (None, (ctypes.c_void_p, ctypes.c_uint8)),
-    "form_context": (None, (ctypes.c_void_p, ctypes.c_uint8)),
-    "form_size": (ctypes.c_int32, (ctypes.c_void_p, ctypes.c_void_p)),
-    "form_make": (
-        ctypes.c_int32,
-        (ctypes.c_void_p, ctypes.c_uint64, ctypes.c_void_p, ctypes.c_void_p),
-    ),
-}
+CAN_RUN = native.can_run()
+ABI = native.ABI
 FUNCTIONS = list(ABI)
+Machine = native.Machine
+build = snippet_blobs.build
+sections = snippet_blobs.sections
+blob = snippet_blobs.blob
 
 STATUS = {
     "ok": 0,
@@ -136,99 +56,9 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-class Form(ctypes.Structure):
-    """pymergetic_rxf_form_t (object/form.h)."""
-
-    _fields_ = [
-        ("caps", ctypes.c_uint8 * 8),
-        ("type", ctypes.c_uint64),
-        ("payload_len", ctypes.c_uint64),
-        ("fixed", ctypes.c_int64),
-        ("name_len", ctypes.c_uint8),
-        ("context_len", ctypes.c_uint8),
-    ]
-
-
-class Layout(ctypes.Structure):
-    """pymergetic_rxf_object_layout_t (object/layout.h)."""
-
-    _fields_ = [
-        ("type", ctypes.c_uint64),
-        ("payload_len", ctypes.c_uint64),
-        ("words_at", ctypes.c_uint64),
-        ("context_at", ctypes.c_uint64),
-        ("payload_at", ctypes.c_uint64),
-        ("name_at", ctypes.c_uint64),
-        ("size", ctypes.c_uint64),
-        ("words_mask", ctypes.c_uint32),
-        ("caps_len", ctypes.c_uint8),
-        ("type_width", ctypes.c_uint8),
-        ("payload_width", ctypes.c_uint8),
-        ("name_len", ctypes.c_uint8),
-        ("context_len", ctypes.c_uint8),
-        ("has_payload", ctypes.c_uint8),
-        ("has_name", ctypes.c_uint8),
-        ("has_context", ctypes.c_uint8),
-    ]
-
-
 def test_the_mirrors_have_the_size_the_headers_assert() -> None:
     assert ctypes.sizeof(Form) == 40  # pymergetic_rxf_form_is_40_bytes
     assert ctypes.sizeof(Layout) == 72  # pymergetic_rxf_object_layout_is_72_bytes
-
-
-def build(compiler: str, optimisation: str, out: Path) -> Path:
-    obj = out / f"snippets-{compiler}{optimisation}.o"
-    done = subprocess.run(
-        [
-            compiler,
-            *FLAGS,
-            *EXTRA[compiler],
-            optimisation,
-            f"-I{SRC}",
-            "-c",
-            str(SNIPPETS),
-            "-o",
-            str(obj),
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert done.returncode == 0, done.stderr
-    return obj
-
-
-def sections(obj: Path) -> dict[str, int]:
-    """Name and size of every section of the object file that holds bytes."""
-    text = subprocess.run(
-        ["size", "-A", str(obj)], capture_output=True, text=True, check=True
-    ).stdout
-    found: dict[str, int] = {}
-    for line in text.splitlines():
-        match = re.match(r"^(\.\S+)\s+(\d+)\s+\d+\s*$", line)
-        if match and int(match.group(2)) > 0 and match.group(1) not in IGNORED:
-            found[match.group(1)] = int(match.group(2))
-    return found
-
-
-def blob(obj: Path, function: str, out: Path) -> bytes:
-    """The machine code of one snippet: its section, as flat bytes."""
-    flat = out / f"{function}.bin"
-    subprocess.run(
-        [
-            "objcopy",
-            "-O",
-            "binary",
-            f"--only-section=.text.{PREFIX}{function}",
-            str(obj),
-            str(flat),
-        ],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    return flat.read_bytes()
 
 
 @pytest.fixture(scope="module", params=CONFIGS, ids=[f"{c}{o}" for c, o in CONFIGS])
@@ -253,26 +83,6 @@ def test_every_snippet_is_flat(built: tuple[Path, Path]) -> None:
 
 
 # ---- the bytes run -------------------------------------------------------------------------
-
-
-_KEEP: list[Any] = []  # the executable pages live as long as the process
-
-
-class Machine:
-    """Machine code in an executable page, callable as a C function."""
-
-    def __init__(self, code: bytes, restype: Any, *argtypes: Any) -> None:
-        page = mmap.mmap(
-            -1,
-            max(len(code), 1),
-            prot=mmap.PROT_READ | mmap.PROT_WRITE | mmap.PROT_EXEC,
-        )
-        page.write(code)
-        anchor = ctypes.c_char.from_buffer(page)
-        self.call: Callable[..., Any] = ctypes.CFUNCTYPE(restype, *argtypes)(
-            ctypes.addressof(anchor)
-        )
-        _KEEP.extend([page, anchor, self.call])
 
 
 @pytest.fixture(scope="module")
