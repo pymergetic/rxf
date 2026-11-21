@@ -159,8 +159,14 @@ static int make_random(uint8_t *band, uint64_t *holders, size_t *holder_count, s
         if (below(4) == 0) {
             pymergetic_rxf_form_word(&spec.form, extra[i]);
             spec.word[extra[i]] = rnd();
+            if (extra[i] == pymergetic_rxf_object_word_alloc_weight && below(2)) {
+                /* a weight that a section can have: the borders of the arena are the objects of the type border */
+                spec.word[extra[i]] = 500 * (below(10));
+            }
         }
     }
+    /* room in front of the object: the reserve of a section (a hole), sometimes on the grid and sometimes not */
+    spec.gap = below(5) == 0 ? (below(4) == 0 ? below(100) : 8 * below(20)) : 0;
     if (below(5)) {
         pymergetic_rxf_form_type(&spec.form, below(40));
     }
@@ -281,6 +287,8 @@ static int fuzz_arena(void) {
         CHECK(pymergetic_rxf_arena_world_get(band, pymergetic_rxf_arena_world_free_ids, &register_id) == 0);
         /* (the register of the free ids is one more live object, once there is one) */
         CHECK(walk_whole(band, 1 + made - released + (register_id != 0 ? 1 : 0)) == 0);
+        /* what the doors made is a band that `open` accepts as it is: another process may map it */
+        CHECK(pymergetic_rxf_arena_open(band, capacity) == pymergetic_rxf_status_ok);
         uint64_t mint;
         CHECK(pymergetic_rxf_arena_world_get(band, pymergetic_rxf_arena_world_mint, &mint) == 0);
         CHECK(mint >= 1);

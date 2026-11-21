@@ -22,6 +22,7 @@ build_ext.build()
 from pymergetic.rxf import Arena, ObjectError, analyst, bootstrap, ids
 from tests import rxf_model as model
 from tests.rxf_doc import END, GAPS, HELD, PLACES, TREE
+from tests.rxf_seeds import seeds
 
 
 # Where the root keeps what it holds: read from the root of a filled arena, so that the damage below
@@ -542,10 +543,12 @@ def test_an_arena_may_have_more_room_than_its_band_uses() -> None:
 
 # ---- random bands -------------------------------------------------------------------------------------
 
+# (a weight has a meaning, the section the object stands in, and the objects of the type border are ordered
+# by it: the random band has none, `tests/test_rxf_weight.py` has them)
 MAKEABLE = [
     name
     for name in model.WORD_NAMES
-    if not name.startswith(("identity_", "ring_", "hold_"))
+    if not name.startswith(("identity_", "ring_", "hold_")) and name != "alloc_weight"
 ]
 
 
@@ -579,8 +582,7 @@ def random_band(seed: int, count: int) -> Arena:
         if rng.random() < 0.5:
             # a span is the size of its object: 0 asks the arena to say it
             kwargs["words"] = {
-                # a weight has a meaning (the section the object stands in): the random band has none
-                n: 0 if n in ("alloc_span", "alloc_weight") else rng.getrandbits(64)
+                n: 0 if n == "alloc_span" else rng.getrandbits(64)
                 for n in MAKEABLE
                 if rng.random() < 0.3
             }
@@ -591,7 +593,7 @@ def random_band(seed: int, count: int) -> Arena:
     return arena
 
 
-@pytest.mark.parametrize("seed", range(6))
+@pytest.mark.parametrize("seed", seeds(6))
 def test_random_bands_keep_every_law(seed: int) -> None:
     arena = random_band(seed, 150)
     assert analyst.check(arena) == []
@@ -603,7 +605,7 @@ def test_random_bands_keep_every_law(seed: int) -> None:
     ]
 
 
-@pytest.mark.parametrize("seed", range(4))
+@pytest.mark.parametrize("seed", seeds(4))
 def test_every_object_of_a_random_band_is_what_the_model_says(seed: int) -> None:
     arena = random_band(100 + seed, 80)
     raw = arena.bytes()

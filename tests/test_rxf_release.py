@@ -26,6 +26,7 @@ from pymergetic.rxf import (
     ids,
 )
 from tests.rxf_doc import PLACES, TREE
+from tests.rxf_seeds import seeds
 
 
 def fresh() -> Arena:
@@ -852,7 +853,7 @@ def shown(arena: Arena, holder: int) -> list[int]:
     return [child for child in arena.children(holder) if child != register]
 
 
-@pytest.mark.parametrize("seed", range(20))
+@pytest.mark.parametrize("seed", seeds(20))
 def test_random_operations_keep_every_law_and_agree_with_the_model(seed: int) -> None:
     rng = random.Random(seed)
     arena = fresh()

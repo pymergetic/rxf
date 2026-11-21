@@ -174,3 +174,32 @@ program links the core and does not read the format itself: the core stays the o
 it was renamed.
 
 **Not done:** a writer in Rust or C++ (the C tool shows that a second process can write), and any lock.
+
+## Topic D: long runs and hardening
+
+### What ran
+
+On the 88-core machine (176 logical cores, `pytest -n 88`):
+
+- the C fuzzer under the address and undefined-behaviour sanitizers, both compilers at `-O1` and `-O2`, four
+  sections, 1500 seeds each: 24000 runs, no finding after the changes below;
+- the python random tests (random bands, random releases and moves, schema, weights, layouts), 3000 seeds each:
+  27186 runs, no finding after the changes below.
+
+The seeds are asked for by environment: `RXF_FUZZ_SEEDS` for the fuzzer, `RXF_SEEDS` for the python tests
+(`tests/rxf_seeds.py`); the default stays quick.
+
+### What the long runs found
+
+- With the first 400 seeds, two borders of the same weight (0) in a random band broke the law that the
+  borders fall in weight. The doors did not keep it. Now `make` refuses (invalid) a border with a weight that
+  is not lighter than the last border before it, and a test says so.
+- The fuzzer did not know weights or gaps, so it did not exercise the section search. It makes objects with
+  weights that a section can have and with a gap, on the grid and off it, and after every random run the band it
+  made has to be one that `open` accepts as it is.
+- The strict C++ build found a shadowed parameter in `form.hpp` (see topic C).
+
+### Not done
+
+No fuzzer for `attach` on memory that changes while it is read (there is no lock, topic C), and none for the native
+step (its input is bytes that a build step made).

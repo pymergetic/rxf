@@ -29,6 +29,7 @@ from pymergetic.rxf import (
     words,
 )
 from tests import rxf_model as model
+from tests.rxf_seeds import seeds
 
 
 def refused(raw: bytes, fixed_length: int | None = None) -> str:
@@ -174,7 +175,7 @@ def test_a_u8_value_is_eight_bytes() -> None:
 # ---- the model --------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("seed", range(8))
+@pytest.mark.parametrize("seed", seeds(8))
 def test_the_core_writes_the_bytes_the_model_writes(seed: int) -> None:
     rng = random.Random(seed)
     for _ in range(150):
@@ -184,7 +185,7 @@ def test_the_core_writes_the_bytes_the_model_writes(seed: int) -> None:
         ), shape
 
 
-@pytest.mark.parametrize("seed", range(8))
+@pytest.mark.parametrize("seed", seeds(8))
 def test_what_encode_puts_in_decode_gives_back(seed: int) -> None:
     rng = random.Random(1000 + seed)
     for _ in range(150):
@@ -204,7 +205,7 @@ def test_what_encode_puts_in_decode_gives_back(seed: int) -> None:
         ] == len(raw)
 
 
-@pytest.mark.parametrize("seed", range(4))
+@pytest.mark.parametrize("seed", seeds(4))
 def test_the_form_size_is_the_size_of_what_is_made(seed: int) -> None:
     rng = random.Random(2000 + seed)
     for _ in range(150):
@@ -306,7 +307,7 @@ def test_an_empty_caps_byte_is_allowed_only_a_set_free_bit_is_not() -> None:
     assert decode(bytes([0x13, 0x00, 0x00, 0, 0, 0, 0, 0]))["size"] == 8
 
 
-@pytest.mark.parametrize("seed", range(4))
+@pytest.mark.parametrize("seed", seeds(4))
 def test_an_object_that_is_cut_is_never_read(seed: int) -> None:
     rng = random.Random(3000 + seed)
     for _ in range(40):

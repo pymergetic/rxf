@@ -18,6 +18,7 @@ build_ext.build()
 
 from pymergetic.rxf import Arena, Object, ObjectError, analyst, bootstrap, ids
 from tests.rxf_doc import GAPS
+from tests.rxf_seeds import seeds
 
 # the sections by weight: a weight, and where the room of its section stands (the hole in front of its border)
 ORIGINAL_GAP, CHANGED_GAP, STATE_GAP, TEMP_GAP = (at for at, _size in GAPS)
@@ -150,6 +151,31 @@ def test_a_border_stands_at_the_frontier_whatever_the_rooms_are() -> None:
     assert analyst.check(arena) == []
 
 
+def test_a_border_is_lighter_than_the_one_before_it() -> None:
+    arena = fresh()
+    before = arena.bytes()
+    for weight in (1000, 1500, 4000, 0xFFFF):  # not lighter than temp, the last
+        with refused("invalid"):
+            arena.make(
+                parent=ids.IMAGE,
+                type=ids.BORDER,
+                name="late",
+                context=[0, 0],
+                words={"alloc_weight": weight},
+            )
+    assert arena.bytes() == before
+    # a border without a weight orders nothing; the lightest weight there is can follow once
+    arena.make(parent=ids.IMAGE, type=ids.BORDER, name="loose", context=[0, 0])
+    arena.make(
+        parent=ids.IMAGE,
+        type=ids.BORDER,
+        name="last",
+        context=[0, 0],
+        words={"alloc_weight": 999},
+    )
+    assert analyst.check(arena) == []
+
+
 def test_a_high_weight_is_not_the_child_of_a_lower_one() -> None:
     arena = fresh()
     holder = leaf(arena, 3500, name="holder", hold=True)
@@ -214,7 +240,7 @@ def test_an_opened_band_keeps_its_rooms() -> None:
     assert stands(again, made) == CHANGED_GAP
 
 
-@pytest.mark.parametrize("seed", range(15))
+@pytest.mark.parametrize("seed", seeds(15))
 def test_random_weights_keep_every_law(seed: int) -> None:
     """Weighted and plain makes, releases and moves: every refusal leaves the bytes alone, and the laws hold."""
     rng = random.Random(seed)

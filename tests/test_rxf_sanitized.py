@@ -13,6 +13,7 @@ cores runs them side by side.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -25,7 +26,8 @@ SRC = HERE.parent / "src"
 COMPILERS = [name for name in ("gcc", "clang") if shutil.which(name)]
 OPTIMISATIONS = ["-O1", "-O2"]
 SECTIONS = ["layout", "forms", "arena", "damage"]
-SEEDS = range(6)
+# a night run asks for more: RXF_FUZZ_SEEDS=500 pytest tests/test_rxf_sanitized.py -n 88
+SEEDS = range(int(os.environ.get("RXF_FUZZ_SEEDS", "6")))
 
 pytestmark = pytest.mark.skipif(not COMPILERS, reason="no C compiler")
 

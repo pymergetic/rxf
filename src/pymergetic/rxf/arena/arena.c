@@ -708,7 +708,7 @@ static int32_t coalesce(uint8_t *band) {
  * An object without a weight is of the last section, behind every border: it ends at the frontier. The root
  * is the first object, and it is never in a section. */
 static int32_t section(const uint8_t *band, uint64_t frontier, int weighted, uint64_t weight, uint64_t *lo,
-                       uint64_t *hi) {
+                       uint64_t *hi, int *has_border, uint64_t *last_weight) {
     located_t root;
     const int32_t status = load_root(band, &root);
     if (status != OK) {
@@ -716,6 +716,8 @@ static int32_t section(const uint8_t *band, uint64_t frontier, int weighted, uin
     }
     *lo = root.layout.size;
     *hi = frontier;
+    *has_border = 0;
+    *last_weight = 0;
     for (uint64_t at = root.layout.size; at < frontier;) {
         located_t where;
         where.at = at;
@@ -731,6 +733,8 @@ static int32_t section(const uint8_t *band, uint64_t frontier, int weighted, uin
                 return OK;
             }
             *lo = at + where.layout.size;
+            *has_border = 1;
+            *last_weight = border_weight;
         }
         at += where.layout.size;
     }
@@ -1320,10 +1324,24 @@ int32_t pymergetic_rxf_arena_make(uint8_t *band, const pymergetic_rxf_arena_spec
     if (gap % 8 != 0 || (gap != 0 && weighted && !is_border)) {
         return pymergetic_rxf_status_invalid; /* a hole is on the grid of 8, and a weighted object has its section */
     }
+    int has_border = 0;
+    uint64_t last_weight = 0;
     if (is_border || gap != 0) {
         lo = frontier;
+        if (is_border && pymergetic_rxf_form_has_word(form, ROLE(alloc_weight))) {
+            /* the borders stand in the order of falling weight: this one is lighter than the last */
+            uint64_t from;
+            uint64_t to;
+            status = section(band, frontier, 0, 0, &from, &to, &has_border, &last_weight);
+            if (status != OK) {
+                return status;
+            }
+            if (has_border && spec->word[ROLE(alloc_weight)] >= last_weight) {
+                return pymergetic_rxf_status_invalid;
+            }
+        }
     } else if (weighted || holes != 0) {
-        status = section(band, frontier, weighted, spec->word[ROLE(alloc_weight)], &lo, &hi);
+        status = section(band, frontier, weighted, spec->word[ROLE(alloc_weight)], &lo, &hi, &has_border, &last_weight);
         if (status != OK) {
             return status;
         }

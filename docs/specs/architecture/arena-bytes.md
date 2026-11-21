@@ -177,6 +177,8 @@ The band is sorted by weight, and a border ends a section. Taken during the nigh
   none, the section is full and `make` says `no_space`: nothing is moved to make room. An object without a
   weight takes the lowest hole behind the last border, or the frontier; the holes in front of a border are
   for the objects of that section only. A border is never put into a hole: it stands at the frontier.
+- A border with a weight is lighter than the last border before it: `make` refuses (invalid) a border that is
+  not. A border without a weight orders nothing.
 - A high weight is not the child of a lower one: `make` and `move` refuse it (invalid). An object or a parent
   without a weight says nothing.
 - A hole of a released object that touches the reserve is one hole with it: the section gets the room back.
@@ -857,6 +859,8 @@ comes out as flat bytes: no relocation, no data section.
   room, a border stands at the frontier, a high weight is not the child of a lower one, the analyst names
   what stands in the wrong section, an opened band keeps its rooms, and random weighted makes, releases
   and moves keep every law.
+- Long runs: `RXF_SEEDS=3000 pytest tests/test_rxf_*.py -n 88` and `RXF_FUZZ_SEEDS=1500 pytest
+  tests/test_rxf_sanitized.py -n 88` run the random tests and the fuzzer with that many seeds each.
 - `tests/test_rxf_arena.py`: the fill makes the 39 objects at the positions and
   with the sizes of "Bootstrap objects", the band ends at 4664 with the four rooms in front of the borders, the tree is the
   one listed, the root carries the world; the laws of the band (`analyst.py`:

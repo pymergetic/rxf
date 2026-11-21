@@ -17,6 +17,7 @@ build_ext.build()
 
 from pymergetic.rxf import Arena, Object, ObjectError, analyst, bootstrap, ids, schema
 from tests import rxf_model as model
+from tests.rxf_seeds import seeds
 
 
 def fresh() -> Arena:
@@ -311,7 +312,7 @@ def test_the_register_and_the_world_stay_whole_with_the_schema() -> None:
     assert analyst.check(again) == []
 
 
-@pytest.mark.parametrize("seed", range(12))
+@pytest.mark.parametrize("seed", seeds(12))
 def test_random_types_are_released_exactly_when_no_type_has_them_as_a_base(
     seed: int,
 ) -> None:
