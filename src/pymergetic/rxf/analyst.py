@@ -1,166 +1,302 @@
-"""The analyst of a band: read it object by object and hold it to its own laws.
+"""The laws of the band, checked on a whole arena.
 
-Nothing here knows how the bytes are written. The analyst only asks the arena
-what it says (the getters) and checks that the answers agree with each other:
-the walk covers the band, the ids are found where they live, the circle and the
-rings close, nothing is an orphan. A band that was made by the doors passes;
-a band that was changed behind their back does not, and the answer names what
-is wrong.
+Every door of the core keeps these laws, so an arena that was only made through
+them holds them all. The analyst reads the band back through the views, from the
+outside, and names what is broken: that is what the tests hold the core to, and
+what an image can be asked before it is trusted.
+
+    walk       the objects follow each other from byte 0 to the frontier
+    padding    every object is a multiple of 8 and its padding bytes are zero
+    identity   every id lives once; the circle of the ids runs from the root
+               through all of them in the order they were made and closes at
+               the root; prev is the reverse of next
+    rings      the children of a holder are its ring; the ring closes, the
+               count is true, and every member names its parent
+    orphans    every object but the root is reachable from the root
+    span       a span word is the size of its object
+    types      every type value is the id of an object
+    holes      the room of a released object is a hole: no identity, no type, no
+               name, no context, only zeros; two holes never touch and none ends
+               at the frontier; the world counts them and says where the lowest
+               one stands
+    free ids   the register of free ids is well formed, and no id in it is in use
+    fields     a field has a kind, a position and a run, and a kind that exists
+    references every context word that a field of its type says is an id holds the
+               id of an object
+    world      the frontier is inside the limit, and the mint is ahead of all ids
 """
 
 from __future__ import annotations
 
+import itertools
+from dataclasses import dataclass
 from typing import Any
 
-from .rxf import Arena, ObjectError, identity
-
-WRECK = 2**64 - 1  # the identity words of a released object
+from .rxf import FIELD_ID, FIELD_NO_RUN, FIELD_NUMBER, Arena, ObjectError, ids
 
 
-def _objects(arena: Arena) -> list[dict[str, Any]]:
-    return [arena.read_at(at) for at, _size in arena.walk()]
+@dataclass(frozen=True)
+class Finding:
+    """One law that is broken, and where."""
+
+    law: str
+    detail: str
 
 
-def check(arena: Arena) -> list[str]:
-    """What is wrong with the band; an empty list when the laws hold."""
-    problems: list[str] = []
+def check(arena: Arena) -> list[Finding]:
+    """Every law that is broken in the arena; an empty list means they all hold."""
+    found: list[Finding] = []
     try:
-        objects = _objects(arena)
-    except ObjectError as error:
-        return [f"the band does not walk: {error}"]
+        objects = arena.objects()
+    except ObjectError as refused:
+        return [Finding("walk", str(refused))]
 
-    # the walk covers the band exactly, every object is whole and padded with zeros
+    described: list[dict[str, Any]] = [view.describe() for view in objects]
+    by_id: dict[int, dict[str, Any]] = {}
+    holes: list[dict[str, Any]] = []
     expected = 0
-    for obj in objects:
-        if obj["at"] != expected:
-            problems.append(f"object at {obj['at']}: expected at {expected}")
-        if obj["at"] % 8 or obj["size"] % 8:
-            problems.append(f"object at {obj['at']}: not on 8-byte boundaries")
-        if not obj["padding_clean"]:
-            problems.append(f"object at {obj['at']}: a padding byte is not zero")
-        expected = obj["at"] + obj["size"]
-    if expected != arena.frontier():
-        problems.append(f"the walk ends at {expected}, the frontier says {arena.frontier()}")
-    if not arena.frontier() <= arena.limit() <= arena.capacity():
-        problems.append("the frontier, the limit and the capacity are not in order")
-
-    # every object has an identity, ids are made once and found where they live
-    live: dict[int, dict[str, Any]] = {}
-    for obj in objects:
-        me = obj["words"].get("identity_me")
+    for item in described:
+        if item["at"] != expected:
+            found.append(
+                Finding("walk", f"object at {item['at']} where {expected} was expected")
+            )
+        expected = item["at"] + item["size"]
+        if item["size"] % 8 or item["at"] % 8 or not item["padding_clean"]:
+            found.append(
+                Finding("padding", f"object at {item['at']} is not padded clean")
+            )
+        me = item["words"].get("identity_me")
         if me is None:
-            problems.append(f"object at {obj['at']}: no identity")
-            continue
-        if me == WRECK:
-            continue  # released
-        if me in live:
-            problems.append(f"id {me} is made twice")
-        live[me] = obj
-        try:
-            found = identity.place(arena, me)
-        except ObjectError as error:
-            found = None
-            problems.append(f"id {me}: the walk fails: {error}")
-        if found != obj["at"]:
-            problems.append(f"id {me}: the walk finds it elsewhere than at {obj['at']}")
-    if 0 not in live or live[0]["at"] != 0:
-        problems.append("the root is not at byte 0")
-        return problems
-    if live and arena.mint() <= max(live):
-        problems.append(f"the mint ({arena.mint()}) is not above the highest id ({max(live)})")
+            holes.append(item)  # an object that has no id is a hole
+            found += _hole(item)
+        elif me in by_id:
+            found.append(Finding("identity", f"id {me} lives twice"))
+        else:
+            by_id[me] = item
+        span = item["words"].get("alloc_span")
+        if span is not None and span != item["size"]:
+            found.append(Finding("span", f"id {me}: span {span}, size {item['size']}"))
+    if expected != arena.frontier:
+        found.append(
+            Finding(
+                "walk", f"the walk ends at {expected}, the frontier is {arena.frontier}"
+            )
+        )
 
-    # the circle: the root, then everything that lives, in the order they were made
-    try:
-        circle = arena.circle()
-    except ObjectError as error:
-        problems.append(f"the circle does not walk: {error}")
-        return problems
-    in_order = [obj["words"]["identity_me"] for obj in objects[1:] if obj["words"]["identity_me"] != WRECK]
-    if circle != in_order:
-        problems.append(f"the circle {circle} is not the objects in the order they were made {in_order}")
-    around = [0, *circle]
-    for position, me in enumerate(around):
-        if me not in live:
-            problems.append(f"the circle names {me}, which does not live")
-            continue
-        words = live[me]["words"]
-        after = around[(position + 1) % len(around)]
-        before = around[position - 1]
-        if words.get("identity_next") != after or words.get("identity_prev") != before:
-            problems.append(f"id {me}: the circle says {before} < {me} < {after}, its words say "
-                            f"{words['identity_prev']} and {words['identity_next']}")
+    found += _holes_of_the_world(arena, holes)
+    found += _free_ids(arena, by_id)
+    found += _schema(described, by_id)
+    found += _circle(by_id)
+    found += _rings(by_id)
+    found += _types(by_id)
+    if arena.frontier > arena.limit:
+        found.append(Finding("world", "the frontier is beyond the limit"))
+    if by_id and arena.mint <= max(by_id):
+        found.append(
+            Finding("world", f"the mint {arena.mint} is not ahead of id {max(by_id)}")
+        )
+    return found
 
-    # the rings: what a holder counts is what stands in its ring
-    children_of: dict[int, list[int]] = {}
-    for me, obj in live.items():
-        words = obj["words"]
+
+def _hole(item: dict[str, Any]) -> list[Finding]:
+    """What the room of a released object looks like: an empty object of zeros."""
+    empty = (
+        not item["words"]
+        and item["type"] is None
+        and item["name"] is None
+        and item["context"] is None
+        and item["payload"] is not None
+        and not any(item["payload"])
+    )
+    return [] if empty else [Finding("holes", f"the hole at {item['at']} is not empty")]
+
+
+def _holes_of_the_world(arena: Arena, holes: list[dict[str, Any]]) -> list[Finding]:
+    found: list[Finding] = []
+    if arena.hole_count != len(holes):
+        found.append(
+            Finding(
+                "holes",
+                f"the world counts {arena.hole_count} holes, the band holds {len(holes)}",
+            )
+        )
+    lowest = min((item["at"] for item in holes), default=0)
+    if arena.hole_head != lowest:
+        found.append(
+            Finding(
+                "holes",
+                f"the world says the lowest hole is at {arena.hole_head}, it is at {lowest}",
+            )
+        )
+    for before, after in itertools.pairwise(holes):
+        if before["at"] + before["size"] == after["at"]:
+            found.append(
+                Finding("holes", f"the holes at {before['at']} and {after['at']} touch")
+            )
+    if holes and holes[-1]["at"] + holes[-1]["size"] == arena.frontier:
+        found.append(
+            Finding(
+                "holes",
+                f"the hole at {holes[-1]['at']} ends at the frontier: that is room",
+            )
+        )
+    return found
+
+
+def _free_ids(arena: Arena, by_id: dict[int, dict[str, Any]]) -> list[Finding]:
+    found: list[Finding] = []
+    previous_end = 0
+    for start, number in arena.free_ids:
+        if start <= previous_end or number < 1 or start + number > arena.mint:
+            found.append(
+                Finding(
+                    "free ids",
+                    f"the range ({start}, {number}) is out of order or beyond the mint",
+                )
+            )
+        for id in range(start, min(start + number, arena.mint)):
+            if id in by_id:
+                found.append(Finding("free ids", f"id {id} is free and in use"))
+                break
+        previous_end = start + number
+    return found
+
+
+def _schema(
+    described: list[dict[str, Any]], by_id: dict[int, dict[str, Any]]
+) -> list[Finding]:
+    """The fields of the types, and the ids that the context words of their instances hold."""
+    found: list[Finding] = []
+    id_fields: dict[
+        int, list[tuple[int, int | None]]
+    ] = {}  # type -> (position, run) of its fields of the kind id
+    for item in described:
+        if item["type"] != ids.FIELD or "identity_me" not in item["words"]:
+            continue
+        context = item["context"]
+        if (
+            context is None
+            or len(context) != 3
+            or context[0] not in (FIELD_NUMBER, FIELD_ID)
+        ):
+            found.append(
+                Finding(
+                    "fields",
+                    f"the field at {item['at']} has no kind, position and run that exist",
+                )
+            )
+            continue
+        if context[0] == FIELD_ID:
+            run = None if context[2] == FIELD_NO_RUN else context[2]
+            id_fields.setdefault(item["words"].get("ring_parent", 0), []).append(
+                (context[1], run)
+            )
+    for item in described:
+        context = item["context"]
+        if (
+            context is None
+            or item["type"] not in id_fields
+            or "identity_me" not in item["words"]
+        ):
+            continue
+        for position, run in id_fields[item["type"]]:
+            count = 1 if run is None else (context[run] if run < len(context) else 0)
+            for word in context[position : position + count]:
+                if word not in by_id:
+                    found.append(
+                        Finding(
+                            "references",
+                            f"id {item['words']['identity_me']} names id {word}, which is no object",
+                        )
+                    )
+    return found
+
+
+def _circle(by_id: dict[int, dict[str, Any]]) -> list[Finding]:
+    found: list[Finding] = []
+    if 0 not in by_id:
+        return [Finding("identity", "the root is missing")]
+    seen = [0]
+    at = by_id[0]["words"]["identity_next"]
+    while at != 0 and len(seen) <= len(by_id):
+        node = by_id.get(at)
+        if node is None:
+            found.append(
+                Finding("identity", f"the circle runs into id {at}, which is not there")
+            )
+            return found
+        if node["words"]["identity_prev"] != seen[-1]:
+            found.append(
+                Finding(
+                    "identity",
+                    f"id {at}: prev is {node['words']['identity_prev']}, not {seen[-1]}",
+                )
+            )
+        seen.append(at)
+        at = node["words"]["identity_next"]
+    if at != 0:
+        found.append(Finding("identity", "the circle does not close at the root"))
+    if by_id[0]["words"]["identity_prev"] != seen[-1]:
+        found.append(Finding("identity", "the root's prev is not the newest id"))
+    # the circle is in the order the objects were made, not in the order of the ids: ids are given again
+    if set(seen) != set(by_id):
+        found.append(
+            Finding(
+                "identity", f"ids outside the circle: {sorted(set(by_id) - set(seen))}"
+            )
+        )
+    return found
+
+
+def _rings(by_id: dict[int, dict[str, Any]]) -> list[Finding]:
+    found: list[Finding] = []
+    reached = {0}
+    for holder_id, holder in by_id.items():
+        words = holder["words"]
         if "hold_head" not in words:
             continue
-        try:
-            children = arena.children(me)
-        except ObjectError as error:
-            problems.append(f"id {me}: its ring does not walk: {error}")
-            continue
-        children_of[me] = children
-        if len(children) != words["hold_count"]:
-            problems.append(f"id {me}: holds {len(children)} children, counts {words['hold_count']}")
-        if len(set(children)) != len(children):
-            problems.append(f"id {me}: a child stands twice in its ring")
-        for index, child in enumerate(children):
-            if child not in live:
-                problems.append(f"id {me}: the child {child} does not live")
-                continue
-            cw = live[child]["words"]
-            if cw.get("ring_parent") != me:
-                problems.append(f"id {child}: stands in the ring of {me}, its parent word says {cw.get('ring_parent')}")
-            if cw.get("ring_next") != children[(index + 1) % len(children)] or cw.get("ring_prev") != children[index - 1]:
-                problems.append(f"id {child}: the ring words do not match its place in the ring of {me}")
-
-    # nothing is an orphan: everything that lives stands in the ring of its parent and reaches the root
-    for me, obj in live.items():
-        if me == 0:
-            continue
-        parent = obj["words"].get("ring_parent")
-        if parent is None or parent not in live or me not in children_of.get(parent, []):
-            problems.append(f"id {me}: not in the ring of its parent {parent}")
-            continue
-        walker, steps = me, 0
-        while walker != 0 and steps <= len(live):
-            walker = live[walker]["words"]["ring_parent"]
-            steps += 1
-        if walker != 0:
-            problems.append(f"id {me}: does not reach the root through its parents")
-    return problems
-
-
-def _name(raw: bytes | None) -> str:
-    return "-" if raw is None else raw.decode("utf-8", errors="replace")
+        ring: list[int] = []
+        at = words["hold_head"]
+        while at != 0 and at not in ring and at in by_id:
+            ring.append(at)
+            node = by_id[at]["words"]
+            if node.get("ring_parent") != holder_id:
+                found.append(
+                    Finding(
+                        "rings",
+                        f"id {at} sits in the ring of {holder_id} and names {node.get('ring_parent')}",
+                    )
+                )
+            at = node.get("ring_next", 0)
+        if ring and at != ring[0]:
+            found.append(Finding("rings", f"the ring of {holder_id} does not close"))
+        for index, member in enumerate(ring):
+            node = by_id[member]["words"]
+            if node.get("ring_prev") != ring[index - 1]:
+                found.append(
+                    Finding("rings", f"id {member}: ring prev is not {ring[index - 1]}")
+                )
+        if words["hold_count"] != len(ring):
+            found.append(
+                Finding(
+                    "rings",
+                    f"id {holder_id} counts {words['hold_count']}, its ring has {len(ring)}",
+                )
+            )
+        reached.update(ring)
+    for id, item in by_id.items():
+        if id not in reached:
+            found.append(
+                Finding(
+                    "orphans", f"id {id} (at {item['at']}) is reachable from no holder"
+                )
+            )
+    return found
 
 
-def table(arena: Arena) -> list[str]:
-    """One line per object: id, name, position, size, the caps bytes."""
-    lines = [f"{'id':>4}  {'name':<12} {'at':>6} {'size':>5}  caps"]
-    for obj in _objects(arena):
-        me = obj["words"].get("identity_me")
-        shown = "wreck" if me == WRECK else me
-        lines.append(f"{shown!s:>4}  {_name(obj['name']):<12} {obj['at']:>6} {obj['size']:>5}  {obj['caps'].hex(' ')}")
-    lines.append(f"{'':>4}  {'end':<12} {arena.frontier():>6}")
-    return lines
-
-
-def dump(arena: Arena) -> list[str]:
-    """Every object word by word: the word-wise eye on the band."""
-    lines: list[str] = []
-    for obj in _objects(arena):
-        lines.append(f"object at {obj['at']}, {obj['size']} bytes, caps {obj['caps'].hex(' ')}")
-        if obj["type"] is not None:
-            lines.append(f"  type      {obj['type']}  ({obj['type_width']} byte(s))")
-        if obj["name"] is not None:
-            lines.append(f"  name      {_name(obj['name'])!r}")
-        for role, value in obj["words"].items():
-            lines.append(f"  {role:<16} {value}")
-        if obj["context"] is not None:
-            lines.append(f"  context   {obj['context']}")
-        if obj["payload"] is not None:
-            lines.append(f"  payload   {obj['payload'].hex()}")
-    return lines
+def _types(by_id: dict[int, dict[str, Any]]) -> list[Finding]:
+    found: list[Finding] = []
+    for id, item in by_id.items():
+        if item["type"] is not None and item["type"] not in by_id:
+            found.append(Finding("types", f"id {id}: type {item['type']} is no object"))
+    return found

@@ -1,0 +1,186 @@
+"""the object model of the byte band: arena, objects, forms"""
+
+from collections.abc import Mapping, Sequence
+
+from pymergetic.rxf.rxf import ids as ids
+
+
+class ObjectError(ValueError):
+    pass
+
+def words() -> list[tuple[str, int, int]]:
+    """the words: name, caps byte and bit of each, in the order of the bits"""
+
+def status_name(status: int) -> str:
+    """the name of a status the core answers"""
+
+FIXED_IDS: int = 256
+
+FIELD_NUMBER: int = 0
+
+FIELD_ID: int = 1
+
+FIELD_NO_RUN: int = 18446744073709551615
+
+def form_size(*, type: int | None = None, name_len: int | None = None, context_len: int | None = None, payload_len: int | None = None, fixed_length: int | None = None, words: Sequence[str] = []) -> int:
+    """
+    the exact size of the object with these words, lengths and type; fixed_length is the payload length the type gives (a value of a type that gives one has no length of its own)
+    """
+
+def encode(*, type: int | None = None, name: bytes | str | None = None, payload: bytes | str | None = None, context: Sequence[int] | None = None, words: Mapping[str, int] | None = None, fixed_length: int | None = None) -> bytes:
+    """
+    the bytes of one object: every word may be set, no arena gives any; fixed_length is the payload length the type gives (a value of a type that gives one has no length of its own)
+    """
+
+def decode(raw: bytes, fixed_length: int | None = None) -> dict[str, object]:
+    """
+    what the object at the start of the bytes says; fixed_length is the payload length the type of the object gives, which only a value of such a type needs
+    """
+
+class Object:
+    """the object at a position of an arena"""
+
+    @property
+    def at(self) -> int:
+        """where it stands, in bytes from arena byte 0"""
+
+    @property
+    def size(self) -> int: ...
+
+    @property
+    def gate(self) -> int:
+        """byte 0"""
+
+    def describe(self) -> dict[str, object]:
+        """everything the object says, as a dict"""
+
+    @property
+    def type(self) -> int | None: ...
+
+    @property
+    def name(self) -> bytes | None: ...
+
+    @property
+    def payload(self) -> bytes | None: ...
+
+    @property
+    def context(self) -> list[int] | None: ...
+
+    def word(self, name: str) -> int | None:
+        """
+        a word by the name of its role, None when the object has not switched it on
+        """
+
+    def set_word(self, name: str, value: int) -> None:
+        """set a word the object has; refused (missing) when it has not"""
+
+    def set_type(self, value: int) -> None:
+        """set the type; the value has to fit the width the caps chose"""
+
+    @property
+    def id(self) -> int | None: ...
+
+class Arena:
+    def __init__(self, capacity: int) -> None:
+        """plain space of that many bytes with the root in it, nothing else"""
+
+    @staticmethod
+    def from_bytes(raw: bytes, capacity: int | None = None) -> Arena:
+        """open the bytes of an arena, optionally in more room than they had"""
+
+    @property
+    def capacity(self) -> int:
+        """the bytes of the arena"""
+
+    @property
+    def limit(self) -> int:
+        """the capacity as the root says it"""
+
+    @property
+    def frontier(self) -> int:
+        """the fill marker: where the next object stands"""
+
+    @property
+    def mint(self) -> int:
+        """the next id to give"""
+
+    def set_mint(self, mint: int) -> None:
+        """move the mint forward: the ids in between are never given"""
+
+    def make(self, *, parent: int, type: int | None = None, name: bytes | str | None = None, payload: bytes | str | None = None, context: Sequence[int] | None = None, hold: bool = False, words: Mapping[str, int] | None = None, forward_type: bool = False, before: int | None = None) -> int:
+        """
+        make an object (in a hole that fits, or at the frontier) and link it: its id. It gets an identity, a place in the ring of the parent, and hold words when asked. Its type has to be an object that exists; only the bootstrap names a type that is made later (forward_type)
+        """
+
+    def reserve(self, bound: int) -> int:
+        """
+        the position an object of at most `bound` bytes would stand at; takes nothing
+        """
+
+    def commit(self, at: int, actual: int) -> None:
+        """take the room: the object at `at` is `actual` bytes"""
+
+    @property
+    def hole_head(self) -> int:
+        """the position of the lowest hole, 0 when there is none"""
+
+    @property
+    def hole_count(self) -> int:
+        """how many holes the band holds: the room of released objects"""
+
+    def fixed_length(self, type: int) -> int | None:
+        """
+        the payload length the instances of a type have, None when the type gives none
+        """
+
+    def set_fixed_length(self, type: int, length: int) -> None:
+        """
+        say that the instances of a type (an object below 256) have a payload of this many bytes, 0 to 254; refused while objects have the type, unless it is the length it already has
+        """
+
+    @property
+    def free_ids(self) -> list[tuple[int, int]]:
+        """
+        the register of the free ids: ranges (start, number), lowest first; none while it is not made
+        """
+
+    def set_free_ids(self, ranges: Sequence[tuple[int, int]]) -> None:
+        """
+        write the register of the free ids: ranges (start, number), sorted, apart from each other and below the mint; the register is made, or made larger, when it has not the room
+        """
+
+    def children(self, holder: int) -> list[int]:
+        """the ids of the children of a holder, in the order of its ring"""
+
+    def find(self, holder: int, name: bytes | str) -> int | None:
+        """the child of a holder with that name, None when it has none"""
+
+    def move(self, id: int, holder: int, before: int | None = None) -> None:
+        """
+        hang an object under another holder: last in its ring, or in front of its child `before`; same id
+        """
+
+    def release(self, id: int) -> None:
+        """
+        release an object: it leaves its ring and the circle, its id is free again, and its room is a hole
+        """
+
+    def locate(self, id: int) -> int | None:
+        """where an id lives, None when there is no such id"""
+
+    def object(self, id: int) -> Object | None:
+        """the object with an id, None when there is none"""
+
+    def at(self, at: int) -> Object:
+        """the object at a position"""
+
+    def objects(self) -> list[Object]:
+        """every object of the band, from byte 0 to the frontier"""
+
+    def bytes(self) -> bytes:
+        """the band: the bytes from arena byte 0 to the frontier"""
+
+    def poke(self, at: int, data: bytes) -> None:
+        """
+        write bytes into the arena, unchecked by the format (for tests that break it)
+        """

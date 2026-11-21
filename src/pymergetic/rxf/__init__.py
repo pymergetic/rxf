@@ -1,24 +1,56 @@
-"""pymergetic.rxf: the RXF object model, bytes that describe themselves.
+"""pymergetic.rxf: the object model of the byte band.
 
-An arena is plain space. The root is placed at its byte 0, every other object
-is made with `Arena.make`, and `bootstrap.fill` is the first script that does
-it: the modules and the types that exist from the start.
+An object is self-describing bytes: byte 0 names the caps bytes, the caps name
+the fields, and one reader finds everything from there. The core is C11 (its
+doors are also machine code, see object/snippets.c), the C++ views are thin,
+and this package is the python face:
+
+- `Arena`, `Object`: plain space with the band in it, and views of its objects
+- `encode`, `decode`, `form_size`: one object without an arena
+- `bootstrap`: the objects that exist from the start
+- `gaps`: the ids that were given and are free again
+- `schema`: the fields of a type, as objects, and the context words by name
+- `analyst`: the laws of the band, checked on a whole arena
+
+The extension module is built with `tools/build_ext.py`.
 """
 
-from . import analyst
-from .bootstrap import fill
-from .rxf import Arena, ObjectError, caps, decode, encode, hold, identity, ids, ring
+from __future__ import annotations
+
+try:
+    from . import analyst, bootstrap, gaps, schema
+    from .rxf import (
+        FIXED_IDS,
+        Arena,
+        Object,
+        ObjectError,
+        decode,
+        encode,
+        form_size,
+        ids,
+        status_name,
+        words,
+    )
+except (
+    ImportError
+) as missing:  # pragma: no cover - only when the extension was never built
+    raise ImportError(
+        "pymergetic.rxf needs its extension module: python tools/build_ext.py (in packages/rxf)"
+    ) from missing
 
 __all__ = [
+    "FIXED_IDS",
     "Arena",
+    "Object",
     "ObjectError",
     "analyst",
-    "caps",
+    "bootstrap",
     "decode",
     "encode",
-    "fill",
-    "hold",
-    "identity",
+    "form_size",
+    "gaps",
     "ids",
-    "ring",
+    "schema",
+    "status_name",
+    "words",
 ]

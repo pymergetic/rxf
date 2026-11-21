@@ -1,7 +1,7 @@
 {
   "include": ["src", "tests", "tools"],
   "exclude": ["tests/rxpy_corpus", "**/__pycache__"],
-  "extraPaths": ["tools/native"],
+  "extraPaths": ["tools/native", "tools"],
   "venvPath": ".",
   "venv": ".venv",
   "pythonVersion": "3.14"

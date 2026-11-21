@@ -1,7 +1,8 @@
 # The architecture
 
-```{admonition} Status: built
-The layer map as it stands. Each document names its proof.
+```{admonition} Status: draft
+The layer map as it stands. The core is rebuilt small on the new format
+(see {doc}`arena-bytes`).
 ```
 
 ## Problem
@@ -27,8 +28,9 @@ arena-bytes
   caps bytes, the caps bits switch the fields, one reader for every kind.
 - The **identity** is logical: the id names an object, the resolution walks
   the band, the id is never part of the allocation.
-- The **format** is the byte band ({doc}`arena-bytes`), built and proven. The
-  word grid it grew out of is history ({doc}`arena-words`).
+- The **format** is the byte band ({doc}`arena-bytes`), a design of which the
+  caps bytes are code. The word grid it grew out of is history
+  ({doc}`arena-words`).
 
 ## Reason
 
@@ -38,7 +40,7 @@ about as memory. The separation is what keeps each layer small and provable.
 
 ## Proof
 
-`tests/test_rxf_object_model.py` holds the layers to the laws of the band:
-the format on its own (encode and decode of one object, no arena), then the
-arena with the identity, the rings and the tree on top. {doc}`arena-bytes`
-lists what is proven.
+The tests of the rebuilt core are listed on {doc}`arena-bytes` ("Proof"):
+the caps bytes, the layout law against a second reading of it, the arena and
+its laws, the snippets as flat machine code, and the sanitizers. What the
+first build had beyond that lies in `attic/tests/` until its code comes back.

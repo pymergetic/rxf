@@ -1,23 +1,21 @@
-/* The caps map of the byte band: which caps byte, which bit, what it switches.
- * (docs/specs/architecture/arena-bytes.md is the design, this file is its one
- * source in code.)
+/* The caps bytes of an object, one mini struct per byte, named bit by bit.
  *
- * An object starts with its caps. Byte 0 is the gate: bit 0 is the anchor
- * (byte 0 exists, so the object exists), bit n says that caps byte n exists.
- * The caps bytes that exist follow byte 0 in the order of their numbers. The
- * other bits switch fields:
+ * An object is bytes in an arena and nothing more: a pointer to its byte 0,
+ * or NULL when there is no object. Byte 0 is the gate: its bit 0 is the anchor
+ * (byte 0 exists, so the object exists), and bit n says that caps byte n
+ * exists. The caps bytes that exist follow byte 0 in the order of their
+ * numbers; a byte whose gate bit is not set is not there, not even as a zero.
+ * Every struct below is exactly one byte, the first field is the lowest bit.
  *
- *   byte 1   type width (4 bits, at most one), payload, ring.parent/prev/next
- *   byte 2   identity.me/prev/next, name_len, hold.head/count
- *   byte 3   alloc.weight/span/prev/next, magic, context, lock, alloc.reserve
- *   byte 4   version.current/back/prev/next, acl.allow/deny
- *   byte 5   payload length width (4 bits, at most one)
+ * The width fields are numbers: read as a number, the nibble is the width in
+ * bytes (1, 2, 4 or 8), and 0 means "none" (no type; the type gives the
+ * length). Any other value is not an object.
  *
- * Most fields are one word of 8 bytes: they are the word roles below, and the
- * words follow the prefix in the order of the roles. The exceptions are the
- * type (1, 2, 4 or 8 bytes in the prefix), the name length and the context
- * length (1 byte each, in the prefix), the payload length (stepwise, in the
- * prefix) and the payload and name bytes (at the end of the object). */
+ * C leaves the order of the bits of a bit-field to the compiler. GCC and
+ * Clang on a little-endian seat fill from the lowest bit, which is the order
+ * the format needs; the test of the bits in tests/ holds every field to its
+ * place. Bit-fields of uint8_t are an extension of the compiler, and the
+ * reason the structs stay one byte. */
 #ifndef PYMERGETIC_RXF_OBJECT_WORDS_HEADER_CAPS_H
 #define PYMERGETIC_RXF_OBJECT_WORDS_HEADER_CAPS_H
 
@@ -27,103 +25,93 @@
 extern "C" {
 #endif
 
-/* the caps bytes are numbered 0 to 7 */
-#define PYMERGETIC_RXF_OBJECT_WORDS_HEADER_CAPS_BYTES 8
+/* byte 0: the gate */
+typedef struct {
+    uint8_t anchor : 1; /* always 1: byte 0 exists, the object exists */
+    uint8_t has_1 : 1;
+    uint8_t has_2 : 1;
+    uint8_t has_3 : 1;
+    uint8_t has_4 : 1;
+    uint8_t has_5 : 1;
+    uint8_t has_6 : 1;
+    uint8_t has_7 : 1;
+} pymergetic_rxf_object_words_header_caps_0_t;
 
-enum {
-    /* byte 0: the gate */
-    pymergetic_rxf_object_words_header_caps_0_anchor = 0x01,
+/* byte 1: the type, the payload, the ring */
+typedef struct {
+    uint8_t type_width : 4; /* 0: no type, else 1, 2, 4 or 8 bytes */
+    uint8_t payload : 1;
+    uint8_t ring_parent : 1;
+    uint8_t ring_prev : 1;
+    uint8_t ring_next : 1;
+} pymergetic_rxf_object_words_header_caps_1_t;
 
-    /* byte 1: the type width, the payload, the ring */
-    pymergetic_rxf_object_words_header_caps_1_type_1 = 0x01,
-    pymergetic_rxf_object_words_header_caps_1_type_2 = 0x02,
-    pymergetic_rxf_object_words_header_caps_1_type_4 = 0x04,
-    pymergetic_rxf_object_words_header_caps_1_type_8 = 0x08,
-    pymergetic_rxf_object_words_header_caps_1_type_mask = 0x0F,
-    pymergetic_rxf_object_words_header_caps_1_payload = 0x10,
-    pymergetic_rxf_object_words_header_caps_1_ring_parent = 0x20,
-    pymergetic_rxf_object_words_header_caps_1_ring_prev = 0x40,
-    pymergetic_rxf_object_words_header_caps_1_ring_next = 0x80,
+/* byte 2: the identity, the name, the hold */
+typedef struct {
+    uint8_t identity_me : 1;
+    uint8_t identity_prev : 1;
+    uint8_t identity_next : 1;
+    uint8_t name_len : 1; /* a name is there: 1 byte of length, the bytes at the end */
+    uint8_t hold_head : 1;
+    uint8_t hold_count : 1;
+    uint8_t : 2; /* free */
+} pymergetic_rxf_object_words_header_caps_2_t;
 
-    /* byte 2: the identity, the name length, the hold */
-    pymergetic_rxf_object_words_header_caps_2_identity_me = 0x01,
-    pymergetic_rxf_object_words_header_caps_2_identity_prev = 0x02,
-    pymergetic_rxf_object_words_header_caps_2_identity_next = 0x04,
-    pymergetic_rxf_object_words_header_caps_2_name_len = 0x08,
-    pymergetic_rxf_object_words_header_caps_2_hold_head = 0x10,
-    pymergetic_rxf_object_words_header_caps_2_hold_count = 0x20,
+/* byte 3: the alloc words, the magic, the context, the lock, the reserve */
+typedef struct {
+    uint8_t alloc_weight : 1;
+    uint8_t alloc_span : 1;
+    uint8_t alloc_prev : 1;
+    uint8_t alloc_next : 1;
+    uint8_t magic : 1;
+    uint8_t context : 1; /* 1 byte of length in words, that many words behind the words */
+    uint8_t lock : 1;
+    uint8_t alloc_reserve : 1;
+} pymergetic_rxf_object_words_header_caps_3_t;
 
-    /* byte 3: the alloc words, the magic, the context, the lock, the reserve */
-    pymergetic_rxf_object_words_header_caps_3_alloc_weight = 0x01,
-    pymergetic_rxf_object_words_header_caps_3_alloc_span = 0x02,
-    pymergetic_rxf_object_words_header_caps_3_alloc_prev = 0x04,
-    pymergetic_rxf_object_words_header_caps_3_alloc_next = 0x08,
-    pymergetic_rxf_object_words_header_caps_3_magic = 0x10,
-    pymergetic_rxf_object_words_header_caps_3_context = 0x20,
-    pymergetic_rxf_object_words_header_caps_3_lock = 0x40,
-    pymergetic_rxf_object_words_header_caps_3_alloc_reserve = 0x80,
+/* byte 4: the version words and the acl words */
+typedef struct {
+    uint8_t version_current : 1;
+    uint8_t version_back : 1;
+    uint8_t version_prev : 1;
+    uint8_t version_next : 1;
+    uint8_t acl_allow : 1;
+    uint8_t acl_deny : 1;
+    uint8_t : 2; /* free */
+} pymergetic_rxf_object_words_header_caps_4_t;
 
-    /* byte 4: the version words and the acl words */
-    pymergetic_rxf_object_words_header_caps_4_version_current = 0x01,
-    pymergetic_rxf_object_words_header_caps_4_version_back = 0x02,
-    pymergetic_rxf_object_words_header_caps_4_version_prev = 0x04,
-    pymergetic_rxf_object_words_header_caps_4_version_next = 0x08,
-    pymergetic_rxf_object_words_header_caps_4_acl_allow = 0x10,
-    pymergetic_rxf_object_words_header_caps_4_acl_deny = 0x20,
+/* byte 5: the width of the payload length */
+typedef struct {
+    uint8_t payload_len_width : 4; /* 0: the type gives the length, else 1, 2, 4 or 8 bytes */
+    uint8_t : 4;                   /* free */
+} pymergetic_rxf_object_words_header_caps_5_t;
 
-    /* byte 5: the width of the payload length, none set: the type gives it */
-    pymergetic_rxf_object_words_header_caps_5_payload_len_1 = 0x01,
-    pymergetic_rxf_object_words_header_caps_5_payload_len_2 = 0x02,
-    pymergetic_rxf_object_words_header_caps_5_payload_len_4 = 0x04,
-    pymergetic_rxf_object_words_header_caps_5_payload_len_8 = 0x08,
-    pymergetic_rxf_object_words_header_caps_5_payload_len_mask = 0x0F
-};
+/* bytes 6 and 7: free, no bit is named yet */
+typedef struct {
+    uint8_t free;
+} pymergetic_rxf_object_words_header_caps_6_t;
 
-/* the word roles: one per field that is one word of 8 bytes, in the order the
- * words follow the prefix (the caps byte first, the lowest bit first) */
-typedef enum {
-    pymergetic_rxf_object_words_header_word_ring_parent = 0,
-    pymergetic_rxf_object_words_header_word_ring_prev,
-    pymergetic_rxf_object_words_header_word_ring_next,
-    pymergetic_rxf_object_words_header_word_identity_me,
-    pymergetic_rxf_object_words_header_word_identity_prev,
-    pymergetic_rxf_object_words_header_word_identity_next,
-    pymergetic_rxf_object_words_header_word_hold_head,
-    pymergetic_rxf_object_words_header_word_hold_count,
-    pymergetic_rxf_object_words_header_word_alloc_weight,
-    pymergetic_rxf_object_words_header_word_alloc_span,
-    pymergetic_rxf_object_words_header_word_alloc_prev,
-    pymergetic_rxf_object_words_header_word_alloc_next,
-    pymergetic_rxf_object_words_header_word_magic,
-    pymergetic_rxf_object_words_header_word_lock,
-    pymergetic_rxf_object_words_header_word_alloc_reserve,
-    pymergetic_rxf_object_words_header_word_version_current,
-    pymergetic_rxf_object_words_header_word_version_back,
-    pymergetic_rxf_object_words_header_word_version_prev,
-    pymergetic_rxf_object_words_header_word_version_next,
-    pymergetic_rxf_object_words_header_word_acl_allow,
-    pymergetic_rxf_object_words_header_word_acl_deny,
-    pymergetic_rxf_object_words_header_word_count /* not a role: how many there are */
-} pymergetic_rxf_object_words_header_word_t;
+typedef struct {
+    uint8_t free;
+} pymergetic_rxf_object_words_header_caps_7_t;
 
-/* the caps byte a role lives in (0 for a role that does not exist) */
-uint8_t pymergetic_rxf_object_words_header_caps_word_byte(
-    pymergetic_rxf_object_words_header_word_t role);
-
-/* the bit of a role inside its caps byte (0 for a role that does not exist) */
-uint8_t pymergetic_rxf_object_words_header_caps_word_bit(
-    pymergetic_rxf_object_words_header_word_t role);
-
-/* the name of a role, NULL for a role that does not exist */
-const char *pymergetic_rxf_object_words_header_caps_word_name(
-    pymergetic_rxf_object_words_header_word_t role);
-
-/* the role of a name: 0 and the role in *role, or -1 when there is no such name */
-int32_t pymergetic_rxf_object_words_header_caps_word_from_name(
-    const char *name, pymergetic_rxf_object_words_header_word_t *role);
-
-/* the bits of a caps byte that mean something (the others are reserved) */
-uint8_t pymergetic_rxf_object_words_header_caps_known_bits(uint8_t byte);
+/* every caps byte is one byte: a build that packs the bits wider fails here */
+typedef char pymergetic_rxf_object_words_header_caps_0_is_one_byte[
+    sizeof(pymergetic_rxf_object_words_header_caps_0_t) == 1 ? 1 : -1];
+typedef char pymergetic_rxf_object_words_header_caps_1_is_one_byte[
+    sizeof(pymergetic_rxf_object_words_header_caps_1_t) == 1 ? 1 : -1];
+typedef char pymergetic_rxf_object_words_header_caps_2_is_one_byte[
+    sizeof(pymergetic_rxf_object_words_header_caps_2_t) == 1 ? 1 : -1];
+typedef char pymergetic_rxf_object_words_header_caps_3_is_one_byte[
+    sizeof(pymergetic_rxf_object_words_header_caps_3_t) == 1 ? 1 : -1];
+typedef char pymergetic_rxf_object_words_header_caps_4_is_one_byte[
+    sizeof(pymergetic_rxf_object_words_header_caps_4_t) == 1 ? 1 : -1];
+typedef char pymergetic_rxf_object_words_header_caps_5_is_one_byte[
+    sizeof(pymergetic_rxf_object_words_header_caps_5_t) == 1 ? 1 : -1];
+typedef char pymergetic_rxf_object_words_header_caps_6_is_one_byte[
+    sizeof(pymergetic_rxf_object_words_header_caps_6_t) == 1 ? 1 : -1];
+typedef char pymergetic_rxf_object_words_header_caps_7_is_one_byte[
+    sizeof(pymergetic_rxf_object_words_header_caps_7_t) == 1 ? 1 : -1];
 
 #ifdef __cplusplus
 }

@@ -1,20 +1,22 @@
-"""The fill of an empty arena: the objects that exist from the start.
+"""The fill of an arena: the objects that exist from the start, and the first step behind them.
 
-An arena is plain space. This script places the root, then the modules and the
-types of the minimal start, then sets the mint to the first late id and places
-the image and its borders (docs/specs/architecture/arena-bytes.md, "Bootstrap
-objects"). The script is the first description of a fill: every object is one
-`make`, and the id each one gets is checked against the id the model gives it,
-so a change of the order cannot go unnoticed.
+An arena is made with its root. `fill` places the modules and the base types
+(docs/specs/architecture/arena-bytes.md, "Bootstrap objects"); `fill_image` is the
+first step behind the bootstrap: it places the image and its borders, which take the
+next ids; `fill_schema` is the second, the fields of the base types. The tables are data:
+every row is one `make`, and the id each one gets is checked against the id the row
+expects, so a change of the order cannot go unnoticed.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from . import schema
 from .rxf import Arena, ids
 
-# the borders: the weight of each, and the reserve in percent of the section
+# the borders: the weight of each, and the reserve in percent of the section.
+# A first guess, a convention of the build and not part of the format.
 BORDER_WEIGHTS = {
     ids.ORIGINAL: (4000, 5),
     ids.CHANGED: (3000, 10),
@@ -34,20 +36,47 @@ class Row:
     hold: bool = False
     context: list[int] | None = None
     words: dict[str, int] = field(default_factory=dict)
+    fixed: int | None = (
+        None  # the payload length the instances of this type have, when the type gives one
+    )
 
 
 def _module(id: int, name: str, parent: int) -> Row:
     return Row(id, name, parent, type=ids.MODULE, hold=True)
 
 
-def _type(id: int, name: str, parent: int, *bases: int) -> Row:
-    """A type: an instance of `type`, its bases are the first words of its context."""
-    return Row(id, name, parent, type=ids.TYPE, context=[len(bases), *bases])
+def _type(
+    id: int,
+    name: str,
+    parent: int,
+    *bases: int,
+    fixed: int | None = None,
+    hold: bool = False,
+) -> Row:
+    """A type: an instance of `type`, its bases are the first words of its context.
+
+    `fixed` is the payload length of its instances, for the types whose values have no length of their own.
+    `hold` is for a type that has fields: they are its children.
+    """
+    return Row(
+        id,
+        name,
+        parent,
+        type=ids.TYPE,
+        hold=hold,
+        context=[len(bases), *bases],
+        fixed=fixed,
+    )
 
 
 def _border(id: int) -> Row:
     weight, reserve = BORDER_WEIGHTS[id]
-    names = {ids.ORIGINAL: "original", ids.CHANGED: "changed", ids.STATE: "state", ids.TEMP: "temp"}
+    names = {
+        ids.ORIGINAL: "original",
+        ids.CHANGED: "changed",
+        ids.STATE: "state",
+        ids.TEMP: "temp",
+    }
     return Row(
         id,
         names[id],
@@ -55,7 +84,12 @@ def _border(id: int) -> Row:
         type=ids.BORDER,
         # equipment and build: not known yet, the words are there to be filled
         context=[0, 0],
-        words={"alloc_weight": weight, "alloc_prev": 0, "alloc_next": 0, "alloc_reserve": reserve},
+        words={
+            "alloc_weight": weight,
+            "alloc_prev": 0,
+            "alloc_next": 0,
+            "alloc_reserve": reserve,
+        },
     )
 
 
@@ -65,35 +99,36 @@ EARLY = [
     _module(ids.RXF, "rxf", ids.PYMERGETIC),
     _module(ids.TYPES, "types", ids.RXF),
     # the origin of the types: it carries no type, and no base
-    Row(ids.TYPE, "type", ids.TYPES, context=[0]),
+    Row(ids.TYPE, "type", ids.TYPES, hold=True, context=[0]),
     _type(ids.MODULE, "module", ids.TYPES, ids.TYPE),
-    _type(ids.ROOT_TYPE, "root", ids.TYPES, ids.MODULE),
-    _type(ids.BORDER, "border", ids.TYPES, ids.TYPE),
+    _type(ids.ROOT_TYPE, "root", ids.TYPES, ids.MODULE, hold=True),
+    _type(ids.BORDER, "border", ids.TYPES, ids.TYPE, hold=True),
     _module(ids.UINT, "uint", ids.TYPES),
-    _type(ids.U8, "u8", ids.UINT, ids.TYPE),
-    _type(ids.U16, "u16", ids.UINT, ids.TYPE),
-    _type(ids.U32, "u32", ids.UINT, ids.TYPE),
-    _type(ids.U64, "u64", ids.UINT, ids.TYPE),
+    _type(ids.U8, "u8", ids.UINT, ids.TYPE, fixed=1),
+    _type(ids.U16, "u16", ids.UINT, ids.TYPE, fixed=2),
+    _type(ids.U32, "u32", ids.UINT, ids.TYPE, fixed=4),
+    _type(ids.U64, "u64", ids.UINT, ids.TYPE, fixed=8),
     _module(ids.INT, "int", ids.TYPES),
-    _type(ids.I8, "i8", ids.INT, ids.TYPE),
-    _type(ids.I16, "i16", ids.INT, ids.TYPE),
-    _type(ids.I32, "i32", ids.INT, ids.TYPE),
-    _type(ids.I64, "i64", ids.INT, ids.TYPE),
+    _type(ids.I8, "i8", ids.INT, ids.TYPE, fixed=1),
+    _type(ids.I16, "i16", ids.INT, ids.TYPE, fixed=2),
+    _type(ids.I32, "i32", ids.INT, ids.TYPE, fixed=4),
+    _type(ids.I64, "i64", ids.INT, ids.TYPE, fixed=8),
     _module(ids.FLOAT, "float", ids.TYPES),
-    _type(ids.F32, "f32", ids.FLOAT, ids.TYPE),
-    _type(ids.F64, "f64", ids.FLOAT, ids.TYPE),
-    _type(ids.BOOL, "bool", ids.TYPES, ids.TYPE),
+    _type(ids.F32, "f32", ids.FLOAT, ids.TYPE, fixed=4),
+    _type(ids.F64, "f64", ids.FLOAT, ids.TYPE, fixed=8),
+    _type(ids.BOOL, "bool", ids.TYPES, ids.TYPE, fixed=1),
     _type(ids.BYTES, "bytes", ids.TYPES, ids.TYPE),
     _type(ids.STRING, "string", ids.TYPES, ids.BYTES),
     _type(ids.LIST, "list", ids.TYPES, ids.TYPE),
     _type(ids.MAP, "map", ids.TYPES, ids.TYPE),
     _type(ids.CLASS, "class", ids.TYPES, ids.TYPE),
     _type(ids.FUNCTION, "function", ids.TYPES, ids.TYPE),
-    _type(ids.NONE, "none", ids.TYPES, ids.TYPE),
-    _type(ids.REF, "ref", ids.TYPES, ids.TYPE),
+    _type(ids.NONE, "none", ids.TYPES, ids.TYPE, fixed=0),
+    _type(ids.REF, "ref", ids.TYPES, ids.TYPE, fixed=8),
     _type(ids.STRUCT, "struct", ids.TYPES, ids.TYPE),
     _type(ids.METHOD, "method", ids.TYPES, ids.FUNCTION),
     _type(ids.INTRINSIC, "intrinsic", ids.TYPES, ids.TYPE),
+    _type(ids.FIELD, "field", ids.TYPES, ids.TYPE, hold=True),
 ]
 
 # what is not needed to make types: it is created behind the small ids
@@ -106,24 +141,79 @@ LATE = [
 ]
 
 
-def _place(arena: Arena, row: Row) -> None:
+def _place(arena: Arena, row: Row, *, forward_type: bool = False) -> None:
     made = arena.make(
+        forward_type=forward_type,
+        parent=row.parent,
         type=row.type,
         name=row.name,
-        parent=row.parent,
         hold=row.hold,
         context=row.context,
         words=row.words or None,
     )
-    assert made == row.id, f"{row.name}: the model gave id {made}, the fill expects {row.id}"
+    assert made == row.id, (
+        f"{row.name}: the arena gave id {made}, the fill expects {row.id}"
+    )
+    if row.fixed is not None:
+        # before any instance of the type is made: the lengths of the types are data of the root
+        arena.set_fixed_length(made, row.fixed)
 
 
 def fill(arena: Arena) -> None:
-    """Place the root and every object that exists from the start."""
-    assert arena.make_root(type=ids.ROOT_TYPE) == ids.ROOT
+    """Place the base types behind the root of an empty arena: ids 0 to 33, and nothing else.
+
+    This is all the bootstrap is. The image and its borders, the native code, and everything
+    after them are made by steps of their own that run behind it (`fill_image` is the first).
+    """
     for row in EARLY:
-        _place(arena, row)
-    # the ids up to 255 stay for the types: the rest is created behind them
-    arena.set_mint(ids.FIRST_LATE)
+        # the bootstrap is circular: the module `types` has the type `module`, which `types` holds
+        _place(arena, row, forward_type=True)
+
+
+def fill_image(arena: Arena) -> None:
+    """Place the image and its borders behind the base types: they take the next ids, 34 to 38."""
     for row in LATE:
         _place(arena, row)
+
+
+# The fields of the base types that have context words: type, name, kind, position, run (None: one word).
+FIELDS: list[tuple[int, str, int, int, int | None]] = [
+    (ids.TYPE, "count", schema.FIELD_NUMBER, 0, None),
+    (ids.TYPE, "bases", schema.FIELD_ID, 1, 0),
+    (ids.BORDER, "equipment", schema.FIELD_NUMBER, 0, None),
+    (ids.BORDER, "build", schema.FIELD_NUMBER, 1, None),
+    (ids.ROOT_TYPE, "limit", schema.FIELD_NUMBER, 0, None),
+    (ids.ROOT_TYPE, "frontier", schema.FIELD_NUMBER, 1, None),
+    (ids.ROOT_TYPE, "mint", schema.FIELD_NUMBER, 2, None),
+    (ids.ROOT_TYPE, "hole_head", schema.FIELD_NUMBER, 3, None),
+    (ids.ROOT_TYPE, "hole_count", schema.FIELD_NUMBER, 4, None),
+    (ids.ROOT_TYPE, "free_ids", schema.FIELD_ID, 5, None),
+    (ids.FIELD, "kind", schema.FIELD_NUMBER, 0, None),
+    (ids.FIELD, "position", schema.FIELD_NUMBER, 1, None),
+    (ids.FIELD, "run", schema.FIELD_NUMBER, 2, None),
+]
+
+
+def fill_schema(arena: Arena) -> None:
+    """Place the fields of the base types behind the image: the type library describes its own types.
+
+    From here on the arena knows which context words are ids (the bases of a type, the register of the
+    free ids), and refuses to release an object that one of them names.
+    """
+    for type_id, name, kind, position, run in FIELDS:
+        schema.define(arena, type_id, name, kind, position, run)
+
+
+def new_arena(
+    capacity: int = 1 << 16, *, image: bool = True, with_schema: bool = True
+) -> Arena:
+    """An arena with the root and the base types; with the image and its borders and with the fields of the
+    base types (`fill_schema`) unless told not to. The schema is the default: without it the arena does not
+    know which context words are ids and cannot refuse to release an object that a type names."""
+    arena = Arena(capacity)
+    fill(arena)
+    if image:
+        fill_image(arena)
+    if with_schema:
+        fill_schema(arena)
+    return arena

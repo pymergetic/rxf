@@ -1,14 +1,88 @@
-/* The RXF object, the C++ way: the umbrella over the views of the object's
- * headers. Include a single view when only one is meant. */
+/* The RXF object, the C++ way: the .h's gate as an inherited type and the .h's doors
+ * as methods - nothing more. The namespace is the file's path. */
 #ifndef PYMERGETIC_RXF_OBJECT_HPP
 #define PYMERGETIC_RXF_OBJECT_HPP
 
 #include "__init__.h"
-#include "bootstrap.hpp"
-#include "head.hpp"
-#include "make.hpp"
-#include "root.hpp"
-#include "spec.hpp"
-#include "words/__init__.hpp"
+#include "layout.h"
+#include "words/header/caps.hpp"
 
+#include <cstdint>
+#include <optional>
+
+#ifdef __cplusplus
+
+namespace pymergetic::rxf::object {
+
+namespace caps = words::header::caps;
+
+using layout_t = pymergetic_rxf_object_layout_t;
+
+struct object_t : pymergetic_rxf_object_t {
+    /* pymergetic_rxf_object_place: an empty object at `at` */
+    static object_t *place(uint8_t *at) {
+        return static_cast<object_t *>(pymergetic_rxf_object_place(at));
+    }
+
+    /* pymergetic_rxf_object_exists: a pointer, and the anchor in its byte 0 */
+    static bool exists(const object_t *object) {
+        return pymergetic_rxf_object_exists(object) != 0;
+    }
+
+    /* pymergetic_rxf_object_gate: byte 0 as a number */
+    uint8_t gate() const { return pymergetic_rxf_object_gate(this); }
+
+    /* pymergetic_rxf_object_caps_bytes: how many bytes the caps take */
+    unsigned caps_bytes() const {
+        return pymergetic_rxf_object_caps_bytes(this);
+    }
+
+    /* pymergetic_rxf_object_caps_1 .. _7: caps byte n as its struct, nullptr when absent */
+    const caps::caps_1_t *caps_1() const { return pymergetic_rxf_object_caps_1(this); }
+    const caps::caps_2_t *caps_2() const { return pymergetic_rxf_object_caps_2(this); }
+    const caps::caps_3_t *caps_3() const { return pymergetic_rxf_object_caps_3(this); }
+    const caps::caps_4_t *caps_4() const { return pymergetic_rxf_object_caps_4(this); }
+    const caps::caps_5_t *caps_5() const { return pymergetic_rxf_object_caps_5(this); }
+    const caps::caps_6_t *caps_6() const { return pymergetic_rxf_object_caps_6(this); }
+    const caps::caps_7_t *caps_7() const { return pymergetic_rxf_object_caps_7(this); }
+
+    /* pymergetic_rxf_object_caps_add_1 .. _7: append caps byte n, nullptr when it cannot be */
+    caps::caps_1_t *caps_add_1() { return pymergetic_rxf_object_caps_add_1(this); }
+    caps::caps_2_t *caps_add_2() { return pymergetic_rxf_object_caps_add_2(this); }
+    caps::caps_3_t *caps_add_3() { return pymergetic_rxf_object_caps_add_3(this); }
+    caps::caps_4_t *caps_add_4() { return pymergetic_rxf_object_caps_add_4(this); }
+    caps::caps_5_t *caps_add_5() { return pymergetic_rxf_object_caps_add_5(this); }
+    caps::caps_6_t *caps_add_6() { return pymergetic_rxf_object_caps_add_6(this); }
+    caps::caps_7_t *caps_add_7() { return pymergetic_rxf_object_caps_add_7(this); }
+
+    /* pymergetic_rxf_object_layout: the places of everything, from the caps. `fixed` is the payload
+     * length the type of the object gives, -1 when it gives none; a status other than ok
+     * (pymergetic_rxf_status_*) means nothing was learned */
+    int32_t layout(uint64_t avail, int64_t fixed, layout_t &out) const {
+        return pymergetic_rxf_object_layout(this, avail, fixed, &out);
+    }
+
+    /* pymergetic_rxf_object_word_at: the word of a role, nullopt when it is not switched on */
+    std::optional<uint64_t> word(const layout_t &where, unsigned role) const {
+        const uint8_t *at = pymergetic_rxf_object_word_at(this, &where, role);
+        if (at == nullptr) {
+            return std::nullopt;
+        }
+        return pymergetic_rxf_object_load(at, 8);
+    }
+
+    /* pymergetic_rxf_object_word_set: missing when the role is not switched on */
+    int32_t word_set(const layout_t &where, unsigned role, uint64_t value) {
+        return pymergetic_rxf_object_word_set(this, &where, role, value);
+    }
+
+    /* pymergetic_rxf_object_type_set: the value has to fit the width of the type */
+    int32_t type_set(const layout_t &where, uint64_t value) {
+        return pymergetic_rxf_object_type_set(this, &where, value);
+    }
+};
+
+} // namespace pymergetic::rxf::object
+
+#endif /* __cplusplus */
 #endif /* PYMERGETIC_RXF_OBJECT_HPP */

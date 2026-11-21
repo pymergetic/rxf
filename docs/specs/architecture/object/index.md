@@ -1,9 +1,10 @@
 # The object
 
-```{admonition} Status: built
-The object model as it stands in the code. The full design, the laws and the
-numbers are one page: {doc}`../arena-bytes`. The pages below describe the
-word grid of v1 and are history; their groups are roles of the caps map now.
+```{admonition} Status: design, the code is being rebuilt small
+The full design, the laws and the numbers are one page: {doc}`../arena-bytes`.
+The core is rebuilt on it; what the first build had beyond that lies in
+`attic/`. The pages below describe the word grid of v1 and are history; their
+groups are fields of the caps bytes now.
 ```
 
 ## Problem
@@ -55,9 +56,11 @@ table, no struct per kind that could drift from its caps.
 
 ## Proof
 
-- `tests/test_rxf_object_model.py`: the model held to itself — what encode
-  puts in decode gives back, what a setter writes a getter reads, the laws of
-  the band on the fill and on random bands, the analyst against broken bands,
-  the C core under the sanitizers.
-- `tools/band_analyst.py` and `tools/sample_bootstrap.py`: the band read
-  word by word, and the empty arena with its fill.
+- `tests/test_rxf_caps.py`: every field of every caps byte sits in the bit
+  the format gives it, with every C compiler of the machine.
+- `tests/test_rxf_layout.py`: the core against a second reading of the format
+  that shares no code with it, for random objects of every shape.
+- `tests/test_rxf_arena.py`: the fill at the documented positions, the laws of
+  the band on the fill and on random bands, the analyst against broken bands.
+- `tests/test_rxf_snippets.py` and `tests/test_rxf_sanitized.py`: the doors as
+  flat machine code, and the core under the sanitizers.

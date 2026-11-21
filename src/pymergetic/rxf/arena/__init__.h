@@ -1,0 +1,200 @@
+/* The arena: plain space with the band in it.
+ *
+ * The arena has no header and nothing lives in it but the band. Its positions
+ * are bytes from arena byte 0, so an image can be opened at any address. The
+ * band begins with the root object at byte 0. The root is the arena's own
+ * account of itself, and it holds two things:
+ *
+ *   the world    its context words: the little the arena has to know about itself
+ *   the lengths  its payload: for every type id below 256 the length of the
+ *                payload of its instances, when the type gives one
+ *
+ * The ids that were given and released, to be given again, are kept in an object
+ * of their own, the register: a child of the root, made when the first id is
+ * released and made larger when it is full. Its context is the number of ranges
+ * it holds, its payload the ranges, each a start and a number.
+ *
+ * The world:
+ *
+ *   limit        the capacity of the arena
+ *   frontier     the fill marker: everything below it is the band
+ *   mint         the next id to give when no released id waits
+ *   hole_head    the position of the lowest hole, 0 when there is none
+ *   hole_count   how many holes the band holds
+ *   free_ids     the id of the register of the free ids, 0 while there is none
+ *
+ * A hole is the room of a released object: a valid, empty object (no identity,
+ * no type, only zeros) of exactly its size, so that the band can always be
+ * walked. `make` fills a hole before it takes room at the frontier, two holes
+ * that touch are one, and a hole at the end is room again.
+ *
+ * Objects are appended at the frontier or put into a hole. The doors take the
+ * pointer to arena byte 0 and read the limit from the root, so the arena
+ * describes itself. Nothing here reads past the limit or writes past it, and a
+ * door that refuses answers a status and has written nothing (a `make` that
+ * refuses late, in a broken band, may have written the object, and says
+ * broken). A band that comes from elsewhere is checked once, by `open`. */
+#ifndef PYMERGETIC_RXF_ARENA_H
+#define PYMERGETIC_RXF_ARENA_H
+
+#include "../id/bootstrap.h"
+#include "../object/form.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* what the root says about the arena, as the context word it lies in */
+enum {
+    pymergetic_rxf_arena_world_limit = 0,
+    pymergetic_rxf_arena_world_frontier = 1,
+    pymergetic_rxf_arena_world_mint = 2,
+    pymergetic_rxf_arena_world_hole_head = 3,
+    pymergetic_rxf_arena_world_hole_count = 4,
+    pymergetic_rxf_arena_world_free_ids = 5,
+    pymergetic_rxf_arena_world_count = 6
+};
+
+/* The payload of the root: one byte of length for each of the first 256 type ids. */
+enum {
+    pymergetic_rxf_arena_fixed_ids = 256,
+    pymergetic_rxf_arena_payload_size = 256
+};
+
+/* the register of the free ids begins with room for this many ranges, and doubles when it is full */
+enum { pymergetic_rxf_arena_free_first = 4 };
+
+/* the root is always this big: the first thing the arena has to read */
+enum { pymergetic_rxf_arena_root_size = 400 };
+
+/* The fields of a type: objects of the type `field`, children of the type whose instances they describe. The
+ * context of a field object is three words: its kind, its position (the index of the context word of an instance
+ * that it describes), and its run, `NO_RUN` for one word, or the index of the context word of the instance that says
+ * how many words, from the position on, the field describes (the bases of a type are a count and then that many ids). */
+enum {
+    pymergetic_rxf_arena_field_number = 0, /* the word is a number */
+    pymergetic_rxf_arena_field_id = 1,     /* the word is the id of an object */
+    pymergetic_rxf_arena_field_ids = 64    /* how many fields of the kind id the check of a release looks at */
+};
+#define PYMERGETIC_RXF_ARENA_FIELD_NO_RUN UINT64_MAX
+
+/* a type that gives no payload length has this byte in the lengths of the root */
+#define PYMERGETIC_RXF_ARENA_FIXED_NONE 0xFFu
+
+/* "rxf0bj!" and a zero, as the little endian word the root carries as magic */
+#define PYMERGETIC_RXF_ARENA_MAGIC UINT64_C(0x00216A6230667872)
+
+/* the weight of the root: the highest there is, it is pinned */
+#define PYMERGETIC_RXF_ARENA_ROOT_WEIGHT UINT64_MAX
+
+/* everything `make` needs: the form says which words, how long the name, the
+ * context and the payload are; the values are here. The words the arena gives
+ * itself (identity, ring, hold) start empty, whatever is in here. */
+typedef struct {
+    pymergetic_rxf_form_t form;
+    uint64_t word[pymergetic_rxf_object_word_count];
+    const uint8_t *name;      /* name_len bytes */
+    const uint8_t *payload;   /* payload_len bytes, NULL for zeros */
+    const uint64_t *context;  /* context_len words, NULL for zeros */
+    uint64_t before;          /* the id of the child of the parent to hang in front of; 0: last in the ring */
+    uint8_t forward_type;     /* 1: the type is made later (only the bootstrap needs this), see `make` */
+} pymergetic_rxf_arena_spec_t;
+
+void pymergetic_rxf_arena_spec_init(pymergetic_rxf_arena_spec_t *spec);
+
+/* Make an empty band in `capacity` bytes at `band`: the root, and nothing else. */
+int32_t pymergetic_rxf_arena_init(uint8_t *band, uint64_t capacity);
+
+/* Open a band that was made elsewhere (a file, shared memory, another host) and lies
+ * in `size` bytes of memory. The root says how big the arena is, and the band is
+ * the arena's own account of itself, so it is checked once, here, before it is
+ * trusted: the root has the shape it always has, the limit is no more than the
+ * memory there is, the frontier is inside the limit and on the grid of 8, the mint is
+ * a number that can be given, the free ids are well formed, and the walk from byte 0
+ * covers the band exactly with objects that are whole, and counts the holes the
+ * world says. Every other door may be used after an ok. A status other than ok
+ * (cut, gate, broken, ...) means the bytes are no arena. */
+int32_t pymergetic_rxf_arena_open(const uint8_t *band, uint64_t size);
+
+int32_t pymergetic_rxf_arena_world_get(const uint8_t *band, unsigned field, uint64_t *value);
+int32_t pymergetic_rxf_arena_world_set(uint8_t *band, unsigned field, uint64_t value);
+
+/* The payload length the instances of a type have, -1 when the type gives none.
+ * Types from 256 up give none: their instances say their length themselves. */
+int32_t pymergetic_rxf_arena_fixed_length(const uint8_t *band, uint64_t type, int64_t *fixed);
+
+/* Say that the instances of a type (below 256, and an object that exists) have a
+ * payload of this many bytes, 0 to 254. Refused (invalid) while any object has the
+ * type, unless it is the length it already has: the sizes of those objects
+ * would change. */
+int32_t pymergetic_rxf_arena_fixed_length_set(uint8_t *band, uint64_t type, uint64_t length);
+
+/* The ranges of free ids: `count` pairs (start, number) in `ranges`, which has room for
+ * `capacity` pairs. `get` says the number of ranges in `count` also when it answers no_space
+ * (there are more than `capacity`). `set` takes them sorted, apart from each other (not even
+ * touching) and below the mint, and no id of them may be the id of an object (invalid otherwise:
+ * the arena would give it twice); the register is made or made larger when it has not the room. */
+int32_t pymergetic_rxf_arena_free_ranges_get(
+    const uint8_t *band, uint64_t *ranges, uint64_t capacity, uint64_t *count);
+int32_t pymergetic_rxf_arena_free_ranges_set(uint8_t *band, const uint64_t *ranges, uint64_t count);
+
+/* Room for an object whose size is not known yet: answers the position it
+ * would stand at, the frontier, and checks that `bound` bytes fit. Nothing is
+ * taken; the room is taken by `commit`, with the actual size. */
+int32_t pymergetic_rxf_arena_reserve(uint8_t *band, uint64_t bound, uint64_t *at);
+
+/* Take the room: the object at `at` (the frontier, as `reserve` said) is
+ * `actual` bytes. */
+int32_t pymergetic_rxf_arena_commit(uint8_t *band, uint64_t at, uint64_t actual);
+
+/* the layout of the object at a position of the band (below the frontier) */
+int32_t pymergetic_rxf_arena_layout_at(
+    const uint8_t *band, uint64_t at, pymergetic_rxf_object_layout_t *out);
+
+/* the position behind the object at `at`: the frontier at the end of the band */
+int32_t pymergetic_rxf_arena_next(const uint8_t *band, uint64_t at, uint64_t *next);
+
+/* the position of the object with an id */
+int32_t pymergetic_rxf_arena_locate(const uint8_t *band, uint64_t id, uint64_t *at);
+
+/* Make an object: put it into a hole that fits, or at the frontier; write it, give it an id (the
+ * lowest free one, else the mint), thread it into the circle of the ids and hook it into the ring
+ * of its parent: last, or in front of the child `spec->before`, which has to be a child of that
+ * parent (missing when there is none, invalid when it is another's).
+ *
+ * Its type, when it has one, has to be an object that exists (missing otherwise): no object stands
+ * without its type. The register of the free ids is no type (invalid). The one exception to the rule
+ * is the bootstrap, where a type is the type of objects that are made before it (the module `types`
+ * has the type `module`, which `types` holds): there the spec says `forward_type`, and whoever fills
+ * the arena has to make the types it names. */
+int32_t pymergetic_rxf_arena_make(uint8_t *band, const pymergetic_rxf_arena_spec_t *spec, uint64_t *id);
+
+/* The child of a holder with this name: ok, or missing when it has none. The
+ * holder is one of the objects that hold (invalid when it is not). */
+int32_t pymergetic_rxf_arena_find(
+    const uint8_t *band, uint64_t holder, const uint8_t *name, uint64_t name_len, uint64_t *id);
+
+/* Hang an object under another holder, last in its ring, or in front of the child
+ * `before` of that holder (0 for last). It keeps its id and its place in the band.
+ * Refused (invalid) for the root, for an object that is in no ring, for a target that
+ * does not hold, for a target inside the object's own subtree, and for a `before` that
+ * is no child of the target or is the object itself: nothing is written then. */
+int32_t pymergetic_rxf_arena_move(uint8_t *band, uint64_t child, uint64_t holder, uint64_t before);
+
+/* Release an object. First the links around it go: it leaves its ring and the
+ * circle of the ids, so it is unknown. Then it is cleaned up at once: its id is
+ * free to be given again, its bytes are zeroed, and its room becomes a hole
+ * (merged with the holes next to it; a hole at the end is room again).
+ *
+ * Refused (invalid), and nothing written: for the root, for the register of the free ids,
+ * for an object that still holds children (it would leave them without a parent), for a
+ * type that objects still have (no object stands without its type), and for an object whose id is
+ * in a context word that the schema of its type says is an id (see the fields above). Ids in context
+ * words that no field describes are only numbers to the arena: whoever put an id there has to take it
+ * away first. */
+int32_t pymergetic_rxf_arena_release(uint8_t *band, uint64_t id);
+
+#ifdef __cplusplus
+}
+#endif
+#endif /* PYMERGETIC_RXF_ARENA_H */

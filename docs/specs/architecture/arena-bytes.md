@@ -1,12 +1,13 @@
 # The arena, byte by byte
 
-```{admonition} Status: built
-The format of the band. The code in `src/pymergetic/rxf/object/` speaks this
-page, and the proofs run against it: `tests/test_rxf_object_model.py` (what
-goes in through a setter comes out of a getter, over random objects and
-bands), `tools/band_analyst.py` (the band read word by word and held to its
-laws) and `tools/sample_bootstrap.py` (the empty arena and its fill). The
-first format, the word grid, is history: {doc}`arena-words`.
+```{admonition} Status: design, built small
+The format of the band. The core is rebuilt on the new format: the caps bytes,
+the layout law, forms and `make`, the arena with its root, the walk, the
+identity circle and the rings, finding by name, moving and releasing objects with
+holes and free ids, the fields of the types, and the fill of the 39 bootstrap objects. The numbers on this
+page (sizes, positions, the end of the band at 3640 bytes) are checked against it
+by tests (see "Proof"). The first format, the word grid, is history:
+{doc}`arena-words`.
 ```
 
 The band's first format is a grid of 8-byte words. This page describes a
@@ -105,6 +106,37 @@ not part of the format:
    anyway)
 3. with state data, for a living image
 4. with all temp data: the end
+
+## Room, opening and finding
+
+### Reserve and commit
+
+An object is appended at the frontier, the fill marker in the root. When the
+size of an object is not known before it is written, the room is taken in two
+steps. `reserve(bound)` says the position the object would stand at, which is
+the frontier, and checks that `bound` bytes fit. It takes nothing and keeps no
+state: two reserves in a row say the same position, and a crash leaves no
+half-taken reservation. `commit(at, actual)` takes the room with the actual
+size, only at the frontier and with `actual` on the grid of 8.
+
+### Opening an arena
+
+An arena that was made elsewhere (a file, shared memory, another host) carries
+its own account: the root says how big it is. So it is checked once, when it
+is opened, and trusted after that. The check: the root has the shape it always
+has, the limit is no more than the memory there is, the frontier lies inside
+the limit and on the grid of 8, the mint is a number that can be given, the walk
+from byte 0 covers the band exactly with objects that are whole and counts the
+holes the world says, and the register of the free ids, when the world names
+one, is an object that is well formed. An arena can be opened in more room than
+its image had; it then gets the larger limit.
+
+### Finding an id
+
+An id is a counter, never a place. It is found by walking the band from byte 0:
+each object is read, its `identity.me` is the existence check, and the next
+object stands where the size of this one ends. An index belongs to the
+boundaries, with the dump and the open.
 
 ## Byte 0
 
@@ -249,29 +281,32 @@ The module `pymergetic` (id 1), relative to its start. It is 88 bytes.
 +88   end
 ```
 
-The root (id 0). It is 128 bytes.
+The root (id 0). It is 400 bytes.
 
 ```
-+0    0F 01 37 3F        byte 0, byte 1, byte 2, byte 3
-+4    06                 type = 6 (root type), 1 byte
-+5    05                 context length = 5 words
-+6    padding            2 bytes, the prefix is padded to 8
-+8    identity.me   = 0
-+16   identity.prev = 260 the tail of the circle
-+24   identity.next = 1  pymergetic
-+32   hold.head     = 1  pymergetic
-+40   hold.count    = 1
-+48   alloc.weight  = max, pinned
-+56   alloc.span    = 128
-+64   alloc.prev    = 0  nothing before
-+72   alloc.next    = 128  pymergetic
-+80   magic         = "rxf0bj!"
-+88   world.limit   = the capacity of the arena
-+96   world.frontier = 3224  the fill marker
-+104  world.mint    = 261
-+112  world.wreck_head  = 0
-+120  world.wreck_count = 0
-+128  end
++0    2F 11 37 3F 02     byte 0, byte 1, byte 2, byte 3, byte 5
++5    06                 type = 6 (root type), 1 byte
++6    06                 context length = 6 words
++7    00 01              payload length = 256, 2 bytes
++9    padding            7 bytes, the prefix is padded to 16
++16   identity.me   = 0
++24   identity.prev = 38  the tail of the circle
++32   identity.next = 1  pymergetic
++40   hold.head     = 1  pymergetic
++48   hold.count    = 1
++56   alloc.weight  = max, pinned
++64   alloc.span    = 400
++72   alloc.prev    = 0  nothing before
++80   alloc.next    = 400  pymergetic
++88   magic         = "rxf0bj!"
++96   world.limit        = the capacity of the arena
++104  world.frontier     = 3640  the fill marker
++112  world.mint         = 39
++120  world.hole_head    = 0  the lowest hole, 0 when there is none
++128  world.hole_count   = 0
++136  world.free_ids     = 0  the id of the register of the free ids, 0 while there is none
++144  payload: the lengths    256 bytes, one per type id, 0xFF = none
++400  end
 ```
 
 The type `module` (id 5). It is 80 bytes.
@@ -295,18 +330,18 @@ The type `module` (id 5). It is 80 bytes.
 +80   end
 ```
 
-The first seven bootstrap objects in the band. All 38 are in "Bootstrap
+The first seven bootstrap objects in the band. All 39 are in "Bootstrap
 objects".
 
 ```
 id  object        at    size
-0   root          0     128
-1   pymergetic    128    88
-2   rxf           216    80
-3   types         296    80
-4   type          376    72
-5   module        448    80
-6   root (type)   528    80
+0   root          0     400
+1   pymergetic    400    88
+2   rxf           488    80
+3   types         568    80
+4   type          648    88
+5   module        736    80
+6   root (type)   816    96
 ```
 
 ### Every bit
@@ -354,6 +389,12 @@ A word bit is a set bit whose place in the table is "words".
 The place of a word is the padded prefix plus 8 times the number of set
 word bits below it. The popcount stays, for the words.
 
+A reader accepts a caps byte that names nothing (it is empty), and refuses a
+set bit in a free place: bits 6 and 7 of bytes 2 and 4, bits 4 to 7 of byte 5,
+and every bit of bytes 6 and 7. It also refuses a payload width without the
+payload bit, and a width nibble with more than one bit. A reader that skipped
+these bits would read another format.
+
 ## Types
 
 The type is a field with a shortened width, a shortcut. The lengths are
@@ -380,6 +421,40 @@ bits   number   width
 1000   8        8 bytes
 0000   0        no type
 ```
+
+### The fields of a type
+
+A type says what the context words of its instances mean: it has fields. A field
+is an object of the base type `field`, a child of the type whose instances it
+describes, so a type that has fields holds (the base types `type`, `root`,
+`border` and `field` do, and are 16 bytes bigger for it). The name of the object
+is the name of the field, and its context is three words:
+
+- the kind: 0, a number, or 1, the id of an object
+- the position: the index of the context word of an instance that the field
+  describes
+- the run: all ones for one word, or the index of the context word of the
+  instance that says how many words, from the position on, the field describes
+
+The bases of a type are the one case that needs a run: a type's context is a
+count and then that many ids, so `type` has a field `count` (a number, position
+0) and a field `bases` (ids, position 1, the run counted by word 0). The other
+base fields: a border has `equipment` and `build` (numbers), the root has its
+world (`limit`, `frontier`, `mint`, `hole_head`, `hole_count` and the id
+`free_ids`), and `field` describes itself (`kind`, `position`, `run`). The
+origin of the types has no type, so nothing says what its context means.
+
+Two things use the fields. The arena, when an object is released: a context
+word that a field says is an id must not be left pointing at nothing. And the
+reader of an object, which can call its context words by name. The check of a
+release reads the fields of the kind id in one walk of the band and the contexts
+of their instances in a second, so it needs no index and is as long as the band.
+Fields come with a step of their own behind the image (`fill_schema`), and every
+arena made by `new_arena` takes it: 52 objects, the band ends at 4808 bytes. The
+39 bootstrap objects below are the part of it that is the same in every arena;
+an arena made without the step does not know which context words are ids. The
+fields of a type are not moved to another type: a field describes the type it
+hangs under, so a moved field changes the meaning of the words of that type.
 
 ## Bootstrap objects
 
@@ -424,20 +499,24 @@ instance of `type` (id 4).
 29  |- ref                  base: type
 30  |- struct               base: type
 31  |- method               base: function
-32  `- intrinsic            base: type
+32  |- intrinsic            base: type
+33  `- field                 base: type
 ```
 
-This is the minimal start. The ids 33 to 255 stay free for later types.
-What is not needed to make types, the image and its borders, is created
-behind them: the mint is set to 256 first, so these ids do not take the
-room of the small types.
+This is the bootstrap: the base types and the modules that hold them, and
+nothing else. Everything else is created outside the bootstrap, by steps that
+run behind it, so the bootstrap does not grow. The image and its borders are the
+first such step; the native code, and whatever comes later, are steps of their
+own. No id is set aside for them: what is made behind the base types takes the
+next id that is free, so the image is 34. The start of the band stays compact by
+the weight of its objects, not by the numbers of their ids.
 
 ```
-256 image                   instance of module, a child of rxf
-257 |- original             instance of border
-258 |- changed              instance of border
-259 |- state                instance of border
-260 `- temp                 instance of border
+34  image                   instance of module, a child of rxf
+35  |- original             instance of border
+36  |- changed              instance of border
+37  |- state                instance of border
+38  `- temp                 instance of border
 ```
 
 Everything that inherits nothing else inherits `type`. Only `type` itself
@@ -449,32 +528,33 @@ Their places in the band:
 
 ```
 id  object      at    size      id  object      at    size
-0   root        0     128       14  i8          1168   80
-1   pymergetic  128    88       15  i16         1248   80
-2   rxf         216    80       16  i32         1328   80
-3   types       296    80       17  i64         1408   80
-4   type        376    72       18  float       1488   80
-5   module      448    80       19  f32         1568   80
-6   root        528    80       20  f64         1648   80
-7   border      608    80       21  bool        1728   80
-8   uint        688    80       22  bytes       1808   80
-9   u8          768    80       23  string      1888   80
-10  u16         848    80       24  list        1968   80
-11  u32         928    80       25  map         2048   80
-12  u64         1008   80       26  class       2128   80
-13  int         1088   80       27  function    2208   80
+0   root        0     400       14  i8          1488   80
+1   pymergetic  400    88       15  i16         1568   80
+2   rxf         488    80       16  i32         1648   80
+3   types       568    80       17  i64         1728   80
+4   type        648    88       18  float       1808   80
+5   module      736    80       19  f32         1888   80
+6   root        816    96       20  f64         1968   80
+7   border      912    96       21  bool        2048   80
+8   uint        1008   80       22  bytes       2128   80
+9   u8          1088   80       23  string      2208   80
+10  u16         1168   80       24  list        2288   80
+11  u32         1248   80       25  map         2368   80
+12  u64         1328   80       26  class       2448   80
+13  int         1408   80       27  function    2528   80
 
-28  none        2288   80
-29  ref         2368   80
-30  struct      2448   80
-31  method      2528   80
-32  intrinsic   2608   88
+28  none        2608   80
+29  ref         2688   80
+30  struct      2768   80
+31  method      2848   80
+32  intrinsic   2928   88
+33  field       3016   96
 
-256 image       2696   80
-257 original    2776  112
-258 changed     2888  112
-259 state       3000  112
-260 temp        3112  112                      end 3224
+34  image       3112   80
+35  original    3192  112
+36  changed     3304  112
+37  state       3416  112
+38  temp        3528  112                      end 3640
 ```
 
 Inheritance concerns the types, so it belongs to the type, not to the
@@ -502,6 +582,20 @@ purpose: small objects whose payload length comes from the type then need
 no byte 5. The lengths stand in the prefix, behind the type, in the order
 of the bits.
 
+### The lengths the types give
+
+A value of a type that gives its length (a `u8` has 1 byte, a `u64` 8) says no
+length of its own. The reader of one object sees only that object's bytes, and
+the walk of the band needs the size of every object, so the length of a type has
+to be found without walking the band that is being walked. The root holds it: its
+payload is 256 bytes, one for each type id below 256, the payload length of its
+instances, or 0xFF when the type gives none. A type says
+its length before it has instances, and cannot change it after: the sizes of
+those objects would change. The bootstrap says them for the base types: `none` 0,
+`u8`, `i8` and `bool` 1, `u16` and `i16` 2, `u32`, `i32` and `f32` 4, `u64`,
+`i64`, `f64` and `ref` 8. A type with an id from 256 up gives none: its instances say their
+length themselves. Releasing a type takes its length back.
+
 The name length is not a word either. It is one byte, stored as it is,
 like the other lengths: a name has at most 255 bytes, per module level.
 The limit counts bytes, not characters. A set name bit with length 0 is an
@@ -521,15 +615,72 @@ Memory is always padded. The unit is 8 bytes.
     name bytes. So they never push a word out of the grid, and in every
     object with words the payload starts on an 8-byte boundary.
 - An object without words (a value, a string) has no grid to keep. Its
-  prefix and its bytes follow each other directly, and it is padded once,
-  at the end. A `u8` value is 8 bytes.
+  prefix, its context and its bytes follow each other directly, and it is
+  padded once, at the end. A `u8` value is 8 bytes.
 
 Because the prefix is padded anyway, a type of 1, 2 or 4 bytes costs
 nothing extra in an object with words. Only the width 8 needs another
 word.
 
-The 38 bootstrap objects take 3028 bytes without padding and 3224 with
-it.
+Numbers are stored little endian, on every host: an image is the same bytes
+wherever it is opened.
+
+The 34 base objects end at 3112, the root being 400 bytes of them. Together with
+the image and its borders (39 objects) the band ends at 3640.
+
+## Releasing, holes and free ids
+
+An object is released in two steps, one after the other. First the links
+around it go: it leaves the ring of its parent and the circle of the ids, so it
+is unknown. Then it is cleaned up at once: its id is free to be given again, its
+bytes are zeroed, and its room is a hole.
+
+Refused, and nothing is written: the root; the register of the free ids; an
+object that still holds children (they would be left without a parent); a type
+that objects still have, because no object stands without its type; and an
+object whose id stands in a context word that a field of its type says is an id
+(see "The fields of a type"). `make` keeps the same law from the other side: the
+type of a new object has to be an object that exists. The bootstrap is the one
+exception, because it is circular: the module `types` has the type `module`,
+which `types` holds, so its objects name types that are made later. A context
+word that no field describes is only a number to the arena: whoever put an id
+there takes it away first.
+
+### Holes
+
+A hole is the room of a released object: a valid, empty object (no identity, no
+type, no name, no context, only zeros) of exactly the size it has, so that the
+band can always be walked. Its prefix is the gate `23`, the caps bytes 1 and 5
+(a payload, and the width of its length) and the length; the rest of its size is
+the payload, all zeros. Two holes that touch are one hole, and a hole at the end
+of the band is room again: the frontier moves back. `make` puts a new object into
+the lowest hole that it fits (exactly, or with room for a hole of at least 8
+bytes behind it) before it takes room at the frontier. The world counts the holes
+and says where the lowest one is.
+
+### Free ids
+
+An id is given again. The released ids are kept as ranges (a start and a number,
+sorted, apart from each other) in the register, an object of the band: a child
+of the root, named `free ids`, whose context is the number of ranges it holds and
+whose payload is the room for them. It is made when the first id is released, with
+room for 4 ranges, and replaced by one of twice the room when it is full: the new
+one is made, the ranges are copied, the world points at it, and the old one is
+released, so its id and its room are free again like any other. The world says its
+id. A release puts its id into the register, next to a range it touches, and
+`make` takes the lowest free id before it takes the mint. The register is the
+arena's own: it is not released by the doors, and it is no type. The check of the
+ids (walk the band, say every gap, write them into the register) is for a band
+that was damaged or written by hand: after the doors alone, the register knows
+every id they released, and a register that names the id of an object is refused.
+
+### The place in the ring
+
+`make` and `move` hang an object last in the ring of its parent, or in front of
+one of the children of that parent. Hanging in front of the first child makes the
+object the first. `move` keeps the id and the place in the band; anything can hang
+under the root, the root itself cannot move (it is in no ring), and a target
+inside the object's own subtree is refused.
 
 ## Kinds
 
@@ -543,7 +694,7 @@ value. The reader is the same for all of them.
 | node with children | `07 E1 3F` | module, list, class (name `items`) | 80 |
 | type | `0F E1 0F 20` | `module` with one base | 80 |
 | border | `0F E1 0F AD` | `original`, with 2 context words for equipment and build | 112 |
-| root | `0F 01 37 3F` | | 128 |
+| root | `2F 11 37 3F 02` | the world and the lengths of the types | 400 |
 
 A module, a list and a class have the same header bytes, `07 E1 3F`. Only
 the type value says what they are.
@@ -575,27 +726,94 @@ machine, and all of them inherit `intrinsic`. A snippet exists once per
 machine, as an object of the matching type. The equipment of a border
 names the machines, so an image cut for one machine keeps only its code.
 
+The module `native`, the machine types and the intrinsics are no part of
+the bootstrap: they are created behind it, like the image, and the list of
+machines can grow. The first machine is x86_64.
+
 The code is position independent, because positions are relative and an
 image is opened at any address.
 
+### The library is snippets
+
+The doors of the object library are written so that the same function serves
+twice: as the host library (the C++ views, the python module) and, compiled
+alone, as the code of an intrinsic. Such a function is a snippet: fixed-width
+integers, structs and bit-fields, pointers, `if` and loops, and nothing else.
+No C library, no globals, no function pointers, no floating point, no builtins
+that can become a library call. A snippet is built into its caller by the
+compiler, so a function that is compiled alone has no neighbour to call and
+comes out as flat bytes: no relocation, no data section.
+
 ## Proof
 
-The numbers on this page (the sizes, the positions, the end of the band at
-3224 bytes) are not claimed, they are read from the band that the fill makes:
-`tools/band_analyst.py` prints them, and `tests/test_rxf_object_model.py`
-holds the model to itself:
-
-- what `encode` puts in, `decode` gives back, for random objects of every
-  shape the caps can say, and a cut object is never read
-- what a setter writes a getter reads, on every word of a random band
-- the laws of the band hold on the fill and on random bands: the walk covers
-  the band, every id is found where it lives, the circle and the rings close,
-  nothing is an orphan, a refused object leaves no trace
-- the analyst names what was broken behind the doors
-- the C core runs clean under the address and undefined-behaviour sanitizers
-  on random bytes and random bands
+- `tests/test_rxf_caps.py` builds `tests/rxf_c/caps_bits.c` and `caps_access.c`
+  with every C compiler of the machine (gcc, clang): every field of every caps
+  byte sits in its bit, and the getters and setters of the caps bytes agree.
+- `tests/test_rxf_layout.py` holds the core to a second reading of this page
+  (`tests/rxf_model.py`, which shares no code with it): the kinds of "Kinds"
+  have the header bytes and the size listed there; for random objects of every
+  shape the caps can say, the core writes the very bytes the model writes and
+  reads them back; what is no object is refused for the reason that makes it
+  none, and an object that is cut is never read.
+- `tests/test_rxf_arena.py`: the fill makes the 39 objects at the positions and
+  with the sizes of "Bootstrap objects", the band ends at 3640, the tree is the
+  one listed, the root carries the world; the laws of the band (`analyst.py`:
+  the walk covers the band, every id lives once, the circle and the rings close,
+  counts are true, nothing is an orphan, spans are sizes, types are objects)
+  hold on the fill and on random bands; the analyst names the law that a
+  damage behind the doors breaks; a refused `make` leaves no trace; room is
+  reserved and then committed; an arena opened from its bytes is the same arena.
+- `tests/test_rxf_release.py`: finding a child by its name, hanging an object
+  elsewhere (`move`), releasing it. Between two calls of a door the laws hold;
+  a refused door has written nothing; a count that no band could hold is
+  refused instead of walked. Releasing leaves holes of every size (the length of
+  a hole takes 1, 2 and 4 bytes), merges holes that touch, gives the room at the
+  end back, and gives ids and room to the next `make` (lowest first); a type that
+  objects still have is not released; the register of the free ids is made, and
+  made larger, as an object, and knows every id the doors released. `make` and
+  `move` hang in front of a child. Random operations (makes, releases, moves,
+  finds) agree with a model of the tree that is nothing but lists in python.
+- `tests/test_rxf_schema.py`: the base types that have context words have fields
+  (and the type library describes itself); the bytes of every object of the fill,
+  fields included, are the ones the second reading writes; the context words are
+  called by name; an object that a context word names as an id is not released,
+  for every id of a run, and a number that looks like the id does not count; and the
+  analyst names a field that has no kind and an id that is no object.
+- `tests/test_rxf_snippets.py`: the functions of `object/snippets.c`, built
+  freestanding at every optimisation level by gcc and clang, are flat (no
+  relocation, no data, no helper left behind); their bytes, run from an
+  executable page, answer what the library built the usual way answers and what
+  the model says.
+- `tests/test_rxf_sanitized.py`: the core runs clean under the address and
+  undefined-behaviour sanitizers on random bytes, random forms, random arenas
+  (makes, releases, moves, finds), arenas with damaged objects, and bytes from
+  elsewhere damaged anywhere, the root too, that `open` has to judge, in
+  buffers of exactly the size the core may look at. Every section and seed is
+  a test of its own, so that the tests run side by side on many cores.
+- `tests/test_rxf_module.py`: the python module's ids are the ones listed here,
+  and its stub is the one stubgen makes of the built module.
 
 ## Open questions
 
-- Which machine types does the module `native` hold? The list comes from
-  the native toolchain.
+- **More kinds of fields.** A field is a number or an id. Names for the other
+  things a context word can be (a position in the band, a length, a text) are not
+  decided, and neither is a field that says more than one context word as a whole
+  (a pair of numbers).
+- **Does a schema inherit.** The fields of a type describe its direct instances.
+  Whether the instances of a type that has a base also have the fields of that base
+  is not decided.
+- **The weight, and a compact start.** No id is set aside any more. Decided: the
+  band keeps its start compact by the weight of its objects (the band is sorted by
+  weight, see Boundaries). Nothing sorts by weight yet: `make` puts an object into
+  the lowest hole or at the frontier.
+
+Taken while building, so far not confirmed on this page:
+
+- The lengths of the types are held for the ids below 256 only, one byte each.
+- The register of the free ids starts with room for 4 ranges and doubles.
+- `make` takes the lowest hole that fits, first fit from the bottom.
+- The circle of the ids is in the order the objects were made, not in the
+  order of the ids, because ids are given again.
+- The check of a release looks at no more than 64 fields of the kind id.
+- The run of a field is counted by a context word of the same object, not by a
+  number in the field.
