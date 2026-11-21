@@ -799,9 +799,10 @@ comes out as flat bytes: no relocation, no data section.
   things a context word can be (a position in the band, a length, a text) are not
   decided, and neither is a field that says more than one context word as a whole
   (a pair of numbers).
-- **Does a schema inherit.** The fields of a type describe its direct instances.
-  Whether the instances of a type that has a base also have the fields of that base
-  is not decided.
+- **Does a schema inherit.** The fields of a type describe its direct instances,
+  and the build does not make an instance of a derived type take the fields of its
+  base. That was taken during the night run, see `docs/night-decisions.md`, and is
+  not yet confirmed.
 - **The weight, and a compact start.** No id is set aside any more. Decided: the
   band keeps its start compact by the weight of its objects (the band is sorted by
   weight, see Boundaries). Nothing sorts by weight yet: `make` puts an object into
