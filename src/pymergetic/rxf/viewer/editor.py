@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .. import bootstrap, shared
-from ..rxf import Arena, BusyError, ObjectError
+from ..core import Arena, BusyError, ObjectError
 from ..stable import stable
 from .model import Band, Kind
 

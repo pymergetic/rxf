@@ -43,7 +43,7 @@ import itertools
 from dataclasses import dataclass
 from typing import Any
 
-from .rxf import (
+from .core import (
     FIELD_ID,
     FIELD_NO_RUN,
     FIELD_NUMBER,

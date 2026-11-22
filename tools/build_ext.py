@@ -1,4 +1,4 @@
-"""Build the python module `pymergetic.rxf.rxf` and put it next to the python files.
+"""Build the python module `pymergetic.rxf.core` and put it next to the python files.
 
     python tools/build_ext.py          build when a source is newer than the module
     python tools/build_ext.py --force  build always
@@ -25,7 +25,7 @@ SUFFIXES = (".c", ".cpp", ".h", ".hpp", ".txt")
 
 def module_path() -> Path | None:
     """The built module, None when there is none."""
-    found = sorted(PACKAGE.glob("rxf.*.so")) + sorted(PACKAGE.glob("rxf.*.pyd"))
+    found = sorted(PACKAGE.glob("core.*.so")) + sorted(PACKAGE.glob("core.*.pyd"))
     return found[0] if found else None
 
 

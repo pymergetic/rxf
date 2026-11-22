@@ -22,7 +22,7 @@ from __future__ import annotations
 
 try:
     from . import analyst, bootstrap, gaps, native, schema, shared, stable
-    from .rxf import (
+    from .core import (
         FIXED_IDS,
         Arena,
         BusyError,

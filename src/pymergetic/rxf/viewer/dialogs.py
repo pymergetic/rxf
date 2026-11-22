@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..rxf import ids
+from ..core import ids
 from .editor import Editor
 from .model import Kind
 

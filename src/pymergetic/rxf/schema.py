@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .rxf import FIELD_ID, FIELD_NO_RUN, FIELD_NUMBER, Arena, Object, ObjectError, ids
+from .core import FIELD_ID, FIELD_NO_RUN, FIELD_NUMBER, Arena, Object, ObjectError, ids
 
 __all__ = [
     "FIELD_ID",

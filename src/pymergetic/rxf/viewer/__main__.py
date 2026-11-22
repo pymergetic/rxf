@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import sys
 
+from ..core import ObjectError
 from . import display
 from .editor import Editor
 
@@ -58,12 +59,16 @@ def main(argv: list[str] | None = None) -> int:
 
     from .window import run
 
-    if args.attach:
-        editor = Editor.attach(args.attach, writable=args.writable)
-    elif args.file:
-        editor = Editor.open(args.file)
-    else:
-        editor = Editor.new()
+    try:
+        if args.attach:
+            editor = Editor.attach(args.attach, writable=args.writable)
+        elif args.file:
+            editor = Editor.open(args.file)
+        else:
+            editor = Editor.new()
+    except (ObjectError, OSError, ValueError) as refused:
+        sys.stderr.write(f"{args.attach or args.file}: {refused}\n")
+        return 2
     app, window = run(editor, select=args.select, tab=args.tab)
     width, height = (int(part) for part in args.size.split("x"))
     window.resize(width, height)

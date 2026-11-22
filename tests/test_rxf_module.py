@@ -1,7 +1,7 @@
 """The python module of the object model: its ids are the documented ones, its stub is its own.
 
 The ids come from the C header (id/bootstrap.h); the documentation lists them in
-"Bootstrap objects". The stub (src/pymergetic/rxf/rxf/*.pyi) is generated from
+"Bootstrap objects". The stub (src/pymergetic/rxf/core/*.pyi) is generated from
 the built module by nanobind's stubgen and committed, so pyright can read the
 module: it must be what stubgen makes of the module as it is now.
 """
@@ -80,7 +80,7 @@ def test_the_stub_is_what_stubgen_makes_of_the_module(tmp_path: Path) -> None:
             "-m",
             "nanobind.stubgen",
             "-m",
-            "pymergetic.rxf.rxf",
+            "pymergetic.rxf.core",
             "-r",
             "-O",
             str(tmp_path),
@@ -90,12 +90,12 @@ def test_the_stub_is_what_stubgen_makes_of_the_module(tmp_path: Path) -> None:
         check=False,
     )
     assert done.returncode == 0, done.stderr
-    committed = ROOT / "src" / "pymergetic" / "rxf" / "rxf"
+    committed = ROOT / "src" / "pymergetic" / "rxf" / "core"
     for name in ("__init__.pyi", "ids.pyi"):
-        made = tmp_path / "rxf" / name
+        made = tmp_path / "core" / name
         assert made.exists(), name
         assert (committed / name).read_text() == made.read_text(), (
-            f"{name} is out of date: python -m nanobind.stubgen -m pymergetic.rxf.rxf -r -O src/pymergetic/rxf"
+            f"{name} is out of date: python -m nanobind.stubgen -m pymergetic.rxf.core -r -O src/pymergetic/rxf"
         )
 
 

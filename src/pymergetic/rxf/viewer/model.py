@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .. import schema
-from ..rxf import Arena, Object, ObjectError, ids
+from ..core import Arena, Object, ObjectError, ids
 from ..stable import stable
 
 WORDS_PER_LINE = (

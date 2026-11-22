@@ -1,4 +1,4 @@
-# The python seat of the object model: the module pymergetic.rxf.rxf, built with nanobind.
+# The python seat of the object model: the module pymergetic.rxf.core, built with nanobind.
 #
 # The core is C11 and mostly headers (the doors are snippets); the only C file
 # that is linked is the arena. The C++ views are headers too. This module is
@@ -32,11 +32,11 @@ target_include_directories(rxf_core PUBLIC ${RXF_SRC})
 target_compile_options(rxf_core PRIVATE -Wall -Wextra -Werror -Wconversion -Wshadow -Wpedantic)
 set_target_properties(rxf_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-nanobind_add_module(rxf NB_STATIC
+nanobind_add_module(core NB_STATIC
   ${RXF_PKG}/__bind__.cpp
   ${RXF_PKG}/object/__bind__.cpp
   ${RXF_PKG}/arena/__bind__.cpp)
-target_link_libraries(rxf PRIVATE rxf_core)
-target_include_directories(rxf PRIVATE ${RXF_SRC})
+target_link_libraries(core PRIVATE rxf_core)
+target_include_directories(core PRIVATE ${RXF_SRC})
 # no -Wshadow here: nanobind's own headers trip it, and they are not ours
-target_compile_options(rxf PRIVATE -Wall -Wextra -Werror -Wconversion)
+target_compile_options(core PRIVATE -Wall -Wextra -Werror -Wconversion)

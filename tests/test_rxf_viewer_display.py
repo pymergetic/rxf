@@ -199,3 +199,32 @@ def test_the_viewer_draws_a_picture_without_any_screen(tmp_path: Path) -> None:
     done = _viewer(["--shot", str(picture)], _clean_env())
     assert done.returncode == 0, done.stderr
     assert picture.stat().st_size > 20_000
+
+
+def test_a_file_of_another_layout_is_said_so_and_no_traceback_is_printed(
+    tmp_path: Path,
+) -> None:
+    """A band made when the root had fewer world words: the viewer says why it cannot open it, and exits with 2."""
+    from pymergetic.rxf import bootstrap
+
+    raw = bytearray(bootstrap.new_arena(1 << 14).bytes())
+    raw[6] = 6  # the root says six world words, as the layout of an earlier build had
+    old = tmp_path / "old.rxf"
+    old.write_bytes(bytes(raw))
+    env = _clean_env()
+    env["QT_QPA_PLATFORM"] = "offscreen"
+    done = subprocess.run(
+        [sys.executable, "-m", "pymergetic.rxf.viewer", str(old)],
+        capture_output=True,
+        text=True,
+        check=False,
+        cwd=ROOT,
+        env=env,
+        timeout=120,
+    )
+    assert done.returncode == 2
+    assert (
+        "6 world words" in done.stderr
+        and "another version of the layout" in done.stderr
+    )
+    assert "Traceback" not in done.stderr

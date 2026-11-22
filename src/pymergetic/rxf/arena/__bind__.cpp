@@ -126,6 +126,19 @@ object::object_t *object_of(const view_t &view) {
     return view.space->band().at(view.at);
 }
 
+/* The check of bytes that come from elsewhere failed. A band that was made with an older layout of the root has another
+ * number of world words (the root grows when the world does): say that, since "broken" would blame the file. */
+void refuse_open(int32_t status, const uint8_t *raw, uint64_t size) {
+    if (status == pymergetic_rxf_status_broken && size > 6 && (raw[0] & 1u) != 0
+        && raw[6] != pymergetic_rxf_arena_world_count) {
+        throw error("refused: broken: the root of this band has " + std::to_string(raw[6]) +
+                    " world words and the root of this build has " + std::to_string(pymergetic_rxf_arena_world_count) +
+                    ": the band was made with another version of the layout (make it again, or open it with the build "
+                    "that made it)");
+    }
+    check(status);
+}
+
 uint64_t world_of(space_t &space, unsigned field) {
     const std::optional<uint64_t> value = space.band().world(field);
     if (!value) {
@@ -249,7 +262,7 @@ void bind_arena(nb::module_ &m) {
                      if (promised && *promised > size) {
                          throw nb::value_error("the root says more room than there is");
                      }
-                     check(status);
+                     refuse_open(status, reinterpret_cast<const uint8_t *>(raw.c_str()), raw.size());
                  }
                  /* an arena opened in more room than its image had gets the larger limit */
                  if (world_of(*space, pymergetic_rxf_arena_world_limit) < size) {
@@ -291,7 +304,7 @@ void bind_arena(nb::module_ &m) {
                      if (promised && *promised > space->size) {
                          throw nb::value_error("the root says more room than there is");
                      }
-                     check(status);
+                     refuse_open(status, space->external, space->size);
                  }
                  return space;
              },

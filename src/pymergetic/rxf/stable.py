@@ -15,7 +15,7 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
-from .rxf import Arena, BusyError, ObjectError
+from .core import Arena, BusyError, ObjectError
 
 
 def epoch_of(arena: Arena) -> int | None:

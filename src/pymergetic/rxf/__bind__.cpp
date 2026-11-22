@@ -1,4 +1,4 @@
-/* The python module `pymergetic.rxf.rxf`: the object model of the byte band.
+/* The python module `pymergetic.rxf.core`: the object model of the byte band.
  *
  * The core is C11 (the doors in the .h files, written as snippets), the C++
  * views are thin, and this is the python face of the same doors. Nothing is
@@ -111,7 +111,7 @@ unsigned role_of(const std::string &name) {
 
 } // namespace pymergetic::rxf::bind
 
-NB_MODULE(rxf, m) {
+NB_MODULE(core, m) {
     namespace bind = pymergetic::rxf::bind;
 
     m.doc() = "the object model of the byte band: arena, objects, forms";

@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping, Sequence
 
-from pymergetic.rxf.rxf import ids as ids
+from pymergetic.rxf.core import ids as ids
 
 
 class ObjectError(ValueError):

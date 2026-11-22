@@ -26,7 +26,7 @@ import sys
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from .rxf import Arena, ids
+from .core import Arena, ids
 
 MACHINE = "x86_64"
 NATIVE = "native"

@@ -10,7 +10,7 @@ gap; `refill` writes them into the register.
 
 from __future__ import annotations
 
-from .rxf import Arena
+from .core import Arena
 
 
 def find(arena: Arena) -> list[tuple[int, int]]:
