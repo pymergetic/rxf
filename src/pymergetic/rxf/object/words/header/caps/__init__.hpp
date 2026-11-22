@@ -3,7 +3,7 @@
 #ifndef PYMERGETIC_RXF_OBJECT_WORDS_HEADER_CAPS_HPP
 #define PYMERGETIC_RXF_OBJECT_WORDS_HEADER_CAPS_HPP
 
-#include "caps.h"
+#include "__init__.h"
 
 #ifdef __cplusplus
 

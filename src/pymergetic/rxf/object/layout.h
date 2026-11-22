@@ -74,7 +74,7 @@ PYMERGETIC_RXF_OBJECT_SNIPPET uint64_t pymergetic_rxf_object_pad8(uint64_t n) {
  * bit first, then byte 2, and so on. The number of a role is the number of its
  * bit in the word mask, so the place of a word is the number of set bits below
  * it. The roles 0 to 19 are named; the roles 20 to 61 are switched by the extension bytes of the
- * gate (words/header/caps.h) and have no name yet: a word of such a role is a word of 8 bytes that
+ * gate (words/header/caps/__init__.h) and have no name yet: a word of such a role is a word of 8 bytes that
  * every reader finds the place of, and none can say what it is. */
 enum {
     pymergetic_rxf_object_word_ring_parent = 0,

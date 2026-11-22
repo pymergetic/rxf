@@ -16,7 +16,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .core import FIELD_ID, FIELD_NO_RUN, FIELD_NUMBER, Arena, Object, ObjectError, ids
+from . import ids
+from .arena import FIELD_ID, FIELD_NO_RUN, FIELD_NUMBER, Arena, Object
+from .object import ObjectError
 
 __all__ = [
     "FIELD_ID",

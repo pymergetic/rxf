@@ -14,7 +14,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from ..core import ObjectError
+from ..object import ObjectError
 from . import display
 from .editor import Editor
 

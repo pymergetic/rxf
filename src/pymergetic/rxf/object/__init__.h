@@ -2,7 +2,7 @@
  *
  * An object is bytes in an arena and nothing more. It is a pointer to its
  * byte 0, the gate, and NULL means there is no object. Byte 0 says which caps
- * bytes follow (words/header/caps.h) and whether extension bytes follow them;
+ * bytes follow (words/header/caps/__init__.h) and whether extension bytes follow them;
  * everything else is found from there. Two bits of the gate are not about
  * the layout: bit 6 is the lock, bit 7 says that an extension follows.
  *
@@ -24,7 +24,7 @@
 #define PYMERGETIC_RXF_OBJECT_H
 
 #include "snippet.h"
-#include "words/header/caps.h"
+#include "words/header/caps/__init__.h"
 
 #include <stddef.h>
 #include <stdint.h>

@@ -13,7 +13,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .. import schema
-from ..core import Arena, Object, ObjectError, ids
+from .. import ids
+from ..arena import Arena, Object
+from ..object import ObjectError
 from ..stable import stable
 
 WORDS_PER_LINE = (

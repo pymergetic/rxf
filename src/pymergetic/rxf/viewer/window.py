@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..core import ObjectError
+from ..object import ObjectError
 from . import theme
 from .detail import DetailPanel
 from .dialogs import MakeDialog, MoveDialog

@@ -14,7 +14,7 @@ band is free.
 
 The scene's numbers: band limit 4096 bytes; the frontier stands at 160,
 right behind the root. The root's caps, checked against the popcount law
-(`words/header/caps.h` is the one source): bits 0, 1, 3, 8, 9, 10, 11, 16, 17, 18, 19, 20, 32, 33 set → `0x3001F0F0B` — 14 caps words (112 bytes), then
+(`words/header/caps/__init__.h` is the one source): bits 0, 1, 3, 8, 9, 10, 11, 16, 17, 18, 19, 20, 32, 33 set → `0x3001F0F0B` — 14 caps words (112 bytes), then
 the world's six words as the context: 160 bytes in all, span 20 words.
 
 The root is the superblock of the scheme: the first thing a bootloader or a

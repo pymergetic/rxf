@@ -17,6 +17,7 @@ The map fixes what each layer may know.
 :hidden:
 
 object/index
+module-layout
 arena-words
 arena-bytes
 viewer
@@ -29,6 +30,7 @@ viewer
   caps bytes, the caps bits switch the fields, one reader for every kind.
 - The **identity** is logical: the id names an object, the resolution walks
   the band, the id is never part of the allocation.
+- The **names** are the paths of the folders ({doc}`module-layout`): python, C and C++ spell the same module the same way.
 - The **format** is the byte band ({doc}`arena-bytes`), a design of which the
   caps bytes are code. The word grid it grew out of is history
   ({doc}`arena-words`).

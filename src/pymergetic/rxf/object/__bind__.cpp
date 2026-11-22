@@ -8,21 +8,34 @@
 
 #include "../__bind__.hpp"
 #include "form.hpp"
+#include "status.h"
 
 #include <nanobind/stl/map.h>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/string.h>
+#include <nanobind/stl/tuple.h>
 #include <nanobind/stl/vector.h>
 
 #include <cstring>
 #include <map>
 #include <optional>
 #include <string>
+#include <tuple>
 #include <vector>
 
 namespace pymergetic::rxf::bind {
 
 namespace {
+
+const char *const word_names[pymergetic_rxf_object_word_count] = {
+    "ring_parent", "ring_prev", "ring_next",
+    "identity_me", "identity_prev", "identity_next",
+    "hold_head", "hold_count",
+    "alloc_weight", "alloc_span", "alloc_prev", "alloc_next",
+    "magic", "alloc_reserve",
+    "version_current", "version_back", "version_prev", "version_next",
+    "acl_allow", "acl_deny",
+};
 
 /* the payload length a type gives: none is -1 */
 int64_t fixed_of(const std::optional<uint64_t> &length) {
@@ -94,7 +107,80 @@ described_t describe(const uint8_t *object, const object::layout_t &l) {
     return described_t(d);
 }
 
+
+const char *status_name(int32_t status) {
+    switch (status) {
+    case pymergetic_rxf_object_status_ok: return "ok";
+    case pymergetic_rxf_object_status_cut: return "cut";
+    case pymergetic_rxf_object_status_gate: return "gate";
+    case pymergetic_rxf_object_status_width: return "width";
+    case pymergetic_rxf_object_status_reserved: return "reserved";
+    case pymergetic_rxf_object_status_length: return "length";
+    case pymergetic_rxf_object_status_invalid: return "invalid";
+    case pymergetic_rxf_object_status_no_space: return "no_space";
+    case pymergetic_rxf_object_status_missing: return "missing";
+    case pymergetic_rxf_object_status_broken: return "broken";
+    case pymergetic_rxf_object_status_busy: return "busy";
+    default: return "unknown";
+    }
+}
+
+void check(int32_t status) {
+    if (status == pymergetic_rxf_object_status_busy) {
+        throw busy_error(std::string("refused: ") + status_name(status));
+    }
+    if (status != pymergetic_rxf_object_status_ok) {
+        throw error(std::string("refused: ") + status_name(status));
+    }
+}
+
+/* the roles 20 and up have no name: `role_20` ... `role_61`, a word that every reader finds the place of */
+const char *word_name(unsigned role) {
+    static const std::vector<std::string> extension = [] {
+        std::vector<std::string> names;
+        for (unsigned r = pymergetic_rxf_object_word_count; r < pymergetic_rxf_object_role_limit; r++) {
+            names.push_back("role_" + std::to_string(r));
+        }
+        return names;
+    }();
+    if (role < pymergetic_rxf_object_word_count) {
+        return word_names[role];
+    }
+    return role < pymergetic_rxf_object_role_limit ? extension[role - pymergetic_rxf_object_word_count].c_str() : "?";
+}
+
+unsigned role_of(const std::string &name) {
+    for (unsigned role = 0; role < pymergetic_rxf_object_role_limit; role++) {
+        if (name == word_name(role)) {
+            return role;
+        }
+    }
+    throw nb::value_error(("no such word: " + name).c_str());
+}
+
 void bind_object(nb::module_ &m) {
+    m.doc() = "one object without an arena: its words, its form, the refusals of the core";
+    /* the constructor registers the python exception and the translation from bind::error */
+    nb::exception<bind::error> object_error(m, "ObjectError", PyExc_ValueError);
+    /* registered after its base: the more special translation is tried first */
+    nb::exception<bind::busy_error>(m, "BusyError", object_error);
+    nb::exception<bind::stale_error>(m, "StaleViewError", object_error);
+
+    /* the words: name, caps byte, bit - in the order of the bits */
+    std::vector<std::tuple<std::string, unsigned, unsigned>> words;
+    for (unsigned role = 0; role < pymergetic_rxf_object_word_count; role++) {
+        words.emplace_back(word_name(role), pymergetic_rxf_object_word_byte(role), pymergetic_rxf_object_word_bit(role));
+    }
+    m.def("words", [words] { return words; },
+          "the words: name, caps byte and bit of each, in the order of the bits");
+    m.def("status_name", [](int32_t status) { return std::string(bind::status_name(status)); },
+          nb::arg("status"), "the name of a status the core answers");
+    m.attr("ROLE_EXT_FIRST") = static_cast<uint64_t>(pymergetic_rxf_object_role_ext_first);
+    m.attr("ROLE_LIMIT") = static_cast<uint64_t>(pymergetic_rxf_object_role_limit);
+    m.attr("EXT_MAX") = static_cast<uint64_t>(pymergetic_rxf_object_ext_max);
+    m.attr("GATE_LOCK") = static_cast<uint64_t>(pymergetic_rxf_object_gate_lock);
+    m.attr("GATE_EXT") = static_cast<uint64_t>(pymergetic_rxf_object_gate_ext);
+
     m.def("form_size",
           [](std::optional<uint64_t> type, std::optional<uint64_t> name_len,
              std::optional<uint64_t> context_len, std::optional<uint64_t> payload_len,

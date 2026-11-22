@@ -40,7 +40,7 @@ itself, no +1. A WORD WHOSE BIT 0 IS NOT SET IS NOT AN OBJECT — the one
 invariant every reader may assume before anything else. The caps are the
 object's whole shape: what an object holds is exactly what its header says,
 word for word, and where a word sits is counting the set bits before its
-own. (`words/header/caps.h` is the one source of every bit's number.)
+own. (`words/header/caps/__init__.h` is the one source of every bit's number.)
 
 ### `header.magic` (bit 1)
 

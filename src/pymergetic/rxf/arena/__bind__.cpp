@@ -157,6 +157,14 @@ bool managed(unsigned role) {
 } // namespace
 
 void bind_arena(nb::module_ &m) {
+    m.doc() = "the arena: space with a band in it, and views of its objects";
+    m.attr("REGISTER_WEIGHT") = static_cast<uint64_t>(PYMERGETIC_RXF_ARENA_REGISTER_WEIGHT);
+    m.attr("INDEX_WEIGHT") = static_cast<uint64_t>(PYMERGETIC_RXF_ARENA_INDEX_WEIGHT);
+    m.attr("FIXED_IDS") = static_cast<uint64_t>(pymergetic_rxf_arena_fixed_ids);
+    m.attr("FIELD_NUMBER") = static_cast<uint64_t>(pymergetic_rxf_arena_field_number);
+    m.attr("FIELD_ID") = static_cast<uint64_t>(pymergetic_rxf_arena_field_id);
+    m.attr("FIELD_NO_RUN") = static_cast<uint64_t>(PYMERGETIC_RXF_ARENA_FIELD_NO_RUN);
+
     nb::class_<view_t>(m, "Object", "the object at a position of an arena")
         .def_prop_ro("at", [](const view_t &v) { return v.at; }, "where it stands, in bytes from arena byte 0")
         .def_prop_ro("size", [](const view_t &v) { return layout_of(v).size; })

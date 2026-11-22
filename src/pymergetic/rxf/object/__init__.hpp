@@ -5,7 +5,7 @@
 
 #include "__init__.h"
 #include "layout.h"
-#include "words/header/caps.hpp"
+#include "words/header/caps/__init__.hpp"
 
 #include <cstdint>
 #include <optional>

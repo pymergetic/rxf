@@ -91,7 +91,7 @@ def test_the_stub_is_what_stubgen_makes_of_the_module(tmp_path: Path) -> None:
     )
     assert done.returncode == 0, done.stderr
     committed = ROOT / "src" / "pymergetic" / "rxf" / "core"
-    for name in ("__init__.pyi", "ids.pyi"):
+    for name in ("__init__.pyi", "arena.pyi", "ids.pyi", "object.pyi"):
         made = tmp_path / "core" / name
         assert made.exists(), name
         assert (committed / name).read_text() == made.read_text(), (

@@ -34,6 +34,7 @@ set_target_properties(rxf_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 nanobind_add_module(core NB_STATIC
   ${RXF_PKG}/__bind__.cpp
+  ${RXF_PKG}/ids/__bind__.cpp
   ${RXF_PKG}/object/__bind__.cpp
   ${RXF_PKG}/arena/__bind__.cpp)
 target_link_libraries(core PRIVATE rxf_core)

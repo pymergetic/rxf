@@ -52,6 +52,7 @@ std::string to_bytes(const text_t &text);
 /* what the object at `object` says, whose layout is `layout` */
 described_t describe(const uint8_t *object, const object::layout_t &layout);
 
+void bind_ids(nb::module_ &m);
 void bind_object(nb::module_ &m);
 void bind_arena(nb::module_ &m);
 

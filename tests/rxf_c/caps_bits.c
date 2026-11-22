@@ -4,7 +4,7 @@
  * of every caps byte to the bit the format gives it: set one field, read the
  * byte, compare. Built and run by tests/test_rxf_caps.py. */
 
-#include "pymergetic/rxf/object/words/header/caps.h"
+#include "pymergetic/rxf/object/words/header/caps/__init__.h"
 
 #include <stdio.h>
 

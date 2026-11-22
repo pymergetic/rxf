@@ -5,8 +5,14 @@ the fields, and one reader finds everything from there. The core is C11 (its
 doors are also machine code, see object/__impl__.c), the C++ views are thin,
 and this package is the python face:
 
-- `Arena`, `Object`: plain space with the band in it, and views of its objects
-- `encode`, `decode`, `form_size`: one object without an arena
+One module per folder of the tree, named like it (`arena/`, `object/`, `ids/`), and the names most used are also here:
+
+- `arena`: `Arena`, `Object`: plain space with the band in it, and views of its objects
+- `object`: `encode`, `decode`, `form_size`, the words, and the refusals (`ObjectError`, `BusyError`, `StaleViewError`)
+- `ids`: the ids of the objects that exist from the start
+
+and the modules that are python only:
+
 - `bootstrap`: the objects that exist from the start
 - `gaps`: the ids that were given and are free again
 - `schema`: the fields of a type, as objects, and the context words by name
@@ -21,18 +27,26 @@ The extension module is built with `tools/build_ext.py`.
 from __future__ import annotations
 
 try:
-    from . import analyst, bootstrap, gaps, native, schema, shared, stable
-    from .core import (
-        FIXED_IDS,
-        Arena,
+    from . import (
+        analyst,
+        arena,
+        bootstrap,
+        gaps,
+        ids,
+        native,
+        object,
+        schema,
+        shared,
+        stable,
+    )
+    from .arena import FIXED_IDS, Arena, Object
+    from .object import (
         BusyError,
-        Object,
         ObjectError,
         StaleViewError,
         decode,
         encode,
         form_size,
-        ids,
         status_name,
         words,
     )
@@ -51,6 +65,7 @@ __all__ = [
     "ObjectError",
     "StaleViewError",
     "analyst",
+    "arena",
     "bootstrap",
     "decode",
     "encode",
@@ -58,6 +73,7 @@ __all__ = [
     "gaps",
     "ids",
     "native",
+    "object",
     "schema",
     "shared",
     "stable",
