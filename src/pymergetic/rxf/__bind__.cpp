@@ -7,7 +7,7 @@
 #include "__bind__.hpp"
 
 #include "arena/__init__.h"
-#include "id/bootstrap.h"
+#include "ids/__init__.h"
 #include "object/status.h"
 
 #include <nanobind/stl/optional.h>
@@ -41,7 +41,7 @@ struct id_row {
     uint64_t value;
 };
 
-#define ID(NAME, VALUE) {NAME, pymergetic_rxf_id_##VALUE}
+#define ID(NAME, VALUE) {NAME, pymergetic_rxf_ids_##VALUE}
 const id_row id_rows[] = {
     ID("ROOT", root), ID("PYMERGETIC", pymergetic), ID("RXF", rxf), ID("TYPES", types),
     ID("TYPE", type), ID("MODULE", module), ID("ROOT_TYPE", root_type), ID("BORDER", border),

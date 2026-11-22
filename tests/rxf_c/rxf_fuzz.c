@@ -443,7 +443,7 @@ static int32_t make_in_section(uint8_t *band, int border, uint64_t weight, uint6
         spec.word[pymergetic_rxf_object_word_alloc_weight] = weight;
     }
     if (border) {
-        pymergetic_rxf_object_form_type(&spec.form, pymergetic_rxf_id_border);
+        pymergetic_rxf_object_form_type(&spec.form, pymergetic_rxf_ids_border);
         spec.forward_type = 1;
     }
     if (payload != 0) {

@@ -146,7 +146,7 @@ int32_t pymergetic_rxf_arena_init(uint8_t *band, uint64_t capacity) {
      * ring and no name; the context carries the world, the payload the lengths and the free ids */
     pymergetic_rxf_object_form_t form;
     pymergetic_rxf_object_form_init(&form);
-    pymergetic_rxf_object_form_type(&form, pymergetic_rxf_id_root_type);
+    pymergetic_rxf_object_form_type(&form, pymergetic_rxf_ids_root_type);
     pymergetic_rxf_object_form_payload(&form, pymergetic_rxf_arena_payload_size, -1);
     static const unsigned roles[] = {
         ROLE(identity_me), ROLE(identity_prev), ROLE(identity_next), ROLE(hold_head), ROLE(hold_count),
@@ -857,7 +857,7 @@ static int32_t section(const uint8_t *band, uint64_t frontier, int weighted, uin
             return found;
         }
         uint64_t border_weight;
-        if (!is_hole(&where) && where.layout.type_width && where.layout.type == pymergetic_rxf_id_border
+        if (!is_hole(&where) && where.layout.type_width && where.layout.type == pymergetic_rxf_ids_border
             && get_word(band, &where, ROLE(alloc_weight), &border_weight) == OK) {
             if (weighted && border_weight <= weight) {
                 *hi = at;
@@ -1133,7 +1133,7 @@ static int32_t compact_locked(uint8_t *band, uint64_t weight, uint64_t *saved) {
             return status;
         }
         uint64_t border_weight;
-        if (!is_hole(&where) && where.layout.type_width && where.layout.type == pymergetic_rxf_id_border
+        if (!is_hole(&where) && where.layout.type_width && where.layout.type == pymergetic_rxf_ids_border
             && get_word(band, &where, ROLE(alloc_weight), &border_weight) == OK && border_weight >= weight) {
             end = at + where.layout.size;
         }
@@ -1396,7 +1396,7 @@ static int32_t open_raw(const uint8_t *band, uint64_t size) {
     get_word(band, &root, ROLE(identity_me), &me);
     get_word(band, &root, ROLE(alloc_span), &span);
     if (root.layout.size != pymergetic_rxf_arena_root_size || !root.layout.type_width
-        || root.layout.type != pymergetic_rxf_id_root_type || root.layout.has_name
+        || root.layout.type != pymergetic_rxf_ids_root_type || root.layout.has_name
         || magic != PYMERGETIC_RXF_ARENA_MAGIC || me != 0 || span != pymergetic_rxf_arena_root_size) {
         return pymergetic_rxf_object_status_broken;
     }
@@ -1944,7 +1944,7 @@ static int32_t make_core(uint8_t *band, const pymergetic_rxf_arena_spec_t *spec,
     uint64_t hi = frontier;
     /* a border ends the section whose reserve the holes before it are: it stands at the frontier, behind the
      * borders that are there (it is no object of the section that it ends) */
-    const int is_border = (form->caps[1] & 0x0Fu) && form->type == pymergetic_rxf_id_border;
+    const int is_border = (form->caps[1] & 0x0Fu) && form->type == pymergetic_rxf_ids_border;
     const uint64_t gap = spec->gap;
     if (gap % 8 != 0 || (gap != 0 && weighted && !is_border)) {
         return pymergetic_rxf_object_status_invalid; /* a hole is on the grid of 8, and a weighted object has its section */
@@ -2117,7 +2117,7 @@ static int32_t referenced_by_context(const uint8_t *band, uint64_t id, int *refe
             return status;
         }
         uint64_t parent;
-        if (!is_hole(&where) && where.layout.type_width && where.layout.type == pymergetic_rxf_id_field
+        if (!is_hole(&where) && where.layout.type_width && where.layout.type == pymergetic_rxf_ids_field
             && where.layout.context_len >= 3 && get_word(band, &where, ROLE(ring_parent), &parent) == OK
             && pymergetic_rxf_object_load(band + at + where.layout.context_at, 8) == pymergetic_rxf_arena_field_id) {
             if (fields == pymergetic_rxf_arena_field_ids) {

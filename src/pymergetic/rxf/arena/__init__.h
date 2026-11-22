@@ -37,7 +37,7 @@
 #ifndef PYMERGETIC_RXF_ARENA_H
 #define PYMERGETIC_RXF_ARENA_H
 
-#include "../id/bootstrap.h"
+#include "../ids/__init__.h"
 #include "../object/form.h"
 
 #ifdef __cplusplus

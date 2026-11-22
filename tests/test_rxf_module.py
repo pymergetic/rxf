@@ -1,6 +1,6 @@
 """The python module of the object model: its ids are the documented ones, its stub is its own.
 
-The ids come from the C header (id/bootstrap.h); the documentation lists them in
+The ids come from the C header (ids/__init__.h); the documentation lists them in
 "Bootstrap objects". The stub (src/pymergetic/rxf/core/*.pyi) is generated from
 the built module by nanobind's stubgen and committed, so pyright can read the
 module: it must be what stubgen makes of the module as it is now.
