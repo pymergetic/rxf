@@ -121,6 +121,7 @@ int32_t pymergetic_rxf_arena_init(uint8_t *band, uint64_t capacity) {
     static const unsigned roles[] = {
         ROLE(identity_me), ROLE(identity_prev), ROLE(identity_next), ROLE(hold_head), ROLE(hold_count),
         ROLE(alloc_weight), ROLE(alloc_span), ROLE(alloc_prev), ROLE(alloc_next), ROLE(magic),
+        ROLE(version_current), /* the root holds the band: its version is the epoch of the structure */
     };
     for (unsigned i = 0; i < sizeof roles / sizeof roles[0]; i++) {
         pymergetic_rxf_form_word(&form, roles[i]);
@@ -1246,11 +1247,12 @@ int32_t pymergetic_rxf_arena_move(uint8_t *band, uint64_t child, uint64_t holder
 static int managed(unsigned role) {
     return role == ROLE(identity_me) || role == ROLE(identity_prev) || role == ROLE(identity_next)
         || role == ROLE(ring_parent) || role == ROLE(ring_prev) || role == ROLE(ring_next)
-        || role == ROLE(hold_head) || role == ROLE(hold_count);
+        || role == ROLE(hold_head) || role == ROLE(hold_count) || role == ROLE(version_current);
 }
 
 int32_t pymergetic_rxf_arena_make(uint8_t *band, const pymergetic_rxf_arena_spec_t *spec, uint64_t *id) {
     const pymergetic_rxf_form_t *form = &spec->form;
+    pymergetic_rxf_form_t held;
 
     /* an object that is not the root has an identity and a place in a ring */
     for (unsigned role = ROLE(ring_parent); role <= ROLE(identity_next); role++) {
@@ -1260,6 +1262,12 @@ int32_t pymergetic_rxf_arena_make(uint8_t *band, const pymergetic_rxf_arena_spec
     }
     if (pymergetic_rxf_form_has_word(form, ROLE(hold_head)) != pymergetic_rxf_form_has_word(form, ROLE(hold_count))) {
         return pymergetic_rxf_status_invalid;
+    }
+    if (pymergetic_rxf_form_has_word(form, ROLE(hold_head)) && !pymergetic_rxf_form_has_word(form, ROLE(version_current))) {
+        /* a holder carries the version of its ring: a reader of the ring checks it, a writer of the ring moves it */
+        held = *form;
+        pymergetic_rxf_form_word(&held, ROLE(version_current));
+        form = &held;
     }
 
     /* the parent has to be there and hold, and the type has to be there: refused before anything is written */

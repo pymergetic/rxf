@@ -5,7 +5,7 @@ The format of the band. The core is rebuilt on the new format: the caps bytes,
 the layout law, forms and `make`, the arena with its root, the walk, the
 identity circle and the rings, finding by name, moving and releasing objects with
 holes and free ids, the fields of the types, and the fill of the 39 bootstrap objects. The numbers on this
-page (sizes, positions, the end of the band at 4664 bytes) are checked against it
+page (sizes, positions, the end of the band at 4760 bytes) are checked against it
 by tests (see "Proof"). The first format, the word grid, is history:
 {doc}`arena-words`.
 ```
@@ -405,13 +405,13 @@ is one byte, the context length is one byte, and the payload length is
 stepwise (see Payload). The words follow the prefix in the order of the
 bits: byte 1 first, the lowest bit first, then byte 2, and so on.
 
-The module `pymergetic` (id 1), relative to its start. It is 88 bytes.
+The module `pymergetic` (id 1), relative to its start. It is 96 bytes.
 
 ```
-+0    07 E1 3F           byte 0, byte 1, byte 2
-+3    05                 type = 5 (module type), 1 byte
-+4    0A                 identity.name_len = 10, 1 byte
-+5    padding            3 bytes, the prefix is padded to 8
++0    17 E1 3F 01        byte 0, byte 1, byte 2, byte 4  (byte 3 is not there: the gate names 1, 2 and 4)
++4    05                 type = 5 (module type), 1 byte
++5    0A                 identity.name_len = 10, 1 byte
++6    padding            2 bytes, the prefix is padded to 8
 +8    ring.parent  = 0   the root
 +16   ring.prev    = 1   itself, the ring of one
 +24   ring.next    = 1
@@ -420,37 +420,43 @@ The module `pymergetic` (id 1), relative to its start. It is 88 bytes.
 +48   identity.next = 2  rxf
 +56   hold.head    = 2   rxf
 +64   hold.count   = 1
-+72   "pymergetic"       10 bytes, at the end
-+82   padding            6 bytes, to the multiple of 8
-+88   end
++72   version.current = 0  the version of the ring: even while nobody changes it
++80   "pymergetic"       10 bytes, at the end
++90   padding            6 bytes, to the multiple of 8
++96   end
 ```
 
-The root (id 0). It is 400 bytes.
+Every object that holds children carries `version.current` (the arena adds the word to a holder when it is made). A
+writer of the ring makes it odd before it changes the ring and even after; a reader that finds it odd, or finds it
+changed when it has read, reads again.
+
+The root (id 0). It is 408 bytes. It holds the band, so it carries a version as well: that is the epoch of the structure.
 
 ```
-+0    2F 11 37 3F 02     byte 0, byte 1, byte 2, byte 3, byte 5
-+5    06                 type = 6 (root type), 1 byte
-+6    06                 context length = 6 words
-+7    00 01              payload length = 256, 2 bytes
-+9    padding            7 bytes, the prefix is padded to 16
++0    3F 11 37 3F 01 02  byte 0, bytes 1 to 5
++6    06                 type = 6 (root type), 1 byte
++7    06                 context length = 6 words
++8    00 01              payload length = 256, 2 bytes
++10   padding            6 bytes, the prefix is padded to 16
 +16   identity.me   = 0
 +24   identity.prev = 38  the tail of the circle
 +32   identity.next = 1  pymergetic
 +40   hold.head     = 1  pymergetic
 +48   hold.count    = 1
 +56   alloc.weight  = max, pinned
-+64   alloc.span    = 400
++64   alloc.span    = 408
 +72   alloc.prev    = 0  nothing before
-+80   alloc.next    = 400  pymergetic
++80   alloc.next    = 408  pymergetic
 +88   magic         = "rxf0bj!"
-+96   world.limit        = the capacity of the arena
-+104  world.frontier     = 4664  the fill marker
-+112  world.mint         = 39
-+120  world.hole_head    = 3192  the lowest hole, 0 when there is none
-+128  world.hole_count   = 4  the four rooms before the borders
-+136  world.free_ids     = 0  the id of the register of the free ids, 0 while there is none
-+144  payload: the lengths    256 bytes, one per type id, 0xFF = none
-+400  end
++96   version.current = 0  the epoch of the structure
++104  world.limit        = the capacity of the arena
++112  world.frontier     = 4760  the fill marker
++120  world.mint         = 39
++128  world.hole_head    = 3288  the lowest hole, 0 when there is none
++136  world.hole_count   = 4  the four rooms before the borders
++144  world.free_ids     = 0  the id of the register of the free ids, 0 while there is none
++152  payload: the lengths    256 bytes, one per type id, 0xFF = none
++408  end
 ```
 
 The type `module` (id 5). It is 80 bytes.
@@ -479,13 +485,13 @@ objects".
 
 ```
 id  object        at    size
-0   root          0     400
-1   pymergetic    400    88
-2   rxf           488    80
-3   types         568    80
-4   type          648    88
-5   module        736    80
-6   root (type)   816    96
+0   root          0     408
+1   pymergetic    408   96
+2   rxf           504   88
+3   types         592   88
+4   type          680   96
+5   module        776   80
+6   root (type)   856   104
 ```
 
 ### Every bit
@@ -597,7 +603,7 @@ reader of an object, which can call its context words by name. The check of a
 release reads the fields of the kind id in one walk of the band and the contexts
 of their instances in a second, so it needs no index and is as long as the band.
 Fields come with a step of their own behind the image (`fill_schema`), and every
-arena made by `new_arena` takes it: 52 objects and the 4 rooms, the band ends at 5832 bytes. The
+arena made by `new_arena` takes it: 52 objects and the 4 rooms, the band ends at 5928 bytes. The
 39 bootstrap objects below are the part of it that is the same in every arena;
 an arena made without the step does not know which context words are ids. The
 fields of a type are not moved to another type: a field describes the type it
@@ -675,37 +681,37 @@ Their places in the band:
 
 ```
 id  object      at    size      id  object      at    size
-0   root        0     400       14  i8          1488   80
-1   pymergetic  400    88       15  i16         1568   80
-2   rxf         488    80       16  i32         1648   80
-3   types       568    80       17  i64         1728   80
-4   type        648    88       18  float       1808   80
-5   module      736    80       19  f32         1888   80
-6   root        816    96       20  f64         1968   80
-7   border      912    96       21  bool        2048   80
-8   uint        1008   80       22  bytes       2128   80
-9   u8          1088   80       23  string      2208   80
-10  u16         1168   80       24  list        2288   80
-11  u32         1248   80       25  map         2368   80
-12  u64         1328   80       26  class       2448   80
-13  int         1408   80       27  function    2528   80
+0   root        0     408       14  i8          1560  80
+1   pymergetic  408   96        15  i16         1640  80
+2   rxf         504   88        16  i32         1720  80
+3   types       592   88        17  i64         1800  80
+4   type        680   96        18  float       1880  88
+5   module      776   80        19  f32         1968  80
+6   root        856   104       20  f64         2048  80
+7   border      960   104       21  bool        2128  80
+8   uint        1064  88        22  bytes       2208  80
+9   u8          1152  80        23  string      2288  80
+10  u16         1232  80        24  list        2368  80
+11  u32         1312  80        25  map         2448  80
+12  u64         1392  80        26  class       2528  80
+13  int         1472  88        27  function    2608  80
 
-28  none        2608   80
-29  ref         2688   80
-30  struct      2768   80
-31  method      2848   80
-32  intrinsic   2928   88
-33  field       3016   96
+28  none        2688  80
+29  ref         2768  80
+30  struct      2848  80
+31  method      2928  80
+32  intrinsic   3008  88
+33  field       3096  104
 
-34  image       3112   80
-    (room       3192  256)
-35  original    3448  112
-    (room       3560  256)
-36  changed     3816  112
-    (room       3928  256)
-37  state       4184  112
-    (room       4296  256)
-38  temp        4552  112                      end 4664
+34  image       3200  88
+    (room       3288  256)
+35  original    3544  112
+    (room       3656  256)
+36  changed     3912  112
+    (room       4024  256)
+37  state       4280  112
+    (room       4392  256)
+38  temp        4648  112                      end 4760
 ```
 
 Inheritance concerns the types, so it belongs to the type, not to the
@@ -776,9 +782,9 @@ word.
 Numbers are stored little endian, on every host: an image is the same bytes
 wherever it is opened.
 
-The 34 base objects end at 3112, the root being 400 bytes of them. Together with
-the image and its borders (39 objects) the band ends at 4664: the borders have the room of their sections in front
-of them, four holes of 256 bytes (see "Weights and sections"). Without those rooms it ends at 3640.
+The 34 base objects end at 3200, the root being 408 bytes of them. Together with
+the image and its borders (39 objects) the band ends at 4760: the borders have the room of their sections in front
+of them, four holes of 256 bytes (see "Weights and sections"). Without those rooms it ends at 3736.
 
 ## Releasing, holes and free ids
 
@@ -846,7 +852,10 @@ value. The reader is the same for all of them.
 | node with children | `07 E1 3F` | module, list, class (name `items`) | 80 |
 | type | `0F E1 0F 20` | `module` with one base | 80 |
 | border | `0F E1 0F AD` | `original`, with 2 context words for equipment and build | 112 |
-| root | `2F 11 37 3F 02` | the world and the lengths of the types | 400 |
+| root | `3F 11 37 3F 01 02` | the world and the lengths of the types, with its version | 408 |
+
+A node of an arena that holds children also carries `version.current` (see the module `pymergetic` above): the header bytes
+are `17 E1 3F 01` and the object is 8 bytes larger than in this table.
 
 A module, a list and a class have the same header bytes, `07 E1 3F`. Only
 the type value says what they are.
@@ -927,7 +936,7 @@ comes out as flat bytes: no relocation, no data section.
 - Long runs: `RXF_SEEDS=3000 pytest tests/test_rxf_*.py -n 88` and `RXF_FUZZ_SEEDS=1500 pytest
   tests/test_rxf_sanitized.py -n 88` run the random tests and the fuzzer with that many seeds each.
 - `tests/test_rxf_arena.py`: the fill makes the 39 objects at the positions and
-  with the sizes of "Bootstrap objects", the band ends at 4664 with the four rooms in front of the borders, the tree is the
+  with the sizes of "Bootstrap objects", the band ends at 4760 with the four rooms in front of the borders, the tree is the
   one listed, the root carries the world; the laws of the band (`analyst.py`:
   the walk covers the band, every id lives once, the circle and the rings close,
   counts are true, nothing is an orphan, spans are sizes, types are objects)

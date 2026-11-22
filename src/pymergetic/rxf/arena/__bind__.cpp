@@ -100,7 +100,8 @@ std::optional<uint64_t> word_of(space_t &space, uint64_t id, unsigned role) {
 /* the words the arena gives itself: a caller does not set them */
 bool managed(unsigned role) {
     return role <= pymergetic_rxf_object_word_identity_next
-        || role == pymergetic_rxf_object_word_hold_head || role == pymergetic_rxf_object_word_hold_count;
+        || role == pymergetic_rxf_object_word_hold_head || role == pymergetic_rxf_object_word_hold_count
+        || role == pymergetic_rxf_object_word_version_current;
 }
 
 } // namespace

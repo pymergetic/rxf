@@ -65,7 +65,7 @@ enum {
 enum { pymergetic_rxf_arena_free_first = 4 };
 
 /* the root is always this big: the first thing the arena has to read */
-enum { pymergetic_rxf_arena_root_size = 400 };
+enum { pymergetic_rxf_arena_root_size = 408 };
 
 /* The fields of a type: objects of the type `field`, children of the type whose instances they describe. The
  * context of a field object is three words: its kind, its position (the index of the context word of an instance

@@ -259,7 +259,9 @@ def test_a_holder_is_released_when_its_last_child_is_gone() -> None:
     arena.release(ids.UINT)
     # uint and its four children stood side by side: their rooms are one hole
     assert (arena.hole_count, arena.hole_head) == (1, uint_at)
-    assert uint_at is not None and arena.at(uint_at).size == 5 * 80
+    assert (
+        uint_at is not None and arena.at(uint_at).size == 88 + 4 * 80
+    )  # uint (a holder) and its four children
     assert arena.free_ids == [(8, 5)]  # the ids 8 to 12 are one range
     assert arena.children(ids.TYPES)[:6] == [4, 5, 6, 7, 13, 18]
     assert analyst.check(arena) == []

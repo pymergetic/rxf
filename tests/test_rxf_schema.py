@@ -111,12 +111,13 @@ def test_the_objects_of_the_fill_are_what_the_model_says() -> None:
 def test_the_holders_among_the_base_types_are_bigger_by_their_hold_words() -> None:
     arena = fresh()
     wanted = (ids.TYPE, ids.ROOT_TYPE, ids.BORDER, ids.FIELD, ids.MODULE, ids.U8)
-    # 16 bytes more than the same type without hold words (80 for a short name and a context of two words)
+    # 24 bytes more than the same type without hold words (80 for a short name and a context of two words): the
+    # hold head and count, and the version of the ring
     expected = {
-        ids.TYPE: 88,
-        ids.ROOT_TYPE: 96,
-        ids.BORDER: 96,
-        ids.FIELD: 96,
+        ids.TYPE: 96,
+        ids.ROOT_TYPE: 104,
+        ids.BORDER: 104,
+        ids.FIELD: 104,
         ids.MODULE: 80,
         ids.U8: 80,
     }
@@ -286,14 +287,14 @@ def test_the_schema_is_part_of_every_arena_unless_it_is_left_out() -> None:
     """The default arena is the 39 bootstrap objects, the 4 rooms before the borders and the 13 fields behind them."""
     arena = bootstrap.new_arena(1 << 15)
     objects = [v for v in arena.objects() if v.id is not None]
-    assert (len(objects), arena.frontier, arena.mint) == (52, 5832, 52)
+    assert (len(objects), arena.frontier, arena.mint) == (52, 5928, 52)
     assert [f.name for f in schema.fields(arena, ids.FIELD)] == [
         "kind",
         "position",
         "run",
     ]
     bare = bootstrap.new_arena(1 << 15, with_schema=False, reserve=False)
-    assert (len(list(bare.objects())), bare.frontier, bare.mint) == (39, 3640, 39)
+    assert (len(list(bare.objects())), bare.frontier, bare.mint) == (39, 3736, 39)
     assert schema.fields(bare, ids.FIELD) == []
 
 

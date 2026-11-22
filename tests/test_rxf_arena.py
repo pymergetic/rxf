@@ -131,10 +131,12 @@ def test_the_root_carries_the_world(filled: Arena) -> None:
     # limit, frontier, mint, hole head, hole count, free ranges
     assert root.context == [1 << 14, END, 39, GAPS[0][0], len(GAPS), 0]
     assert (filled.limit, filled.frontier, filled.mint) == (1 << 14, END, 39)
-    assert root.size == 400
+    assert (
+        root.size == 408
+    )  # 400 and the version word that is the epoch of the structure
     assert root.word("alloc_weight") == 2**64 - 1  # pinned
-    assert root.word("alloc_span") == 400
-    assert root.word("alloc_next") == 400  # the anchor: the first object placed
+    assert root.word("alloc_span") == 408
+    assert root.word("alloc_next") == 408  # the anchor: the first object placed
     assert root.word("identity_prev") == 38  # the newest
     assert root.word("identity_next") == 1  # the oldest
     assert root.word("ring_parent") is None  # the root is in no ring
@@ -230,7 +232,7 @@ def test_the_bootstrap_is_the_base_types_and_nothing_else() -> None:
     arena = bootstrap.new_arena(1 << 14, image=False, with_schema=False, reserve=False)
     got = [(v.id, v.at, v.size) for v in arena.objects()]
     assert [id for id, _at, _size in got] == list(range(34))  # ids 0 to 33
-    assert (arena.frontier, arena.mint) == (3112, 34)  # where the image would start
+    assert (arena.frontier, arena.mint) == (3200, 34)  # where the image would start
     assert got == [(id, at, size) for id, _name, at, size in PLACES[:34]]
     assert arena.find(ids.RXF, "image") is None
     assert analyst.check(arena) == []
@@ -372,10 +374,10 @@ def test_a_refusal_leaves_no_trace() -> None:
 def test_the_room_is_reserved_and_then_committed() -> None:
     arena = Arena(1024)
     at = arena.reserve(64)
-    assert at == arena.frontier == 400  # nothing was taken
+    assert at == arena.frontier == 408  # nothing was taken
     assert arena.reserve(64) == at
     arena.commit(at, 48)
-    assert arena.frontier == 400 + 48
+    assert arena.frontier == 408 + 48
     with pytest.raises(ObjectError, match="invalid"):
         arena.commit(at, 8)  # the room is taken: the frontier moved on
     with pytest.raises(ObjectError, match="invalid"):
@@ -459,23 +461,23 @@ def le(value: int) -> bytes:
         ("the magic", {root_word_at("magic"): b"nonsense"}),
         (
             "the type of the root",
-            {5: b"\x07"},
-        ),  # byte 0, four caps bytes, then the type
+            {6: b"\x07"},
+        ),  # byte 0, five caps bytes, then the type
         ("the id of the root", {root_word_at("identity_me"): le(3)}),
         ("the span of the root", {root_word_at("alloc_span"): le(64)}),
         ("a word the root has not", {0: b"\x0b"}),  # the gate names other caps bytes
-        ("the size of the payload of the root", {7: b"\x00\x02"}),
+        ("the size of the payload of the root", {8: b"\x00\x02"}),
         ("the frontier beyond the limit", {FRONTIER: le((1 << 14) + 8)}),
         ("a frontier that is not on the grid", {FRONTIER: le(3753)}),
         ("a frontier inside the root", {FRONTIER: le(64)}),
         ("a mint of 0", {MINT: le(0)}),
         ("more holes than the band has", {HOLE_COUNT: le(3)}),
-        ("a lowest hole that is none", {HOLE_HEAD: le(400)}),
+        ("a lowest hole that is none", {HOLE_HEAD: le(408)}),
         ("a register that is not there", {FREE_IDS: le(999)}),
         ("a register that is no register (it has no context)", {FREE_IDS: le(1)}),
-        ("the gate of an object", {400: b"\x00"}),
-        ("the size of an object (its name length)", {404: b"\xc8"}),
-        ("a free bit in an object", {401: b"\xe1", 402: b"\xff"}),
+        ("the gate of an object", {408: b"\x00"}),
+        ("the size of an object (its name length)", {413: b"\xc8"}),
+        ("a free bit in an object", {409: b"\xe1", 410: b"\xff"}),
     ],
 )
 def test_bytes_from_elsewhere_are_checked_once_when_they_are_opened(
@@ -552,7 +554,8 @@ def test_an_arena_may_have_more_room_than_its_band_uses() -> None:
 MAKEABLE = [
     name
     for name in model.WORD_NAMES
-    if not name.startswith(("identity_", "ring_", "hold_")) and name != "alloc_weight"
+    if not name.startswith(("identity_", "ring_", "hold_"))
+    and name not in ("alloc_weight", "version_current")
 ]
 
 
@@ -668,7 +671,7 @@ def test_the_analyst_names_a_type_that_is_no_object() -> None:
 
 def test_the_analyst_names_padding_that_is_not_clean() -> None:
     def dirty(a: Arena) -> None:
-        a.poke(400 + 82, b"\xff")  # a padding byte of pymergetic
+        a.poke(408 + 90, b"\xff")  # a padding byte of pymergetic
 
     assert broken(dirty) == ["padding"]
 
