@@ -293,14 +293,14 @@ def test_the_schema_is_part_of_every_arena_unless_it_is_left_out() -> None:
     """The default arena is the 41 bootstrap objects, the 6 rooms before the borders (the first one holds the 16 fields)."""
     arena = bootstrap.new_arena(1 << 15)
     objects = [v for v in arena.objects() if v.id is not None]
-    assert (len(objects), arena.frontier, arena.mint) == (57, 6928, 57)
+    assert (len(objects), arena.frontier, arena.mint) == (57, 6936, 57)
     assert [f.name for f in schema.fields(arena, ids.FIELD)] == [
         "kind",
         "position",
         "run",
     ]
     bare = bootstrap.new_arena(1 << 15, with_schema=False, reserve=False)
-    assert (len(list(bare.objects())), bare.frontier, bare.mint) == (41, 3984, 41)
+    assert (len(list(bare.objects())), bare.frontier, bare.mint) == (41, 3992, 41)
     assert schema.fields(bare, ids.FIELD) == []
 
 

@@ -343,7 +343,10 @@ Taken without asking (the user had to leave), each one small and easy to overtur
   leaves the index out.
 - **The index is made by the editor** (new, open, attach for writing), not by `new_arena`, `shared.create` or a
   read-only attach: those keep the numbers of the specification, or may not write.
-- **Not done: the cost of `make`.** Every `make` still walks the band to find its section and the lowest hole (3000 makes
-  took 2 s, the lookups by id are no longer the cost). A register of the holes (an object in the section `registers`)
-  would take both walks away; that is the next piece of work.
+- **The cost of `make` is cut (3000 makes: 2.0 s to 0.43 s, 681 to 144 us each; in C 635 to 33 us).** Three causes, three
+  changes. A step of a walk read the root's layout again (`walk_t`: read once per walk). The new object was looked up by
+  id to be hung into its ring (the caller knows where it stands). And a band whose holes were all too small was walked
+  from the lowest hole to the end for every object: the root has a bound for the biggest hole (`world.hole_max`, the tenth
+  world word: 432 bytes), and `make` looks for a hole only when its object could fit. What is left is the search for the
+  section of an object that could fit a hole (a walk to the borders): a list of the borders would take it away.
 

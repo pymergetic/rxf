@@ -173,7 +173,7 @@ def test_identical_lines_of_bytes_are_folded_into_one(window: MainWindow) -> Non
     lines = window.detail.bytes.lines
     folded = [line for line in lines if line.folded]
     assert (
-        len(folded) == 1 and folded[0].length == 208
+        len(folded) == 1 and folded[0].length == 224
     )  # the empty part of the table of the lengths
     assert (
         sum(line.length for line in lines) == window.editor.band.rows[0].size

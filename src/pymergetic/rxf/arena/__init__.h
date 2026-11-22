@@ -57,7 +57,11 @@ enum {
      * border weighs this much or more, and they grow by what they need and no slack. 0: no section is tight. */
     pymergetic_rxf_arena_world_tight = 7,
     pymergetic_rxf_arena_world_index = 8, /* where the index of the ids stands (a position), 0 while there is none */
-    pymergetic_rxf_arena_world_count = 9
+    /* a bound for the size of the biggest hole: no hole is bigger. `make` looks for room only when its object is not
+     * bigger than this (a band whose holes are all too small is not walked to find that out); it is exact after every
+     * release, `compact` and growth of a section, and a make that has walked past every hole lowers it to what it saw. */
+    pymergetic_rxf_arena_world_hole_max = 9,
+    pymergetic_rxf_arena_world_count = 10
 };
 
 /* The payload of the root: one byte of length for each of the first 256 type ids. */
@@ -70,7 +74,7 @@ enum {
 enum { pymergetic_rxf_arena_free_first = 4 };
 
 /* the root is always this big: the first thing the arena has to read */
-enum { pymergetic_rxf_arena_root_size = 424 };
+enum { pymergetic_rxf_arena_root_size = 432 };
 
 /* The fields of a type: objects of the type `field`, children of the type whose instances they describe. The
  * context of a field object is three words: its kind, its position (the index of the context word of an instance

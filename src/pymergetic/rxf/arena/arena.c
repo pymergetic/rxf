@@ -536,28 +536,46 @@ static int32_t commit_locked(uint8_t *band, uint64_t at, uint64_t actual) {
 
 /* ---- the walk ----------------------------------------------------------------------------- */
 
-static int32_t layout_at_raw(
-    const uint8_t *band, uint64_t at, pymergetic_rxf_object_layout_t *out) {
-    uint64_t limit;
+/* The band as a walk sees it: the frontier and the root are read once, not again for every object (the root's layout
+ * is the cost of a step otherwise). Every loop over the band opens one. */
+typedef struct {
+    const uint8_t *band;
     uint64_t frontier;
-    int32_t status = extent(band, &limit, &frontier);
+    located_t root;
+} walk_t;
+
+static int32_t walk_open(const uint8_t *band, walk_t *walk) {
+    uint64_t limit;
+    walk->band = band;
+    const int32_t status = extent(band, &limit, &walk->frontier);
     if (status != OK) {
         return status;
     }
-    if (at >= frontier || (at & 7u)) {
+    return load_root(band, &walk->root);
+}
+
+static int32_t walk_layout(const walk_t *walk, uint64_t at, pymergetic_rxf_object_layout_t *out) {
+    if (at >= walk->frontier || (at & 7u)) {
         return pymergetic_rxf_status_missing;
     }
-    const pymergetic_rxf_object_t *object = (const pymergetic_rxf_object_t *)(band + at);
-    status = pymergetic_rxf_object_layout(object, frontier - at, -1, out);
+    const pymergetic_rxf_object_t *object = (const pymergetic_rxf_object_t *)(walk->band + at);
+    int32_t status = pymergetic_rxf_object_layout(object, walk->frontier - at, -1, out);
     if (status == pymergetic_rxf_status_length) {
         /* a value that the type measures: the length is in the root, found without a walk */
-        located_t root;
-        status = load_root(band, &root);
-        if (status == OK) {
-            status = pymergetic_rxf_object_layout(object, frontier - at, fixed_of(band, &root, out->type), out);
-        }
+        status = pymergetic_rxf_object_layout(
+            object, walk->frontier - at, fixed_of(walk->band, &walk->root, out->type), out);
     }
     return status;
+}
+
+static int32_t layout_at_raw(
+    const uint8_t *band, uint64_t at, pymergetic_rxf_object_layout_t *out) {
+    walk_t walk;
+    const int32_t status = walk_open(band, &walk);
+    if (status != OK) {
+        return status;
+    }
+    return walk_layout(&walk, at, out);
 }
 
 static int32_t next_raw(const uint8_t *band, uint64_t at, uint64_t *next) {
@@ -609,10 +627,15 @@ static int index_table(const uint8_t *band, uint64_t *table, uint64_t *entries, 
 }
 
 static int32_t locate_walk(const uint8_t *band, uint64_t id, located_t *where) {
+    walk_t walk;
+    int32_t opened = walk_open(band, &walk);
+    if (opened != OK) {
+        return opened;
+    }
     uint64_t at = 0;
     for (;;) {
         pymergetic_rxf_object_layout_t layout;
-        int32_t status = layout_at_raw(band, at, &layout);
+        int32_t status = walk_layout(&walk, at, &layout);
         if (status == pymergetic_rxf_status_missing) {
             return pymergetic_rxf_status_missing; /* the end of the band: no such id */
         }
@@ -661,11 +684,16 @@ static int32_t locate_raw(const uint8_t *band, uint64_t id, uint64_t *at) {
 /* does any object have this type (the root has one, a hole none) */
 static int32_t any_object_has_type(const uint8_t *band, uint64_t type, int *used) {
     *used = 0;
+    walk_t walk;
+    const int32_t opened = walk_open(band, &walk);
+    if (opened != OK) {
+        return opened;
+    }
     uint64_t at = 0;
     for (;;) {
         located_t where;
         where.at = at;
-        const int32_t status = layout_at_raw(band, at, &where.layout);
+        const int32_t status = walk_layout(&walk, at, &where.layout);
         if (status == pymergetic_rxf_status_missing) {
             return OK;
         }
@@ -741,8 +769,14 @@ static int32_t coalesce(uint8_t *band) {
     if (status != OK) {
         return status;
     }
+    walk_t walk;
+    status = walk_open(band, &walk);
+    if (status != OK) {
+        return status;
+    }
     uint64_t holes = 0;
     uint64_t lowest = 0;
+    uint64_t biggest = 0;
     uint64_t new_frontier = frontier;
     uint64_t run_at = 0;
     uint64_t run_size = 0;
@@ -753,7 +787,7 @@ static int32_t coalesce(uint8_t *band) {
         if (at < frontier) {
             located_t where;
             where.at = at;
-            status = layout_at_raw(band, at, &where.layout);
+            status = walk_layout(&walk, at, &where.layout);
             if (status != OK) {
                 return status;
             }
@@ -775,6 +809,9 @@ static int32_t coalesce(uint8_t *band) {
             } else {
                 make_hole(band + run_at, run_size);
                 holes++;
+                if (run_size > biggest) {
+                    biggest = run_size;
+                }
                 if (lowest == 0) {
                     lowest = run_at;
                 }
@@ -788,6 +825,7 @@ static int32_t coalesce(uint8_t *band) {
     }
     world_set_locked(band, pymergetic_rxf_arena_world_hole_head, lowest);
     world_set_locked(band, pymergetic_rxf_arena_world_hole_count, holes);
+    world_set_locked(band, pymergetic_rxf_arena_world_hole_max, biggest);
     if (new_frontier != frontier) {
         world_set_locked(band, pymergetic_rxf_arena_world_frontier, new_frontier);
     }
@@ -801,11 +839,12 @@ static int32_t coalesce(uint8_t *band) {
  * is the first object, and it is never in a section. */
 static int32_t section(const uint8_t *band, uint64_t frontier, int weighted, uint64_t weight, uint64_t *lo,
                        uint64_t *hi, int *has_border, uint64_t *last_weight) {
-    located_t root;
-    const int32_t status = load_root(band, &root);
+    walk_t walk;
+    const int32_t status = walk_open(band, &walk);
     if (status != OK) {
         return status;
     }
+    const located_t root = walk.root;
     *lo = root.layout.size;
     *hi = frontier;
     *has_border = 0;
@@ -813,7 +852,7 @@ static int32_t section(const uint8_t *band, uint64_t frontier, int weighted, uin
     for (uint64_t at = root.layout.size; at < frontier;) {
         located_t where;
         where.at = at;
-        const int32_t found = layout_at_raw(band, at, &where.layout);
+        const int32_t found = walk_layout(&walk, at, &where.layout);
         if (found != OK) {
             return found;
         }
@@ -835,11 +874,12 @@ static int32_t section(const uint8_t *band, uint64_t frontier, int weighted, uin
 
 /* The lowest hole inside [lo, hi) that an object of `needed` bytes fits into: exactly, or with room for a hole
  * behind it. A hole never crosses a border, so a hole that starts inside a section ends inside it. */
-static int32_t take_hole(const uint8_t *band, uint64_t needed, uint64_t lo, uint64_t hi, uint64_t *at,
+static int32_t take_hole(uint8_t *band, uint64_t needed, uint64_t lo, uint64_t hi, uint64_t *at,
                          uint64_t *room, int *found) {
     *found = 0;
     uint64_t head;
     uint64_t count;
+    uint64_t biggest;
     uint64_t limit;
     uint64_t frontier;
     int32_t status = world_get_raw(band, pymergetic_rxf_arena_world_hole_head, &head);
@@ -847,29 +887,49 @@ static int32_t take_hole(const uint8_t *band, uint64_t needed, uint64_t lo, uint
         status = world_get_raw(band, pymergetic_rxf_arena_world_hole_count, &count);
     }
     if (status == OK) {
+        status = world_get_raw(band, pymergetic_rxf_arena_world_hole_max, &biggest);
+    }
+    if (status == OK) {
         status = extent(band, &limit, &frontier);
     }
     if (status != OK) {
         return status;
     }
-    if (count == 0 || head == 0) {
-        return OK;
+    if (count == 0 || head == 0 || needed > biggest) {
+        return OK; /* no hole, or none that big: nothing to look for, and no walk over the band to learn it */
     }
-    uint64_t pos = head;
+    walk_t walk;
+    status = walk_open(band, &walk);
+    if (status != OK) {
+        return status;
+    }
+    /* the walk begins at the lowest hole, or at the start of the section when that is higher (it ends at a border, and
+     * so is a place where an object begins): what stands below the section is none of its business */
+    uint64_t pos = head < lo ? lo : head;
+    const int sees_every_hole = head >= lo && hi >= frontier; /* from the lowest hole to the end of the band */
+    uint64_t seen = 0; /* the biggest hole this walk met */
     while (pos < frontier && pos < hi) {
         located_t where;
         where.at = pos;
-        status = layout_at_raw(band, pos, &where.layout);
+        status = walk_layout(&walk, pos, &where.layout);
         if (status != OK) {
             return status;
         }
-        if (pos >= lo && is_hole(&where) && (where.layout.size == needed || where.layout.size >= needed + 8)) {
-            *at = pos;
-            *room = where.layout.size;
-            *found = 1;
-            return OK;
+        if (pos >= lo && is_hole(&where)) {
+            if (where.layout.size > seen) {
+                seen = where.layout.size;
+            }
+            if (where.layout.size == needed || where.layout.size >= needed + 8) {
+                *at = pos;
+                *room = where.layout.size;
+                *found = 1;
+                return OK;
+            }
         }
         pos += where.layout.size;
+    }
+    if (sees_every_hole && seen < biggest) {
+        world_set_locked(band, pymergetic_rxf_arena_world_hole_max, seen); /* now it is known exactly */
     }
     return OK;
 }
@@ -943,12 +1003,17 @@ static int32_t grow_section(uint8_t *band, uint64_t lo, uint64_t hi, uint64_t ne
     if (status != OK) {
         return status;
     }
+    walk_t walk;
+    status = walk_open(band, &walk);
+    if (status != OK) {
+        return status;
+    }
     /* the room the section has: the hole that ends at its border, when there is one */
     uint64_t room = 0;
     for (uint64_t pos = lo; pos < hi;) {
         located_t where;
         where.at = pos;
-        status = layout_at_raw(band, pos, &where.layout);
+        status = walk_layout(&walk, pos, &where.layout);
         if (status != OK) {
             return status;
         }
@@ -982,7 +1047,7 @@ static int32_t grow_section(uint8_t *band, uint64_t lo, uint64_t hi, uint64_t ne
     for (uint64_t pos = hi; pos < frontier && grow == 0;) {
         located_t where;
         where.at = pos;
-        status = layout_at_raw(band, pos, &where.layout);
+        status = walk_layout(&walk, pos, &where.layout);
         if (status != OK) {
             return status;
         }
@@ -1053,12 +1118,17 @@ static int32_t compact_locked(uint8_t *band, uint64_t weight, uint64_t *saved) {
     if (status != OK) {
         return status;
     }
+    walk_t walk;
+    status = walk_open(band, &walk);
+    if (status != OK) {
+        return status;
+    }
     /* the region ends behind the last border that weighs this much */
     uint64_t end = 0;
     for (uint64_t at = root.layout.size; at < frontier;) {
         located_t where;
         where.at = at;
-        status = layout_at_raw(band, at, &where.layout);
+        status = walk_layout(&walk, at, &where.layout);
         if (status != OK) {
             return status;
         }
@@ -1080,7 +1150,7 @@ static int32_t compact_locked(uint8_t *band, uint64_t weight, uint64_t *saved) {
     for (uint64_t read = root.layout.size; read < end;) {
         located_t where;
         where.at = read;
-        status = layout_at_raw(band, read, &where.layout);
+        status = walk_layout(&walk, read, &where.layout);
         if (status != OK) {
             return status;
         }
@@ -1142,10 +1212,15 @@ static int32_t index_fill(uint8_t *band) {
     for (uint64_t i = 0; i < entries; i++) {
         pymergetic_rxf_object_store(band + table + 8u * i, 8, 0);
     }
+    walk_t walk;
+    const int32_t opened = walk_open(band, &walk);
+    if (opened != OK) {
+        return opened;
+    }
     for (uint64_t at = pymergetic_rxf_arena_root_size; at < frontier;) {
         located_t where;
         where.at = at;
-        const int32_t status = layout_at_raw(band, at, &where.layout);
+        const int32_t status = walk_layout(&walk, at, &where.layout);
         if (status != OK) {
             return status;
         }
@@ -1349,18 +1424,27 @@ static int32_t open_raw(const uint8_t *band, uint64_t size) {
     const uint64_t register_id = world[pymergetic_rxf_arena_world_free_ids];
     ids_register_t reg = {{0, {0}}, 0, 0};
     int found = 0;
+    walk_t walk;
+    status = walk_open(band, &walk);
+    if (status != OK) {
+        return status;
+    }
     uint64_t at = pymergetic_rxf_arena_root_size;
     uint64_t holes = 0;
     uint64_t lowest = 0;
+    uint64_t biggest_hole = 0;
     while (at < frontier) {
         located_t where;
         where.at = at;
-        status = layout_at_raw(band, at, &where.layout);
+        status = walk_layout(&walk, at, &where.layout);
         if (status != OK) {
             return status == pymergetic_rxf_status_cut ? pymergetic_rxf_status_broken : status;
         }
         if (is_hole(&where)) {
             holes++;
+            if (where.layout.size > biggest_hole) {
+                biggest_hole = where.layout.size;
+            }
             if (lowest == 0) {
                 lowest = at;
             }
@@ -1374,6 +1458,11 @@ static int32_t open_raw(const uint8_t *band, uint64_t size) {
         at += where.layout.size;
     }
     if (holes != world[pymergetic_rxf_arena_world_hole_count] || lowest != world[pymergetic_rxf_arena_world_hole_head]) {
+        return pymergetic_rxf_status_broken;
+    }
+    /* the world's word for the biggest hole is a bound: no hole in the band is bigger (a make that looks for room
+     * trusts it, and a bound that is too low would send every object to the frontier) */
+    if (biggest_hole > world[pymergetic_rxf_arena_world_hole_max]) {
         return pymergetic_rxf_status_broken;
     }
     if (register_id != 0) {
@@ -1445,11 +1534,15 @@ static int32_t thread_identity(uint8_t *band, const located_t *fresh, uint64_t *
 
 /* hook a child into the ring of its holder: in front of the child `before` (which has to be a child of the
  * holder, see check_before), or last in the ring, which is closed */
-static int32_t ring_push_plain(uint8_t *band, uint64_t holder, uint64_t child, uint64_t before) {
+static int32_t ring_push_plain(uint8_t *band, uint64_t holder, uint64_t child, uint64_t child_at, uint64_t before) {
     located_t parent;
     located_t member;
     int32_t status = locate_full(band, holder, &parent);
-    if (status == OK) {
+    if (status == OK && child_at != 0) {
+        /* the caller has just written the child and knows where it stands: no lookup of it */
+        member.at = child_at;
+        status = layout_at_raw(band, child_at, &member.layout);
+    } else if (status == OK) {
         status = locate_full(band, child, &member);
     }
     if (status != OK) {
@@ -1563,10 +1656,10 @@ static void version_move(uint64_t *slot) {
     }
 }
 
-static int32_t ring_push(uint8_t *band, uint64_t holder, uint64_t child, uint64_t before) {
+static int32_t ring_push(uint8_t *band, uint64_t holder, uint64_t child, uint64_t child_at, uint64_t before) {
     uint64_t *version = version_slot(band, holder);
     version_move(version); /* odd */
-    const int32_t status = ring_push_plain(band, holder, child, before);
+    const int32_t status = ring_push_plain(band, holder, child, child_at, before);
     version_move(version); /* even */
     return status;
 }
@@ -1752,7 +1845,7 @@ static int32_t move_locked(uint8_t *band, uint64_t child, uint64_t holder, uint6
     if (status != OK) {
         return status;
     }
-    return ring_push(band, holder, child, before);
+    return ring_push(band, holder, child, 0, before);
 }
 
 /* the words the arena gives itself: they start empty, whatever the spec says */
@@ -1839,7 +1932,11 @@ static int32_t make_core(uint8_t *band, const pymergetic_rxf_arena_spec_t *spec,
     /* the room: the lowest hole of its section that fits, or the frontier when the section is the last */
     const int weighted = pymergetic_rxf_form_has_word(form, ROLE(alloc_weight)) && spec->word[ROLE(alloc_weight)] != 0;
     uint64_t holes;
+    uint64_t biggest;
     status = world_get_raw(band, pymergetic_rxf_arena_world_hole_count, &holes);
+    if (status == OK) {
+        status = world_get_raw(band, pymergetic_rxf_arena_world_hole_max, &biggest);
+    }
     if (status != OK) {
         return status;
     }
@@ -1868,7 +1965,9 @@ static int32_t make_core(uint8_t *band, const pymergetic_rxf_arena_spec_t *spec,
                 return pymergetic_rxf_status_invalid;
             }
         }
-    } else if (weighted || holes != 0) {
+    } else if (weighted || (holes != 0 && size <= biggest)) {
+        /* (an object without a weight looks for a hole only when one could be big enough: no walk over the band to find the
+         * section that holes are not in) */
         status = section(band, frontier, weighted, spec->word[ROLE(alloc_weight)], &lo, &hi, &has_border, &last_weight);
         if (status != OK) {
             return status;
@@ -1956,6 +2055,10 @@ static int32_t make_core(uint8_t *band, const pymergetic_rxf_arena_spec_t *spec,
                 if (head == 0) {
                     world_set_locked(band, pymergetic_rxf_arena_world_hole_head, frontier);
                 }
+                uint64_t bound = 0;
+                if (world_get_raw(band, pymergetic_rxf_arena_world_hole_max, &bound) == OK && gap > bound) {
+                    world_set_locked(band, pymergetic_rxf_arena_world_hole_max, gap);
+                }
             }
         }
     }
@@ -1975,7 +2078,7 @@ static int32_t make_core(uint8_t *band, const pymergetic_rxf_arena_spec_t *spec,
         put_word(band, &root, ROLE(alloc_next), at);
     }
 
-    status = ring_push(band, spec->word[ROLE(ring_parent)], fresh_id, spec->before);
+    status = ring_push(band, spec->word[ROLE(ring_parent)], fresh_id, at, spec->before);
     if (status != OK) {
         return status;
     }
@@ -1997,11 +2100,16 @@ static int32_t referenced_by_context(const uint8_t *band, uint64_t id, int *refe
     uint64_t position[pymergetic_rxf_arena_field_ids];
     uint64_t run[pymergetic_rxf_arena_field_ids];
     uint64_t fields = 0;
+    walk_t walk;
+    const int32_t opened = walk_open(band, &walk);
+    if (opened != OK) {
+        return opened;
+    }
     uint64_t at = 0;
     for (;;) {
         located_t where;
         where.at = at;
-        const int32_t status = layout_at_raw(band, at, &where.layout);
+        const int32_t status = walk_layout(&walk, at, &where.layout);
         if (status == pymergetic_rxf_status_missing) {
             break; /* the end of the band */
         }
@@ -2029,7 +2137,7 @@ static int32_t referenced_by_context(const uint8_t *band, uint64_t id, int *refe
     for (;;) {
         located_t where;
         where.at = at;
-        const int32_t status = layout_at_raw(band, at, &where.layout);
+        const int32_t status = walk_layout(&walk, at, &where.layout);
         if (status == pymergetic_rxf_status_missing) {
             return OK;
         }
