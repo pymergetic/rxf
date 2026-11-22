@@ -7,12 +7,11 @@ bootstrap does not know it.
 
     rxf
     `- native                 module
-       `- x86_64              module, one per machine
-          |- caps_at          instance of the type x86_64: the machine code is its payload
+       `- x86_64              module, one per machine: everything of the machine is in it
+          |- intrinsic        type, its base is the type `intrinsic` of the bootstrap: what its instances are
+          |- caps_at          instance of the type `intrinsic` of the machine: the machine code is its payload
           |- layout           ...
           `- ...
-    types
-    `- x86_64                 type, its base is `intrinsic`: what its instances are, code for that machine
 
 The bytes are made by a build step and given to `fill`; nothing here compiles. Running needs the machine:
 only `x86_64` on Linux can run them, other hosts can carry them.
@@ -31,6 +30,8 @@ from .rxf import Arena, ids
 
 MACHINE = "x86_64"
 NATIVE = "native"
+KIND = "intrinsic"  # the type of the code of a machine, in the module of the machine (its base is the bootstrap `intrinsic`)
+
 
 _u = ctypes.c_void_p
 # the C signatures of the snippets, by name: (return type, argument types)
@@ -91,7 +92,8 @@ class Machine:
 def fill(
     arena: Arena, blobs: Mapping[str, bytes], machine: str = MACHINE
 ) -> dict[str, int]:
-    """Place the module `native`, the type of the machine and one intrinsic per blob; the id of each by name.
+    """Place the module `native`, the module of the machine with its type `intrinsic`, and one intrinsic per blob in
+    it; the id of each intrinsic by name.
 
     The step runs behind the bootstrap and the image: what it makes takes the next ids. A second machine
     takes the module `native` that is there; one machine is filled once.
@@ -101,13 +103,10 @@ def fill(
         module = arena.make(parent=ids.RXF, type=ids.MODULE, name=NATIVE, hold=True)
     elif arena.find(module, machine) is not None:
         raise ValueError(f"the arena has native code for {machine} already")
-    kind = arena.make(
-        parent=ids.TYPES,
-        type=ids.TYPE,
-        name=machine,
-        context=[1, ids.INTRINSIC],
-    )
     holder = arena.make(parent=module, type=ids.MODULE, name=machine, hold=True)
+    kind = arena.make(
+        parent=holder, type=ids.TYPE, name=KIND, context=[1, ids.INTRINSIC]
+    )
     return {
         name: arena.make(parent=holder, type=kind, name=name, payload=code)
         for name, code in blobs.items()
@@ -133,11 +132,13 @@ def code(arena: Arena, name: str, machine: str = MACHINE) -> bytes:
 
 
 def names(arena: Arena, machine: str = MACHINE) -> list[str]:
-    """The intrinsics of a machine, in the order of the ring."""
+    """The intrinsics of a machine, in the order of the ring (its type `intrinsic` is not one of them)."""
+    where = holder(arena, machine)
+    kind = arena.find(where, KIND)
     out: list[str] = []
-    for child in arena.children(holder(arena, machine)):
+    for child in arena.children(where):
         view = arena.object(child)
-        if view is not None and view.name is not None:
+        if view is not None and view.name is not None and view.type == kind:
             out.append(view.name.decode())
     return out
 

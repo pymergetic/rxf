@@ -19,6 +19,7 @@ The map fixes what each layer may know.
 object/index
 arena-words
 arena-bytes
+viewer
 ```
 
 - The **arena** is plain space: no header, nothing lives in it. The root at

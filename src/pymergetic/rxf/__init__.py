@@ -12,6 +12,7 @@ and this package is the python face:
 - `schema`: the fields of a type, as objects, and the context words by name
 - `native`: machine code in the band, the snippets of the library as intrinsics
 - `shared`: an arena in shared memory, used where it is by every process that maps it
+- `viewer`: a desktop window on a band (needs the extra `viewer`: `python -m pymergetic.rxf.viewer`)
 - `analyst`: the laws of the band, checked on a whole arena
 
 The extension module is built with `tools/build_ext.py`.

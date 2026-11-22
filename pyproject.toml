@@ -27,9 +27,11 @@ dependencies = ["fire>=0.7"]
 [project.optional-dependencies]
 test = ["pytest>=8", "pytest-xdist>=3.6", "fastapi>=0.110", "unicorn>=2.1"]
 server = ["fastapi>=0.110", "uvicorn[standard]>=0.27", "jinja2>=3", "python-multipart>=0.0.20"]
+viewer = ["PySide6>=6.7"]
 
 [project.scripts]
 rxf = "pymergetic.rxftk.cli:main"
+rxf-viewer = "pymergetic.rxf.viewer.__main__:main"
 
 [project.urls]
 Homepage = "https://github.com/pymergetic/rxf"

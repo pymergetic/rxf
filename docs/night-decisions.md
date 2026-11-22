@@ -101,7 +101,8 @@ be as long as the number of borders; not done.
 
 ### Where the intrinsics stand
 
-**Chosen:** `rxf/native/<machine>/<function>`, instances of the type `types/<machine>`, which has `intrinsic` as
+**Chosen:** `rxf/native/<machine>/<function>`, instances of the type `<machine>/intrinsic`, which lives in the module of the machine with the functions and has
+`intrinsic` as
 its base. The module `native` and the types are made by a step behind the schema (`pymergetic.rxf.native.fill`),
 not by the bootstrap.
 

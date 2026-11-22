@@ -64,12 +64,12 @@ def test_the_native_code_is_a_module_a_type_and_an_intrinsic_per_function(
     arena = bootstrap.new_arena(1 << 18)
     made = native.fill(arena, blobs)
     assert list(made) == list(blobs)
-    # the module native under rxf, the machine below it, the type of the machine among the types
+    # the module native under rxf, the machine below it, and the type of its code in the machine
     module = arena.find(ids.RXF, "native")
     assert module is not None
     machine = native.holder(arena)
     assert arena.find(module, "x86_64") == machine
-    kind = arena.find(ids.TYPES, "x86_64")
+    kind = arena.find(machine, native.KIND)
     assert kind is not None
     kind_view = arena.object(kind)
     assert kind_view is not None and kind_view.context == [1, ids.INTRINSIC]
@@ -89,7 +89,7 @@ def test_the_native_step_takes_the_next_ids_behind_the_schema(
     arena = bootstrap.new_arena(1 << 18)
     mint = arena.mint
     made = native.fill(arena, blobs)
-    # module, type and machine, then the functions in the order of the blobs
+    # module, machine and its type, then the functions in the order of the blobs
     assert list(made.values()) == list(range(mint + 3, mint + 3 + len(blobs)))
 
 
@@ -97,7 +97,7 @@ def test_what_stands_in_the_native_code_cannot_be_released_from_under_it(
     blobs: dict[str, bytes],
 ) -> None:
     arena = filled(blobs)
-    kind = arena.find(ids.TYPES, "x86_64")
+    kind = arena.find(native.holder(arena), native.KIND)
     assert kind is not None
     before = arena.bytes()
     for victim in (kind, ids.INTRINSIC, native.holder(arena)):

@@ -137,18 +137,18 @@ level, so the bytes run at any address. A step behind the bootstrap puts them in
 ```
 rxf
 `- native                 module
-   `- x86_64              module, one per machine
-      |- caps_at          instance of the type x86_64: its payload is the machine code
+   `- x86_64              module, one per machine: everything of the machine is in it
+      |- intrinsic        type, base `intrinsic` of the bootstrap (context [1, 32]): what its instances are
+      |- caps_at          instance of the type `intrinsic` of the machine: its payload is the machine code
       |- layout
       `- ...
-types
-`- x86_64                 type, base `intrinsic` (context [1, 32]): what its instances are
 ```
 
-- The type of a machine inherits `intrinsic` (id 32), one type per machine. Its instances are the functions, the
+- The type of a machine, also named `intrinsic`, inherits the bootstrap type `intrinsic` (id 32). It stands in the module of the machine, like `u8`
+  stands in `uint`, and there is one per machine. Its instances are the functions, the
   name is the name of the function, the payload is the code. The type gives no payload length: a function is
   as long as its code.
-- The module and the types are made behind the schema, so they take the next ids. Nothing of it is a bootstrap
+- The modules and the type are made behind the schema, so they take the next ids. Nothing of it is a bootstrap
   object, and a second machine takes the module `native` that is there.
 - The step carries code for any machine. Running needs the machine: `load` copies the bytes into an
   executable page and calls them as C functions, on x86_64 Linux only, and refuses on another host.

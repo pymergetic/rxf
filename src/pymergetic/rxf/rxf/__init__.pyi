@@ -196,6 +196,9 @@ class Arena:
     def bytes(self) -> bytes:
         """the band: the bytes from arena byte 0 to the frontier"""
 
+    def read(self, at: int, size: int) -> bytes:
+        """a copy of `size` bytes of the arena from a position"""
+
     def poke(self, at: int, data: bytes) -> None:
         """
         write bytes into the arena, unchecked by the format (for tests that break it)

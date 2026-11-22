@@ -496,6 +496,14 @@ void bind_arena(nb::module_ &m) {
                  return nb::bytes(reinterpret_cast<const char *>(s.base()), world_of(s, pymergetic_rxf_arena_world_frontier));
              },
              "the band: the bytes from arena byte 0 to the frontier")
+        .def("read",
+             [](space_t &s, uint64_t at, uint64_t size) {
+                 if (at > s.size || size > s.size - at) {
+                     throw nb::index_error("beyond the arena");
+                 }
+                 return nb::bytes(reinterpret_cast<const char *>(s.base() + at), size);
+             },
+             nb::arg("at"), nb::arg("size"), "a copy of `size` bytes of the arena from a position")
         .def("poke",
              [](space_t &s, uint64_t at, nb::bytes data) {
                  s.refuse_when_read_only();
