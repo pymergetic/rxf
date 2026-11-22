@@ -3,6 +3,9 @@
 ```{admonition} Status: v1, history
 The word grid of v1. The built format is the byte band, see {doc}`../arena-bytes`:
 byte 0 is the gate, and the lengths, the type and the magic have their own laws there.
+There is no lock word in the built format: the lock is bit 6 of the gate (see "The lock" there), and the doors of
+the arena take the lock of the root (see "The structure under many hands"). The word `header.lock` below is what v1
+planned and is not built.
 
 Octet 0: the object's own five words. Files: `words/header/` (one per word).
 ```
@@ -14,7 +17,7 @@ its parent, its content?
 
 ## Decision
 
-**The header** — octet 0, the object's own words, one group, lückenlos: the
+**The header** — octet 0, the object's own words, one group, without a gap: the
 map, the question, the write set, and the two lengths. The length words
 close the group — the length word is the last word, its place is its
 content's place: the context words and payload bytes ride behind the model's
@@ -51,6 +54,9 @@ a bootloader or host sees at the band's base), and a firmware block will
 take it for the same reason: the edge of a region must speak first.
 
 ### `header.lock` (bit 2)
+
+*Superseded: the byte band has no lock word. The lock is bit 6 of the gate, taken by one atomic step on byte 0
+(`try_lock`), and it costs no bytes. See {doc}`../arena-bytes`, "The lock". What follows is the v1 plan.*
 
 The write set's word — coordination between carriers. Taken as the action
 reaches the objects it writes; one who would break the order is only TRIED,

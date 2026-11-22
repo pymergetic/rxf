@@ -245,8 +245,8 @@ seam — `pymergetic.rxftk.console.world` — with no second channel and no seco
 
 The image renders as an RTS city over the same cells the inspector reads: every cell is a
 block-stack building whose floors are the cell anatomy in S1 payload coloring — checksum
-teal, poison red, generation gold — and one grid law runs the city (*jede Zelle gleiche
-Grundgröße*): every district plots on the same rule whether its bytes carry cells or not,
+teal, poison red, generation gold — and one grid law runs the city (*every cell the same
+base size*): every district plots on the same rule whether its bytes carry cells or not,
 every floor tile is exactly one grid step, and every building stands on the same base, its
 height carrying its mass. The reference edges are Manhattan-routed flat traces over the
 streets, shown by click: select a building and its linked objects and their tracks light up

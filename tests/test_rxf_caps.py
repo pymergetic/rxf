@@ -5,7 +5,7 @@ built with every C compiler of the machine and run:
 
 - caps_bits.c sets each field of each caps byte alone and reads the byte back
 - lock_race.c: eight threads take, use and give back the lock of a gate, 4000 rounds each (built plain, and under the
-  thread sanitizer where the machine can run it)
+  thread sanitizer, which is run without address space randomisation, `setarch -R`)
 - caps_access.c puts caps bytes into an object with the setters, for every
   combination of the bytes 1 to 5, takes and gives back the lock, builds chains of extension bytes, and reads
   them back with the getters
@@ -89,9 +89,15 @@ def test_the_lock_of_the_gate_is_mutual_exclusion(
         capture_output=True, text=True, check=False,
     )  # fmt: skip
     assert build.returncode == 0, build.stderr
-    run = subprocess.run([str(exe)], capture_output=True, text=True, check=False)
-    if sanitize and "unexpected memory mapping" in run.stderr:
-        pytest.skip(
-            "the thread sanitizer cannot run on this kernel (address space randomisation)"
-        )
+    command = [str(exe)]
+    if sanitize:
+        # The thread sanitizer maps its shadow memory at fixed addresses, and a kernel with a wide address space
+        # randomisation (`vm.mmap_rnd_bits` 32) puts other mappings there in most runs ("unexpected memory mapping",
+        # or a plain SIGSEGV). It is no load problem: it is the randomisation, so the run is made without it.
+        if shutil.which("setarch") is None:
+            pytest.skip(
+                "the thread sanitizer needs `setarch -R` (no address space randomisation)"
+            )
+        command = ["setarch", "-R", *command]
+    run = subprocess.run(command, capture_output=True, text=True, check=False)
     assert run.returncode == 0 and run.stdout.startswith("ok"), run.stdout + run.stderr
