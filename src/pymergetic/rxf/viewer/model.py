@@ -105,6 +105,9 @@ class Span:
     part: str  # gate, caps, prefix, weight, word, context, payload, name, padding
     label: str = ""
     value: int | None = None  # the number a word or a context word holds
+    index: int | None = (
+        None  # which caps byte (1 to 5) or which extension byte (1 for the first) a run is
+    )
 
 
 @dataclass
@@ -498,10 +501,21 @@ class Band:
         out: list[Span] = [Span(0, 1, "gate", "gate")]
         # the caps bytes the gate names, and behind them the chain of extension bytes (bit 7 of the gate)
         main = (info["gate"] & 0x3F).bit_count()
-        if main > 1:
-            out.append(Span(1, main, "caps", "caps"))
-        if len(caps) > main:
-            out.append(Span(main, len(caps), "ext", "extension bytes"))
+        named = [
+            n for n in range(1, 6) if info["gate"] >> n & 1
+        ]  # gate bit n names caps byte n
+        for pos, n in enumerate(named, start=1):
+            out.append(Span(pos, pos + 1, "caps", f"caps byte {n}", index=n))
+        for pos in range(main, len(caps)):
+            out.append(
+                Span(
+                    pos,
+                    pos + 1,
+                    "ext",
+                    f"extension byte {pos - main + 1}",
+                    index=pos - main + 1,
+                )
+            )
         end = len(caps)
         starts: list[int] = []
         # the weight is a byte of the prefix, behind the length of the payload, and no word

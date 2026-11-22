@@ -479,7 +479,7 @@ byte 2   bit 0  identity.me         bit 4  hold.head
 
 byte 3   bit 0  alloc.weight        bit 4  magic
          bit 1  alloc.span          bit 5  context
-         bit 2  alloc.prev          bit 6  lock
+         bit 2  alloc.prev          bit 6  free
          bit 3  alloc.next          bit 7  alloc.reserve
 
 byte 4   bit 0  version.current     bit 4  acl.allow

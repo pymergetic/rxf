@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from bisect import bisect_right
 from dataclasses import dataclass
+from html import escape
 
 from PySide6.QtCore import QRect, QSize, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QMouseEvent, QPainter, QPaintEvent, QPen
@@ -22,7 +23,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from . import theme
+from . import caps, theme
 from .model import Band, Kind, Row, Span
 
 PER_LINE = 16
@@ -207,6 +208,18 @@ class ByteView(QWidget):
             self.clicked.emit(self.span_at_offset(offset))
 
 
+def _bits_html(span: Span, said: caps.Explanation) -> str:
+    """The bits of one byte of the caps, highest first as they are written, each with what it switches on."""
+    colour = theme.PART_COLOUR[span.part].name()
+    lines = [f'<b style="color:{colour}">{said.title}</b>']
+    for bit in reversed(said.bits):
+        mark, tone = ("●", "#abb2bf") if bit.is_set else ("○", "#5c6370")
+        lines.append(
+            f'<span style="color:{tone}">{mark} bit {bit.number} &nbsp;{escape(bit.text)}</span>'
+        )
+    return "<br>".join(lines)
+
+
 def _heading(text: str) -> QLabel:
     label = QLabel(text)
     label.setStyleSheet("color: #7f848e; font-weight: bold; padding-top: 8px;")
@@ -260,6 +273,12 @@ class DetailPanel(QScrollArea):
         self.bytes = ByteView()
         self.hover = QLabel(" ")
         self.hover.setStyleSheet("color: #7f848e;")
+        # what the bits of the gate, of a caps byte or of an extension byte switch on: it stays until another
+        # such byte is hovered (or another object is shown), so that the table below does not jump about
+        self.explain = QLabel("")
+        self.explain.setTextFormat(Qt.TextFormat.RichText)
+        self.explain.setFont(theme.mono(10))
+        self.explain.setVisible(False)
         self.words = _table(["word", "value", "→"])
         self.context = _table(["#", "field", "value", "→"])
         self.links = QTreeWidget()
@@ -273,6 +292,7 @@ class DetailPanel(QScrollArea):
         layout.addWidget(self.legend)
         layout.addWidget(self.bytes)
         layout.addWidget(self.hover)
+        layout.addWidget(self.explain)
         self._words_heading = _heading("Words")
         self._context_heading = _heading("Context")
         layout.addWidget(self._words_heading)
@@ -332,6 +352,7 @@ class DetailPanel(QScrollArea):
             )
         )
         self.hover.setText(" ")
+        self.explain.setVisible(False)
         self._fill_words(band, spans)
         self._fill_context(band, row)
         self._fill_links(band, row)
@@ -445,6 +466,10 @@ class DetailPanel(QScrollArea):
         self.hover.setText(
             f"{theme.PART_LABEL[span.part]}: {span.label}{value}   [{span.start}..{span.end})"
         )
+        said = caps.explain(span.part, span.index, self.bytes.data[span.start])
+        if said is not None:
+            self.explain.setText(_bits_html(span, said))
+            self.explain.setVisible(True)
 
     def _clicked(self, span: object) -> None:
         if not isinstance(span, Span) or span.value is None or self.band is None:

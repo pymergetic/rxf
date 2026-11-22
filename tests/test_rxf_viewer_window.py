@@ -127,6 +127,28 @@ def test_selecting_an_object_shows_its_details(window: MainWindow) -> None:
     )
 
 
+def test_hovering_the_gate_or_a_caps_byte_says_what_each_bit_switches_on(
+    window: MainWindow,
+) -> None:
+    window.go_to(ids.U8)
+    detail = window.detail
+    assert detail.explain.isHidden()
+    by_label = {span.label: span for span in detail.bytes.spans}
+    detail._hover(by_label["gate"])
+    assert not detail.explain.isHidden()
+    assert "caps byte 1 follows" in detail.explain.text()
+    assert "not locked" in detail.explain.text()
+    detail._hover(by_label["caps byte 3"])
+    shown = detail.explain.text()
+    assert "alloc.weight" in shown and "context" in shown and "bit 7" in shown
+    detail._hover(
+        by_label["ring_parent"]
+    )  # a word keeps what was said: nothing below jumps about
+    assert detail.explain.text() == shown
+    window.go_to(ids.UINT)
+    assert detail.explain.isHidden()
+
+
 def test_a_link_goes_where_it_says_and_back_comes_back(window: MainWindow) -> None:
     window.go_to(ids.U8)
     window.go_to(ids.UINT)

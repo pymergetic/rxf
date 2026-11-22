@@ -227,6 +227,10 @@ def test_the_runs_carry_the_words_and_the_context(band: Band) -> None:
     assert context == view.context
     parts = [span.part for span in spans]
     assert parts[:2] == ["gate", "caps"] and parts[-2:] == ["name", "padding"]
+    caps = [span for span in spans if span.part == "caps"]
+    assert [span.index for span in caps] == [
+        n for n in range(1, 6) if view.gate >> n & 1
+    ]  # gate bit n names caps byte n, in the order of the bytes
 
 
 def test_the_bytes_of_an_object_are_its_own(band: Band) -> None:
@@ -421,15 +425,16 @@ def test_the_extension_bytes_are_a_run_of_their_own(band: Band) -> None:
     spans = band.spans(row.at)
     assert_tiles(band, row.at, row.size)
     parts = [span.part for span in spans]
-    assert parts[:3] == [
-        "gate",
-        "caps",
-        "ext",
-    ]  # byte 0, the caps bytes, then the chain
-    extension = next(span for span in spans if span.part == "ext")
-    assert (
-        extension.end - extension.start == 4
-    )  # roles 20 and 39 need four extension bytes
+    assert parts[0] == "gate"
+    assert parts[1 : parts.index("ext")] == ["caps"] * parts[1:].index("ext")
+    extension = [span for span in spans if span.part == "ext"]
+    assert [span.index for span in extension] == [
+        1,
+        2,
+        3,
+        4,
+    ]  # roles 20 and 39 need four extension bytes, one run each
+    assert extension[-1].end - extension[0].start == 4
     words = {span.label: span.value for span in spans if span.part == "word"}
     assert (words["magic"], words["role_20"], words["role_39"]) == (3, 5, 7)
     assert list(words)[-3:] == [

@@ -31,6 +31,9 @@ nobody sees them from a hex dump. The structure has to be something a person can
   type and lengths, words, context, payload, name, padding), with identical lines folded; its words by the name of
   their role; its context by the names its type gives it; and its links. A word or a context word that is an id is
   a link, in the table and in the bytes.
+  The gate, every caps byte and every extension byte are a run of their own: a hover on one of them lists its eight
+  bits under the bytes (set or not, and what each switches on: the caps byte it names, the word, the width, the lock);
+  the list stays until another such byte is hovered or another object is shown, so the tables below do not jump.
   The extension bytes of the gate are a run of their own (`extension`), and an object that is locked (bit 6 of its
   gate) says `locked` in the location bar, in the details and in its line of the roll; the laws name every lock
   except the one of the root, which is the lock of the structure.
