@@ -461,13 +461,13 @@ def test_a_click_on_a_section_picks_its_border_or_the_start_of_the_open_one(
 ) -> None:
     window.tabs.setCurrentIndex(TABS.index("Sections"))
     table = window.sections.table
-    table.cellClicked.emit(1, 0)  # changed
+    table.cellClicked.emit(2, 0)  # changed
     assert window.roll.selected_id() == ids.CHANGED
     table.cellClicked.emit(
-        4, 0
+        7, 0
     )  # the open section: it has no border, its first line is where it starts
     row = window.roll.selected_row()
-    assert row is not None and row.at >= window.editor.band.sections[4].start
+    assert row is not None and row.at >= window.editor.band.sections[7].start
     assert window.tabs.currentIndex() == TABS.index("Sections")  # the view stays
 
 
@@ -703,6 +703,7 @@ def test_the_sections_tab_lists_the_borders_with_their_room(window: MainWindow) 
     window.tabs.setCurrentIndex(TABS.index("Sections"))
     table = window.sections.table
     assert [text(table, r, 0) for r in range(table.rowCount())] == [
+        "core",
         "original",
         "changed",
         "state",
@@ -711,7 +712,7 @@ def test_the_sections_tab_lists_the_borders_with_their_room(window: MainWindow) 
         "temp",
         "open",
     ]
-    assert text(table, 1, 6) == "256 B"
+    assert text(table, 2, 6) == "256 B"
 
 
 def test_the_band_menu_compacts_builds_and_drops_the_index_and_recovers(

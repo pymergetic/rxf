@@ -59,12 +59,13 @@ DOCUMENTED = {
     "INTRINSIC": 32,
     "FIELD": 33,
     "IMAGE": 34,
-    "ORIGINAL": 35,
-    "CHANGED": 36,
-    "STATE": 37,
-    "REGISTERS": 38,
-    "INDEX": 39,
-    "TEMP": 40,
+    "CORE": 35,
+    "ORIGINAL": 36,
+    "CHANGED": 37,
+    "STATE": 38,
+    "REGISTERS": 39,
+    "INDEX": 40,
+    "TEMP": 41,
 }
 
 

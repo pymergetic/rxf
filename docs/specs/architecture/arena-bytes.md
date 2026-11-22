@@ -4,8 +4,8 @@
 The format of the band. The core is rebuilt on the new format: the caps bytes,
 the layout law, forms and `make`, the arena with its root, the walk, the
 identity circle and the rings, finding by name, moving and releasing objects with
-holes and free ids, the fields of the types, and the fill of the 41 bootstrap objects. The numbers on this
-page (sizes, positions, the end of the band at 6936 bytes) are checked against it
+holes and free ids, the fields of the types, and the fill of the 42 bootstrap objects. The numbers on this
+page (sizes, positions, the end of the band at 7680 bytes) are checked against it
 by tests (see "Proof"). The first format, the word grid, is history:
 {doc}`arena-words`.
 ```
@@ -165,11 +165,12 @@ The band is sorted by weight, and a border ends a section. Taken during the nigh
 `docs/night-decisions.md`, so far not confirmed:
 
 - An object has a weight when it has the word `alloc.weight` and it is not 0. The borders stand in the order
-  of falling weight; the first guess is 4000, 3000, 2000, 1750, 1500 and 1000 (`original`, `changed`, `state`,
-  `registers`, `index`, `temp`). The weight of the root is the highest there is, and it is in no section.
+  of falling weight; the first guess is 8000, 4000, 3000, 2000, 1750, 1500 and 1000 (`core`, `original`, `changed`,
+  `state`, `registers`, `index`, `temp`). The weight of the root is the highest there is, and it is in no section.
 - An object of weight `w` stands in the section that ends at the first border whose weight is not above `w`.
-  So 5000 and 4000 are before `original`, 3500 before `changed`, 2500 before `state`, 1900 and 1750 before
-  `registers`, 1600 before `index`, 1200 before `temp`.
+  So 8000 is before `core`, 5000 and 4000 before `original`, 3500 before `changed`, 2500 before `state`, 1900 and 1750
+  before `registers`, 1600 before `index`, 1200 before `temp`. Nothing is heavier than `core` under the image (a high
+  weight is not the child of a lower one).
   An object without a weight, or with a weight of 0, and an object with a weight below every border stand behind
   the last border, where the band grows.
 - The room in front of a border is the reserve of its section: a hole, left by `make` with `gap` in front of the
@@ -188,11 +189,22 @@ The band is sorted by weight, and a border ends a section. Taken during the nigh
   object is not bigger than the bound, so a band whose holes are all too small is not walked to learn it. The bound
   is exact after every release, `compact` and growth of a section; a make that has walked past every hole lowers it
   to what it saw; `open` refuses a band with a hole above it (a bound that is too high is only slow).
-- What stands in which section: the types and the fields of the base types in `original` (the fields have the
-  weight 4000, and the room in front of `original` is the room that they take, 1664 bytes); the bookkeeping that
-  has to stay in the image in `registers` (the register of the free ids: it cannot be built again, because
-  `set_mint` skips ids that are no free ids); what can be built again from the band in `index` (the index of the
-  ids, optional in a saved image); disposable objects in `temp`.
+- What stands in which section is settled by whoever makes it: the arena puts an object where its weight says and
+  leaves an object without a weight at the end of the band, so a maker that wants a place says the weight. The
+  convention of the build:
+
+  | Section | Weight | What stands there | Who says it |
+  |---|---|---|---|
+  | `core` | 8000 | the type library: the modules, the base types, the image (the bootstrap), and a library type that is made again | `bootstrap` |
+  | `original` | 4000 | what the image ships: the fields of the base types (room for 16), native code | `fill_schema` (native code: its maker, not yet) |
+  | `changed` | 3000 | what was changed in the shipped image | the maker |
+  | `state` | 2000 | the state of a running image (not yet decided: process data and the stacks of functions may be `temp`) | the maker |
+  | `registers` | 1750 | the bookkeeping that has to stay: the register of the free ids (it cannot be built again, because `set_mint` skips ids that are no free ids) | the arena |
+  | `index` | 1500 | what can be built again from the band: the index of the ids (optional in a saved image) | the arena |
+  | `temp` | 1000 | what is disposable | the maker |
+  | the end | none | whatever a maker did not place: the module tree says where it hangs, the band does not care where it stands | nobody |
+
+  An object that is made again keeps its section only when its maker says the weight again.
 
 The analyst names a border that is not lighter than the one before it, an object that stands outside the
 section of its weight, and a child that is heavier than its parent.
@@ -504,13 +516,13 @@ is one byte, the context length is one byte, and the payload length is
 stepwise (see Payload). The words follow the prefix in the order of the
 bits: byte 1 first, the lowest bit first, then byte 2, and so on.
 
-The module `pymergetic` (id 1), relative to its start. It is 96 bytes.
+The module `pymergetic` (id 1), relative to its start. It is 104 bytes.
 
 ```
-+0    17 E1 3F 01        byte 0, byte 1, byte 2, byte 4  (byte 3 is not there: the gate names 1, 2 and 4)
-+4    05                 type = 5 (module type), 1 byte
-+5    0A                 identity.name_len = 10, 1 byte
-+6    padding            2 bytes, the prefix is padded to 8
++0    1F E1 3F 01 01     byte 0, byte 1, byte 2, byte 3, byte 4
++5    05                 type = 5 (module type), 1 byte
++6    0A                 identity.name_len = 10, 1 byte
++7    padding            1 byte, the prefix is padded to 8
 +8    ring.parent  = 0   the root
 +16   ring.prev    = 1   itself, the ring of one
 +24   ring.next    = 1
@@ -519,10 +531,11 @@ The module `pymergetic` (id 1), relative to its start. It is 96 bytes.
 +48   identity.next = 2  rxf
 +56   hold.head    = 2   rxf
 +64   hold.count   = 1
-+72   version.current = 0  the version of the ring: even while nobody changes it
-+80   "pymergetic"       10 bytes, at the end
-+90   padding            6 bytes, to the multiple of 8
-+96   end
++72   alloc.weight = 8000  the weight of the type library (the section that `core` ends)
++80   version.current = 0  the version of the ring: even while nobody changes it
++88   "pymergetic"       10 bytes, at the end
++98   padding            6 bytes, to the multiple of 8
++104  end
 ```
 
 Every object that holds children carries `version.current` (the arena adds the word to a holder when it is made). A
@@ -539,7 +552,7 @@ the last world word, is its version.
 +7    00 01              payload length = 256, 2 bytes
 +9    padding            7 bytes, the prefix is padded to 16
 +16   identity.me   = 0
-+24   identity.prev = 40  the tail of the circle
++24   identity.prev = 41  the tail of the circle
 +32   identity.next = 1  pymergetic
 +40   hold.head     = 1  pymergetic
 +48   hold.count    = 1
@@ -549,10 +562,10 @@ the last world word, is its version.
 +80   alloc.next    = 432  pymergetic
 +88   magic         = "rxf0bj!"
 +96   world.limit        = the capacity of the arena
-+104  world.frontier     = 6936  the fill marker
-+112  world.mint         = 41
-+120  world.hole_head    = 3312  the lowest hole, 0 when there is none
-+128  world.hole_count   = 6  the six rooms before the borders
++104  world.frontier     = 7680  the fill marker
++112  world.mint         = 42
++120  world.hole_head    = 3584  the lowest hole, 0 when there is none
++128  world.hole_count   = 7  the seven rooms before the borders
 +136  world.free_ids     = 0  the id of the register of the free ids, 0 while there is none
 +144  world.epoch        = the epoch of the structure: odd while a door writes, at least two higher after every write
 +152  world.tight        = 0  from this weight the sections are tight (see "A section grows"), 0: none
@@ -562,10 +575,10 @@ the last world word, is its version.
 +432  end
 ```
 
-The type `module` (id 5). It is 80 bytes.
+The type `module` (id 5). It is 88 bytes.
 
 ```
-+0    0F E1 0F 20        byte 0, byte 1, byte 2, byte 3
++0    0F E1 0F 21        byte 0, byte 1, byte 2, byte 3
 +4    04                 type = 4 (the type of the types), 1 byte
 +5    06                 identity.name_len = 6
 +6    02                 context length = 2 words
@@ -576,11 +589,12 @@ The type `module` (id 5). It is 80 bytes.
 +32   identity.me   = 5
 +40   identity.prev = 4
 +48   identity.next = 6
-+56   number of bases = 1   the context starts here
-+64   base = 4               type
-+72   "module"           6 bytes, at the end
-+78   padding            2 bytes
-+80   end
++56   alloc.weight  = 8000  the weight of the type library
++64   number of bases = 1   the context starts here
++72   base = 4               type
++80   "module"           6 bytes, at the end
++86   padding            2 bytes
++88   end
 ```
 
 The first seven bootstrap objects in the band. All 41 are in "Bootstrap
@@ -589,12 +603,12 @@ objects".
 ```
 id  object        at    size
 0   root          0     432
-1   pymergetic    432   96
-2   rxf           528   88
-3   types         616   88
-4   type          704   96
-5   module        800   80
-6   root (type)   880   104
+1   pymergetic    432   104
+2   rxf           536   96
+3   types         632   96
+4   type          728   104
+5   module        832   88
+6   root (type)   920   112
 ```
 
 ### Every bit
@@ -706,9 +720,9 @@ reader of an object, which can call its context words by name. The check of a
 release reads the fields of the kind id in one walk of the band and the contexts
 of their instances in a second, so it needs no index and is as long as the band.
 Fields come with a step of their own behind the image (`fill_schema`), and every
-arena made by `new_arena` takes it: 57 objects and the 6 rooms, the band ends at 6936 bytes, and the
+arena made by `new_arena` takes it: 58 objects and the 7 rooms, the band ends at 7680 bytes, and the
 fields stand in the room in front of `original`, not behind the borders. The
-41 bootstrap objects below are the part of it that is the same in every arena;
+42 bootstrap objects below are the part of it that is the same in every arena;
 an arena made without the step does not know which context words are ids. The
 fields of a type are not moved to another type: a field describes the type it
 hangs under, so a moved field changes the meaning of the words of that type.
@@ -770,12 +784,13 @@ the weight of its objects, not by the numbers of their ids.
 
 ```
 34  image                   instance of module, a child of rxf
-35  |- original             instance of border
-36  |- changed              instance of border
-37  |- state                instance of border
-38  |- registers            instance of border
-39  |- index                instance of border
-40  `- temp                 instance of border
+35  |- core                 instance of border
+36  |- original             instance of border
+37  |- changed              instance of border
+38  |- state                instance of border
+39  |- registers            instance of border
+40  |- index                instance of border
+41  `- temp                 instance of border
 ```
 
 Everything that inherits nothing else inherits `type`. Only `type` itself
@@ -787,41 +802,43 @@ Their places in the band:
 
 ```
 id  object      at    size      id  object      at    size
-0   root        0     432     14  i8          1584  80
-1   pymergetic  432   96      15  i16         1664  80
-2   rxf         528   88      16  i32         1744  80
-3   types       616   88      17  i64         1824  80
-4   type        704   96      18  float       1904  88
-5   module      800   80      19  f32         1992  80
-6   root        880   104     20  f64         2072  80
-7   border      984   104     21  bool        2152  80
-8   uint        1088  88      22  bytes       2232  80
-9   u8          1176  80      23  string      2312  80
-10  u16         1256  80      24  list        2392  80
-11  u32         1336  80      25  map         2472  80
-12  u64         1416  80      26  class       2552  80
-13  int         1496  88      27  function    2632  80
+0   root        0     432     14  i8          1688  88
+1   pymergetic  432   104     15  i16         1776  88
+2   rxf         536   96      16  i32         1864  88
+3   types       632   96      17  i64         1952  88
+4   type        728   104     18  float       2040  96
+5   module      832   88      19  f32         2136  88
+6   root        920   112     20  f64         2224  88
+7   border      1032  112     21  bool        2312  88
+8   uint        1144  96      22  bytes       2400  88
+9   u8          1240  88      23  string      2488  88
+10  u16         1328  88      24  list        2576  88
+11  u32         1416  88      25  map         2664  88
+12  u64         1504  88      26  class       2752  88
+13  int         1592  96      27  function    2840  88
 
-28  none        2712  80
-29  ref         2792  80
-30  struct      2872  80
-31  method      2952  80
-32  intrinsic   3032  88
-33  field       3120  104
+28  none        2928  88
+29  ref         3016  88
+30  struct      3104  88
+31  method      3192  88
+32  intrinsic   3280  96
+33  field       3376  112
 
-34  image       3224  88
-    (room       3312  1664, the room of the fields of the base types)
-35  original    4976  112
-    (room       5088  256)
-36  changed     5344  112
-    (room       5456  256)
-37  state       5712  112
-    (room       5824  256)
-38  registers   6080  120
+34  image       3488  96
+    (room       3584  360, a tenth of the type library: the room of what is made again)
+35  core        3944  112
+    (room       4056  1664, the room of the fields of the base types)
+36  original    5720  112
+    (room       5832  256)
+37  changed     6088  112
     (room       6200  256)
-39  index       6456  112
+38  state       6456  112
     (room       6568  256)
-40  temp        6824  112                      end 6936
+39  registers   6824  120
+    (room       6944  256)
+40  index       7200  112
+    (room       7312  256)
+41  temp        7568  112                      end 7680
 ```
 
 Inheritance concerns the types, so it belongs to the type, not to the
@@ -892,9 +909,10 @@ word.
 Numbers are stored little endian, on every host: an image is the same bytes
 wherever it is opened.
 
-The 34 base objects end at 3224, the root being 432 bytes of them. Together with
-the image and its borders (41 objects) the band ends at 6936: the borders have the room of their sections in front
-of them, five holes of 256 bytes and one of 1664 (see "Weights and sections"). Without those rooms it ends at 3992.
+The 34 base objects end at 3488, the root being 432 bytes of them. Together with
+the image and its borders (42 objects) the band ends at 7680: the borders have the room of their sections in front
+of them, five holes of 256 bytes, one of 360 and one of 1664 (see "Weights and sections"). Without those rooms it ends
+at 4376.
 
 ## Releasing, holes and free ids
 
@@ -1049,8 +1067,8 @@ comes out as flat bytes: no relocation, no data section.
   and moves keep every law.
 - Long runs: `RXF_SEEDS=3000 pytest tests/test_rxf_*.py -n 88` and `RXF_FUZZ_SEEDS=1500 pytest
   tests/test_rxf_sanitized.py -n 88` run the random tests and the fuzzer with that many seeds each.
-- `tests/test_rxf_arena.py`: the fill makes the 41 objects at the positions and
-  with the sizes of "Bootstrap objects", the band ends at 6936 with the six rooms in front of the borders, the tree is the
+- `tests/test_rxf_arena.py`: the fill makes the 42 objects at the positions and
+  with the sizes of "Bootstrap objects", the band ends at 7680 with the seven rooms in front of the borders, the tree is the
   one listed, the root carries the world; the laws of the band (`analyst.py`:
   the walk covers the band, every id lives once, the circle and the rings close,
   counts are true, nothing is an orphan, spans are sizes, types are objects)

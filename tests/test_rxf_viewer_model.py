@@ -42,7 +42,7 @@ def test_one_row_per_object_in_the_order_of_the_bytes(band: Band) -> None:
     assert sum(row.size for row in band.rows) == arena.frontier
     live = [row.id for row in band.rows if row.id is not None]
     assert sorted(live) == list(
-        range(57)
+        range(58)
     )  # the fields stand before the borders, so the ids are no order of the bytes
     assert band.rows[0].kind is Kind.ROOT and band.rows[0].id == 0
 
@@ -51,9 +51,9 @@ def test_every_kind_is_told_apart(band: Band) -> None:
     counts = kinds(band)
     assert counts[Kind.ROOT] == 1
     assert counts[Kind.MODULE] == 7  # pymergetic rxf types uint int float image
-    assert counts[Kind.BORDER] == 6
+    assert counts[Kind.BORDER] == 7
     assert counts[Kind.FIELD] == 16
-    assert counts[Kind.RESERVE] == 6  # the rooms in front of the borders
+    assert counts[Kind.RESERVE] == 7  # the rooms in front of the borders
     assert counts[Kind.HOLE] == 0
     assert counts[Kind.TYPE] == 27  # `type` itself and the base types
     assert band.by_id[ids.TYPE].kind is Kind.TYPE
@@ -110,6 +110,7 @@ def test_the_path_names_the_way_from_the_root(band: Band) -> None:
 def test_the_borders_make_the_sections(band: Band) -> None:
     sections = band.sections
     assert [(s.name, s.weight) for s in sections] == [
+        ("core", 8000),
         ("original", 4000),
         ("changed", 3000),
         ("state", 2000),
@@ -118,11 +119,13 @@ def test_the_borders_make_the_sections(band: Band) -> None:
         ("temp", 1000),
         ("open", None),
     ]
-    # the room of `original` is what the fields of the base types left of it
-    assert [s.room for s in sections] == [104, 256, 256, 256, 256, 256, 0]
+    # the room of `original` is what the fields of the base types left of it; the room of `core` is a tenth of it
+    assert [s.room for s in sections] == [360, 104, 256, 256, 256, 256, 256, 0]
     assert (
-        sections[0].objects == 50 and sections[-1].objects == 0
-    )  # base types and image, and the 16 fields; nothing behind the borders
+        sections[0].objects == 34
+        and sections[1].objects == 16
+        and sections[-1].objects == 0
+    )  # the bootstrap (the type library and the image); the 16 fields; nothing behind the borders
     # each section is the bytes between two borders, and the bytes of the section are its objects and its room
     for section in sections:
         assert section.used + section.room <= section.end - section.start
@@ -135,6 +138,7 @@ def test_the_borders_make_the_sections(band: Band) -> None:
         3,
         4,
         5,
+        6,
     ]
 
 
@@ -145,9 +149,9 @@ def test_a_weighted_object_shows_in_its_section(band: Band) -> None:
     )
     band.refresh()
     row = band.by_id[made]
-    assert (row.section, row.weight) == (0, 5000)
-    assert band.sections[0].objects == 51
-    assert band.sections[0].room < 104  # it took some of the reserve
+    assert (row.section, row.weight) == (1, 5000)  # `original`, the second
+    assert band.sections[1].objects == 17
+    assert band.sections[1].room < 104  # it took some of the reserve
 
 
 # ---- the links -------------------------------------------------------------------------------------
@@ -166,9 +170,9 @@ def test_a_type_links_to_its_ring_its_bases_its_fields_and_its_instances(
     got = labels(band, ids.FIELD)
     assert got["parent"] == [ids.TYPES]
     assert got["base"] == [ids.TYPE]
-    assert got["child"] == [54, 55, 56]  # kind position run
+    assert got["child"] == [55, 56, 57]  # kind position run
     assert got["instance"] == list(
-        range(41, 57)
+        range(42, 58)
     )  # the sixteen fields of the base types
     assert got["previous id"] == [ids.INTRINSIC] and got["next id"] == [ids.IMAGE]
     derived = labels(band, ids.TYPE)["derived"]
@@ -192,8 +196,8 @@ def test_an_id_word_that_the_schema_names_is_a_link(band: Band) -> None:
 
 
 def test_a_section_links_to_the_border_that_ends_it(band: Band) -> None:
-    assert labels(band, ids.U8)["section ends at"] == [ids.ORIGINAL]
-    assert "section ends at" not in labels(band, ids.ORIGINAL)
+    assert labels(band, ids.U8)["section ends at"] == [ids.CORE]
+    assert "section ends at" not in labels(band, ids.CORE)
 
 
 # ---- the bytes --------------------------------------------------------------------------------------

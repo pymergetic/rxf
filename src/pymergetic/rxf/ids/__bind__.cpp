@@ -23,7 +23,7 @@ const id_row id_rows[] = {
     ID("BYTES", bytes), ID("STRING", string), ID("LIST", list), ID("MAP", map),
     ID("CLASS", class), ID("FUNCTION", function), ID("NONE", none), ID("REF", ref),
     ID("STRUCT", struct), ID("METHOD", method), ID("INTRINSIC", intrinsic), ID("FIELD", field),
-    ID("IMAGE", image), ID("ORIGINAL", original), ID("CHANGED", changed),
+    ID("IMAGE", image), ID("CORE", core), ID("ORIGINAL", original), ID("CHANGED", changed),
     ID("STATE", state), ID("REGISTERS", registers), ID("INDEX", index),
     ID("TEMP", temp),
 };

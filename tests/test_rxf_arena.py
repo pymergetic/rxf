@@ -1,6 +1,6 @@
 """The arena and the band in it, held to the documentation and to its own laws.
 
-- the fill of an empty arena makes the 41 objects of "Bootstrap objects" at the
+- the fill of an empty arena makes the 42 objects of "Bootstrap objects" at the
   positions and with the sizes the documentation lists, and the band ends at 6784
 - the laws of the band (rxf.analyst) hold on the fill and on random bands, and
   the analyst names a law when something breaks it behind the doors
@@ -77,7 +77,7 @@ def test_the_fill_places_the_objects_where_the_documentation_says(
     # and in front of each border the room that is its section's reserve: a hole
     assert [(v.at, v.size) for v in filled.objects() if v.id is None] == GAPS
     assert filled.frontier == END
-    assert len(got) == 41
+    assert len(got) == 42
 
 
 def test_the_fill_names_the_objects_as_the_documentation_does(filled: Arena) -> None:
@@ -97,7 +97,7 @@ def test_the_fill_builds_the_tree_of_the_documentation(filled: Arena) -> None:
             continue  # the context of the root is the world, checked below
         expected = (
             [0, 0]
-            if id in (35, 36, 37, 38, 39, 40)
+            if id in range(35, 42)
             else None
             if bases is None
             else [len(bases), *bases]
@@ -131,16 +131,16 @@ def test_the_root_carries_the_world(filled: Arena) -> None:
     # limit, frontier, mint, hole head, hole count, free ranges, epoch (even: no door is writing)
     world = root.context
     assert world is not None
-    assert world[:6] == [1 << 14, END, 41, GAPS[0][0], len(GAPS), 0]
+    assert world[:6] == [1 << 14, END, 42, GAPS[0][0], len(GAPS), 0]
     assert world[6] == filled.epoch and filled.epoch % 2 == 0
-    assert (filled.limit, filled.frontier, filled.mint) == (1 << 14, END, 41)
+    assert (filled.limit, filled.frontier, filled.mint) == (1 << 14, END, 42)
     assert (
         root.size == 432
     )  # 400 and the version word that is the epoch of the structure
     assert root.word("alloc_weight") == 2**64 - 1  # pinned
     assert root.word("alloc_span") == 432
     assert root.word("alloc_next") == 432  # the anchor: the first object placed
-    assert root.word("identity_prev") == 40  # the newest
+    assert root.word("identity_prev") == 41  # the newest
     assert root.word("identity_next") == 1  # the oldest
     assert root.word("ring_parent") is None  # the root is in no ring
     assert root.name is None
@@ -227,7 +227,7 @@ def test_an_object_cannot_have_a_type_that_does_not_exist() -> None:
 def test_the_image_takes_the_next_ids(filled: Arena) -> None:
     """No id is set aside: what is made behind the base types takes the next id."""
     ids_ = [v.id for v in filled.objects() if v.id is not None]
-    assert ids_[31:41] == [31, 32, 33, 34, 35, 36, 37, 38, 39, 40]
+    assert ids_[31:42] == [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41]
     assert ids_[34] == ids.IMAGE == 34
 
 
@@ -235,7 +235,7 @@ def test_the_bootstrap_is_the_base_types_and_nothing_else() -> None:
     arena = bootstrap.new_arena(1 << 14, image=False, with_schema=False, reserve=False)
     got = [(v.id, v.at, v.size) for v in arena.objects()]
     assert [id for id, _at, _size in got] == list(range(34))  # ids 0 to 33
-    assert (arena.frontier, arena.mint) == (3224, 34)  # where the image would start
+    assert (arena.frontier, arena.mint) == (3488, 34)  # where the image would start
     assert got == [(id, at, size) for id, _name, at, size in PLACES[:34]]
     assert arena.find(ids.RXF, "image") is None
     assert analyst.check(arena) == []
@@ -271,7 +271,7 @@ def test_the_borders_say_their_weight_and_reserve(filled: Arena) -> None:
 
 
 def test_an_object_is_what_make_was_told() -> None:
-    arena = bootstrap.new_arena(1 << 12, with_schema=False, reserve=False)
+    arena = bootstrap.new_arena(1 << 13, with_schema=False, reserve=False)
     id = arena.make(
         parent=ids.TYPES,
         type=ids.TYPE,
@@ -307,7 +307,7 @@ def test_an_object_is_what_make_was_told() -> None:
 
 
 def test_a_span_that_is_zero_becomes_the_size() -> None:
-    arena = bootstrap.new_arena(1 << 12, with_schema=False, reserve=False)
+    arena = bootstrap.new_arena(1 << 13, with_schema=False, reserve=False)
     id = arena.make(parent=ids.TYPES, type=ids.TYPE, name="t", words={"alloc_span": 0})
     view = arena.object(id)
     assert view is not None
@@ -315,7 +315,7 @@ def test_a_span_that_is_zero_becomes_the_size() -> None:
 
 
 def test_the_type_is_set_inside_the_width_the_caps_chose() -> None:
-    arena = bootstrap.new_arena(1 << 12, with_schema=False, reserve=False)
+    arena = bootstrap.new_arena(1 << 13, with_schema=False, reserve=False)
     view = arena.object(ids.U8)
     assert view is not None
     view.set_type(ids.TYPE)
@@ -329,7 +329,7 @@ def test_the_type_is_set_inside_the_width_the_caps_chose() -> None:
 
 
 def test_a_view_keeps_its_arena_alive() -> None:
-    arena = bootstrap.new_arena(1 << 12, with_schema=False, reserve=False)
+    arena = bootstrap.new_arena(1 << 13, with_schema=False, reserve=False)
     view = arena.object(ids.MODULE)
     assert view is not None
     del arena
@@ -360,7 +360,7 @@ def test_the_arena_refuses_what_is_not_made_of_it() -> None:
 
 
 def test_a_refusal_leaves_no_trace() -> None:
-    arena = bootstrap.new_arena(1 << 12, with_schema=False, reserve=False)
+    arena = bootstrap.new_arena(1 << 13, with_schema=False, reserve=False)
     before = arena.bytes()
     mint = arena.mint
     with pytest.raises(ObjectError, match="missing"):
@@ -479,7 +479,7 @@ def le(value: int) -> bytes:
         ("a register that is not there", {FREE_IDS: le(999)}),
         ("a register that is no register (it has no context)", {FREE_IDS: le(1)}),
         ("the gate of an object", {432: b"\x00"}),
-        ("the size of an object (its name length)", {437: b"\xc8"}),
+        ("the size of an object (its name length)", {438: b"\xc8"}),
         ("a free bit in an object", {433: b"\xe1", 434: b"\xff"}),
     ],
 )
@@ -674,7 +674,7 @@ def test_the_analyst_names_a_type_that_is_no_object() -> None:
 
 def test_the_analyst_names_padding_that_is_not_clean() -> None:
     def dirty(a: Arena) -> None:
-        a.poke(432 + 90, b"\xff")  # a padding byte of pymergetic
+        a.poke(432 + 98, b"\xff")  # a padding byte of pymergetic
 
     assert broken(dirty) == ["padding"]
 

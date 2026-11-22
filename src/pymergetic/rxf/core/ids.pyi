@@ -72,14 +72,16 @@ FIELD: int = 33
 
 IMAGE: int = 34
 
-ORIGINAL: int = 35
+CORE: int = 35
 
-CHANGED: int = 36
+ORIGINAL: int = 36
 
-STATE: int = 37
+CHANGED: int = 37
 
-REGISTERS: int = 38
+STATE: int = 38
 
-INDEX: int = 39
+REGISTERS: int = 39
 
-TEMP: int = 40
+INDEX: int = 40
+
+TEMP: int = 41

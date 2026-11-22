@@ -350,3 +350,22 @@ Taken without asking (the user had to leave), each one small and easy to overtur
   world word: 432 bytes), and `make` looks for a hole only when its object could fit. What is left is the search for the
   section of an object that could fit a hole (a walk to the borders): a list of the borders would take it away.
 
+## The weight of the type library
+
+The user's observation: the base types (u8, uint, ...) have no weight, so one that is made again lands behind `temp`, like
+`point` and the native code did. His decisions: an own border `core` with the highest weight for the area of the core;
+what is made later without a weight stays at the end ("the maker has to say what weight"), the module tree is what
+orders it; process data and function stacks may be `temp` or `state`, to be seen when they exist.
+
+### Chosen: the border `core` (8000) and the weight 8000 on the bootstrap
+
+**Why the weight of the border:** every section's objects have the weight of their border (4000 for `original`). The
+objects of the bootstrap therefore stand in front of `core`, and a type that is made again with that weight takes the
+room in front of it. The analyst checks it like every weight.
+
+**Cost:** 8 bytes for each of the 34 objects, the border takes the id 35 (all the borders behind it move up by one: the
+band has 58 objects and ends at 7680), and nothing may be heavier than 8000 under the image.
+
+**Not decided:** the weight of the native code (`original` is the obvious one: it is what the image ships; the maker of
+the code, `native.fill`, does not say it yet) and what the editor offers for the objects of the user.
+

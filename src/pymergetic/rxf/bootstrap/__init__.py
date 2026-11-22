@@ -18,6 +18,8 @@ from ..arena import INDEX_WEIGHT, REGISTER_WEIGHT, Arena
 # the borders: the weight of each, and the reserve in percent of the section.
 # A first guess, a convention of the build and not part of the format.
 BORDER_WEIGHTS = {
+    # the type library: the objects of the bootstrap (the modules, the base types, the image) have this weight
+    ids.CORE: (8000, 10),
     ids.ORIGINAL: (4000, 5),
     ids.CHANGED: (3000, 10),
     ids.STATE: (2000, 20),
@@ -30,6 +32,10 @@ BORDER_WEIGHTS = {
     ids.INDEX: (INDEX_WEIGHT, 20),
     ids.TEMP: (1000, 20),
 }
+
+# The weight of the objects of the bootstrap: the weight of the border that ends their section, as for every section.
+# They stand in front of it, and an object of the type library that is made again takes the room in front of it.
+CORE_WEIGHT = BORDER_WEIGHTS[ids.CORE][0]
 
 # The room of the section `original` is the room of the fields of the base types (`fill_schema`): 16 fields of 96
 # bytes, and a little more. The room of the other sections is a percent of what they hold.
@@ -53,7 +59,14 @@ class Row:
 
 
 def _module(id: int, name: str, parent: int) -> Row:
-    return Row(id, name, parent, type=ids.MODULE, hold=True)
+    return Row(
+        id,
+        name,
+        parent,
+        type=ids.MODULE,
+        hold=True,
+        words={"alloc_weight": CORE_WEIGHT},
+    )
 
 
 def _type(
@@ -76,6 +89,7 @@ def _type(
         type=ids.TYPE,
         hold=hold,
         context=[len(bases), *bases],
+        words={"alloc_weight": CORE_WEIGHT},
         fixed=fixed,
     )
 
@@ -83,6 +97,7 @@ def _type(
 def _border(id: int) -> Row:
     weight, reserve = BORDER_WEIGHTS[id]
     names = {
+        ids.CORE: "core",
         ids.ORIGINAL: "original",
         ids.CHANGED: "changed",
         ids.STATE: "state",
@@ -112,7 +127,14 @@ EARLY = [
     _module(ids.RXF, "rxf", ids.PYMERGETIC),
     _module(ids.TYPES, "types", ids.RXF),
     # the origin of the types: it carries no type, and no base
-    Row(ids.TYPE, "type", ids.TYPES, hold=True, context=[0]),
+    Row(
+        ids.TYPE,
+        "type",
+        ids.TYPES,
+        hold=True,
+        context=[0],
+        words={"alloc_weight": CORE_WEIGHT},
+    ),
     _type(ids.MODULE, "module", ids.TYPES, ids.TYPE),
     _type(ids.ROOT_TYPE, "root", ids.TYPES, ids.MODULE, hold=True),
     _type(ids.BORDER, "border", ids.TYPES, ids.TYPE, hold=True),
@@ -147,6 +169,7 @@ EARLY = [
 # what is not needed to make types: it is created behind the small ids
 LATE = [
     _module(ids.IMAGE, "image", ids.RXF),
+    _border(ids.CORE),
     _border(ids.ORIGINAL),
     _border(ids.CHANGED),
     _border(ids.STATE),

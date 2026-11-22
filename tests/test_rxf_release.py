@@ -96,7 +96,7 @@ def test_the_children_are_the_ring_in_the_order_they_were_made() -> None:
     arena = fresh()
     assert arena.children(ids.TYPES) == [4, 5, 6, 7, 8, 13, 18, *range(21, 34)]
     assert arena.children(0) == [1]
-    assert arena.children(ids.IMAGE) == [35, 36, 37, 38, 39, 40]
+    assert arena.children(ids.IMAGE) == [35, 36, 37, 38, 39, 40, 41]
     assert arena.children(ids.UINT) == [9, 10, 11, 12]
     leaf = arena.make(parent=ids.IMAGE, type=ids.MODULE, name="leaf", hold=True)
     assert arena.children(leaf) == []
@@ -170,11 +170,11 @@ def test_the_circle_of_the_ids_closes_over_the_gap() -> None:
     # the register of the free ids was made by that release, and is the newest: the circle closes behind it
     register = register_id(arena)
     assert register != 0 and root.word("identity_prev") == register
-    arena.release(40)  # temp, the one before the register
+    arena.release(41)  # temp, the one before the register
     newest = arena.object(register)
     assert newest is not None
-    assert newest.word("identity_prev") == 39
-    assert arena.object(39).word("identity_next") == register  # type: ignore[union-attr]
+    assert newest.word("identity_prev") == 40
+    assert arena.object(40).word("identity_next") == register  # type: ignore[union-attr]
     assert analyst.check(arena) == []
 
 
@@ -260,7 +260,7 @@ def test_a_holder_is_released_when_its_last_child_is_gone() -> None:
     # uint and its four children stood side by side: their rooms are one hole
     assert (arena.hole_count, arena.hole_head) == (1, uint_at)
     assert (
-        uint_at is not None and arena.at(uint_at).size == 88 + 4 * 80
+        uint_at is not None and arena.at(uint_at).size == 96 + 4 * 88
     )  # uint (a holder) and its four children
     assert arena.free_ids == [(8, 5)]  # the ids 8 to 12 are one range
     assert arena.children(ids.TYPES)[:6] == [4, 5, 6, 7, 13, 18]
@@ -286,11 +286,11 @@ def test_holes_that_touch_are_one_hole() -> None:
         arena.locate(30),
         arena.locate(31),
     )  # struct and method stand side by side
-    assert first is not None and second == first + 80
+    assert first is not None and second == first + 88
     arena.release(31)
     arena.release(30)
     assert arena.hole_count == 1 and arena.hole_head == first
-    assert arena.at(first).size == 160
+    assert arena.at(first).size == 176
     assert analyst.check(arena) == []
 
 
@@ -319,22 +319,22 @@ def test_a_hole_at_the_end_is_room_again() -> None:
 
 def test_a_hole_that_fits_is_used_before_the_frontier_is() -> None:
     arena = bare()
-    where = arena.locate(28)  # none and ref (29) stand side by side: two objects of 80
+    where = arena.locate(28)  # none and ref (29) stand side by side: two objects of 88
     assert where is not None
     arena.release(28)
     arena.release(29)
     end = arena.frontier  # (the first release made the register at the end)
     assert (arena.hole_count, arena.hole_head) == (1, where)
     first = arena.make(
-        parent=ids.TYPES, **SMALL, name="aaa"
-    )  # 80 bytes: the front of the hole
+        parent=ids.TYPES, **SMALL, name="aaaaaaaaa"
+    )  # 88 bytes (a name of 9): the front of the hole
     assert arena.locate(first) == where
     assert (arena.hole_count, arena.hole_head) == (
         1,
-        where + 80,
+        where + 88,
     )  # what is left is the hole
-    second = arena.make(parent=ids.TYPES, **SMALL, name="bbb")
-    assert arena.locate(second) == where + 80
+    second = arena.make(parent=ids.TYPES, **SMALL, name="bbbbbbbbb")
+    assert arena.locate(second) == where + 88
     assert (arena.hole_count, arena.hole_head) == (0, 0)  # the hole is filled up
     assert arena.frontier == end  # nothing was taken at the frontier
     assert analyst.check(arena) == []
@@ -351,20 +351,20 @@ def test_an_object_that_does_not_fit_any_hole_goes_to_the_frontier() -> None:
 
 
 def test_a_hole_is_not_split_into_something_smaller_than_an_object() -> None:
-    """A hole of 80 and an object of 72 leave 8: a hole is at least 8 bytes, so that is a hole."""
+    """A hole of 88 and an object of 80 leave 8: a hole is at least 8 bytes, so that is a hole."""
     arena = bare()
     where = arena.locate(ids.U8)
     assert where is not None
     arena.release(ids.U8)
     small = arena.make(
-        parent=ids.UINT, type=ids.TYPE, name="123456789"
-    )  # 72: a name of 9 bytes
+        parent=ids.UINT, type=ids.TYPE, name="12345678901234567"
+    )  # 80: a name of 17 bytes
     assert arena.locate(small) == where
     made = arena.object(small)
-    assert made is not None and made.size == 72
-    rest = arena.at(where + 72)
+    assert made is not None and made.size == 80
+    rest = arena.at(where + 80)
     assert (rest.size, rest.id) == (8, None)  # what is left is a hole of 8
-    assert (arena.hole_count, arena.hole_head) == (1, where + 72)
+    assert (arena.hole_count, arena.hole_head) == (1, where + 80)
     assert analyst.check(arena) == []
 
 
@@ -373,7 +373,7 @@ def test_ids_are_given_again_lowest_first() -> None:
     arena.release(ids.REF)
     arena.release(ids.NONE)
     arena.release(ids.METHOD)
-    mint = arena.mint  # (the first release made the register, which took the id 41)
+    mint = arena.mint  # (the first release made the register, which took the id 42)
     assert arena.free_ids == [(28, 2), (31, 1)]  # none and ref are one range
     made = [arena.make(parent=ids.TYPES, **SMALL, name=f"n{i}") for i in range(4)]
     assert made == [28, 29, 31, mint]  # the free ids first, lowest first; then the mint
@@ -488,9 +488,9 @@ def test_no_ids_are_set_aside() -> None:
     arena = plain()
     assert gaps.find(arena) == []  # every id below the mint is an object
     # the image took the ids behind the base types, no jump
-    assert (ids.FIELD, ids.IMAGE, ids.TEMP, arena.mint) == (33, 34, 40, 41)
+    assert (ids.FIELD, ids.IMAGE, ids.TEMP, arena.mint) == (33, 34, 41, 42)
     assert gaps.refill(arena) == 0 and arena.free_ids == []
-    assert arena.make(parent=ids.IMAGE, type=ids.MODULE, name="next", hold=True) == 41
+    assert arena.make(parent=ids.IMAGE, type=ids.MODULE, name="next", hold=True) == 42
 
 
 def test_a_register_that_is_not_well_formed_is_refused() -> None:
@@ -693,7 +693,7 @@ def test_an_object_can_hang_under_the_root() -> None:
 def test_a_holder_can_move_with_its_children() -> None:
     arena = fresh()
     arena.move(ids.UINT, ids.IMAGE)
-    assert arena.children(ids.IMAGE) == [35, 36, 37, 38, 39, 40, ids.UINT]
+    assert arena.children(ids.IMAGE) == [35, 36, 37, 38, 39, 40, 41, ids.UINT]
     assert arena.children(ids.UINT) == [9, 10, 11, 12]
     assert analyst.check(arena) == []
 

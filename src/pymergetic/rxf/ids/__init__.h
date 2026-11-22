@@ -72,12 +72,13 @@ enum {
 
     /* the base types end at 33; the image and its borders are made behind them, and take the next ids */
     pymergetic_rxf_ids_image = 34,
-    pymergetic_rxf_ids_original = 35,
-    pymergetic_rxf_ids_changed = 36,
-    pymergetic_rxf_ids_state = 37,
-    pymergetic_rxf_ids_registers = 38, /* the bookkeeping of the band that has to stay: the register of the free ids */
-    pymergetic_rxf_ids_index = 39,     /* what can be built again from the band: the index of the ids */
-    pymergetic_rxf_ids_temp = 40
+    pymergetic_rxf_ids_core = 35,      /* ends the section of the type library: the objects of the bootstrap */
+    pymergetic_rxf_ids_original = 36,
+    pymergetic_rxf_ids_changed = 37,
+    pymergetic_rxf_ids_state = 38,
+    pymergetic_rxf_ids_registers = 39, /* the bookkeeping of the band that has to stay: the register of the free ids */
+    pymergetic_rxf_ids_index = 40,     /* what can be built again from the band: the index of the ids */
+    pymergetic_rxf_ids_temp = 41
 };
 
 #ifdef __cplusplus

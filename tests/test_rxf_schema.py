@@ -114,15 +114,15 @@ def test_the_objects_of_the_fill_are_what_the_model_says() -> None:
 def test_the_holders_among_the_base_types_are_bigger_by_their_hold_words() -> None:
     arena = fresh()
     wanted = (ids.TYPE, ids.ROOT_TYPE, ids.BORDER, ids.FIELD, ids.MODULE, ids.U8)
-    # 24 bytes more than the same type without hold words (80 for a short name and a context of two words): the
-    # hold head and count, and the version of the ring
+    # 24 bytes more than the same type without hold words (88 for a short name and a context of two words, the
+    # weight of the type library included): the hold head and count, and the version of the ring
     expected = {
-        ids.TYPE: 96,
-        ids.ROOT_TYPE: 104,
-        ids.BORDER: 104,
-        ids.FIELD: 104,
-        ids.MODULE: 80,
-        ids.U8: 80,
+        ids.TYPE: 104,
+        ids.ROOT_TYPE: 112,
+        ids.BORDER: 112,
+        ids.FIELD: 112,
+        ids.MODULE: 88,
+        ids.U8: 88,
     }
     assert {id: obj(arena, id).size for id in wanted} == expected
 
@@ -290,17 +290,17 @@ def test_without_the_fields_the_arena_does_not_know_which_words_are_ids() -> Non
 
 
 def test_the_schema_is_part_of_every_arena_unless_it_is_left_out() -> None:
-    """The default arena is the 41 bootstrap objects, the 6 rooms before the borders (the first one holds the 16 fields)."""
+    """The default arena is the 42 bootstrap objects, the 7 rooms before the borders (the second one holds the 16 fields)."""
     arena = bootstrap.new_arena(1 << 15)
     objects = [v for v in arena.objects() if v.id is not None]
-    assert (len(objects), arena.frontier, arena.mint) == (57, 6936, 57)
+    assert (len(objects), arena.frontier, arena.mint) == (58, 7680, 58)
     assert [f.name for f in schema.fields(arena, ids.FIELD)] == [
         "kind",
         "position",
         "run",
     ]
     bare = bootstrap.new_arena(1 << 15, with_schema=False, reserve=False)
-    assert (len(list(bare.objects())), bare.frontier, bare.mint) == (41, 3992, 41)
+    assert (len(list(bare.objects())), bare.frontier, bare.mint) == (42, 4376, 42)
     assert schema.fields(bare, ids.FIELD) == []
 
 
