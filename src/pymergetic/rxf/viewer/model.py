@@ -12,8 +12,7 @@ import enum
 from dataclasses import dataclass, field
 from typing import Any
 
-from .. import schema
-from .. import ids
+from .. import ids, schema
 from ..arena import Arena, Object
 from ..object import ObjectError
 from ..stable import stable

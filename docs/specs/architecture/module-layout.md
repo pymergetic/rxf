@@ -38,7 +38,9 @@ The files of a module have fixed names:
 
 The extension module is `pymergetic.rxf.core`. It never has the name of its package, and it is private: everybody imports
 the module of the folder (`pymergetic.rxf.arena`, `.object`, `.ids`), or the short names that `pymergetic.rxf` re-exports.
-Python-only modules (`analyst`, `bootstrap`, `schema`, ...) are files of the package and have no C name.
+A module that is python only (`analyst`, `bootstrap`, `gaps`, `native`, `schema`, `shared`, `stable`, `viewer`) is a
+folder with an `__init__.py` as well, and has no C name; the parts of a module (the windows of the viewer) are files in its
+folder. The package itself holds no module as a file: there is no `pymergetic/rxf/analyst.py`.
 
 ## Reason
 
@@ -51,4 +53,5 @@ says which one does not follow. The alternative, a free name for every spelling,
 `tests/test_rxf_scheme.py` reads the tree. It fails when a `.c` file is not `__impl__.c`; when a header uses a C prefix
 that is no folder of the tree; when the namespace of an `.hpp` is not the path; when a folder with a binding has no python
 face, no submodule of the same name in the extension, or no stub for it; when the extension is called like its package; and
-when the names a python face exports are not the names its submodule has.
+when the names a python face exports are not the names its submodule has; and when a module of the package is a file
+instead of a folder.

@@ -12,9 +12,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from . import schema
-from . import ids
-from .arena import INDEX_WEIGHT, REGISTER_WEIGHT, Arena
+from .. import ids, schema
+from ..arena import INDEX_WEIGHT, REGISTER_WEIGHT, Arena
 
 # the borders: the weight of each, and the reserve in percent of the section.
 # A first guess, a convention of the build and not part of the format.

@@ -172,3 +172,20 @@ def test_a_python_face_exports_what_its_submodule_has_and_nothing_else(
     assert set(face.__all__) == have, set(face.__all__) ^ have
     for exported in face.__all__:
         assert getattr(face, exported) is getattr(submodule, exported)
+
+
+def test_every_module_of_the_package_is_a_folder_with_an_init() -> None:
+    """The package holds no module as a file (`analyst.py`): a module is a folder, python only or not."""
+    loose = sorted(
+        child.name for child in PACKAGE.glob("*.py") if child.name != "__init__.py"
+    )
+    assert not loose, f"files in the package that are modules: {loose}"
+    for child in sorted(PACKAGE.iterdir()):
+        if (
+            child.is_dir()
+            and child.name not in ("__pycache__", "core")
+            and any(child.glob("*.py"))
+        ):
+            assert (child / "__init__.py").exists(), (
+                f"{child.name}: a python module has an __init__.py"
+            )

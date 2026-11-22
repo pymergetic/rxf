@@ -18,7 +18,7 @@ import os
 from pathlib import Path
 from typing import Self
 
-from .arena import Arena
+from ..arena import Arena
 
 
 class Shared:

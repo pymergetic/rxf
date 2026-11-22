@@ -43,10 +43,10 @@ import itertools
 from dataclasses import dataclass
 from typing import Any
 
-from . import ids
-from .arena import FIELD_ID, FIELD_NO_RUN, FIELD_NUMBER, Arena
-from .object import BusyError, ObjectError
-from .stable import epoch_of, stable
+from .. import ids
+from ..arena import FIELD_ID, FIELD_NO_RUN, FIELD_NUMBER, Arena
+from ..object import BusyError, ObjectError
+from ..stable import epoch_of, stable
 
 
 @dataclass(frozen=True)
