@@ -143,8 +143,13 @@ def test_hovering_the_gate_or_a_caps_byte_says_what_each_bit_switches_on(
     assert "alloc.weight" in shown and "context" in shown and "bit 7" in shown
     detail._hover(
         by_label["ring_parent"]
-    )  # a word keeps what was said: nothing below jumps about
-    assert detail.explain.text() == shown
+    )  # anything else under the mouse: nothing is left stuck
+    assert detail.explain.isHidden()
+    detail._hover(by_label["caps byte 3"])
+    assert not detail.explain.isHidden()
+    detail._hover(None)  # the mouse left the bytes
+    assert detail.explain.isHidden()
+    detail._hover(by_label["gate"])
     window.go_to(ids.UINT)
     assert detail.explain.isHidden()
 

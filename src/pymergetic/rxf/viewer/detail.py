@@ -273,8 +273,8 @@ class DetailPanel(QScrollArea):
         self.bytes = ByteView()
         self.hover = QLabel(" ")
         self.hover.setStyleSheet("color: #7f848e;")
-        # what the bits of the gate, of a caps byte or of an extension byte switch on: it stays until another
-        # such byte is hovered (or another object is shown), so that the table below does not jump about
+        # what the bits of the gate, of a caps byte or of an extension byte switch on: shown while one of those
+        # bytes is under the mouse, and gone as soon as the mouse is anywhere else
         self.explain = QLabel("")
         self.explain.setTextFormat(Qt.TextFormat.RichText)
         self.explain.setFont(theme.mono(10))
@@ -461,13 +461,18 @@ class DetailPanel(QScrollArea):
     def _hover(self, span: object) -> None:
         if not isinstance(span, Span):
             self.hover.setText(" ")
+            self.explain.setVisible(False)
             return
         value = f" = {span.value}" if span.value is not None else ""
         self.hover.setText(
             f"{theme.PART_LABEL[span.part]}: {span.label}{value}   [{span.start}..{span.end})"
         )
         said = caps.explain(span.part, span.index, self.bytes.data[span.start])
-        if said is not None:
+        if said is None:
+            self.explain.setVisible(
+                False
+            )  # only the gate and the caps bytes are explained: nothing is left stuck
+        else:
             self.explain.setText(_bits_html(span, said))
             self.explain.setVisible(True)
 
