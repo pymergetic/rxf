@@ -271,6 +271,20 @@ void bind_arena(nb::module_ &m) {
                  check(s.wband().world_set(pymergetic_rxf_arena_world_mint, mint));
              },
              nb::arg("mint"), "move the mint forward: the ids in between are never given")
+        .def_prop_ro("tight", [](space_t &s) { return world_of(s, pymergetic_rxf_arena_world_tight); },
+                     "the weight from which the sections are tight (they grow by what they need and no slack, and "
+                     "`compact` has closed their holes); 0 when none is")
+        .def("compact",
+             [](space_t &s, uint64_t weight) {
+                 uint64_t saved = 0;
+                 check(s.wband().compact(weight, saved));
+                 return saved;
+             },
+             nb::arg("weight"),
+             "close the holes in the sections whose border weighs `weight` or more: their objects move down, the "
+             "room that is freed is one hole behind them. The weight is kept (`tight`): those sections grow by what "
+             "they need and no slack from now on. 0 closes nothing and says that no section is tight. Returns the "
+             "bytes freed; positions behind the first closed hole change, ids do not")
         .def("make",
              [](space_t &s, uint64_t parent, std::optional<uint64_t> type, const std::optional<text_t> &name,
                 const std::optional<text_t> &payload, std::optional<std::vector<uint64_t>> context, bool hold,

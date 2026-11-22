@@ -290,5 +290,17 @@ band grows). The nearest hole is the cheapest source, so a band whose rooms are 
 alloc word chains). A position held across a write is void: that was true of a released object before, and is
 true of every object behind a grown section now.
 
-**Not done yet:** the root word that says up to which border the band must be compact (and a door that closes
-the holes up to it, for a saved image).
+### The root word `tight`, and `compact`
+
+**Chosen:** the root has a world word `tight`, a weight. Sections whose border weighs that much or more are tight:
+they grow by what they need and no slack. `compact(weight)` writes it and closes the holes in those sections, so a
+saved image can be pulled together while a running band keeps its slack behind the line.
+
+**Why a weight and not a border id:** the borders are ordered by weight, a weight says "from here up" without
+naming a border that a band may not have, and `0` is the zero default of the root (nothing is tight).
+
+**Why not a law:** a release in a tight section leaves a hole; closing it at once would move the section for every
+release. The word is the line that `compact` draws and the slack a section takes. The analyst does not check it.
+
+**Cost:** the root grew by two world words (`tight` and `index`, which is for the index of the ids and is 0 until
+that is built): 424 bytes, all positions behind it moved by 16.

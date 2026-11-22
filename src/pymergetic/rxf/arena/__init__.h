@@ -53,7 +53,11 @@ enum {
     pymergetic_rxf_arena_world_hole_count = 4,
     pymergetic_rxf_arena_world_free_ids = 5,
     pymergetic_rxf_arena_world_epoch = 6, /* the epoch of the structure: odd while a door changes it */
-    pymergetic_rxf_arena_world_count = 7
+    /* the weight from which the sections of the band are tight: `compact` closes the holes in the sections whose
+     * border weighs this much or more, and they grow by what they need and no slack. 0: no section is tight. */
+    pymergetic_rxf_arena_world_tight = 7,
+    pymergetic_rxf_arena_world_index = 8, /* the id of the index of the ids, 0 while there is none */
+    pymergetic_rxf_arena_world_count = 9
 };
 
 /* The payload of the root: one byte of length for each of the first 256 type ids. */
@@ -66,7 +70,7 @@ enum {
 enum { pymergetic_rxf_arena_free_first = 4 };
 
 /* the root is always this big: the first thing the arena has to read */
-enum { pymergetic_rxf_arena_root_size = 408 };
+enum { pymergetic_rxf_arena_root_size = 424 };
 
 /* The fields of a type: objects of the type `field`, children of the type whose instances they describe. The
  * context of a field object is three words: its kind, its position (the index of the context word of an instance
@@ -207,6 +211,15 @@ int32_t pymergetic_rxf_arena_move(uint8_t *band, uint64_t child, uint64_t holder
  * words that no field describes are only numbers to the arena: whoever put an id there has to take it
  * away first. */
 int32_t pymergetic_rxf_arena_release(uint8_t *band, uint64_t id);
+
+/* Make the band compact up to a border: the holes in the sections whose border weighs `weight` or more are closed (the
+ * objects of those sections move down over them), `saved` is the number of bytes that were freed behind them (a hole
+ * where the next section begins, or room again when the sections are the whole band). The weight is written to the
+ * world (`world_tight`): from now on those sections grow by what they need and no slack, while the sections behind
+ * them may keep room, so that a running band is not shuffled for every object, and a band that is saved as an image can
+ * be pulled together first. 0 closes nothing and says that no section is tight. The ids stay; positions do not (see
+ * "A section grows" in the specification). */
+int32_t pymergetic_rxf_arena_compact(uint8_t *band, uint64_t weight, uint64_t *saved);
 
 /* ---- the structure: its lock and its epoch ----
  *

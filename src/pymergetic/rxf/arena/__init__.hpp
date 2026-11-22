@@ -85,6 +85,7 @@ struct band_t {
         return pymergetic_rxf_arena_move(base, child, holder, before);
     }
     int32_t release(uint64_t id) { return pymergetic_rxf_arena_release(base, id); }
+    int32_t compact(uint64_t weight, uint64_t &saved) { return pymergetic_rxf_arena_compact(base, weight, &saved); }
 
     /* pymergetic_rxf_arena_make */
     int32_t make(const spec_t &spec, uint64_t &id) {

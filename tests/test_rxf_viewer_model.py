@@ -42,7 +42,7 @@ def test_one_row_per_object_in_the_order_of_the_bytes(band: Band) -> None:
     assert sum(row.size for row in band.rows) == arena.frontier
     live = [row.id for row in band.rows if row.id is not None]
     assert sorted(live) == list(
-        range(55)
+        range(57)
     )  # the fields stand before the borders, so the ids are no order of the bytes
     assert band.rows[0].kind is Kind.ROOT and band.rows[0].id == 0
 
@@ -52,7 +52,7 @@ def test_every_kind_is_told_apart(band: Band) -> None:
     assert counts[Kind.ROOT] == 1
     assert counts[Kind.MODULE] == 7  # pymergetic rxf types uint int float image
     assert counts[Kind.BORDER] == 6
-    assert counts[Kind.FIELD] == 14
+    assert counts[Kind.FIELD] == 16
     assert counts[Kind.RESERVE] == 6  # the rooms in front of the borders
     assert counts[Kind.HOLE] == 0
     assert counts[Kind.TYPE] == 27  # `type` itself and the base types
@@ -119,10 +119,10 @@ def test_the_borders_make_the_sections(band: Band) -> None:
         ("open", None),
     ]
     # the room of `original` is what the fields of the base types left of it
-    assert [s.room for s in sections] == [168, 256, 256, 256, 256, 256, 0]
+    assert [s.room for s in sections] == [104, 256, 256, 256, 256, 256, 0]
     assert (
-        sections[0].objects == 48 and sections[-1].objects == 0
-    )  # base types and image, and the 14 fields; nothing behind the borders
+        sections[0].objects == 50 and sections[-1].objects == 0
+    )  # base types and image, and the 16 fields; nothing behind the borders
     # each section is the bytes between two borders, and the bytes of the section are its objects and its room
     for section in sections:
         assert section.used + section.room <= section.end - section.start
@@ -146,8 +146,8 @@ def test_a_weighted_object_shows_in_its_section(band: Band) -> None:
     band.refresh()
     row = band.by_id[made]
     assert (row.section, row.weight) == (0, 5000)
-    assert band.sections[0].objects == 49
-    assert band.sections[0].room < 168  # it took some of the reserve
+    assert band.sections[0].objects == 51
+    assert band.sections[0].room < 104  # it took some of the reserve
 
 
 # ---- the links -------------------------------------------------------------------------------------
@@ -166,10 +166,10 @@ def test_a_type_links_to_its_ring_its_bases_its_fields_and_its_instances(
     got = labels(band, ids.FIELD)
     assert got["parent"] == [ids.TYPES]
     assert got["base"] == [ids.TYPE]
-    assert got["child"] == [52, 53, 54]  # kind position run
+    assert got["child"] == [54, 55, 56]  # kind position run
     assert got["instance"] == list(
-        range(41, 55)
-    )  # the fourteen fields of the base types
+        range(41, 57)
+    )  # the sixteen fields of the base types
     assert got["previous id"] == [ids.INTRINSIC] and got["next id"] == [ids.IMAGE]
     derived = labels(band, ids.TYPE)["derived"]
     assert ids.MODULE in derived and ids.FIELD in derived

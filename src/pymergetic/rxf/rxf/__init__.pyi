@@ -150,6 +150,17 @@ class Arena:
     def set_mint(self, mint: int) -> None:
         """move the mint forward: the ids in between are never given"""
 
+    @property
+    def tight(self) -> int:
+        """
+        the weight from which the sections are tight (they grow by what they need and no slack, and `compact` has closed their holes); 0 when none is
+        """
+
+    def compact(self, weight: int) -> int:
+        """
+        close the holes in the sections whose border weighs `weight` or more: their objects move down, the room that is freed is one hole behind them. The weight is kept (`tight`): those sections grow by what they need and no slack from now on. 0 closes nothing and says that no section is tight. Returns the bytes freed; positions behind the first closed hole change, ids do not
+        """
+
     def make(self, *, parent: int, type: int | None = None, name: bytes | str | None = None, payload: bytes | str | None = None, context: Sequence[int] | None = None, hold: bool = False, words: Mapping[str, int] | None = None, forward_type: bool = False, before: int | None = None, gap: int = 0) -> int:
         """
         make an object (in a hole of its section that fits, or at the frontier) and link it: its id. It gets an identity, a place in the ring of the parent, and hold words when asked. Its type has to be an object that exists; only the bootstrap names a type that is made later (forward_type). `gap` is room left as a hole in front of it (at the frontier only): the reserve of the section a border ends

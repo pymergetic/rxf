@@ -9,7 +9,9 @@ border. These tests hold `make`, `move`, the analyst and the opened band to that
 
 from __future__ import annotations
 
+import gc
 import random
+from pathlib import Path
 from typing import Any
 
 import build_ext
@@ -185,6 +187,113 @@ def test_a_section_that_grows_moves_what_stands_behind_its_border_and_keeps_ever
         assert stands(arena, id_) < stands(arena, ids.ORIGINAL)
     assert stands(arena, keep) < stands(arena, ids.CHANGED)
     assert stands(arena, other) < stands(arena, ids.TEMP)
+
+
+def holes_in(arena: Arena, before: int) -> int:
+    """The bytes of the holes that stand in front of `before`."""
+    return sum(v.size for v in arena.objects() if v.id is None and v.at < before)
+
+
+def test_compact_closes_the_holes_of_the_tight_sections_and_keeps_every_id() -> None:
+    arena = fresh()
+    mine = [
+        leaf(arena, 5000, name="a"),
+        leaf(arena, 3500, name="b"),
+        leaf(arena, 2500, name="c"),
+    ]
+    gone = leaf(arena, 5000, name="gone")
+    arena.release(gone)  # a hole in the middle of a tight section
+    names = {v.id: v.name for v in arena.objects() if v.id is not None}
+    free_before = holes_in(arena, stands(arena, ids.STATE))
+    assert free_before > 0
+    saved = arena.compact(2000)  # `original`, `changed` and `state` are tight
+    assert saved == free_before
+    assert arena.tight == 2000
+    assert (
+        holes_in(arena, stands(arena, ids.STATE)) == 0
+    )  # no room before the border of `state`
+    # what was freed is one hole behind them, where the section `registers` begins; the sections behind have their room
+    assert holes_in(arena, stands(arena, ids.TEMP)) > 0
+    after = {v.id: v.name for v in arena.objects() if v.id is not None}
+    assert after == names  # the same objects, with the same ids
+    for id_, weight in zip(mine, (5000, 3500, 2500), strict=True):
+        assert view(arena, id_).word("alloc_weight") == weight
+    assert stands(arena, mine[0]) < stands(arena, ids.ORIGINAL)
+    assert stands(arena, mine[1]) < stands(arena, ids.CHANGED)
+    assert stands(arena, mine[2]) < stands(arena, ids.STATE)
+    assert analyst.check(arena) == []
+    again = Arena.from_bytes(arena.bytes(), arena.capacity)
+    assert (again.tight, again.hole_count, again.hole_head) == (
+        2000,
+        arena.hole_count,
+        arena.hole_head,
+    )
+
+
+def test_a_tight_section_grows_by_what_it_needs_and_no_slack() -> None:
+    arena = fresh()
+    arena.compact(2000)
+    size = view(arena, leaf(arena, 5000, name="first")).size
+    for i in range(5):
+        before = stands(arena, ids.ORIGINAL)
+        leaf(arena, 5000, name=f"n{i}")
+        assert (
+            stands(arena, ids.ORIGINAL) == before + size
+        )  # exactly its own size: no room is left over
+        assert holes_in(arena, stands(arena, ids.ORIGINAL)) == 0
+    assert analyst.check(arena) == []
+
+
+def test_a_section_that_is_not_tight_takes_its_slack() -> None:
+    arena = fresh()
+    assert arena.tight == 0
+    # a hole behind the border that holds the slack: the room of `changed`, made larger by a released object
+    arena.release(leaf(arena, 3500, name="big", payload=bytes(1000)))
+    while holes_in(arena, stands(arena, ids.ORIGINAL)) >= 80:
+        leaf(arena, 5000, name="fill")  # use up the room in front of `original`
+    leaf(arena, 5000, name="more")  # it grows, and takes more than the object needs
+    assert holes_in(arena, stands(arena, ids.ORIGINAL)) > 100
+    assert analyst.check(arena) == []
+
+
+def test_compact_of_zero_closes_nothing_and_says_that_no_section_is_tight() -> None:
+    arena = fresh()
+    arena.compact(2000)
+    walked = [(v.at, v.size) for v in arena.objects()]
+    assert arena.compact(0) == 0
+    assert arena.tight == 0
+    assert [(v.at, v.size) for v in arena.objects()] == walked  # nothing moved
+    assert analyst.check(arena) == []
+
+
+def test_compact_of_every_section_gives_the_room_back_to_the_band() -> None:
+    arena = fresh()
+    leaf(arena, 1200, name="in temp")
+    frontier = arena.frontier
+    saved = arena.compact(1)  # every border weighs this much: the whole band is tight
+    assert saved > 0
+    assert (
+        arena.frontier == frontier - saved
+    )  # the hole behind the last border is room again
+    assert arena.hole_count == 0
+    assert analyst.check(arena) == []
+    assert leaf(arena, None, name="after") is not None  # and it works
+    assert analyst.check(arena) == []
+
+
+def test_compact_is_refused_for_a_band_that_is_attached_read_only(
+    tmp_path: Path,
+) -> None:
+    from pymergetic.rxf import shared
+
+    path = tmp_path / "band"
+    with shared.create(path, 1 << 15) as made:
+        bootstrap.fill(made.arena)
+        bootstrap.fill_image(made.arena)
+    with shared.attach(path) as seen:
+        with pytest.raises(PermissionError):
+            seen.arena.compact(2000)
+        gc.collect()
 
 
 def register_of(arena: Arena) -> int:

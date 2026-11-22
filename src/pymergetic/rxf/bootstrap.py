@@ -23,14 +23,17 @@ BORDER_WEIGHTS = {
     ids.STATE: (2000, 20),
     # the bookkeeping that has to stay in the image (the register of the free ids: it cannot be built again, because
     # `set_mint` skips ids that are no free ids), and the index of the ids (it can: it is optional in a saved image)
-    ids.REGISTERS: (REGISTER_WEIGHT, 20),  # the arena makes the register, so the arena says its weight
+    ids.REGISTERS: (
+        REGISTER_WEIGHT,
+        20,
+    ),  # the arena makes the register, so the arena says its weight
     ids.INDEX: (1500, 20),
     ids.TEMP: (1000, 20),
 }
 
-# The room of the section `original` is the room of the fields of the base types (`fill_schema`): 14 fields of 96
+# The room of the section `original` is the room of the fields of the base types (`fill_schema`): 16 fields of 96
 # bytes, and a little more. The room of the other sections is a percent of what they hold.
-ORIGINAL_ROOM = 1536
+ORIGINAL_ROOM = 1664
 
 
 @dataclass(frozen=True)
@@ -228,6 +231,8 @@ FIELDS: list[tuple[int, str, int, int, int | None]] = [
     (ids.ROOT_TYPE, "hole_count", schema.FIELD_NUMBER, 4, None),
     (ids.ROOT_TYPE, "free_ids", schema.FIELD_ID, 5, None),
     (ids.ROOT_TYPE, "epoch", schema.FIELD_NUMBER, 6, None),
+    (ids.ROOT_TYPE, "tight", schema.FIELD_NUMBER, 7, None),
+    (ids.ROOT_TYPE, "index", schema.FIELD_ID, 8, None),
     (ids.FIELD, "kind", schema.FIELD_NUMBER, 0, None),
     (ids.FIELD, "position", schema.FIELD_NUMBER, 1, None),
     (ids.FIELD, "run", schema.FIELD_NUMBER, 2, None),

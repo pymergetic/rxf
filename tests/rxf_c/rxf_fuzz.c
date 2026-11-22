@@ -491,7 +491,18 @@ static int fuzz_sections(void) {
             uint64_t epoch_before;
             uint64_t epoch_after;
             CHECK(pymergetic_rxf_arena_epoch(band, &epoch_before) == 0);
-            if (count == 0 || (below(10) < 7 && count < live_max)) {
+            if (below(25) == 0) {
+                /* the band is pulled together up to a border (or not at all: 0), or all of it (1): ids stay, the
+                 * objects keep their sections */
+                static const uint64_t lines[] = {0, 1, 2000, 3000, 4000, 2500};
+                uint64_t saved = 0;
+                CHECK(pymergetic_rxf_arena_compact(band, lines[below(sizeof lines / sizeof lines[0])], &saved)
+                      == pymergetic_rxf_status_ok);
+                CHECK(pymergetic_rxf_arena_open(band, capacity) == pymergetic_rxf_status_ok);
+                for (size_t i = 0; i < count; i++) {
+                    CHECK(stands_in_its_section(band, borders, live[i], weight[i]));
+                }
+            } else if (count == 0 || (below(10) < 7 && count < live_max)) {
                 const uint64_t w = object_weights[below(sizeof object_weights / sizeof object_weights[0])];
                 uint64_t id = 0;
                 const int32_t status = make_in_section(band, 0, w, 0, below(200), &id);

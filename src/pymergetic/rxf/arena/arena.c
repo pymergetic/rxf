@@ -34,6 +34,7 @@ static int32_t free_ranges_set_locked(uint8_t *band, const uint64_t *ranges, uin
 static int32_t make_locked(uint8_t *band, const pymergetic_rxf_arena_spec_t *spec, uint64_t *id);
 static int32_t move_locked(uint8_t *band, uint64_t child, uint64_t holder, uint64_t before);
 static int32_t release_locked(uint8_t *band, uint64_t id);
+static int32_t compact_locked(uint8_t *band, uint64_t weight, uint64_t *saved);
 
 void pymergetic_rxf_arena_spec_init(pymergetic_rxf_arena_spec_t *spec) {
     pymergetic_rxf_form_init(&spec->form);
@@ -889,7 +890,21 @@ static int32_t grow_section(uint8_t *band, uint64_t lo, uint64_t hi, uint64_t ne
         return pymergetic_rxf_status_broken; /* then the hole would have been found */
     }
     const uint64_t least = needed - room;
-    const uint64_t slack = least + grow_slack;
+    /* a tight section (its border weighs as much as the world says, or more) takes what it needs and no slack */
+    uint64_t tight = 0;
+    uint64_t border_weight = 0;
+    located_t border;
+    border.at = hi;
+    status = layout_at_raw(band, hi, &border.layout);
+    if (status == OK) {
+        status = world_get_raw(band, pymergetic_rxf_arena_world_tight, &tight);
+    }
+    if (status != OK) {
+        return status;
+    }
+    const int is_tight = tight != 0 && get_word(band, &border, ROLE(alloc_weight), &border_weight) == OK
+        && border_weight >= tight;
+    const uint64_t slack = is_tight ? least : least + grow_slack;
     /* the nearest hole behind the border that holds what is needed; the section takes the slack too when the hole
      * has it. When there is none, the room behind the frontier. */
     uint64_t source = frontier;
@@ -936,6 +951,79 @@ static int32_t grow_section(uint8_t *band, uint64_t lo, uint64_t hi, uint64_t ne
         return status;
     }
     world_set_locked(band, pymergetic_rxf_arena_world_hole_head, head == 0 || head >= hi ? hi : head);
+    return coalesce(band);
+}
+
+/* ---- compacting ---------------------------------------------------------------------------- */
+
+/* Close the holes in the sections whose border weighs `weight` or more (the borders fall in weight, so these are the
+ * first sections of the band, from the root to the end of the last such border): every object of the region moves
+ * down over the holes before it, and the room that is freed is one hole behind the region, where the next section
+ * begins (or room again behind the frontier, when the region is the whole band). The weight is also written to the
+ * world: from now on those sections grow by what they need and no slack. A weight of 0 closes nothing and says that
+ * no section is tight. Ids stay, positions behind the first closed hole change (see "A section grows"). */
+static int32_t compact_locked(uint8_t *band, uint64_t weight, uint64_t *saved) {
+    *saved = 0;
+    int32_t status = world_set_locked(band, pymergetic_rxf_arena_world_tight, weight);
+    if (status != OK || weight == 0) {
+        return status;
+    }
+    located_t root;
+    status = load_root(band, &root);
+    uint64_t limit;
+    uint64_t frontier;
+    if (status == OK) {
+        status = extent(band, &limit, &frontier);
+    }
+    if (status != OK) {
+        return status;
+    }
+    /* the region ends behind the last border that weighs this much */
+    uint64_t end = 0;
+    for (uint64_t at = root.layout.size; at < frontier;) {
+        located_t where;
+        where.at = at;
+        status = layout_at_raw(band, at, &where.layout);
+        if (status != OK) {
+            return status;
+        }
+        uint64_t border_weight;
+        if (!is_hole(&where) && where.layout.type_width && where.layout.type == pymergetic_rxf_id_border
+            && get_word(band, &where, ROLE(alloc_weight), &border_weight) == OK && border_weight >= weight) {
+            end = at + where.layout.size;
+        }
+        at += where.layout.size;
+    }
+    if (end == 0) {
+        return OK;
+    }
+    uint64_t write = root.layout.size;
+    for (uint64_t read = root.layout.size; read < end;) {
+        located_t where;
+        where.at = read;
+        status = layout_at_raw(band, read, &where.layout);
+        if (status != OK) {
+            return status;
+        }
+        const uint64_t size = where.layout.size;
+        if (!is_hole(&where)) {
+            if (write != read) {
+                for (uint64_t i = 0; i < size; i++) {
+                    band[write + i] = band[read + i]; /* downwards: the first byte first */
+                }
+            }
+            write += size;
+        }
+        read += size;
+    }
+    const uint64_t freed = end - write;
+    if (freed == 0) {
+        return OK;
+    }
+    make_hole(band + write, freed);
+    /* the lowest hole is the new one: the region has no other */
+    world_set_locked(band, pymergetic_rxf_arena_world_hole_head, write);
+    *saved = freed;
     return coalesce(band);
 }
 
@@ -1911,6 +1999,7 @@ PM_WRITE_DOOR(fixed_length_set, (uint8_t *band, uint64_t type, uint64_t length),
 PM_WRITE_DOOR(free_ranges_set, (uint8_t *band, const uint64_t *ranges, uint64_t count), (band, ranges, count))
 PM_WRITE_DOOR(make, (uint8_t *band, const pymergetic_rxf_arena_spec_t *spec, uint64_t *id), (band, spec, id))
 PM_WRITE_DOOR(move, (uint8_t *band, uint64_t child, uint64_t holder, uint64_t before), (band, child, holder, before))
+PM_WRITE_DOOR(compact, (uint8_t *band, uint64_t weight, uint64_t *saved), (band, weight, saved))
 PM_WRITE_DOOR(release, (uint8_t *band, uint64_t id), (band, id))
 
 /* the children of a holder, in the order of its ring: the same read as the doors above, and the holder's own version
