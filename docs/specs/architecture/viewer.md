@@ -91,6 +91,17 @@ The viewer reads only through the views of the core: what it shows is what the d
 second reading of the format. Running it without a screen (`QT_QPA_PLATFORM=offscreen`, `--shot out.png`) lets the
 tests draw the window and look at the colours.
 
+### The Band menu
+
+*Compact up to a weight…* pulls the band together up to the borders that weigh that much or more (their holes close,
+the room is one hole behind them, and from then on those sections grow without slack); a weight of 0 says that none is
+tight. *Build the index* and *Drop the index* make the index of the ids or take it away (the band builds it when it
+is made or opened for writing; an image may leave it out). *Recover a dead writer's lock* clears the lock of the
+structure and makes the epoch even, for a band that a writer died in (the laws say `epoch`); it says when there is
+nothing to recover. *Save a compact image…* (File) writes the band pulled together up to a weight, and the band
+here keeps its holes. All of them are off for a band that is attached read-only, and each change is one step of
+undo and redo.
+
 ## Not done
 
 Editing a word or a context in

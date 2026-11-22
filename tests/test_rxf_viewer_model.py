@@ -512,6 +512,74 @@ def test_a_band_with_no_room_for_a_section_to_grow_says_so() -> None:
     )
 
 
+def test_the_editor_compacts_and_the_change_can_be_undone() -> None:
+    editor = Editor.new(1 << 16)
+    before = editor.arena.bytes()
+    result = editor.compact(2000)
+    assert result.ok and "bytes freed" in result.message
+    assert editor.arena.tight == 2000
+    assert analyst.check(editor.arena) == []
+    assert editor.undo()
+    assert editor.arena.bytes() == before and editor.arena.tight == 0
+
+
+def test_the_editor_builds_and_drops_the_index() -> None:
+    editor = Editor.new(1 << 16)
+    assert editor.arena.index_at != 0
+    assert editor.drop_index().ok and editor.arena.index_at == 0
+    assert editor.band.rows and not any(
+        row.kind is Kind.INDEX for row in editor.band.rows
+    )
+    built = editor.build_index()
+    assert built.ok and "made" in built.message and editor.arena.index_at != 0
+    assert any(row.kind is Kind.INDEX for row in editor.band.rows)
+    again = editor.build_index()
+    assert again.ok and "written again" in again.message
+    assert (
+        editor.undo() and editor.arena.index_at != 0
+    )  # back to the band that had the index
+
+
+def test_recover_says_when_there_is_nothing_to_recover_and_refuses_a_read_only_band(
+    tmp_path: Path,
+) -> None:
+    editor = Editor.new(1 << 16)
+    quiet = editor.recover()
+    assert quiet.ok and "nothing to recover" in quiet.message
+    where = editor.save(tmp_path / "band.rxf")
+    with shared.create(tmp_path / "shared", 1 << 15) as made:
+        bootstrap.fill(made.arena)
+    attached = Editor.attach(tmp_path / "shared")  # read-only
+    refused = attached.recover()
+    assert not refused.ok and "read-only" in refused.message
+    assert not attached.compact(2000).ok
+    assert where.exists()
+    attached.close()
+
+
+def test_a_compact_image_has_no_room_in_its_tight_sections_and_opens_like_any_band(
+    tmp_path: Path,
+) -> None:
+    editor = Editor.new(1 << 16)
+    for i in range(10):
+        made = editor.make(parent=ids.IMAGE, type=ids.MODULE, name=f"x{i}", weight=5000)
+        assert made.id is not None
+        editor.release(made.id)
+    loose = editor.save(tmp_path / "loose.rxf")
+    tight = editor.save(tmp_path / "tight.rxf", compact=2000, index=False)
+    again = Editor.open(tight)
+    assert analyst.check(again.arena) == []
+    assert again.arena.tight == 2000  # the image says which sections are tight
+    assert again.arena.index_at != 0  # and the band built its index when it started
+    rooms = {section.name: section.room for section in again.band.sections}
+    assert rooms["original"] == rooms["changed"] == rooms["state"] == 0
+    assert editor.band.sections[0].room > 0  # the band that saved it kept its holes
+    # the room is moved behind the tight sections, so the file is as long, until every section is tight
+    assert tight.stat().st_size <= loose.stat().st_size
+    everything = editor.save(tmp_path / "all.rxf", compact=1, index=False)
+    assert everything.stat().st_size < loose.stat().st_size
+
+
 def test_a_file_is_saved_and_opened_again(tmp_path: Path) -> None:
     editor = Editor.new(1 << 16)
     editor.make(parent=ids.IMAGE, type=ids.MODULE, name="kept")

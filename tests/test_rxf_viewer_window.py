@@ -714,6 +714,42 @@ def test_the_sections_tab_lists_the_borders_with_their_room(window: MainWindow) 
     assert text(table, 1, 6) == "256 B"
 
 
+def test_the_band_menu_compacts_builds_and_drops_the_index_and_recovers(
+    window: MainWindow,
+) -> None:
+    titles = [action.text() for action in window.menuBar().actions()]
+    assert "Band" in titles
+    window.compact_band(2000)
+    assert window.editor.arena.tight == 2000
+    assert "compact from weight 2000" in window.statusBar().currentMessage()
+    window.a_drop_index.trigger()
+    assert window.editor.arena.index_at == 0
+    window.a_build_index.trigger()
+    assert window.editor.arena.index_at != 0
+    window.a_recover.trigger()  # nothing to recover: said, not an error
+    assert "nothing to recover" in window.statusBar().currentMessage()
+    assert analyst.check(window.editor.arena) == []
+
+
+def test_the_band_menu_is_off_for_a_band_that_is_attached_read_only(
+    app: QApplication, tmp_path: Path
+) -> None:
+    with shared.create(tmp_path / "band", 1 << 15) as made:
+        bootstrap.fill(made.arena)
+        bootstrap.fill_image(made.arena)
+    shown = MainWindow(Editor.attach(tmp_path / "band"))
+    try:
+        for action in (
+            shown.a_compact,
+            shown.a_build_index,
+            shown.a_drop_index,
+            shown.a_recover,
+        ):
+            assert not action.isEnabled()
+    finally:
+        shown.close()
+
+
 def test_the_native_tab_lists_the_machine_and_its_functions(window: MainWindow) -> None:
     window.tabs.setCurrentIndex(TABS.index("Native"))
     top = window.native.tree.topLevelItem(0)

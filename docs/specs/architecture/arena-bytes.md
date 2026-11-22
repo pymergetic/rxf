@@ -215,8 +215,11 @@ the slack a section takes, not a law of the band.
 
 Moving is a copy of bytes and a new count of the holes: nothing in the band stores the position of an object that has
 no weight (the rings and the circle are ids), and the alloc words do not chain. So the ids stay, and what a reader
-holds from before (a position, a view) is void after any door that writes: the positions of the objects behind the
-border have changed. Hold ids, not positions.
+holds from before (a position) is void after any door that writes: the positions of the objects behind the
+border have changed. Hold ids, not positions. A python view of an object with an id remembers the id and checks it
+on every use: a view of an object that moved or was released says so (`StaleViewError`) and never reads another
+object; a view taken again by id (`Arena.object`) is right. A view of a hole or of the root's gate can still be used
+while a writer died in the structure (the lock is taken and given back through it).
 
 ## Room, opening and finding
 

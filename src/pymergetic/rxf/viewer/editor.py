@@ -78,16 +78,22 @@ class Editor:
     def writable(self) -> bool:
         return self.arena.writable
 
-    def save(self, path: str | Path | None = None, *, index: bool = True) -> Path:
+    def save(
+        self, path: str | Path | None = None, *, index: bool = True, compact: int = 0
+    ) -> Path:
         """Write the band (up to its frontier) to a file. `index` off leaves the index of the ids out of the image
-        (it is built again when the file is opened); the band here keeps its own."""
+        (it is built again when the file is opened). `compact` is a weight: the image is pulled together up to the
+        borders that weigh that much or more first (0: as it is). The band here keeps its own index and its holes."""
         where = Path(path) if path is not None else self.path
         if where is None:
             raise ValueError("there is no file to save to")
         raw = self.arena.bytes()
-        if not index and self.arena.index_at != 0:
+        if compact or (not index and self.arena.index_at != 0):
             copy = Arena.from_bytes(raw, self.arena.capacity)
-            copy.drop_index()
+            if compact:
+                copy.compact(compact)
+            if not index and copy.index_at != 0:
+                copy.drop_index()
             raw = copy.bytes()
         where.write_bytes(raw)
         self.path = where
@@ -173,6 +179,54 @@ class Editor:
         if not result.ok and not result.busy and self.writable:
             return Result(False, f"{result.message}{self._why_not_move(id, holder)}")
         return result
+
+    def compact(self, weight: int) -> Result:
+        """Pull the band together up to the borders that weigh `weight` or more: their holes close, and from now on
+        those sections grow by what they need and no slack. 0 closes nothing and says that no section is tight."""
+        saved = [0]
+
+        def door() -> None:
+            saved[0] = self.arena.compact(weight)
+
+        result = self._run(f"compact from weight {weight}", door)
+        if result.ok:
+            return Result(True, f"compact from weight {weight}: {saved[0]} bytes freed")
+        return result
+
+    def build_index(self) -> Result:
+        """Make the index of the ids, or write it again from the band."""
+        made = [False]
+
+        def door() -> None:
+            made[0] = self.arena.build_index()
+
+        result = self._run("build the index", door)
+        if result.ok:
+            return Result(
+                True, "the index was made" if made[0] else "the index was written again"
+            )
+        return result
+
+    def drop_index(self) -> Result:
+        """Take the index of the ids away (an image may leave it out; the band builds it again when it starts)."""
+        return self._run("drop the index", self.arena.drop_index)
+
+    def recover(self) -> Result:
+        """After a writer died holding the lock of the structure: clear the lock and make the epoch even. Only for
+        whoever knows that nobody holds the lock for real (the laws say `epoch` when it looks like that)."""
+        if not self.writable:
+            return Result(False, "the band is attached read-only")
+        try:
+            changed = self.arena.recover()
+        except ObjectError as refused:
+            return Result(False, f"recover: {refused}")
+        self.refresh()
+        return Result(
+            True,
+            "the lock and the epoch were cleared"
+            if changed
+            else "nothing to recover: the structure is quiet",
+        )
 
     def release(self, id: int) -> Result:
         """Release an object: its id is free again and its room is a hole."""

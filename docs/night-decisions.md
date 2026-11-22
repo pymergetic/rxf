@@ -328,3 +328,22 @@ door that writes before it knows whether it refuses (the register, the table, a 
 
 **Default:** `new_arena` makes none (the numbers of the specification are those of the band without it), the editor makes
 it for every band it makes or opens for writing.
+
+## Last decisions of the locking and sections round
+
+Taken without asking (the user had to leave), each one small and easy to overturn:
+
+- **A view remembers the id of its object and checks it on every use** (`StaleViewError`). The alternative, views
+  that hold ids only, would have changed every reader of the python api. The check costs one layout read and one word
+  per use; a view of a hole has no id and is not checked.
+- **`tight` stays a line and not a law:** a release in a tight section leaves its hole until the next `compact`
+  (see "The root word `tight`, and `compact`").
+- **`save(compact=weight)` pulls a copy together, the band keeps its holes;** the file is as long as before until every
+  section is tight (the room moves behind the tight sections, it does not leave the file). `save(index=False)`
+  leaves the index out.
+- **The index is made by the editor** (new, open, attach for writing), not by `new_arena`, `shared.create` or a
+  read-only attach: those keep the numbers of the specification, or may not write.
+- **Not done: the cost of `make`.** Every `make` still walks the band to find its section and the lowest hole (3000 makes
+  took 2 s, the lookups by id are no longer the cost). A register of the holes (an object in the section `registers`)
+  would take both walks away; that is the next piece of work.
+

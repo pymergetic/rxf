@@ -193,9 +193,24 @@ class MainWindow(QMainWindow):
         a_refresh = self._action(
             "Reload", self.editor.refresh, QKeySequence.StandardKey.Refresh
         )
+        self.a_compact = self._action("Compact up to a weight…", self.compact_dialog)
+        self.a_build_index = self._action("Build the index", self.build_index)
+        self.a_drop_index = self._action("Drop the index", self.drop_index)
+        self.a_recover = self._action("Recover a dead writer's lock", self.recover)
+        a_save_compact = self._action("Save a compact image…", self.save_compact_dialog)
 
         file_menu = self.menuBar().addMenu("File")
-        for action in (a_new, a_open, a_attach, None, a_save, a_save_as, None, a_quit):
+        for action in (
+            a_new,
+            a_open,
+            a_attach,
+            None,
+            a_save,
+            a_save_as,
+            a_save_compact,
+            None,
+            a_quit,
+        ):
             file_menu.addAction(action) if action else file_menu.addSeparator()
         edit_menu = self.menuBar().addMenu("Edit")
         for action in (
@@ -207,6 +222,15 @@ class MainWindow(QMainWindow):
             self.a_release,
         ):
             edit_menu.addAction(action) if action else edit_menu.addSeparator()
+        band_menu = self.menuBar().addMenu("Band")
+        for action in (
+            self.a_compact,
+            self.a_build_index,
+            self.a_drop_index,
+            None,
+            self.a_recover,
+        ):
+            band_menu.addAction(action) if action else band_menu.addSeparator()
         view_menu = self.menuBar().addMenu("View")
         for action in (
             self.a_back,
@@ -275,7 +299,15 @@ class MainWindow(QMainWindow):
         )
         self.a_undo.setEnabled(self.editor.can_undo)
         self.a_redo.setEnabled(self.editor.can_redo)
-        for action in (self.a_make, self.a_move, self.a_release):
+        for action in (
+            self.a_make,
+            self.a_move,
+            self.a_release,
+            self.a_compact,
+            self.a_build_index,
+            self.a_drop_index,
+            self.a_recover,
+        ):
             action.setEnabled(self.editor.writable)
         self.a_back.setEnabled(self._at > 0)
         self.a_forward.setEnabled(0 <= self._at < len(self._history) - 1)
@@ -441,6 +473,51 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Refused", result.message)
         elif result.id is not None:
             self.go_to(result.id)
+
+    def compact_band(self, weight: int) -> None:
+        """Pull the band together up to the borders that weigh `weight` or more (0: none is tight)."""
+        self._report(self.editor.compact(weight))
+
+    def compact_dialog(self) -> None:
+        weight, ok = QInputDialog.getInt(
+            self,
+            "Compact",
+            "Sections whose border weighs this much or more are pulled together (0: none):",
+            self.editor.arena.tight or 2000,
+            0,
+            1 << 30,
+        )
+        if ok:
+            self.compact_band(weight)
+
+    def build_index(self) -> None:
+        self._report(self.editor.build_index())
+
+    def drop_index(self) -> None:
+        self._report(self.editor.drop_index())
+
+    def recover(self) -> None:
+        self._report(self.editor.recover())
+
+    def save_compact_dialog(self) -> None:
+        weight, ok = QInputDialog.getInt(
+            self,
+            "Save a compact image",
+            "Pull together the sections whose border weighs this much or more:",
+            2000,
+            1,
+            1 << 30,
+        )
+        if not ok:
+            return
+        chosen = QFileDialog.getSaveFileName(
+            self, "Save the image", str(self.editor.path or Path.cwd() / "image.rxf")
+        )[0]
+        if chosen:
+            self.editor.save(chosen, compact=weight)
+            self.statusBar().showMessage(
+                f"saved {chosen}, compact from weight {weight}", 4000
+            )
 
     def make_object(self) -> None:
         selected = self.roll.selected_id()
