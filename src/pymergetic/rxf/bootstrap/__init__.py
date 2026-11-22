@@ -19,10 +19,10 @@ from ..arena import INDEX_WEIGHT, REGISTER_WEIGHT, Arena
 # A first guess, a convention of the build and not part of the format.
 BORDER_WEIGHTS = {
     # the type library: the objects of the bootstrap (the modules, the base types, the image) have this weight
-    ids.CORE: (8000, 10),
-    ids.ORIGINAL: (4000, 5),
-    ids.CHANGED: (3000, 10),
-    ids.STATE: (2000, 20),
+    ids.CORE: (255, 10),
+    ids.ORIGINAL: (192, 5),
+    ids.CHANGED: (160, 10),
+    ids.STATE: (128, 20),
     # the bookkeeping that has to stay in the image (the register of the free ids: it cannot be built again, because
     # `set_mint` skips ids that are no free ids), and the index of the ids (it can: it is optional in a saved image)
     ids.REGISTERS: (
@@ -30,7 +30,7 @@ BORDER_WEIGHTS = {
         20,
     ),  # the arena makes the register, so the arena says its weight
     ids.INDEX: (INDEX_WEIGHT, 20),
-    ids.TEMP: (1000, 20),
+    ids.TEMP: (64, 20),
 }
 
 # The weight of the objects of the bootstrap: the weight of the border that ends their section, as for every section.

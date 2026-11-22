@@ -38,4 +38,7 @@ class Layout(ctypes.Structure):
         ("has_payload", ctypes.c_uint8),
         ("has_name", ctypes.c_uint8),
         ("has_context", ctypes.c_uint8),
+        ("has_weight", ctypes.c_uint8),
+        ("weight_at", ctypes.c_uint8),
+        ("weight", ctypes.c_uint8),
     ]

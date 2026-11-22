@@ -90,10 +90,16 @@ described_t describe(const uint8_t *object, const object::layout_t &l) {
             words[word_name(role)] = pymergetic_rxf_object_load(object + offset, 8);
         }
     }
+    if (l.has_weight) {
+        words["alloc_weight"] = l.weight; /* one byte of the prefix, told like the words */
+    }
     d["words"] = words;
 
     nb::dict offsets;
     offsets["words"] = l.words_at;
+    if (l.has_weight) {
+        offsets["weight"] = l.weight_at;
+    }
     offsets["context"] = l.context_at;
     offsets["payload"] = l.payload_at;
     offsets["name"] = l.name_at;
@@ -101,7 +107,7 @@ described_t describe(const uint8_t *object, const object::layout_t &l) {
 
     /* the padding: between the prefix and the grid, and behind the last byte */
     const uint64_t prefix_len = static_cast<uint64_t>(l.caps_len) + l.type_width + l.has_name
-        + l.has_context + l.payload_width;
+        + l.has_context + l.payload_width + l.has_weight;
     d["padding_clean"] = all_zero(object + prefix_len, object + l.words_at)
         && all_zero(object + l.name_at + l.name_len, object + l.size);
     return described_t(d);

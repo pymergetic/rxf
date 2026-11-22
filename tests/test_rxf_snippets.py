@@ -58,7 +58,7 @@ pytestmark = pytest.mark.skipif(
 
 def test_the_mirrors_have_the_size_the_headers_assert() -> None:
     assert ctypes.sizeof(Form) == 48  # pymergetic_rxf_object_form_is_48_bytes
-    assert ctypes.sizeof(Layout) == 72  # pymergetic_rxf_object_layout_is_72_bytes
+    assert ctypes.sizeof(Layout) == 80  # pymergetic_rxf_object_layout_is_80_bytes
 
 
 @pytest.fixture(scope="module", params=CONFIGS, ids=[f"{c}{o}" for c, o in CONFIGS])
@@ -385,10 +385,38 @@ def test_the_words_lie_where_the_model_puts_them(
                 )
                 == STATUS["ok"]
             )
-            mask = sum(1 << model.ALL_NAMES.index(name) for name in present)
+            # the weight is a byte of the prefix and no word: it is no bit of the mask, and has its own door
+            mask = sum(
+                1 << model.ALL_NAMES.index(name)
+                for name in present
+                if name != "alloc_weight"
+            )
             assert layout.words_mask == mask == door["words_mask"](address(buffer))
+            assert bool(layout.has_weight) == ("alloc_weight" in present)
             for role, name in enumerate(model.ALL_NAMES):
-                if name in present:
+                if name == "alloc_weight":
+                    assert door["word_offset"](address(layout), role) == 0
+                    assert (
+                        door["word_set"](address(buffer), address(layout), role, 7)
+                        == STATUS["missing"]
+                    )
+                    if name in present:
+                        assert (
+                            door["weight_set"](
+                                address(buffer), address(layout), role + 1
+                            )
+                            == STATUS["ok"]
+                        )
+                        assert (
+                            door["weight_set"](address(buffer), address(layout), 256)
+                            == STATUS["invalid"]
+                        )
+                    else:
+                        assert (
+                            door["weight_set"](address(buffer), address(layout), 7)
+                            == STATUS["missing"]
+                        )
+                elif name in present:
                     assert (
                         door["word_set"](
                             address(buffer), address(layout), role, role + 1

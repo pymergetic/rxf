@@ -63,8 +63,12 @@ struct object_t : pymergetic_rxf_object_t {
         return pymergetic_rxf_object_layout(this, avail, fixed, &out);
     }
 
-    /* pymergetic_rxf_object_word_at: the word of a role, nullopt when it is not switched on */
+    /* pymergetic_rxf_object_word_at: the word of a role, nullopt when it is not switched on. The weight is a role
+     * like the others to the caller (`alloc_weight`), though it is one byte of the prefix and no word of 8 bytes. */
     std::optional<uint64_t> word(const layout_t &where, unsigned role) const {
+        if (role == pymergetic_rxf_object_word_alloc_weight) {
+            return where.has_weight ? std::optional<uint64_t>(where.weight) : std::nullopt;
+        }
         const uint8_t *at = pymergetic_rxf_object_word_at(this, &where, role);
         if (at == nullptr) {
             return std::nullopt;
@@ -74,6 +78,9 @@ struct object_t : pymergetic_rxf_object_t {
 
     /* pymergetic_rxf_object_word_set: missing when the role is not switched on */
     int32_t word_set(const layout_t &where, unsigned role, uint64_t value) {
+        if (role == pymergetic_rxf_object_word_alloc_weight) {
+            return pymergetic_rxf_object_weight_set(this, &where, value);
+        }
         return pymergetic_rxf_object_word_set(this, &where, role, value);
     }
 

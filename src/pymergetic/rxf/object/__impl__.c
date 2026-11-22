@@ -71,6 +71,11 @@ int32_t pymergetic_rxf_object_snippet_word_set(
     return pymergetic_rxf_object_word_set(object, layout, role, value);
 }
 
+int32_t pymergetic_rxf_object_snippet_weight_set(
+    pymergetic_rxf_object_t *object, const pymergetic_rxf_object_layout_t *layout, uint64_t value) {
+    return pymergetic_rxf_object_weight_set(object, layout, value);
+}
+
 int32_t pymergetic_rxf_object_snippet_type_set(
     pymergetic_rxf_object_t *object, const pymergetic_rxf_object_layout_t *layout, uint64_t value) {
     return pymergetic_rxf_object_type_set(object, layout, value);

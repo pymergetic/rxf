@@ -102,7 +102,7 @@ class Span:
 
     start: int  # from the first byte of the object
     end: int
-    part: str  # gate, caps, prefix, word, context, payload, name, padding
+    part: str  # gate, caps, prefix, weight, word, context, payload, name, padding
     label: str = ""
     value: int | None = None  # the number a word or a context word holds
 
@@ -504,7 +504,14 @@ class Band:
             out.append(Span(main, len(caps), "ext", "extension bytes"))
         end = len(caps)
         starts: list[int] = []
-        words: dict[str, int] = info["words"]
+        # the weight is a byte of the prefix, behind the length of the payload, and no word
+        words: dict[str, int] = {
+            role: value
+            for role, value in info["words"].items()
+            if role != "alloc_weight"
+        }
+        weight_at: int | None = offsets.get("weight")
+        weight: int | None = info["words"].get("alloc_weight")
         if words:
             starts.append(offsets["words"])
         context: list[int] | None = info["context"]
@@ -517,6 +524,11 @@ class Band:
         if name is not None:
             starts.append(offsets["name"])
         first = min(starts) if starts else size
+        if weight_at is not None and weight is not None:
+            if weight_at > end:
+                out.append(Span(end, weight_at, "prefix", "type and lengths"))
+            out.append(Span(weight_at, weight_at + 1, "weight", "alloc_weight", weight))
+            end = weight_at + 1
         if first > end:
             out.append(Span(end, first, "prefix", "type and lengths"))
         end = first

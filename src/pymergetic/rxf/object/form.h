@@ -199,6 +199,9 @@ PYMERGETIC_RXF_OBJECT_SNIPPET int32_t pymergetic_rxf_object_form_plan(
     }
     pymergetic_rxf_object_store(prefix + pos, payload_width, form->payload_len);
     pos += payload_width;
+    if (form->caps[3] & 1u) {
+        prefix[pos++] = 0; /* the byte of the weight: the value is the maker's, written through the layout */
+    }
     *prefix_len = pos;
 
     /* the size is what the reader makes of the prefix: one law, read, not repeated */

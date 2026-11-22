@@ -110,17 +110,17 @@ def test_the_path_names_the_way_from_the_root(band: Band) -> None:
 def test_the_borders_make_the_sections(band: Band) -> None:
     sections = band.sections
     assert [(s.name, s.weight) for s in sections] == [
-        ("core", 8000),
-        ("original", 4000),
-        ("changed", 3000),
-        ("state", 2000),
-        ("registers", 1750),
-        ("index", 1500),
-        ("temp", 1000),
+        ("core", 255),
+        ("original", 192),
+        ("changed", 160),
+        ("state", 128),
+        ("registers", 96),
+        ("index", 80),
+        ("temp", 64),
         ("open", None),
     ]
     # the room of `original` is what the fields of the base types left of it; the room of `core` is a tenth of it
-    assert [s.room for s in sections] == [360, 104, 256, 256, 256, 256, 256, 0]
+    assert [s.room for s in sections] == [336, 232, 256, 256, 256, 256, 256, 0]
     assert (
         sections[0].objects == 34
         and sections[1].objects == 16
@@ -145,13 +145,13 @@ def test_the_borders_make_the_sections(band: Band) -> None:
 def test_a_weighted_object_shows_in_its_section(band: Band) -> None:
     arena = band.arena
     made = arena.make(
-        parent=ids.IMAGE, type=ids.MODULE, name="heavy", words={"alloc_weight": 5000}
+        parent=ids.IMAGE, type=ids.MODULE, name="heavy", words={"alloc_weight": 224}
     )
     band.refresh()
     row = band.by_id[made]
-    assert (row.section, row.weight) == (1, 5000)  # `original`, the second
+    assert (row.section, row.weight) == (1, 224)  # `original`, the second
     assert band.sections[1].objects == 17
-    assert band.sections[1].room < 104  # it took some of the reserve
+    assert band.sections[1].room < 232  # it took some of the reserve
 
 
 # ---- the links -------------------------------------------------------------------------------------
@@ -503,7 +503,7 @@ def test_a_band_with_no_room_for_a_section_to_grow_says_so() -> None:
     taken = 0
     while True:
         result = editor.make(
-            parent=ids.IMAGE, type=ids.MODULE, name=f"w{taken}", weight=5000
+            parent=ids.IMAGE, type=ids.MODULE, name=f"w{taken}", weight=224
         )
         if not result.ok:
             break
@@ -519,9 +519,9 @@ def test_a_band_with_no_room_for_a_section_to_grow_says_so() -> None:
 def test_the_editor_compacts_and_the_change_can_be_undone() -> None:
     editor = Editor.new(1 << 16)
     before = editor.arena.bytes()
-    result = editor.compact(2000)
+    result = editor.compact(128)
     assert result.ok and "bytes freed" in result.message
-    assert editor.arena.tight == 2000
+    assert editor.arena.tight == 128
     assert analyst.check(editor.arena) == []
     assert editor.undo()
     assert editor.arena.bytes() == before and editor.arena.tight == 0
@@ -556,7 +556,7 @@ def test_recover_says_when_there_is_nothing_to_recover_and_refuses_a_read_only_b
     attached = Editor.attach(tmp_path / "shared")  # read-only
     refused = attached.recover()
     assert not refused.ok and "read-only" in refused.message
-    assert not attached.compact(2000).ok
+    assert not attached.compact(128).ok
     assert where.exists()
     attached.close()
 
@@ -566,14 +566,14 @@ def test_a_compact_image_has_no_room_in_its_tight_sections_and_opens_like_any_ba
 ) -> None:
     editor = Editor.new(1 << 16)
     for i in range(10):
-        made = editor.make(parent=ids.IMAGE, type=ids.MODULE, name=f"x{i}", weight=5000)
+        made = editor.make(parent=ids.IMAGE, type=ids.MODULE, name=f"x{i}", weight=224)
         assert made.id is not None
         editor.release(made.id)
     loose = editor.save(tmp_path / "loose.rxf")
-    tight = editor.save(tmp_path / "tight.rxf", compact=2000, index=False)
+    tight = editor.save(tmp_path / "tight.rxf", compact=128, index=False)
     again = Editor.open(tight)
     assert analyst.check(again.arena) == []
-    assert again.arena.tight == 2000  # the image says which sections are tight
+    assert again.arena.tight == 128  # the image says which sections are tight
     assert again.arena.index_at != 0  # and the band built its index when it started
     rooms = {section.name: section.room for section in again.band.sections}
     assert rooms["original"] == rooms["changed"] == rooms["state"] == 0

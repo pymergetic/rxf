@@ -134,12 +134,10 @@ def test_the_root_carries_the_world(filled: Arena) -> None:
     assert world[:6] == [1 << 14, END, 42, GAPS[0][0], len(GAPS), 0]
     assert world[6] == filled.epoch and filled.epoch % 2 == 0
     assert (filled.limit, filled.frontier, filled.mint) == (1 << 14, END, 42)
-    assert (
-        root.size == 432
-    )  # 400 and the version word that is the epoch of the structure
-    assert root.word("alloc_weight") == 2**64 - 1  # pinned
-    assert root.word("alloc_span") == 432
-    assert root.word("alloc_next") == 432  # the anchor: the first object placed
+    assert root.size == 424  # the weight is a byte of the prefix, no word
+    assert root.word("alloc_weight") == 255  # pinned
+    assert root.word("alloc_span") == 424
+    assert root.word("alloc_next") == 424  # the anchor: the first object placed
     assert root.word("identity_prev") == 41  # the newest
     assert root.word("identity_next") == 1  # the oldest
     assert root.word("ring_parent") is None  # the root is in no ring
@@ -235,7 +233,7 @@ def test_the_bootstrap_is_the_base_types_and_nothing_else() -> None:
     arena = bootstrap.new_arena(1 << 14, image=False, with_schema=False, reserve=False)
     got = [(v.id, v.at, v.size) for v in arena.objects()]
     assert [id for id, _at, _size in got] == list(range(34))  # ids 0 to 33
-    assert (arena.frontier, arena.mint) == (3488, 34)  # where the image would start
+    assert (arena.frontier, arena.mint) == (3240, 34)  # where the image would start
     assert got == [(id, at, size) for id, _name, at, size in PLACES[:34]]
     assert arena.find(ids.RXF, "image") is None
     assert analyst.check(arena) == []
@@ -377,10 +375,10 @@ def test_a_refusal_leaves_no_trace() -> None:
 def test_the_room_is_reserved_and_then_committed() -> None:
     arena = Arena(1024)
     at = arena.reserve(64)
-    assert at == arena.frontier == 432  # nothing was taken
+    assert at == arena.frontier == 424  # nothing was taken
     assert arena.reserve(64) == at
     arena.commit(at, 48)
-    assert arena.frontier == 432 + 48
+    assert arena.frontier == 424 + 48
     with pytest.raises(ObjectError, match="invalid"):
         arena.commit(at, 8)  # the room is taken: the frontier moved on
     with pytest.raises(ObjectError, match="invalid"):
@@ -475,12 +473,12 @@ def le(value: int) -> bytes:
         ("a frontier inside the root", {FRONTIER: le(64)}),
         ("a mint of 0", {MINT: le(0)}),
         ("more holes than the band has", {HOLE_COUNT: le(3)}),
-        ("a lowest hole that is none", {HOLE_HEAD: le(432)}),
+        ("a lowest hole that is none", {HOLE_HEAD: le(424)}),
         ("a register that is not there", {FREE_IDS: le(999)}),
         ("a register that is no register (it has no context)", {FREE_IDS: le(1)}),
-        ("the gate of an object", {432: b"\x00"}),
-        ("the size of an object (its name length)", {438: b"\xc8"}),
-        ("a free bit in an object", {433: b"\xe1", 434: b"\xff"}),
+        ("the gate of an object", {424: b"\x00"}),
+        ("the size of an object (its name length)", {430: b"\xc8"}),
+        ("a free bit in an object", {425: b"\xe1", 426: b"\xff"}),
     ],
 )
 def test_bytes_from_elsewhere_are_checked_once_when_they_are_opened(
@@ -674,7 +672,7 @@ def test_the_analyst_names_a_type_that_is_no_object() -> None:
 
 def test_the_analyst_names_padding_that_is_not_clean() -> None:
     def dirty(a: Arena) -> None:
-        a.poke(432 + 98, b"\xff")  # a padding byte of pymergetic
+        a.poke(424 + 90, b"\xff")  # a padding byte of pymergetic
 
     assert broken(dirty) == ["padding"]
 

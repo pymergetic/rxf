@@ -71,7 +71,7 @@ def test_the_index_stands_in_the_section_index_and_has_a_place_for_every_object(
     assert stands(arena, ids.REGISTERS) < where < stands(arena, ids.INDEX)
     view = arena.at(where)
     assert (view.name, view.type, view.id) == (b"index", None, view.id)
-    assert view.word("alloc_weight") == 1500
+    assert view.word("alloc_weight") == 80
     table = table_of(arena)
     for id_, at in walked(arena).items():
         if id_ != 0:
@@ -142,7 +142,7 @@ def test_the_table_grows_with_the_mint_and_the_old_one_is_released() -> None:
 def test_a_section_that_grows_moves_objects_and_the_table_follows() -> None:
     arena = fresh()
     keeper = arena.make(
-        parent=ids.IMAGE, type=ids.MODULE, name="keeper", words={"alloc_weight": 3500}
+        parent=ids.IMAGE, type=ids.MODULE, name="keeper", words={"alloc_weight": 176}
     )
     before = stands(arena, keeper)
     for i in range(
@@ -152,7 +152,7 @@ def test_a_section_that_grows_moves_objects_and_the_table_follows() -> None:
             parent=ids.IMAGE,
             type=ids.MODULE,
             name=f"h{i}",
-            words={"alloc_weight": 5000},
+            words={"alloc_weight": 224},
         )
     assert stands(arena, keeper) > before  # it moved
     assert table_of(arena)[keeper] == stands(arena, keeper)
@@ -167,7 +167,7 @@ def test_compact_moves_objects_and_the_table_follows() -> None:
             parent=ids.IMAGE,
             type=ids.MODULE,
             name=f"g{i}",
-            words={"alloc_weight": 5000},
+            words={"alloc_weight": 224},
         )
         for i in range(5)
     ]
@@ -215,8 +215,8 @@ def test_an_index_that_points_nowhere_is_refused_when_the_band_is_opened() -> No
     arena = fresh()
     raw = bytearray(arena.bytes())
     index_word = (
-        96 + 8 * 8
-    )  # the root: 96 bytes of header and words, then the world words, the index is the ninth
+        88 + 8 * 8
+    )  # the root: 88 bytes of header and words, then the world words, the index is the ninth
     raw[index_word : index_word + 8] = (3).to_bytes(8, "little")  # not on the grid of 8
     with pytest.raises(ObjectError, match="broken"):
         Arena.from_bytes(bytes(raw), arena.capacity)
@@ -230,7 +230,7 @@ def test_an_index_that_points_nowhere_is_refused_when_the_band_is_opened() -> No
 def test_an_index_that_stands_on_the_wrong_object_is_no_index() -> None:
     arena = fresh()
     raw = bytearray(arena.bytes())
-    index_word = 96 + 8 * 8
+    index_word = 88 + 8 * 8
     raw[index_word : index_word + 8] = arena.locate(ids.U8).to_bytes(8, "little")  # type: ignore[union-attr]
     again = Arena.from_bytes(
         bytes(raw), arena.capacity
@@ -312,7 +312,7 @@ def test_random_operations_keep_the_index_right(seed: int) -> None:
     for _ in range(250):
         pick = rng.random()
         if pick < 0.5 or len(live) < 3:
-            weight = rng.choice([0, 0, 5000, 3500, 2500, 1750, 1500, 1200])
+            weight = rng.choice([0, 0, 224, 176, 144, 96, 80, 72])
             words = {"alloc_weight": weight} if weight else None
             try:
                 id_ = arena.make(
@@ -339,7 +339,7 @@ def test_random_operations_keep_the_index_right(seed: int) -> None:
             if id_ in holders:
                 holders.remove(id_)
         elif pick < 0.85:
-            arena.compact(rng.choice([0, 1, 2000, 4000]))
+            arena.compact(rng.choice([0, 1, 128, 192]))
         elif pick < 0.9:
             arena.build_index()
         elif pick < 0.93 and arena.index_at:

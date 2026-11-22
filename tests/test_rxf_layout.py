@@ -103,14 +103,14 @@ KINDS = [
             "context": [0, 0],
             "words": {
                 **IDENTITY_AND_RING,
-                "alloc_weight": 4000,
+                "alloc_weight": 192,
                 "alloc_prev": 0,
                 "alloc_next": 0,
                 "alloc_reserve": 5,
             },
         },
         "0F E1 0F AD",
-        112,
+        104,
     ),
     (
         # the root: the world in its context, the lengths of the types and the free ids in its payload
@@ -122,7 +122,7 @@ KINDS = [
             "words": ROOT_WORDS,
         },
         "2F 11 37 3F 02",
-        656,
+        648,
     ),
     # "Values inline": [10, 20, 30] of u64 in the payload of one object
     (

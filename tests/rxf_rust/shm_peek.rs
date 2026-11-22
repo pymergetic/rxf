@@ -18,7 +18,7 @@ const ROLE_IDENTITY_ME: c_uint = 3;
 const PROT_READ: c_int = 1;
 const MAP_SHARED: c_int = 1;
 
-/// `pymergetic_rxf_object_layout_t` (object/layout.h): 72 bytes.
+/// `pymergetic_rxf_object_layout_t` (object/layout.h): 80 bytes.
 #[repr(C)]
 #[derive(Default)]
 struct Layout {
@@ -38,9 +38,12 @@ struct Layout {
     has_payload: u8,
     has_name: u8,
     has_context: u8,
+    has_weight: u8,
+    weight_at: u8,
+    weight: u8,
 }
 
-const _: () = assert!(std::mem::size_of::<Layout>() == 72);
+const _: () = assert!(std::mem::size_of::<Layout>() == 80);
 
 extern "C" {
     fn mmap(
@@ -112,14 +115,15 @@ fn main() -> ExitCode {
     let mut at = 0u64;
     while at < frontier {
         let mut layout = Layout::default();
-        // SAFETY: `at` is below the frontier of an arena that the core opened; `layout` is 72 bytes.
+        // SAFETY: `at` is below the frontier of an arena that the core opened; `layout` is 80 bytes.
         if unsafe { pymergetic_rxf_arena_layout_at(band, at, &raw mut layout) } != STATUS_OK {
             eprintln!("layout at {at}");
             return ExitCode::from(1);
         }
         // SAFETY: the layout is the one the core just made.
-        let offset =
-            unsafe { pymergetic_rxf_object_snippet_word_offset(&raw const layout, ROLE_IDENTITY_ME) };
+        let offset = unsafe {
+            pymergetic_rxf_object_snippet_word_offset(&raw const layout, ROLE_IDENTITY_ME)
+        };
         if offset != 0 {
             // SAFETY: the word lies inside the object, which lies inside the band.
             let id =

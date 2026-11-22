@@ -357,14 +357,15 @@ The user's observation: the base types (u8, uint, ...) have no weight, so one th
 what is made later without a weight stays at the end ("the maker has to say what weight"), the module tree is what
 orders it; process data and function stacks may be `temp` or `state`, to be seen when they exist.
 
-### Chosen: the border `core` (8000) and the weight 8000 on the bootstrap
+### Chosen: the border `core` and the weight of the core on the bootstrap
 
-**Why the weight of the border:** every section's objects have the weight of their border (4000 for `original`). The
+**Why the weight of the border:** every section's objects have the weight of their border (192 for `original`, since the weight became one byte; it was 4000). The
 objects of the bootstrap therefore stand in front of `core`, and a type that is made again with that weight takes the
 room in front of it. The analyst checks it like every weight.
 
-**Cost:** 8 bytes for each of the 34 objects, the border takes the id 35 (all the borders behind it move up by one: the
-band has 58 objects and ends at 7680), and nothing may be heavier than 8000 under the image.
+**Cost:** a weight for each of the 34 objects, the border takes the id 35 (all the borders behind it move up by one: the
+band has 58 objects), and nothing may be heavier than the core under the image (the weight was 8000 as a word, it is 255
+as a byte: see the next entry).
 
 ### The questions that were open, and the answers
 
@@ -375,4 +376,23 @@ band has 58 objects and ends at 7680), and nothing may be heavier than 8000 unde
 - **Stacks of functions go to `temp`, the data of a process to `state`** (a process may be kept, a stack does not
   survive a restart). Neither exists as an object yet; the table in `arena-bytes.md` says it.
 - **The branch `night` keeps its commits and is pushed** (the user's decision).
+
+### Chosen: the weight is one byte of the prefix (256 classes)
+
+The user asked what size the weight is: a whole word of 64 bits, for a dozen classes. Decided: **one byte**, in the
+prefix behind the payload length, switched by the cap bit that switched the word (caps byte 3, bit 0). The role
+`alloc_weight` stays a name of the Python and C++ faces (`word("alloc_weight")`, `words={"alloc_weight": 192}`), but it
+is no word of the grid any more: it has no bit in `words_mask` and no place in `word_offset`; `weight_set` is its door.
+
+- **The classes:** `core` and the root 255, `original` 192, `changed` 160, `state` 128, `registers` 96, `index` 80,
+  `temp` 64. The first handful of objects of the core stands at the top of the scale, as the user wanted. A weight
+  above 255 is refused (invalid) by `make`, `move`, `word_set` and the fuzzer's forms.
+- **What it saves:** the estimate that was given in the chat (150 to 250 bytes for two bytes) was wrong. Measured: two
+  bytes would save only 8 bytes, because the prefix is padded to 8 anyway and the word was the only thing in it; **one
+  byte saves 336 bytes** of the finished band (7680 to 7344; 312 of them without the rooms before the borders: 4376 to
+  4064), because the prefix has a free byte where the word took 8. The root is 424 bytes, the `u8` type 80.
+- **The format changed again** (the layout is 80 bytes, the prefix has one more field): bands saved before this are no
+  bands of this build. Nothing keeps old bands alive yet, as before.
+- **The viewer** shows the weight byte as its own run of the bytes ("weight (class)") and the compact dialog asks for a
+  weight between 0 and 255.
 

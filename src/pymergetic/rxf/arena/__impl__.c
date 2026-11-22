@@ -60,7 +60,16 @@ void pymergetic_rxf_arena_spec_init(pymergetic_rxf_arena_spec_t *spec) {
 
 /* ---- words of located objects ------------------------------------------------------------- */
 
+/* The weight is a role like the others for everything below, though it is one byte of the prefix: a section is a weight,
+ * and the code that asks for it need not know where it lies. */
 static int32_t get_word(const uint8_t *band, const located_t *where, unsigned role, uint64_t *value) {
+    if (role == ROLE(alloc_weight)) {
+        if (!where->layout.has_weight) {
+            return pymergetic_rxf_object_status_missing;
+        }
+        *value = band[where->at + where->layout.weight_at];
+        return OK;
+    }
     const uint64_t offset = pymergetic_rxf_object_word_offset(&where->layout, role);
     if (offset == 0) {
         return pymergetic_rxf_object_status_missing;
@@ -70,6 +79,16 @@ static int32_t get_word(const uint8_t *band, const located_t *where, unsigned ro
 }
 
 static int32_t put_word(uint8_t *band, const located_t *where, unsigned role, uint64_t value) {
+    if (role == ROLE(alloc_weight)) {
+        if (!where->layout.has_weight) {
+            return pymergetic_rxf_object_status_missing;
+        }
+        if (value > 0xFFu) {
+            return pymergetic_rxf_object_status_invalid;
+        }
+        band[where->at + where->layout.weight_at] = (uint8_t)value;
+        return OK;
+    }
     const uint64_t offset = pymergetic_rxf_object_word_offset(&where->layout, role);
     if (offset == 0) {
         return pymergetic_rxf_object_status_missing;
@@ -79,6 +98,9 @@ static int32_t put_word(uint8_t *band, const located_t *where, unsigned role, ui
 }
 
 static int has_word(const located_t *where, unsigned role) {
+    if (role == ROLE(alloc_weight)) {
+        return where->layout.has_weight;
+    }
     return pymergetic_rxf_object_word_offset(&where->layout, role) != 0;
 }
 
@@ -1873,6 +1895,11 @@ static int32_t make_core(uint8_t *band, const pymergetic_rxf_arena_spec_t *spec,
         held = *form;
         pymergetic_rxf_object_form_word(&held, ROLE(version_current));
         form = &held;
+    }
+
+    /* a weight is one byte of the prefix: a value above it is refused before anything is written */
+    if (pymergetic_rxf_object_form_has_word(form, ROLE(alloc_weight)) && spec->word[ROLE(alloc_weight)] > 0xFFu) {
+        return pymergetic_rxf_object_status_invalid;
     }
 
     /* the parent has to be there and hold, and the type has to be there: refused before anything is written */

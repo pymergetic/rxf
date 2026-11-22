@@ -41,20 +41,20 @@ def test_a_band_without_holes_has_no_bound() -> None:
 
 def test_a_release_sets_the_bound_to_the_biggest_hole() -> None:
     arena = bare()
-    arena.release(ids.U8)  # 88 bytes
-    arena.release(ids.U16)  # touches it: one hole of 176
-    assert holes(arena)[0] == 176 and bound(arena) == 176
+    arena.release(ids.U8)  # 80 bytes
+    arena.release(ids.U16)  # touches it: one hole of 160
+    assert holes(arena)[0] == 160 and bound(arena) == 160
 
 
 def test_the_bound_is_the_biggest_of_several_holes_and_exact_after_each_release() -> (
     None
 ):
     arena = bare()
-    arena.release(ids.F32)  # 88
-    assert bound(arena) == 88
-    arena.release(ids.BOOL)  # 88, not next to the first one
-    assert bound(arena) == 88 and len(holes(arena)) == 2
-    arena.release(ids.STRING)  # 88, next to bytes (22) and list (24): not touching
+    arena.release(ids.F32)  # 80
+    assert bound(arena) == 80
+    arena.release(ids.BOOL)  # 80, not next to the first one
+    assert bound(arena) == 80 and len(holes(arena)) == 2
+    arena.release(ids.STRING)  # 80, next to bytes (22) and list (24): not touching
     assert bound(arena) == max(holes(arena))
     assert analyst.check(arena) == []
 
@@ -66,7 +66,7 @@ def test_an_object_bigger_than_every_hole_goes_to_the_frontier() -> None:
     big = arena.make(parent=ids.UINT, type=ids.TYPE, name="big", payload=bytes(300))
     assert (
         arena.locate(big) == frontier
-    )  # more than the 88-byte hole, so no hole was looked at
+    )  # more than the 80-byte hole, so no hole was looked at
     small = arena.make(parent=ids.UINT, type=ids.TYPE, name="s")
     at = arena.locate(small)
     assert at is not None and at < frontier  # this one fits the hole
@@ -77,7 +77,7 @@ def test_the_bound_is_lowered_when_a_make_has_seen_every_hole() -> None:
     arena = bare()
     arena.release(ids.U8)
     arena.release(ids.F32)
-    assert bound(arena) == 88
+    assert bound(arena) == 80
     arena.make(
         parent=ids.UINT, type=ids.TYPE, name="a", payload=bytes(38)
     )  # takes one hole, 8 bytes are left
@@ -86,7 +86,7 @@ def test_the_bound_is_lowered_when_a_make_has_seen_every_hole() -> None:
     )  # and the other
     # two holes of 8 bytes are left: nothing of 40 bytes fits, and the walk that learns it lowers the bound
     arena.make(parent=ids.UINT, type=ids.TYPE, name="c", payload=bytes(38))
-    assert bound(arena) <= 88
+    assert bound(arena) <= 80
     assert max(holes(arena)) <= bound(arena)
     assert analyst.check(arena) == []
 
@@ -95,9 +95,9 @@ def test_a_band_whose_bound_is_too_low_is_refused_when_it_is_opened() -> None:
     arena = bare()
     arena.release(ids.U8)
     raw = bytearray(arena.bytes())
-    root_context = 96  # the root: 96 bytes of header and words, then the world
+    root_context = 88  # the root: 88 bytes of header and words, then the world
     word = root_context + 8 * HOLE_MAX_WORD
-    assert int.from_bytes(raw[word : word + 8], "little") == 88
+    assert int.from_bytes(raw[word : word + 8], "little") == 80
     raw[word : word + 8] = (8).to_bytes(8, "little")
     with pytest.raises(ObjectError, match="broken"):
         Arena.from_bytes(bytes(raw), arena.capacity)
@@ -119,7 +119,7 @@ def test_random_makes_and_releases_never_leave_a_hole_above_the_bound(
     for _ in range(300):
         pick = rng.random()
         if pick < 0.55 or len(live) < 4:
-            weight = rng.choice([0, 0, 0, 5000, 3500, 1200])
+            weight = rng.choice([0, 0, 0, 224, 176, 72])
             try:
                 live.append(
                     arena.make(
@@ -140,7 +140,7 @@ def test_random_makes_and_releases_never_leave_a_hole_above_the_bound(
                 continue
             live.remove(id_)
         else:
-            arena.compact(rng.choice([0, 1, 2000]))
+            arena.compact(rng.choice([0, 1, 128]))
         sizes = holes(arena)
         assert not sizes or max(sizes) <= bound(arena)
     assert analyst.check(arena) == []

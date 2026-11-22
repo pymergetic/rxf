@@ -260,7 +260,7 @@ def test_a_holder_is_released_when_its_last_child_is_gone() -> None:
     # uint and its four children stood side by side: their rooms are one hole
     assert (arena.hole_count, arena.hole_head) == (1, uint_at)
     assert (
-        uint_at is not None and arena.at(uint_at).size == 96 + 4 * 88
+        uint_at is not None and arena.at(uint_at).size == 88 + 4 * 80
     )  # uint (a holder) and its four children
     assert arena.free_ids == [(8, 5)]  # the ids 8 to 12 are one range
     assert arena.children(ids.TYPES)[:6] == [4, 5, 6, 7, 13, 18]
@@ -286,11 +286,11 @@ def test_holes_that_touch_are_one_hole() -> None:
         arena.locate(30),
         arena.locate(31),
     )  # struct and method stand side by side
-    assert first is not None and second == first + 88
+    assert first is not None and second == first + 80
     arena.release(31)
     arena.release(30)
     assert arena.hole_count == 1 and arena.hole_head == first
-    assert arena.at(first).size == 176
+    assert arena.at(first).size == 160
     assert analyst.check(arena) == []
 
 
@@ -319,22 +319,22 @@ def test_a_hole_at_the_end_is_room_again() -> None:
 
 def test_a_hole_that_fits_is_used_before_the_frontier_is() -> None:
     arena = bare()
-    where = arena.locate(28)  # none and ref (29) stand side by side: two objects of 88
+    where = arena.locate(28)  # none and ref (29) stand side by side: two objects of 80
     assert where is not None
     arena.release(28)
     arena.release(29)
     end = arena.frontier  # (the first release made the register at the end)
     assert (arena.hole_count, arena.hole_head) == (1, where)
     first = arena.make(
-        parent=ids.TYPES, **SMALL, name="aaaaaaaaa"
-    )  # 88 bytes (a name of 9): the front of the hole
+        parent=ids.TYPES, **SMALL, name="aaaaaaaa"
+    )  # 80 bytes (a name of 8): the front of the hole
     assert arena.locate(first) == where
     assert (arena.hole_count, arena.hole_head) == (
         1,
-        where + 88,
+        where + 80,
     )  # what is left is the hole
-    second = arena.make(parent=ids.TYPES, **SMALL, name="bbbbbbbbb")
-    assert arena.locate(second) == where + 88
+    second = arena.make(parent=ids.TYPES, **SMALL, name="bbbbbbbb")
+    assert arena.locate(second) == where + 80
     assert (arena.hole_count, arena.hole_head) == (0, 0)  # the hole is filled up
     assert arena.frontier == end  # nothing was taken at the frontier
     assert analyst.check(arena) == []
@@ -351,20 +351,20 @@ def test_an_object_that_does_not_fit_any_hole_goes_to_the_frontier() -> None:
 
 
 def test_a_hole_is_not_split_into_something_smaller_than_an_object() -> None:
-    """A hole of 88 and an object of 80 leave 8: a hole is at least 8 bytes, so that is a hole."""
+    """A hole of 80 and an object of 72 leave 8: a hole is at least 8 bytes, so that is a hole."""
     arena = bare()
     where = arena.locate(ids.U8)
     assert where is not None
     arena.release(ids.U8)
     small = arena.make(
-        parent=ids.UINT, type=ids.TYPE, name="12345678901234567"
-    )  # 80: a name of 17 bytes
+        parent=ids.UINT, type=ids.TYPE, name="123456789"
+    )  # 72: a name of 9 bytes
     assert arena.locate(small) == where
     made = arena.object(small)
-    assert made is not None and made.size == 80
-    rest = arena.at(where + 80)
+    assert made is not None and made.size == 72
+    rest = arena.at(where + 72)
     assert (rest.size, rest.id) == (8, None)  # what is left is a hole of 8
-    assert (arena.hole_count, arena.hole_head) == (1, where + 80)
+    assert (arena.hole_count, arena.hole_head) == (1, where + 72)
     assert analyst.check(arena) == []
 
 

@@ -1,9 +1,9 @@
 """The band is sorted by weight: the borders end the sections, the room before a border is its reserve.
 
-The image has seven borders, `core` 8000, `original` 4000, `changed` 3000, `state` 2000, `registers` 1750, `index` 1500
-and `temp` 1000, in the order of falling weight, and room (a hole) in front of each: 256 bytes, the room of the fields
+The image has seven borders, `core` 255, `original` 192, `changed` 160, `state` 128, `registers` 96, `index` 80
+and `temp` 64 (the weight is one byte, 256 classes), in the order of falling weight, and room (a hole) in front of each: 256 bytes, the room of the fields
 of the base types in front of `original` (the bands here have no schema, so that the room is all there), and a tenth of
-the type library in front of `core` (whose objects, the bootstrap, have the weight 8000). An object that has a weight stands in the section that
+the type library in front of `core` (whose objects, the bootstrap, have the weight 255). An object that has a weight stands in the section that
 ends at the first border whose weight is not above its own; an object without a weight stands behind the last
 border. These tests hold `make`, `move`, the analyst and the opened band to that.
 """
@@ -37,15 +37,15 @@ CORE_GAP, ORIGINAL_GAP, CHANGED_GAP, STATE_GAP, REGISTERS_GAP, INDEX_GAP, TEMP_G
     at for at, _size in GAPS
 )
 SECTIONS = [
-    (8000, CORE_GAP),  # the weight of the border: before it
-    (5000, ORIGINAL_GAP),  # above original
-    (4000, ORIGINAL_GAP),  # the weight of the border: before it
-    (3500, CHANGED_GAP),
-    (2500, STATE_GAP),
-    (1900, REGISTERS_GAP),
-    (1750, REGISTERS_GAP),  # the weight of the border: before it
-    (1600, INDEX_GAP),
-    (1200, TEMP_GAP),
+    (255, CORE_GAP),  # the weight of the border: before it
+    (224, ORIGINAL_GAP),  # above original
+    (192, ORIGINAL_GAP),  # the weight of the border: before it
+    (176, CHANGED_GAP),
+    (144, STATE_GAP),
+    (112, REGISTERS_GAP),
+    (96, REGISTERS_GAP),  # the weight of the border: before it
+    (88, INDEX_GAP),
+    (72, TEMP_GAP),
 ]
 
 
@@ -91,7 +91,7 @@ def test_every_border_has_room_in_front_of_it_and_the_laws_hold() -> None:
             ids.INDEX,
             ids.TEMP,
         )
-    ] == [8000, 4000, 3000, 2000, 1750, 1500, 1000]
+    ] == [255, 192, 160, 128, 96, 80, 64]
     assert analyst.check(arena) == []
 
 
@@ -107,7 +107,7 @@ def test_an_object_stands_in_the_room_of_its_section(weight: int, room: int) -> 
 def test_a_weight_below_every_border_stands_behind_the_last_one() -> None:
     arena = fresh()
     end = arena.frontier
-    made = leaf(arena, 500)
+    made = leaf(arena, 32)
     assert stands(arena, made) == end
     assert analyst.check(arena) == []
 
@@ -147,13 +147,13 @@ def test_a_section_whose_room_is_used_up_grows_into_the_room_of_the_one_behind_i
         """What is left of the room in front of `original`."""
         return original_room(arena)
 
-    size = view(arena, leaf(arena, 5000, name="a")).size
+    size = view(arena, leaf(arena, 224, name="a")).size
     made = [arena.find(ids.IMAGE, "a")]
     while room() >= size:
-        made.append(leaf(arena, 5000, name=f"{len(made)}"))
+        made.append(leaf(arena, 224, name=f"{len(made)}"))
     before = borders_at(arena)
     last = leaf(
-        arena, 5000, name="grown"
+        arena, 224, name="grown"
     )  # one more than the room holds: the section grows
     after = borders_at(arena)
     assert after[ids.ORIGINAL] > before[ids.ORIGINAL]  # its border moved up
@@ -173,13 +173,13 @@ def test_a_section_that_grows_moves_what_stands_behind_its_border_and_keeps_ever
 ):
     arena = fresh()
     keep = leaf(
-        arena, 3500, name="keeper"
+        arena, 176, name="keeper"
     )  # in the room of `changed`, right behind the border of `original`
-    other = leaf(arena, 1200, name="other")  # in the room of `temp`, further behind
+    other = leaf(arena, 72, name="other")  # in the room of `temp`, further behind
     names = {v.id: v.name for v in arena.objects() if v.id is not None}
     keep_at, other_at = stands(arena, keep), stands(arena, other)
     heavy = [
-        leaf(arena, 5000, name=f"h{i}") for i in range(30)
+        leaf(arena, 224, name=f"h{i}") for i in range(30)
     ]  # the section grows when it has to
     assert analyst.check(arena) == []
     assert (
@@ -215,18 +215,18 @@ def original_room(arena: Arena) -> int:
 def test_compact_closes_the_holes_of_the_tight_sections_and_keeps_every_id() -> None:
     arena = fresh()
     mine = [
-        leaf(arena, 5000, name="a"),
-        leaf(arena, 3500, name="b"),
-        leaf(arena, 2500, name="c"),
+        leaf(arena, 224, name="a"),
+        leaf(arena, 176, name="b"),
+        leaf(arena, 144, name="c"),
     ]
-    gone = leaf(arena, 5000, name="gone")
+    gone = leaf(arena, 224, name="gone")
     arena.release(gone)  # a hole in the middle of a tight section
     names = {v.id: v.name for v in arena.objects() if v.id is not None}
     free_before = holes_in(arena, stands(arena, ids.STATE))
     assert free_before > 0
-    saved = arena.compact(2000)  # `original`, `changed` and `state` are tight
+    saved = arena.compact(128)  # `original`, `changed` and `state` are tight
     assert saved == free_before
-    assert arena.tight == 2000
+    assert arena.tight == 128
     assert (
         holes_in(arena, stands(arena, ids.STATE)) == 0
     )  # no room before the border of `state`
@@ -234,7 +234,7 @@ def test_compact_closes_the_holes_of_the_tight_sections_and_keeps_every_id() -> 
     assert holes_in(arena, stands(arena, ids.TEMP)) > 0
     after = {v.id: v.name for v in arena.objects() if v.id is not None}
     assert after == names  # the same objects, with the same ids
-    for id_, weight in zip(mine, (5000, 3500, 2500), strict=True):
+    for id_, weight in zip(mine, (224, 176, 144), strict=True):
         assert view(arena, id_).word("alloc_weight") == weight
     assert stands(arena, mine[0]) < stands(arena, ids.ORIGINAL)
     assert stands(arena, mine[1]) < stands(arena, ids.CHANGED)
@@ -242,7 +242,7 @@ def test_compact_closes_the_holes_of_the_tight_sections_and_keeps_every_id() -> 
     assert analyst.check(arena) == []
     again = Arena.from_bytes(arena.bytes(), arena.capacity)
     assert (again.tight, again.hole_count, again.hole_head) == (
-        2000,
+        128,
         arena.hole_count,
         arena.hole_head,
     )
@@ -250,11 +250,11 @@ def test_compact_closes_the_holes_of_the_tight_sections_and_keeps_every_id() -> 
 
 def test_a_tight_section_grows_by_what_it_needs_and_no_slack() -> None:
     arena = fresh()
-    arena.compact(2000)
-    size = view(arena, leaf(arena, 5000, name="first")).size
+    arena.compact(128)
+    size = view(arena, leaf(arena, 224, name="first")).size
     for i in range(5):
         before = stands(arena, ids.ORIGINAL)
-        leaf(arena, 5000, name=f"n{i}")
+        leaf(arena, 224, name=f"n{i}")
         assert (
             stands(arena, ids.ORIGINAL) == before + size
         )  # exactly its own size: no room is left over
@@ -266,17 +266,18 @@ def test_a_section_that_is_not_tight_takes_its_slack() -> None:
     arena = fresh()
     assert arena.tight == 0
     # a hole behind the border that holds the slack: the room of `changed`, made larger by a released object
-    arena.release(leaf(arena, 3500, name="big", payload=bytes(1000)))
-    while original_room(arena) >= 80:
-        leaf(arena, 5000, name="fill")  # use up the room in front of `original`
-    leaf(arena, 5000, name="more")  # it grows, and takes more than the object needs
+    arena.release(leaf(arena, 176, name="big", payload=bytes(1000)))
+    size = view(arena, leaf(arena, 224, name="fill")).size
+    while original_room(arena) >= size:
+        leaf(arena, 224, name="fill")  # use up the room in front of `original`
+    leaf(arena, 224, name="more")  # it grows, and takes more than the object needs
     assert original_room(arena) > 100
     assert analyst.check(arena) == []
 
 
 def test_compact_of_zero_closes_nothing_and_says_that_no_section_is_tight() -> None:
     arena = fresh()
-    arena.compact(2000)
+    arena.compact(128)
     walked = [(v.at, v.size) for v in arena.objects()]
     assert arena.compact(0) == 0
     assert arena.tight == 0
@@ -286,7 +287,7 @@ def test_compact_of_zero_closes_nothing_and_says_that_no_section_is_tight() -> N
 
 def test_compact_of_every_section_gives_the_room_back_to_the_band() -> None:
     arena = fresh()
-    leaf(arena, 1200, name="in temp")
+    leaf(arena, 72, name="in temp")
     frontier = arena.frontier
     saved = arena.compact(1)  # every border weighs this much: the whole band is tight
     assert saved > 0
@@ -310,20 +311,20 @@ def test_compact_is_refused_for_a_band_that_is_attached_read_only(
         bootstrap.fill_image(made.arena)
     with shared.attach(path) as seen:
         with pytest.raises(PermissionError):
-            seen.arena.compact(2000)
+            seen.arena.compact(128)
         gc.collect()
 
 
 def test_a_view_of_an_object_that_moved_or_was_released_says_so() -> None:
     arena = fresh()
-    keep = leaf(arena, 3500, name="keeper")
-    still = leaf(arena, 1200, name="still")
+    keep = leaf(arena, 176, name="keeper")
+    still = leaf(arena, 72, name="still")
     old, unmoved = view(arena, keep), view(arena, still)
     at = old.at
     for i in range(
         30
     ):  # the section in front grows: what stands behind its border moves up
-        leaf(arena, 5000, name=f"h{i}")
+        leaf(arena, 224, name=f"h{i}")
     assert stands(arena, keep) > at
     with pytest.raises(StaleViewError, match="no longer at"):
         _ = old.size
@@ -366,7 +367,7 @@ def test_the_register_of_the_free_ids_stands_in_the_section_registers_and_grows_
             < stands(arena, register)
             < stands(arena, ids.REGISTERS)
         )
-        assert view(arena, register).word("alloc_weight") == 1750
+        assert view(arena, register).word("alloc_weight") == 96
     assert len(seen) > 2
     assert analyst.check(arena) == []
     again = Arena.from_bytes(
@@ -381,17 +382,17 @@ def test_every_object_of_the_bootstrap_has_the_weight_of_the_core_and_stands_in_
     arena = fresh()
     core = stands(arena, ids.CORE)
     for id_ in range(1, 35):  # the modules, the base types, the image
-        assert view(arena, id_).word("alloc_weight") == 8000, id_
+        assert view(arena, id_).word("alloc_weight") == 255, id_
         assert stands(arena, id_) < core, id_
     assert (
-        view(arena, 0).word("alloc_weight") == (1 << 64) - 1
-    )  # the root is heavier than all, in no section
+        view(arena, 0).word("alloc_weight") == 255
+    )  # the root has the weight of the core, and stands in no section
 
 
 def test_a_library_object_whose_weight_is_lowered_stands_in_the_wrong_section() -> None:
     arena = fresh()
     view(arena, ids.U8).set_word(
-        "alloc_weight", 2000
+        "alloc_weight", 128
     )  # a weight of `state`, in the room of the type library
     assert "weights" in {finding.law for finding in analyst.check(arena)}
 
@@ -399,7 +400,7 @@ def test_a_library_object_whose_weight_is_lowered_stands_in_the_wrong_section() 
 def test_nothing_under_the_image_is_heavier_than_the_core() -> None:
     arena = fresh()
     with refused("invalid"):
-        leaf(arena, 8001, name="too heavy")
+        leaf(arena, 256, name="too heavy")
 
 
 def test_a_band_that_has_no_room_left_says_no_space_and_nothing_is_written() -> None:
@@ -408,7 +409,7 @@ def test_a_band_that_has_no_room_left_says_no_space_and_nothing_is_written() -> 
     while True:
         before = arena.bytes()
         try:
-            leaf(arena, 5000, name=f"{taken}")
+            leaf(arena, 224, name=f"{taken}")
         except ObjectError as stopped:
             assert "no_space" in str(stopped)
             assert arena.bytes() == before  # refused, nothing written
@@ -438,7 +439,7 @@ def test_a_released_object_of_a_section_is_room_for_that_section_only() -> None:
         type=ids.TYPE,
         name="h",
         context=[1, ids.TYPE],
-        words={"alloc_weight": 5000},
+        words={"alloc_weight": 224},
     )
     assert (
         stands(arena, other) != where
@@ -448,7 +449,7 @@ def test_a_released_object_of_a_section_is_room_for_that_section_only() -> None:
         type=ids.TYPE,
         name="c",
         context=[1, ids.TYPE],
-        words={"alloc_weight": 8000},
+        words={"alloc_weight": 255},
     )
     assert (
         stands(arena, core) == where
@@ -464,7 +465,7 @@ def test_a_border_stands_at_the_frontier_whatever_the_rooms_are() -> None:
         type=ids.BORDER,
         name="late",
         context=[0, 0],
-        words={"alloc_weight": 500},
+        words={"alloc_weight": 32},
     )
     assert stands(arena, border) == end
     assert analyst.check(arena) == []
@@ -473,7 +474,7 @@ def test_a_border_stands_at_the_frontier_whatever_the_rooms_are() -> None:
 def test_a_border_is_lighter_than_the_one_before_it() -> None:
     arena = fresh()
     before = arena.bytes()
-    for weight in (1000, 1500, 4000, 0xFFFF):  # not lighter than temp, the last
+    for weight in (64, 80, 192, 255):  # not lighter than temp, the last
         with refused("invalid"):
             arena.make(
                 parent=ids.IMAGE,
@@ -490,27 +491,27 @@ def test_a_border_is_lighter_than_the_one_before_it() -> None:
         type=ids.BORDER,
         name="last",
         context=[0, 0],
-        words={"alloc_weight": 999},
+        words={"alloc_weight": 63},
     )
     assert analyst.check(arena) == []
 
 
 def test_a_high_weight_is_not_the_child_of_a_lower_one() -> None:
     arena = fresh()
-    holder = leaf(arena, 3500, name="holder", hold=True)
+    holder = leaf(arena, 176, name="holder", hold=True)
     assert arena.make(
-        parent=holder, type=ids.MODULE, name="light", words={"alloc_weight": 3000}
+        parent=holder, type=ids.MODULE, name="light", words={"alloc_weight": 160}
     )
     before = arena.bytes()
     with refused("invalid"):
         arena.make(
-            parent=holder, type=ids.MODULE, name="heavy", words={"alloc_weight": 5000}
+            parent=holder, type=ids.MODULE, name="heavy", words={"alloc_weight": 224}
         )
     assert arena.bytes() == before
     # an object without a weight says nothing: it can hang anywhere
     assert arena.make(parent=holder, type=ids.MODULE, name="none")
     # and the same rule holds for a move
-    heavy = leaf(arena, 5000, name="heavy")
+    heavy = leaf(arena, 224, name="heavy")
     with refused("invalid"):
         arena.move(heavy, holder)
     assert analyst.check(arena) == []
@@ -522,7 +523,7 @@ def test_a_gap_is_on_the_grid_and_only_for_an_object_that_has_no_section() -> No
     with refused("invalid"):
         leaf(arena, gap=7)
     with refused("invalid"):
-        leaf(arena, 5000, gap=8)  # a weighted object stands in its section
+        leaf(arena, 224, gap=8)  # a weighted object stands in its section
     with refused("no_space"):
         leaf(arena, gap=1 << 20)
     assert arena.bytes() == before
@@ -536,7 +537,7 @@ def test_a_gap_is_on_the_grid_and_only_for_an_object_that_has_no_section() -> No
 def test_the_analyst_names_an_object_that_stands_in_the_wrong_section() -> None:
     arena = fresh()
     made = leaf(arena, 0)  # the word is there, with no weight
-    view(arena, made).set_word("alloc_weight", 5000)
+    view(arena, made).set_word("alloc_weight", 224)
     laws = [f.law for f in analyst.check(arena)]
     assert laws == ["weights"]
 
@@ -545,17 +546,17 @@ def test_the_analyst_names_borders_that_are_not_in_the_order_of_falling_weight()
     None
 ):
     arena = fresh()
-    view(arena, ids.CHANGED).set_word("alloc_weight", 4500)
+    view(arena, ids.CHANGED).set_word("alloc_weight", 208)
     assert {f.law for f in analyst.check(arena)} == {"weights"}
 
 
 def test_an_opened_band_keeps_its_rooms() -> None:
     arena = fresh()
-    leaf(arena, 5000)
+    leaf(arena, 224)
     again = Arena.from_bytes(arena.bytes(), arena.capacity)
     assert analyst.check(again) == []
     assert (again.hole_count, again.hole_head) == (arena.hole_count, arena.hole_head)
-    made = leaf(again, 3500)
+    made = leaf(again, 176)
     assert stands(again, made) == CHANGED_GAP
 
 
@@ -569,7 +570,7 @@ def test_random_weights_keep_every_law(seed: int) -> None:
         choice = rng.random()
         before = arena.bytes()
         if choice < 0.6 or not made:
-            weight = rng.choice([None, None, 0, 500, 1500, 2500, 3500, 4000, 5000])
+            weight = rng.choice([None, None, 0, 32, 80, 144, 176, 192, 224])
             try:
                 made.append(
                     leaf(

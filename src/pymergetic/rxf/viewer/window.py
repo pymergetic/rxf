@@ -483,9 +483,9 @@ class MainWindow(QMainWindow):
             self,
             "Compact",
             "Sections whose border weighs this much or more are pulled together (0: none):",
-            self.editor.arena.tight or 2000,
+            self.editor.arena.tight or 128,
             0,
-            1 << 30,
+            255,
         )
         if ok:
             self.compact_band(weight)

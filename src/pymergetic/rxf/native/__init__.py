@@ -49,6 +49,7 @@ ABI: dict[str, tuple[Any, tuple[Any, ...]]] = {
     "word_offset": (ctypes.c_uint64, (_u, ctypes.c_uint)),
     "word_set": (ctypes.c_int32, (_u, _u, ctypes.c_uint, ctypes.c_uint64)),
     "type_set": (ctypes.c_int32, (_u, _u, ctypes.c_uint64)),
+    "weight_set": (ctypes.c_int32, (_u, _u, ctypes.c_uint64)),
     "form_init": (None, (_u,)),
     "form_bits": (None, (_u, ctypes.c_uint, ctypes.c_uint)),
     "form_word": (None, (_u, ctypes.c_uint)),

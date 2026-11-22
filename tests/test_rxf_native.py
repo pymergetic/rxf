@@ -104,7 +104,7 @@ def test_the_native_code_has_the_weight_of_the_core_and_stands_in_its_section(
     assert module is not None
     for id_ in (module, native.holder(arena), *made.values()):
         view = arena.object(id_)
-        assert view is not None and view.word("alloc_weight") == 8000
+        assert view is not None and view.word("alloc_weight") == 255
         at = arena.locate(id_)
         assert (
             at is not None and at < core
@@ -116,7 +116,7 @@ def test_a_maker_can_place_the_native_code_in_another_section_or_nowhere(
     blobs: dict[str, bytes],
 ) -> None:
     arena = bootstrap.new_arena(1 << 18)
-    placed = native.fill(arena, blobs, "x86_64", weight=4000)  # `original`
+    placed = native.fill(arena, blobs, "x86_64", weight=192)  # `original`
     original, core = arena.locate(ids.ORIGINAL), arena.locate(ids.CORE)
     assert original is not None and core is not None
     for id_ in placed.values():

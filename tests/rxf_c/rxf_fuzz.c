@@ -114,8 +114,10 @@ static int fuzz_forms(void) {
         CHECK(layout.size == size && layout.payload_len == form.payload_len);
         CHECK(layout.name_len == form.name_len && layout.context_len == form.context_len);
         for (unsigned role = 0; role < pymergetic_rxf_object_role_limit; role++) {
-            CHECK((pymergetic_rxf_object_word_offset(&layout, role) != 0)
-                  == (pymergetic_rxf_object_form_has_word(&form, role) != 0));
+            /* the weight is a byte of the prefix and no word: the layout says so with its own field */
+            const int on = role == pymergetic_rxf_object_word_alloc_weight ? layout.has_weight != 0
+                                                                           : pymergetic_rxf_object_word_offset(&layout, role) != 0;
+            CHECK(on == (pymergetic_rxf_object_form_has_word(&form, role) != 0));
         }
         /* one byte less is refused, and nothing of the object is written */
         uint8_t *small = malloc(size - 1);
@@ -163,7 +165,7 @@ static int make_random(uint8_t *band, uint64_t *holders, size_t *holder_count, s
             spec.word[extra[i]] = rnd();
             if (extra[i] == pymergetic_rxf_object_word_alloc_weight && below(2)) {
                 /* a weight that a section can have: the borders of the arena are the objects of the type border */
-                spec.word[extra[i]] = 500 * (below(10));
+                spec.word[extra[i]] = 25 * (below(10));
             }
         }
     }
@@ -425,8 +427,8 @@ static int fuzz_damage(void) {
 /* ---- sections: borders, weights, and sections that grow -------------------------------------------- */
 
 enum { border_count = 3, live_max = 256 };
-static const uint64_t border_weights[border_count] = {4000, 3000, 2000};
-static const uint64_t object_weights[] = {5000, 3500, 2500, 1500, 0};
+static const uint64_t border_weights[border_count] = {192, 160, 128};
+static const uint64_t object_weights[] = {224, 176, 144, 80, 0};
 
 /* a border (the type `border` need not exist: the bootstrap is not here) or an object with a weight, under the root */
 static int32_t make_in_section(uint8_t *band, int border, uint64_t weight, uint64_t gap, uint64_t payload,
@@ -524,7 +526,7 @@ static int fuzz_sections(void) {
             } else if (below(25) == 0) {
                 /* the band is pulled together up to a border (or not at all: 0), or all of it (1): ids stay, the
                  * objects keep their sections */
-                static const uint64_t lines[] = {0, 1, 2000, 3000, 4000, 2500};
+                static const uint64_t lines[] = {0, 1, 128, 160, 192, 144};
                 uint64_t saved = 0;
                 CHECK(pymergetic_rxf_arena_compact(band, lines[below(sizeof lines / sizeof lines[0])], &saved)
                       == pymergetic_rxf_object_status_ok);

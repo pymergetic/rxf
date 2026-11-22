@@ -173,7 +173,7 @@ def test_identical_lines_of_bytes_are_folded_into_one(window: MainWindow) -> Non
     lines = window.detail.bytes.lines
     folded = [line for line in lines if line.folded]
     assert (
-        len(folded) == 1 and folded[0].length == 224
+        len(folded) == 1 and folded[0].length == 208
     )  # the empty part of the table of the lengths
     assert (
         sum(line.length for line in lines) == window.editor.band.rows[0].size
@@ -638,19 +638,19 @@ def test_the_make_dialog_asks_for_what_make_needs(
     )  # and the children
     dialog.name_edit.setText("typed")
     dialog.hold_box.setChecked(True)
-    dialog.section_box.setCurrentIndex(dialog.section_box.findData(4000))  # `original`
+    dialog.section_box.setCurrentIndex(dialog.section_box.findData(192))  # `original`
     assert dialog.section_box.itemText(0).startswith("the end of the band")
     assert [
         dialog.section_box.itemData(i) for i in range(dialog.section_box.count())
     ] == [
         None,
-        8000,
-        4000,
-        3000,
-        2000,
-        1750,
-        1500,
-        1000,
+        255,
+        192,
+        160,
+        128,
+        96,
+        80,
+        64,
     ]
     dialog.payload_edit.setText("00 ff 10")
     values = dialog.values()
@@ -661,7 +661,7 @@ def test_the_make_dialog_asks_for_what_make_needs(
         True,
     )
     assert (values.weight, values.payload, values.before) == (
-        4000,
+        192,
         b"\x00\xff\x10",
         None,
     )
@@ -738,9 +738,9 @@ def test_the_band_menu_compacts_builds_and_drops_the_index_and_recovers(
 ) -> None:
     titles = [action.text() for action in window.menuBar().actions()]
     assert "Band" in titles
-    window.compact_band(2000)
-    assert window.editor.arena.tight == 2000
-    assert "compact from weight 2000" in window.statusBar().currentMessage()
+    window.compact_band(128)
+    assert window.editor.arena.tight == 128
+    assert "compact from weight 128" in window.statusBar().currentMessage()
     window.a_drop_index.trigger()
     assert window.editor.arena.index_at == 0
     window.a_build_index.trigger()

@@ -3,9 +3,9 @@
 from collections.abc import Mapping, Sequence
 
 
-REGISTER_WEIGHT: int = 1750
+REGISTER_WEIGHT: int = 96
 
-INDEX_WEIGHT: int = 1500
+INDEX_WEIGHT: int = 80
 
 FIXED_IDS: int = 256
 

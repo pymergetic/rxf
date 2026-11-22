@@ -161,13 +161,18 @@ def encode(shape: dict[str, Any]) -> bytes:
         prefix.append(len(context))
     if payload is not None and (type_ is None or FIXED.get(type_) != len(payload)):
         prefix += le(len(payload), width_of(len(payload)))
+    if "alloc_weight" in words:
+        prefix.append(
+            words["alloc_weight"]
+        )  # the weight is one byte of the prefix, behind the payload length
 
-    grid = bool(words)  # an object without words keeps no grid
+    # an object without words keeps no grid; the weight is no word
+    grid = any(name_ != "alloc_weight" for name_ in words)
     body = bytearray()
     if grid:
         body += bytes(pad8(len(prefix)) - len(prefix))
     for name_ in ALL_NAMES:
-        if name_ in words:
+        if name_ in words and name_ != "alloc_weight":
             body += le(words[name_], 8)
     for value in context or []:
         body += le(value, 8)
@@ -202,7 +207,10 @@ def random_shape(rng: random.Random) -> dict[str, Any]:
             name for name in WORD_NAMES if rng.random() < rng.choice([0.1, 0.4, 0.9])
         ]
         if chosen:
-            shape["words"] = {name: rng.getrandbits(64) for name in chosen}
+            shape["words"] = {
+                name: rng.getrandbits(8 if name == "alloc_weight" else 64)
+                for name in chosen
+            }
     if rng.random() < 0.25:
         # words of the extension: a few roles, near and far
         extra = rng.sample(EXT_NAMES, rng.choice([1, 1, 2, 5]))

@@ -6,7 +6,7 @@
  *
  *   prefix    byte 0, the caps bytes, the type (1, 2, 4 or 8 bytes), the name
  *             length (1), the context length (1), the payload length (1, 2, 4
- *             or 8 bytes); padded to 8 when words follow
+ *             or 8 bytes), the weight (1); padded to 8 when words follow
  *   words     8 bytes for every set word bit, in the order of the bits
  *   context   as many words as the context length says
  *   payload   as many bytes as the payload length says
@@ -162,7 +162,8 @@ PYMERGETIC_RXF_OBJECT_SNIPPET uint64_t pymergetic_rxf_object_words_mask(const py
         }
         mask |= (uint64_t)((*byte >> 1) & 0x3Fu) << (pymergetic_rxf_object_role_ext_first + 6u * (k - 1u));
     }
-    return mask;
+    /* the bit of alloc.weight switches a byte of the prefix, not a word of 8 bytes: it is no role of the mask */
+    return mask & ~((uint64_t)1 << pymergetic_rxf_object_word_alloc_weight);
 }
 
 /* ---- the layout --------------------------------------------------------------------------- */
@@ -184,9 +185,12 @@ typedef struct {
     uint8_t has_payload;
     uint8_t has_name;      /* a name of length 0 is a name, no name bit is none */
     uint8_t has_context;
+    uint8_t has_weight;    /* alloc.weight: one byte of the prefix, behind the payload length */
+    uint8_t weight_at;     /* its place, from the first byte of the object (0 when there is none) */
+    uint8_t weight;        /* 0 when there is none: an object without a weight is an object of weight 0 */
 } pymergetic_rxf_object_layout_t;
 
-typedef char pymergetic_rxf_object_layout_is_72_bytes[sizeof(pymergetic_rxf_object_layout_t) == 72 ? 1 : -1];
+typedef char pymergetic_rxf_object_layout_is_80_bytes[sizeof(pymergetic_rxf_object_layout_t) == 80 ? 1 : -1];
 
 /* Read the layout of the object at `object`, looking at no more than `avail`
  * bytes. A status other than ok means nothing was learned, with one exception:
@@ -252,11 +256,12 @@ PYMERGETIC_RXF_OBJECT_SNIPPET int32_t pymergetic_rxf_object_layout(
     const unsigned has_payload = (c1 >> 4) & 1u;
     const unsigned has_name = (c2 >> 3) & 1u;
     const unsigned has_context = (c3 >> 5) & 1u;
+    const unsigned has_weight = c3 & 1u; /* the bit of alloc.weight */
     if (payload_width && !has_payload) {
         return pymergetic_rxf_object_status_reserved;
     }
 
-    const unsigned prefix_len = caps_len + type_width + has_name + has_context + payload_width;
+    const unsigned prefix_len = caps_len + type_width + has_name + has_context + payload_width + has_weight;
     if (avail < prefix_len) {
         return pymergetic_rxf_object_status_cut;
     }
@@ -270,6 +275,7 @@ PYMERGETIC_RXF_OBJECT_SNIPPET int32_t pymergetic_rxf_object_layout(
     pos += has_context;
 
     uint64_t payload_len = 0;
+    const unsigned weight_at = pos + payload_width;
     if (payload_width) {
         payload_len = pymergetic_rxf_object_load(bytes + pos, payload_width);
     } else if (has_payload) {
@@ -312,6 +318,9 @@ PYMERGETIC_RXF_OBJECT_SNIPPET int32_t pymergetic_rxf_object_layout(
     out->has_payload = (uint8_t)has_payload;
     out->has_name = (uint8_t)has_name;
     out->has_context = (uint8_t)has_context;
+    out->has_weight = (uint8_t)has_weight;
+    out->weight_at = (uint8_t)(has_weight ? weight_at : 0u);
+    out->weight = has_weight ? bytes[weight_at] : (uint8_t)0;
     return pymergetic_rxf_object_status_ok;
 }
 
@@ -342,6 +351,19 @@ PYMERGETIC_RXF_OBJECT_SNIPPET int32_t pymergetic_rxf_object_word_set(
         return pymergetic_rxf_object_status_missing;
     }
     pymergetic_rxf_object_store((uint8_t *)object + offset, 8, value);
+    return pymergetic_rxf_object_status_ok;
+}
+
+/* the setter of the weight: missing when the object has no weight byte, invalid for a value above 255 */
+PYMERGETIC_RXF_OBJECT_SNIPPET int32_t pymergetic_rxf_object_weight_set(
+    pymergetic_rxf_object_t *object, const pymergetic_rxf_object_layout_t *layout, uint64_t value) {
+    if (!layout->has_weight) {
+        return pymergetic_rxf_object_status_missing;
+    }
+    if (value > 0xFFu) {
+        return pymergetic_rxf_object_status_invalid;
+    }
+    ((uint8_t *)object)[layout->weight_at] = (uint8_t)value;
     return pymergetic_rxf_object_status_ok;
 }
 

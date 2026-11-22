@@ -74,7 +74,7 @@ enum {
 enum { pymergetic_rxf_arena_free_first = 4 };
 
 /* the root is always this big: the first thing the arena has to read */
-enum { pymergetic_rxf_arena_root_size = 432 };
+enum { pymergetic_rxf_arena_root_size = 424 };
 
 /* The fields of a type: objects of the type `field`, children of the type whose instances they describe. The
  * context of a field object is three words: its kind, its position (the index of the context word of an instance
@@ -94,15 +94,15 @@ enum {
 #define PYMERGETIC_RXF_ARENA_MAGIC UINT64_C(0x00216A6230667872)
 
 /* the weight of the root: the highest there is, it is pinned */
-#define PYMERGETIC_RXF_ARENA_ROOT_WEIGHT UINT64_MAX
+#define PYMERGETIC_RXF_ARENA_ROOT_WEIGHT UINT64_C(255)
 
 /* The weight of the register of the free ids. The arena makes the register itself, so the arena says which section
  * it stands in: the one that ends at the border `registers`, which takes this weight (see bootstrap.py). A band
  * without that border has the register behind its last border, where the band grows. */
-#define PYMERGETIC_RXF_ARENA_REGISTER_WEIGHT UINT64_C(1750)
+#define PYMERGETIC_RXF_ARENA_REGISTER_WEIGHT UINT64_C(96)
 
 /* The weight of the index of the ids: the section that ends at the border `index`, as for the register. */
-#define PYMERGETIC_RXF_ARENA_INDEX_WEIGHT UINT64_C(1500)
+#define PYMERGETIC_RXF_ARENA_INDEX_WEIGHT UINT64_C(80)
 
 /* everything `make` needs: the form says which words, how long the name, the
  * context and the payload are; the values are here. The words the arena gives

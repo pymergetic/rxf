@@ -45,7 +45,7 @@ ENV = {
     "PATH": "/usr/bin:/bin",
     "PYTHONPATH": ":".join(str(p) for p in (ROOT / "tools", ROOT / "src", ROOT, HERE)),
 }
-EPOCH_AT = 144  # the root: 16 bytes of header and caps, ten words, six world words, then the epoch
+EPOCH_AT = 136  # the root: 16 bytes of prefix and padding, nine words, six world words, then the epoch
 
 
 def fresh() -> Arena:
