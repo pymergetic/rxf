@@ -19,7 +19,15 @@ import pytest
 
 build_ext.build()
 
-from pymergetic.rxf import Arena, Object, ObjectError, analyst, bootstrap, ids
+from pymergetic.rxf import (
+    Arena,
+    Object,
+    ObjectError,
+    StaleViewError,
+    analyst,
+    bootstrap,
+    ids,
+)
 from tests.rxf_doc import GAPS
 from tests.rxf_seeds import seeds
 
@@ -294,6 +302,30 @@ def test_compact_is_refused_for_a_band_that_is_attached_read_only(
         with pytest.raises(PermissionError):
             seen.arena.compact(2000)
         gc.collect()
+
+
+def test_a_view_of_an_object_that_moved_or_was_released_says_so() -> None:
+    arena = fresh()
+    keep = leaf(arena, 3500, name="keeper")
+    still = leaf(arena, 1200, name="still")
+    old, unmoved = view(arena, keep), view(arena, still)
+    at = old.at
+    for i in range(
+        30
+    ):  # the section in front grows: what stands behind its border moves up
+        leaf(arena, 5000, name=f"h{i}")
+    assert stands(arena, keep) > at
+    with pytest.raises(StaleViewError, match="no longer at"):
+        _ = old.size
+    with pytest.raises(StaleViewError):
+        old.describe()
+    assert unmoved.name == b"still"  # what did not move is read as before
+    assert view(arena, keep).name == b"keeper"  # a view taken now is right
+    again = view(arena, keep)
+    arena.release(keep)
+    with pytest.raises(StaleViewError):  # a view of what was released
+        _ = again.name
+    assert isinstance(StaleViewError("x"), ObjectError)
 
 
 def register_of(arena: Arena) -> int:

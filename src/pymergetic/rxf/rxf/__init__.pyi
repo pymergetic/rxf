@@ -11,6 +11,9 @@ class ObjectError(ValueError):
 class BusyError(ObjectError):
     pass
 
+class StaleViewError(ObjectError):
+    pass
+
 def words() -> list[tuple[str, int, int]]:
     """the words: name, caps byte and bit of each, in the order of the bits"""
 

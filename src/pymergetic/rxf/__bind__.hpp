@@ -27,6 +27,11 @@ struct busy_error : error {
     using error::error;
 };
 
+/* a view whose object is no longer where it was: StaleViewError, an ObjectError */
+struct stale_error : error {
+    using error::error;
+};
+
 /* the name of a pymergetic_rxf_status_* */
 const char *status_name(int32_t status);
 

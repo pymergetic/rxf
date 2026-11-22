@@ -119,6 +119,7 @@ NB_MODULE(rxf, m) {
     nb::exception<bind::error> object_error(m, "ObjectError", PyExc_ValueError);
     /* registered after its base: the more special translation is tried first */
     nb::exception<bind::busy_error>(m, "BusyError", object_error);
+    nb::exception<bind::stale_error>(m, "StaleViewError", object_error);
 
     nb::module_ ids = m.def_submodule("ids", "the ids of the objects that exist from the start");
     for (const bind::id_row &row : bind::id_rows) {

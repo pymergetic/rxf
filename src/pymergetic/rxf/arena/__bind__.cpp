@@ -66,15 +66,63 @@ struct view_t {
     nb::object owner;
     space_t *space;
     uint64_t at;
+    uint64_t id = 0;
+    bool has_id = false; /* an object with an identity is known by it: see `fresh` */
 };
+
+/* A view is a position, and a write door may move the objects behind a section that grows (and `compact` all of
+ * them). So a view of an object with an id remembers the id, and every use checks that the object that stands at the
+ * position still has it: a view of what moved or was released says so (StaleViewError) and never reads another object. */
+view_t make_view(nb::handle owner, space_t *space, uint64_t at) {
+    view_t view{nb::borrow(owner), space, at};
+    object::layout_t layout;
+    if (space->band().layout_at(at, layout) == pymergetic_rxf_status_ok) {
+        const std::optional<uint64_t> id = space->band().at(at)->word(layout, pymergetic_rxf_object_word_identity_me);
+        if (id) {
+            view.id = *id;
+            view.has_id = true;
+        }
+    }
+    return view;
+}
+
+[[noreturn]] void stale(const view_t &view);
+
+void fresh(const view_t &view, const object::layout_t &layout) {
+    if (!view.has_id) {
+        return;
+    }
+    const std::optional<uint64_t> id = view.space->band().at(view.at)->word(layout, pymergetic_rxf_object_word_identity_me);
+    if (!id || *id != view.id) {
+        stale(view);
+    }
+}
+
+[[noreturn]] void stale(const view_t &view) {
+    throw stale_error("the object " + std::to_string(view.id) + " is no longer at " + std::to_string(view.at) +
+                      ": a door that writes moved it, or it was released");
+}
 
 object::layout_t layout_of(const view_t &view) {
     object::layout_t layout;
-    check(view.space->band().layout_at(view.at, layout));
+    const int32_t status = view.space->band().layout_at(view.at, layout);
+    if (status != pymergetic_rxf_status_ok && status != pymergetic_rxf_status_busy && view.has_id) {
+        stale(view); /* nothing that is an object stands there any more */
+    }
+    check(status);
+    fresh(view, layout);
     return layout;
 }
 
 object::object_t *object_of(const view_t &view) {
+    if (view.has_id) {
+        try {
+            layout_of(view); /* the check */
+        } catch (const busy_error &) {
+            /* the structure is being written, or a writer died in it: the gate can still be read and the lock taken
+             * (that is how it is recovered), and nothing here reads more than byte 0 */
+        }
+    }
     return view.space->band().at(view.at);
 }
 
@@ -513,14 +561,14 @@ void bind_arena(nb::module_ &m) {
                      return std::nullopt;
                  }
                  check(status);
-                 return view_t{nb::borrow(self.h), self.p, at};
+                 return make_view(self.h, self.p, at);
              },
              nb::arg("id"), "the object with an id, None when there is none")
         .def("at",
              [](nb::pointer_and_handle<space_t> self, uint64_t at) {
                  object::layout_t layout;
                  check(self.p->band().layout_at(at, layout));
-                 return view_t{nb::borrow(self.h), self.p, at};
+                 return make_view(self.h, self.p, at);
              },
              nb::arg("at"), "the object at a position")
         .def("objects",
@@ -531,7 +579,7 @@ void bind_arena(nb::module_ &m) {
                  while (at < frontier) {
                      uint64_t next;
                      check(self.p->band().next(at, next));
-                     out.push_back(view_t{nb::borrow(self.h), self.p, at});
+                     out.push_back(make_view(self.h, self.p, at));
                      at = next;
                  }
                  return out;
