@@ -283,7 +283,11 @@ def test_an_object_is_what_make_was_told() -> None:
         b"abc",
         [7, 8],
     )
-    assert (view.word("alloc_weight"), view.word("magic"), view.word("lock")) == (
+    assert (
+        view.word("alloc_weight"),
+        view.word("magic"),
+        view.word("alloc_reserve"),
+    ) == (
         99,
         5,
         None,
@@ -291,7 +295,7 @@ def test_an_object_is_what_make_was_told() -> None:
     assert view.word("ring_parent") == ids.TYPES
     assert view.word("alloc_span") is None
     with pytest.raises(ObjectError, match="missing"):
-        view.set_word("lock", 1)  # the object has not switched the word on
+        view.set_word("alloc_reserve", 1)  # the object has not switched the word on
     view.set_word("magic", 6)
     assert view.word("magic") == 6
     assert analyst.check(arena) == []

@@ -73,7 +73,7 @@ PYMERGETIC_RXF_SNIPPET uint64_t pymergetic_rxf_object_pad8(uint64_t n) {
 /* The roles of the words, in the order of their bits: byte 1 first, the lowest
  * bit first, then byte 2, and so on. The number of a role is the number of its
  * bit in the word mask, so the place of a word is the number of set bits below
- * it. The roles 0 to 20 are named; the roles 21 to 62 are switched by the extension bytes of the
+ * it. The roles 0 to 19 are named; the roles 20 to 61 are switched by the extension bytes of the
  * gate (words/header/caps.h) and have no name yet: a word of such a role is a word of 8 bytes that
  * every reader finds the place of, and none can say what it is. */
 enum {
@@ -90,15 +90,14 @@ enum {
     pymergetic_rxf_object_word_alloc_prev = 10,
     pymergetic_rxf_object_word_alloc_next = 11,
     pymergetic_rxf_object_word_magic = 12,
-    pymergetic_rxf_object_word_lock = 13,
-    pymergetic_rxf_object_word_alloc_reserve = 14,
-    pymergetic_rxf_object_word_version_current = 15,
-    pymergetic_rxf_object_word_version_back = 16,
-    pymergetic_rxf_object_word_version_prev = 17,
-    pymergetic_rxf_object_word_version_next = 18,
-    pymergetic_rxf_object_word_acl_allow = 19,
-    pymergetic_rxf_object_word_acl_deny = 20,
-    pymergetic_rxf_object_word_count = 21
+    pymergetic_rxf_object_word_alloc_reserve = 13,
+    pymergetic_rxf_object_word_version_current = 14,
+    pymergetic_rxf_object_word_version_back = 15,
+    pymergetic_rxf_object_word_version_prev = 16,
+    pymergetic_rxf_object_word_version_next = 17,
+    pymergetic_rxf_object_word_acl_allow = 18,
+    pymergetic_rxf_object_word_acl_deny = 19,
+    pymergetic_rxf_object_word_count = 20
 };
 
 /* The byte that switches a role, as the form numbers its bytes: 1 to 4 are caps bytes, and 6 to 12 are the
@@ -110,7 +109,7 @@ PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_word_byte(unsigned role) {
     if (role < 8) {
         return 2;
     }
-    if (role < 15) {
+    if (role < 14) {
         return 3;
     }
     if (role < pymergetic_rxf_object_role_ext_first) {
@@ -133,14 +132,14 @@ PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_word_bit(unsigned role) {
     if (role < 13) {
         return role - 8;
     }
-    if (role < 15) {
-        return 6 + (role - 13);
+    if (role < 14) {
+        return 7; /* alloc.reserve: bit 6 of byte 3 is free */
     }
-    if (role < 19) {
-        return role - 15;
+    if (role < 18) {
+        return role - 14;
     }
     if (role < pymergetic_rxf_object_role_ext_first) {
-        return 4 + (role - 19);
+        return 4 + (role - 18);
     }
     return 1 + (role - pymergetic_rxf_object_role_ext_first) % 6u;
 }
@@ -154,8 +153,8 @@ PYMERGETIC_RXF_SNIPPET uint64_t pymergetic_rxf_object_words_mask(const pymergeti
     const uint64_t c4 = pymergetic_rxf_object_caps_value(object, 4);
     uint64_t mask = (c1 >> 5)
         | ((c2 & 0x07u) << 3) | (((c2 >> 4) & 0x03u) << 6)
-        | ((c3 & 0x1Fu) << 8) | (((c3 >> 6) & 0x03u) << 13)
-        | ((c4 & 0x0Fu) << 15) | (((c4 >> 4) & 0x03u) << 19);
+        | ((c3 & 0x1Fu) << 8) | (((c3 >> 7) & 0x01u) << 13)
+        | ((c4 & 0x0Fu) << 14) | (((c4 >> 4) & 0x03u) << 18);
     for (unsigned k = 1; k <= pymergetic_rxf_object_ext_max; k++) {
         const uint8_t *byte = pymergetic_rxf_object_ext_at(object, k);
         if (byte == NULL) {
@@ -242,7 +241,7 @@ PYMERGETIC_RXF_SNIPPET int32_t pymergetic_rxf_object_layout(
     const unsigned c5 = pymergetic_rxf_object_caps_value(object, 5);
 
     /* the bits that are free stay free: a reader that skipped them would read another format */
-    if ((c2 & 0xC0u) || (c4 & 0xC0u) || (c5 & 0xF0u)) {
+    if ((c2 & 0xC0u) || (c3 & 0x40u) || (c4 & 0xC0u) || (c5 & 0xF0u)) {
         return pymergetic_rxf_status_reserved;
     }
     const unsigned type_width = c1 & 0x0Fu;

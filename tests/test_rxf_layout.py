@@ -340,7 +340,7 @@ def test_the_lock_of_the_gate_changes_nothing_of_the_layout() -> None:
 
 
 @pytest.mark.parametrize(
-    "roles", [[21], [26], [27], [21, 62], [40], list(range(21, 63))]
+    "roles", [[20], [25], [26], [20, 61], [39], list(range(20, 62))]
 )
 def test_words_of_the_extension_have_their_place_by_the_number_of_their_role(
     roles: list[int],
@@ -352,7 +352,7 @@ def test_words_of_the_extension_have_their_place_by_the_number_of_their_role(
     seen = decode(raw, fixed_length=1)
     assert seen["words"] == words
     assert raw[0] & 0x80  # the gate says an extension follows
-    last = (max(roles) - 21) // 6 + 1  # the chain is as long as the highest role needs
+    last = (max(roles) - 20) // 6 + 1  # the chain is as long as the highest role needs
     chain = raw[
         3 : 3 + last
     ]  # byte 0, caps byte 1 (the type) and caps byte 2 (the name), then the chain

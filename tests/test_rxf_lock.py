@@ -124,17 +124,17 @@ def test_extension_roles_are_made_found_and_kept_through_the_arena() -> None:
         parent=ids.IMAGE,
         type=ids.MODULE,
         name="wide",
-        words={"role_21": 5, "role_40": 7, "role_62": 9, "alloc_weight": 0},
+        words={"role_20": 5, "role_39": 7, "role_61": 9, "alloc_weight": 0},
     )
     view = arena.object(made)
     assert view is not None
     assert view.gate & 0x80  # the gate says an extension follows
-    assert [view.word(r) for r in ("role_21", "role_40", "role_62")] == [5, 7, 9]
-    assert view.word("role_22") is None  # not switched on
+    assert [view.word(r) for r in ("role_20", "role_39", "role_61")] == [5, 7, 9]
+    assert view.word("role_21") is None  # not switched on
     assert laws(arena) == []
     again = Arena.from_bytes(arena.bytes(), arena.capacity)
     found = again.object(made)
-    assert found is not None and found.word("role_62") == 9 and found.size == view.size
+    assert found is not None and found.word("role_61") == 9 and found.size == view.size
     assert laws(again) == []
     arena.release(made)
     assert laws(arena) == []

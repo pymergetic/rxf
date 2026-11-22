@@ -568,7 +568,9 @@ def test_byte_0_of_the_form_is_the_gate(
         # a word of the extension: the form writes the gate bit and the chain
         wide = Form()
         door["form_init"](address(wide))
-        door["form_word"](address(wide), 40)  # role 40: the fourth extension byte
+        door["form_word"](
+            address(wide), 39
+        )  # role 39: the fourth extension byte, its bit 2
         assert door["form_size"](address(wide), address(size)) == STATUS["ok"]
         assert (
             size.value == 16

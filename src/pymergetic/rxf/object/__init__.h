@@ -65,11 +65,11 @@ enum {
     pymergetic_rxf_object_gate_names = 0x3Fu,
     pymergetic_rxf_object_gate_lock = 0x40u,
     pymergetic_rxf_object_gate_ext = 0x80u,
-    /* how many extension bytes this build reads: they switch the roles 21 to 62 (six to a byte) */
+    /* how many extension bytes this build reads: they switch the roles 20 to 61 (six to a byte) */
     pymergetic_rxf_object_ext_max = 7,
     /* the first role that an extension byte switches, and the first role there is no room for */
-    pymergetic_rxf_object_role_ext_first = 21,
-    pymergetic_rxf_object_role_limit = 63
+    pymergetic_rxf_object_role_ext_first = 20,
+    pymergetic_rxf_object_role_limit = 62
 };
 
 /* The gate read as a byte (the bits of the struct, as the popcount wants them). Bit 6 can be set and cleared

@@ -14,9 +14,9 @@ def words() -> list[tuple[str, int, int]]:
 def status_name(status: int) -> str:
     """the name of a status the core answers"""
 
-ROLE_EXT_FIRST: int = 21
+ROLE_EXT_FIRST: int = 20
 
-ROLE_LIMIT: int = 63
+ROLE_LIMIT: int = 62
 
 EXT_MAX: int = 7
 

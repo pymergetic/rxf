@@ -31,7 +31,7 @@ const char *const word_names[pymergetic_rxf_object_word_count] = {
     "identity_me", "identity_prev", "identity_next",
     "hold_head", "hold_count",
     "alloc_weight", "alloc_span", "alloc_prev", "alloc_next",
-    "magic", "lock", "alloc_reserve",
+    "magic", "alloc_reserve",
     "version_current", "version_back", "version_prev", "version_next",
     "acl_allow", "acl_deny",
 };
@@ -80,7 +80,7 @@ void check(int32_t status) {
     }
 }
 
-/* the roles 21 and up have no name: `role_21` ... `role_62`, a word that every reader finds the place of */
+/* the roles 20 and up have no name: `role_20` ... `role_61`, a word that every reader finds the place of */
 const char *word_name(unsigned role) {
     static const std::vector<std::string> extension = [] {
         std::vector<std::string> names;

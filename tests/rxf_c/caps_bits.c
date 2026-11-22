@@ -81,15 +81,16 @@ int main(void) {
     CHECK_ALL(T2, 0x3F, u.s.identity_me = 1; u.s.identity_prev = 1; u.s.identity_next = 1;
               u.s.name_len = 1; u.s.hold_head = 1; u.s.hold_count = 1;);
 
-    /* byte 3 */
+    /* byte 3: bit 6 is free (the lock is in the gate) */
     CHECK(T3, alloc_weight, 1, 0x01);
     CHECK(T3, alloc_span, 1, 0x02);
     CHECK(T3, alloc_prev, 1, 0x04);
     CHECK(T3, alloc_next, 1, 0x08);
     CHECK(T3, magic, 1, 0x10);
     CHECK(T3, context, 1, 0x20);
-    CHECK(T3, lock, 1, 0x40);
     CHECK(T3, alloc_reserve, 1, 0x80);
+    CHECK_ALL(T3, 0xBF, u.s.alloc_weight = 1; u.s.alloc_span = 1; u.s.alloc_prev = 1; u.s.alloc_next = 1;
+              u.s.magic = 1; u.s.context = 1; u.s.alloc_reserve = 1;);
 
     /* byte 4: bits 6 and 7 are free */
     CHECK(T4, version_current, 1, 0x01);

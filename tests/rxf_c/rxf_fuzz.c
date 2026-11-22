@@ -152,7 +152,7 @@ static int make_random(uint8_t *band, uint64_t *holders, size_t *holder_count, s
     }
     static const unsigned extra[] = {
         pymergetic_rxf_object_word_alloc_weight, pymergetic_rxf_object_word_alloc_span,
-        pymergetic_rxf_object_word_magic, pymergetic_rxf_object_word_lock,
+        pymergetic_rxf_object_word_magic, pymergetic_rxf_object_word_alloc_reserve,
         pymergetic_rxf_object_word_version_current, pymergetic_rxf_object_word_acl_deny,
         pymergetic_rxf_object_role_ext_first, pymergetic_rxf_object_role_ext_first + 19,
         pymergetic_rxf_object_role_limit - 1,

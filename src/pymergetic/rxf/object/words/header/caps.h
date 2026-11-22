@@ -62,7 +62,7 @@ typedef struct {
     uint8_t : 2; /* free */
 } pymergetic_rxf_object_words_header_caps_2_t;
 
-/* byte 3: the alloc words, the magic, the context, the lock, the reserve */
+/* byte 3: the alloc words, the magic, the context, the reserve */
 typedef struct {
     uint8_t alloc_weight : 1;
     uint8_t alloc_span : 1;
@@ -70,7 +70,7 @@ typedef struct {
     uint8_t alloc_next : 1;
     uint8_t magic : 1;
     uint8_t context : 1; /* 1 byte of length in words, that many words behind the words */
-    uint8_t lock : 1;
+    uint8_t : 1;         /* free: the lock is bit 6 of the gate, an object needs no word for it */
     uint8_t alloc_reserve : 1;
 } pymergetic_rxf_object_words_header_caps_3_t;
 

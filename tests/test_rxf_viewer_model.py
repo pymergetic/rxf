@@ -396,7 +396,7 @@ def test_the_extension_bytes_are_a_run_of_their_own(band: Band) -> None:
         parent=ids.IMAGE,
         type=ids.MODULE,
         name="wide",
-        words={"role_21": 5, "role_40": 7, "magic": 3},
+        words={"role_20": 5, "role_39": 7, "magic": 3},
     )
     band.refresh()
     row = band.by_id[made]
@@ -411,13 +411,13 @@ def test_the_extension_bytes_are_a_run_of_their_own(band: Band) -> None:
     extension = next(span for span in spans if span.part == "ext")
     assert (
         extension.end - extension.start == 4
-    )  # roles 21 and 40 need four extension bytes
+    )  # roles 20 and 39 need four extension bytes
     words = {span.label: span.value for span in spans if span.part == "word"}
-    assert (words["magic"], words["role_21"], words["role_40"]) == (3, 5, 7)
+    assert (words["magic"], words["role_20"], words["role_39"]) == (3, 5, 7)
     assert list(words)[-3:] == [
         "magic",
-        "role_21",
-        "role_40",
+        "role_20",
+        "role_39",
     ]  # in the order of the roles, the extension last
 
 

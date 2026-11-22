@@ -34,7 +34,6 @@ WORD_BITS = [
     ("alloc_prev", 3, 2),
     ("alloc_next", 3, 3),
     ("magic", 3, 4),
-    ("lock", 3, 6),
     ("alloc_reserve", 3, 7),
     ("version_current", 4, 0),
     ("version_back", 4, 1),
@@ -45,10 +44,10 @@ WORD_BITS = [
 ]
 WORD_NAMES = [name for name, _byte, _bit in WORD_BITS]
 
-# "The extension": the roles from 21 up are switched by extension bytes, six to a byte (bits 1 to 6; bit 0 is the
-# anchor of the byte, bit 7 says another follows). They have no name: `role_21` ... `role_62`.
-EXT_FIRST = 21
-ROLE_LIMIT = 63
+# "The extension": the roles from 20 up are switched by extension bytes, six to a byte (bits 1 to 6; bit 0 is the
+# anchor of the byte, bit 7 says another follows). They have no name: `role_20` ... `role_61`.
+EXT_FIRST = 20
+ROLE_LIMIT = 62
 EXT_NAMES = [f"role_{n}" for n in range(EXT_FIRST, ROLE_LIMIT)]
 ALL_NAMES = WORD_NAMES + EXT_NAMES
 GATE_LOCK = 0x40

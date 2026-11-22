@@ -263,8 +263,8 @@ atomically (relaxed), because another thread may set or clear bit 6 while it rea
 - A band that nobody works on has no lock set. The analyst names every object that has one (the law `locks`): it
   belongs to somebody who is working right now, or who died. `open` does not refuse such a band, because a reader
   that maps a live band may find one.
-- No door of the arena takes the lock yet. A lock word (caps byte 3, bit 6, a word of 8 bytes) exists as well;
-  it is not the lock but a place for whatever a carrier wants to keep next to it, such as the holder.
+- No door of the arena takes the lock yet. There is no lock word: bit 6 of the gate is all the lock there is. Who
+  holds it, when somebody needs to know, would be a word of the extension that only the objects that want it carry.
 
 ### The extension
 
@@ -276,16 +276,16 @@ to 6 switch six more words, and its bit 7 says whether another extension byte fo
 extension byte:   b7     b6  b5  b4  b3  b2  b1   b0
                   |      |                    |    |
                   |      +--------------------+    +-- this byte exists. Always 1.
-                  |      six words: roles 21 + 6(k-1) + 0 ... 5   (k = 1 for the first extension byte)
+                  |      six words: roles 20 + 6(k-1) + 0 ... 5   (k = 1 for the first extension byte)
                   +-- another extension byte follows
 ```
 
 - An extension byte switches only words, and each bit switches exactly one word of 8 bytes, never a length or a
   flag. So the size of an object is the number of set bits, whatever a reader knows of the roles: a word of a
   role it has no name for is a word it can step over.
-- The roles 21 to 62 have no name yet (`role_21` ... `role_62`). Their words follow the named words, in the order
+- The roles 20 to 61 have no name yet (`role_20` ... `role_61`). Their words follow the named words, in the order
   of the role numbers.
-- This build reads a chain of up to seven extension bytes (the roles up to 62). A longer chain is refused
+- This build reads a chain of up to seven extension bytes (the roles up to 61). A longer chain is refused
   (reserved): the chain can be longer, a reader has to know how much it reads.
 - The chain stands behind the caps bytes and in front of the type. A caps byte cannot be added to an object that has
   a chain, because the chain would have to move.
@@ -295,13 +295,14 @@ u8 type object, 80 bytes, without an extension:
   0f e1 0f 20 | 04 | 02 | 02 | 00 | words ...
   gate caps1 caps2 caps3 type name context pad
 
-the same with the word of role 21 (one extension byte):
+the same with the word of role 20 (one extension byte):
   8f e1 0f 20 03 | 04 | 02 | 02 | words ...      the prefix is still 8 bytes
-  gate caps1 caps2 caps3 E1 ...                    E1 = 0000 0011: its anchor and role 21
+  gate caps1 caps2 caps3 E1 ...                    E1 = 0000 0011: its anchor and role 20
 
-with the roles 21 and 40 (four extension bytes):
-  8f e1 0f 20 | 81 81 81 05 | 04 | 02 | 02 ...    E1..E3 only carry their anchor and "another follows",
-                                                   E4 = 0000 0101: its anchor and role 40
+with the roles 20 and 39 (four extension bytes):
+  8f e1 0f 20 | 83 81 81 05 | 04 | 02 | 02 ...    E1 = 1000 0011: anchor, role 20, another follows
+                                                   E2, E3 = 1000 0001: only the anchor and "another follows"
+                                                   E4 = 0000 0101: anchor and role 39 (its bit 2)
 ```
 
 ## The caps bytes
@@ -326,7 +327,7 @@ as well.
 ```
 byte 1   type nibble (4) | payload | ring.parent | ring.prev | ring.next
 byte 2   identity.me, prev, next, name_len (4) | hold.head, hold.count (2) | 2 free
-byte 3   alloc.weight, span, prev, next (4) | magic, context, lock (3) | alloc.reserve (1)
+byte 3   alloc.weight, span, prev, next (4) | magic, context (2) | 1 free | alloc.reserve (1)
 byte 4   version.current, back, prev, next (4) | acl.allow, deny (2) | 2 free
 byte 5   payload length width (4) | 4 free
          (the gate has two more bits: the lock, and the extension that switches more words)
@@ -512,12 +513,11 @@ nothing.
 | 3 | 0 to 3 | alloc.weight, span, prev, next | 8 bytes each | words |
 | 3 | 4 | magic | 8 bytes | words |
 | 3 | 5 | context | 1 byte, the number of context words, and that many words | prefix, words |
-| 3 | 6 | lock word | 8 bytes (not the lock: that is bit 6 of the gate) | words |
 | 3 | 7 | alloc.reserve | 8 bytes, the wanted reserve in percent, on borders | words |
 | 4 | 0 to 3 | version.current, back, prev, next | 8 bytes each | words |
 | 4 | 4 to 5 | acl.allow, acl.deny | 8 bytes each | words |
 | 5 | 0 to 3 | payload length width, 1, 2, 4 or 8 bytes (at most one bit) | 1, 2, 4 or 8 bytes | prefix |
-| ext k | 1 to 6 | word of the role 21 + 6(k-1) + bit - 1 (the bit 0 is the anchor, the bit 7 "another follows") | 8 bytes | words |
+| ext k | 1 to 6 | word of the role 20 + 6(k-1) + bit - 1 (the bit 0 is the anchor, the bit 7 "another follows") | 8 bytes | words |
 
 A word bit is a set bit whose place in the table is "words".
 
@@ -537,7 +537,7 @@ The place of a word is the padded prefix plus 8 times the number of set
 word bits below it. The popcount stays, for the words.
 
 A reader accepts a caps byte that names nothing (it is empty), and refuses a
-set bit in a free place: bits 6 and 7 of bytes 2 and 4 and bits 4 to 7 of byte 5. It also refuses an extension
+set bit in a free place: bits 6 and 7 of bytes 2 and 4, bit 6 of byte 3 and bits 4 to 7 of byte 5. It also refuses an extension
 byte without its anchor (gate), a chain that is cut (cut) or longer than it reads (reserved), a payload width
 without the payload bit, and a width nibble with more than one bit. A reader that skipped
 these bits would read another format.
