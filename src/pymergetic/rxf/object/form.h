@@ -13,7 +13,7 @@
  *
  * The builders set bits in the right place, so nobody has to know where it is:
  * set the type first, the payload after it (the type may give the length).
- * All doors are snippets (see object/snippets.c). */
+ * All doors are snippets (see object/__impl__.c). */
 #ifndef PYMERGETIC_RXF_OBJECT_FORM_H
 #define PYMERGETIC_RXF_OBJECT_FORM_H
 

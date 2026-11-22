@@ -42,7 +42,7 @@ def is_stale() -> bool:
     """True when there is no module, or a source is newer than the last successful build.
 
     The stamp, not the module, is what the sources are compared with: a source that
-    the module does not contain (object/snippets.c) changes no module when it is built.
+    the module does not contain (object/__impl__.c) changes no module when it is built.
     """
     if module_path() is None or not STAMP.exists():
         return True

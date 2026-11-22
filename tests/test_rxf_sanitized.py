@@ -47,7 +47,7 @@ def fuzzer(
             compiler, "-std=c11", optimisation, "-g", "-fsanitize=address,undefined",
             "-fno-sanitize-recover=all", "-Wall", "-Wextra", "-Werror", "-Wconversion",
             "-Wshadow", f"-I{SRC}", str(HERE / "rxf_c" / "rxf_fuzz.c"),
-            str(SRC / "pymergetic" / "rxf" / "arena" / "arena.c"), "-o", str(exe),
+            str(SRC / "pymergetic" / "rxf" / "arena" / "__impl__.c"), "-o", str(exe),
         ],
         capture_output=True, text=True, check=False,
     )  # fmt: skip

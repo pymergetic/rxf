@@ -129,7 +129,7 @@ maps the file. Taken during the night run, see `docs/night-decisions.md`, so far
 
 ### Native code
 
-The functions of the library are also machine code. `object/snippets.c` wraps single functions, and built
+The functions of the library are also machine code. `object/__impl__.c` wraps single functions, and built
 freestanding each wrapper is one flat blob: no relocation, no data section, no helper left, at every optimisation
 level, so the bytes run at any address. A step behind the bootstrap puts them into a band as objects
 (`pymergetic.rxf.native`); the bootstrap does not know it. Taken during the night run, see
@@ -1073,7 +1073,7 @@ comes out as flat bytes: no relocation, no data section.
   called by name; an object that a context word names as an id is not released,
   for every id of a run, and a number that looks like the id does not count; and the
   analyst names a field that has no kind and an id that is no object.
-- `tests/test_rxf_snippets.py`: the functions of `object/snippets.c`, built
+- `tests/test_rxf_snippets.py`: the functions of `object/__impl__.c`, built
   freestanding at every optimisation level by gcc and clang, are flat (no
   relocation, no data, no helper left behind); their bytes, run from an
   executable page, answer what the library built the usual way answers and what

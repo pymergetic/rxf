@@ -2,7 +2,7 @@
 
 An object is self-describing bytes: byte 0 names the caps bytes, the caps name
 the fields, and one reader finds everything from there. The core is C11 (its
-doors are also machine code, see object/snippets.c), the C++ views are thin,
+doors are also machine code, see object/__impl__.c), the C++ views are thin,
 and this package is the python face:
 
 - `Arena`, `Object`: plain space with the band in it, and views of its objects

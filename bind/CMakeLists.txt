@@ -27,7 +27,7 @@ execute_process(
   COMMAND_ERROR_IS_FATAL ANY)
 find_package(nanobind CONFIG REQUIRED)
 
-add_library(rxf_core STATIC ${RXF_PKG}/arena/arena.c)
+add_library(rxf_core STATIC ${RXF_PKG}/arena/__impl__.c)
 target_include_directories(rxf_core PUBLIC ${RXF_SRC})
 target_compile_options(rxf_core PRIVATE -Wall -Wextra -Werror -Wconversion -Wshadow -Wpedantic)
 set_target_properties(rxf_core PROPERTIES POSITION_INDEPENDENT_CODE ON)

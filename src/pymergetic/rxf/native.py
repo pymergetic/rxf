@@ -1,6 +1,6 @@
 """The native code of the band: functions of the object library as objects that hold machine code.
 
-A function of the library (`object/snippets.c`) is built freestanding into flat bytes (`tools/snippet_blobs.py`):
+A function of the library (`object/__impl__.c`) is built freestanding into flat bytes (`tools/snippet_blobs.py`):
 no relocation, no data, so the bytes run at any address. This module puts those bytes into a band as
 intrinsics and runs them from there. It is a step behind the bootstrap, like the image and the schema, and the
 bootstrap does not know it.

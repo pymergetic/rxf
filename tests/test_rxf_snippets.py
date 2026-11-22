@@ -1,6 +1,6 @@
 """The snippets of the object library: single C functions that are also machine code.
 
-object/snippets.c wraps the functions of the library. Built freestanding, one
+object/__impl__.c wraps the functions of the library. Built freestanding, one
 function becomes one blob. The tests hold that chain to itself:
 
 - a blob is flat: no relocation, no data section, no leftover helper function,

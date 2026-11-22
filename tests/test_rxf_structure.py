@@ -498,7 +498,7 @@ def test_threads_of_a_c_program_make_and_release_while_others_read_and_nobody_ge
         [
             compiler, "-std=c11", "-O2", "-pthread", "-Wall", "-Wextra", "-Werror", "-Wconversion",
             "-Wshadow", f"-I{SRC}", str(HERE / "rxf_c" / "door_race.c"),
-            str(SRC / "pymergetic" / "rxf" / "arena" / "arena.c"), "-o", str(exe),
+            str(SRC / "pymergetic" / "rxf" / "arena" / "__impl__.c"), "-o", str(exe),
         ],
         capture_output=True, text=True, check=False,
     )  # fmt: skip

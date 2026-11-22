@@ -220,7 +220,7 @@ def tool(
             "-fno-sanitize-recover=all", "-D_POSIX_C_SOURCE=200809L", "-Wall", "-Wextra",
             "-Werror", "-Wconversion", "-Wshadow", f"-I{SRC}",
             str(HERE / "rxf_c" / "shm_tool.c"),
-            str(SRC / "pymergetic" / "rxf" / "arena" / "arena.c"), "-o", str(exe),
+            str(SRC / "pymergetic" / "rxf" / "arena" / "__impl__.c"), "-o", str(exe),
         ],
         capture_output=True, text=True, check=False,
     )  # fmt: skip
@@ -292,7 +292,7 @@ def cpp_reader(
     out = tmp_path_factory.mktemp("shm_cpp")
     flags = ["-O2", "-g", "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-Wall", "-Wextra", "-Werror", "-Wconversion", "-Wshadow", f"-I{SRC}"]  # fmt: skip
     core = subprocess.run(
-        [cc, "-std=c11", *flags, "-c", str(SRC / "pymergetic" / "rxf" / "arena" / "arena.c"), "-o", str(out / "arena.o")],
+        [cc, "-std=c11", *flags, "-c", str(SRC / "pymergetic" / "rxf" / "arena" / "__impl__.c"), "-o", str(out / "arena.o")],
         capture_output=True, text=True, check=False,
     )  # fmt: skip
     assert core.returncode == 0, core.stderr
@@ -312,8 +312,10 @@ def rust_reader(tmp_path_factory: pytest.TempPathFactory) -> Path:
         pytest.skip("no Rust or no C compiler")
     out = tmp_path_factory.mktemp("shm_rust")
     objects: list[str] = []
-    for source in ("arena/arena.c", "object/snippets.c"):
-        obj = out / (Path(source).stem + ".o")
+    for source in ("arena/__impl__.c", "object/__impl__.c"):
+        obj = out / (
+            Path(source).parent.name + ".o"
+        )  # one `__impl__.c` per module: the folder names the object
         built = subprocess.run(
             [COMPILERS[0], "-std=c11", "-O2", "-fPIC", f"-I{SRC}", "-c", str(SRC / "pymergetic" / "rxf" / source), "-o", str(obj)],
             capture_output=True, text=True, check=False,

@@ -16,7 +16,7 @@
  * anything is written behind them.
  *
  * The doors are SNIPPETS: they are written in the subset of C that
- * object/snippets.c names, so that each of them is also machine code. That is
+ * object/__impl__.c names, so that each of them is also machine code. That is
  * why there is no string.h here and no builtin: a byte is read and written
  * through a uint8_t lvalue (always allowed), and the bits are counted by
  * arithmetic, because a builtin can become a call into a runtime library. */

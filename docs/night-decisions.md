@@ -112,7 +112,7 @@ intrinsic is, and `native.load` walks only what belongs to one machine.
 ### How the bytes get in
 
 **Chosen:** `native.fill(arena, blobs)` takes bytes. A build step, `tools/snippet_blobs.py`, compiles
-`snippets.c` freestanding and cuts one section per function; it is shared by the tests and the step.
+`__impl__.c` freestanding and cuts one section per function; it is shared by the tests and the step.
 
 **Why:** the rules say a build step may make bytes and no source text. The tests that proved the blobs flat now
 use the same tool, so there is one way of building them.

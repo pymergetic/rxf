@@ -1,7 +1,7 @@
 /* What makes a function a snippet.
  *
  * A snippet is compiled twice: inside the host library, and alone, as flat
- * machine code with nothing around it (object/snippets.c names the subset of C
+ * machine code with nothing around it (object/__impl__.c names the subset of C
  * it may use). Alone it has no neighbour to call, so every helper it uses has
  * to be built into it. The compiler decides that at its own will, unless it is
  * told: this marker tells it, at every optimisation level. */

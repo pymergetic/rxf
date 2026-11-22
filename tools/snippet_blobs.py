@@ -1,6 +1,6 @@
 """The snippets of the object library as flat machine code: one blob per function.
 
-`object/snippets.c` wraps single functions of the library. Built freestanding, each wrapper is one section
+`object/__impl__.c` wraps single functions of the library. Built freestanding, each wrapper is one section
 of the object file, and that section's bytes are the function: no relocation, no data, no helper left. The
 tests prove that, and the native step of the arena (`pymergetic.rxf.native`) puts the bytes into a band.
 Both build them the same way, so the way is here.
@@ -15,7 +15,7 @@ import subprocess
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parent.parent / "src"
-SNIPPETS = SRC / "pymergetic" / "rxf" / "object" / "snippets.c"
+SNIPPETS = SRC / "pymergetic" / "rxf" / "object" / "__impl__.c"
 
 PREFIX = "pymergetic_rxf_snippet_"
 
@@ -73,7 +73,7 @@ IGNORED = {
 
 
 def build(compiler: str, optimisation: str, out: Path) -> Path:
-    """Compile `snippets.c` freestanding into an object file in `out`."""
+    """Compile `__impl__.c` freestanding into an object file in `out`."""
     obj = out / f"snippets-{compiler}{optimisation}.o"
     done = subprocess.run(
         [

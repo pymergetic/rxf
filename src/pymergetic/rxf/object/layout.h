@@ -18,7 +18,7 @@
  * number of bytes it is allowed to look at, and refuses a bit pattern the
  * format does not say. Numbers are little endian whatever the host is.
  *
- * All doors are snippets (see object/snippets.c). */
+ * All doors are snippets (see object/__impl__.c). */
 #ifndef PYMERGETIC_RXF_OBJECT_LAYOUT_H
 #define PYMERGETIC_RXF_OBJECT_LAYOUT_H
 
