@@ -57,7 +57,7 @@ pytestmark = pytest.mark.skipif(
 
 
 def test_the_mirrors_have_the_size_the_headers_assert() -> None:
-    assert ctypes.sizeof(Form) == 48  # pymergetic_rxf_form_is_48_bytes
+    assert ctypes.sizeof(Form) == 48  # pymergetic_rxf_object_form_is_48_bytes
     assert ctypes.sizeof(Layout) == 72  # pymergetic_rxf_object_layout_is_72_bytes
 
 

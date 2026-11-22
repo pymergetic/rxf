@@ -31,7 +31,7 @@ extern "C" {
 
 /* ---- numbers ------------------------------------------------------------------------------ */
 
-PYMERGETIC_RXF_SNIPPET uint64_t pymergetic_rxf_object_load(const uint8_t *at, unsigned width) {
+PYMERGETIC_RXF_OBJECT_SNIPPET uint64_t pymergetic_rxf_object_load(const uint8_t *at, unsigned width) {
     uint64_t value = 0;
     for (unsigned i = 0; i < width; i++) {
         value |= (uint64_t)at[i] << (8u * i);
@@ -39,19 +39,19 @@ PYMERGETIC_RXF_SNIPPET uint64_t pymergetic_rxf_object_load(const uint8_t *at, un
     return value;
 }
 
-PYMERGETIC_RXF_SNIPPET void pymergetic_rxf_object_store(uint8_t *at, unsigned width, uint64_t value) {
+PYMERGETIC_RXF_OBJECT_SNIPPET void pymergetic_rxf_object_store(uint8_t *at, unsigned width, uint64_t value) {
     for (unsigned i = 0; i < width; i++) {
         at[i] = (uint8_t)(value >> (8u * i));
     }
 }
 
 /* a width nibble is one bit of 1, 2, 4 and 8, or none: read as a number it is the width in bytes */
-PYMERGETIC_RXF_SNIPPET int pymergetic_rxf_object_width_ok(unsigned nibble) {
+PYMERGETIC_RXF_OBJECT_SNIPPET int pymergetic_rxf_object_width_ok(unsigned nibble) {
     return nibble == 0 || nibble == 1 || nibble == 2 || nibble == 4 || nibble == 8;
 }
 
 /* the smallest width that holds the value: 1, 2, 4 or 8 */
-PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_width_of(uint64_t value) {
+PYMERGETIC_RXF_OBJECT_SNIPPET unsigned pymergetic_rxf_object_width_of(uint64_t value) {
     if (value <= 0xFFu) {
         return 1;
     }
@@ -64,7 +64,7 @@ PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_width_of(uint64_t value) {
     return 8;
 }
 
-PYMERGETIC_RXF_SNIPPET uint64_t pymergetic_rxf_object_pad8(uint64_t n) {
+PYMERGETIC_RXF_OBJECT_SNIPPET uint64_t pymergetic_rxf_object_pad8(uint64_t n) {
     return (n + 7u) & ~(uint64_t)7u;
 }
 
@@ -102,7 +102,7 @@ enum {
 
 /* The byte that switches a role, as the form numbers its bytes: 1 to 4 are caps bytes, and 6 to 12 are the
  * extension bytes 1 to 7 (the byte 5 switches no word). */
-PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_word_byte(unsigned role) {
+PYMERGETIC_RXF_OBJECT_SNIPPET unsigned pymergetic_rxf_object_word_byte(unsigned role) {
     if (role < 3) {
         return 1;
     }
@@ -119,7 +119,7 @@ PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_word_byte(unsigned role) {
 }
 
 /* the bit in that byte */
-PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_word_bit(unsigned role) {
+PYMERGETIC_RXF_OBJECT_SNIPPET unsigned pymergetic_rxf_object_word_bit(unsigned role) {
     if (role < 3) {
         return 5 + role;
     }
@@ -146,7 +146,7 @@ PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_word_bit(unsigned role) {
 
 /* the roles an object has: bit r of the mask is set when role r is switched on. The roles of the
  * extension bytes are the bits 21 and up, six to a byte, in the order of the bytes. */
-PYMERGETIC_RXF_SNIPPET uint64_t pymergetic_rxf_object_words_mask(const pymergetic_rxf_object_t *object) {
+PYMERGETIC_RXF_OBJECT_SNIPPET uint64_t pymergetic_rxf_object_words_mask(const pymergetic_rxf_object_t *object) {
     const uint64_t c1 = pymergetic_rxf_object_caps_value(object, 1);
     const uint64_t c2 = pymergetic_rxf_object_caps_value(object, 2);
     const uint64_t c3 = pymergetic_rxf_object_caps_value(object, 3);
@@ -196,20 +196,20 @@ typedef char pymergetic_rxf_object_layout_is_72_bytes[sizeof(pymergetic_rxf_obje
  * gives none. When the object needs it and it is -1, the answer is `length`, and
  * `out->type` is the type of the object, so that the caller can look its length
  * up and ask again. */
-PYMERGETIC_RXF_SNIPPET int32_t pymergetic_rxf_object_layout(
+PYMERGETIC_RXF_OBJECT_SNIPPET int32_t pymergetic_rxf_object_layout(
     const pymergetic_rxf_object_t *object, uint64_t avail, int64_t fixed, pymergetic_rxf_object_layout_t *out) {
     if (object == NULL) {
-        return pymergetic_rxf_status_gate;
+        return pymergetic_rxf_object_status_gate;
     }
     if (avail < 1) {
-        return pymergetic_rxf_status_cut; /* not even byte 0 may be looked at */
+        return pymergetic_rxf_object_status_cut; /* not even byte 0 may be looked at */
     }
     if (!pymergetic_rxf_object_exists(object)) {
-        return pymergetic_rxf_status_gate;
+        return pymergetic_rxf_object_status_gate;
     }
     const unsigned main_len = pymergetic_rxf_object_main_bytes(object);
     if (avail < main_len) {
-        return pymergetic_rxf_status_cut;
+        return pymergetic_rxf_object_status_cut;
     }
     /* the extension bytes: each has its anchor, and says whether another follows; the chain is checked
      * against the bytes that may be looked at before anything reads it */
@@ -218,14 +218,14 @@ PYMERGETIC_RXF_SNIPPET int32_t pymergetic_rxf_object_layout(
         const uint8_t *chain = (const uint8_t *)object + main_len;
         for (;;) {
             if (ext_len == pymergetic_rxf_object_ext_max) {
-                return pymergetic_rxf_status_reserved; /* a chain longer than this build reads */
+                return pymergetic_rxf_object_status_reserved; /* a chain longer than this build reads */
             }
             if (avail < main_len + ext_len + 1u) {
-                return pymergetic_rxf_status_cut;
+                return pymergetic_rxf_object_status_cut;
             }
             const uint8_t byte = chain[ext_len];
             if (!(byte & 1u)) {
-                return pymergetic_rxf_status_gate; /* an extension byte has its anchor */
+                return pymergetic_rxf_object_status_gate; /* an extension byte has its anchor */
             }
             ext_len++;
             if (!(byte & 0x80u)) {
@@ -242,23 +242,23 @@ PYMERGETIC_RXF_SNIPPET int32_t pymergetic_rxf_object_layout(
 
     /* the bits that are free stay free: a reader that skipped them would read another format */
     if ((c2 & 0xC0u) || (c3 & 0x40u) || (c4 & 0xC0u) || (c5 & 0xF0u)) {
-        return pymergetic_rxf_status_reserved;
+        return pymergetic_rxf_object_status_reserved;
     }
     const unsigned type_width = c1 & 0x0Fu;
     const unsigned payload_width = c5 & 0x0Fu;
     if (!pymergetic_rxf_object_width_ok(type_width) || !pymergetic_rxf_object_width_ok(payload_width)) {
-        return pymergetic_rxf_status_width;
+        return pymergetic_rxf_object_status_width;
     }
     const unsigned has_payload = (c1 >> 4) & 1u;
     const unsigned has_name = (c2 >> 3) & 1u;
     const unsigned has_context = (c3 >> 5) & 1u;
     if (payload_width && !has_payload) {
-        return pymergetic_rxf_status_reserved;
+        return pymergetic_rxf_object_status_reserved;
     }
 
     const unsigned prefix_len = caps_len + type_width + has_name + has_context + payload_width;
     if (avail < prefix_len) {
-        return pymergetic_rxf_status_cut;
+        return pymergetic_rxf_object_status_cut;
     }
     const uint8_t *bytes = (const uint8_t *)object;
     unsigned pos = caps_len;
@@ -275,12 +275,12 @@ PYMERGETIC_RXF_SNIPPET int32_t pymergetic_rxf_object_layout(
     } else if (has_payload) {
         if (fixed < 0) {
             out->type = type;
-            return pymergetic_rxf_status_length;
+            return pymergetic_rxf_object_status_length;
         }
         payload_len = (uint64_t)fixed;
     }
     if (payload_len > avail) {
-        return pymergetic_rxf_status_cut; /* before the sums below could overflow */
+        return pymergetic_rxf_object_status_cut; /* before the sums below could overflow */
     }
 
     const uint64_t words_mask = pymergetic_rxf_object_words_mask(object);
@@ -293,7 +293,7 @@ PYMERGETIC_RXF_SNIPPET int32_t pymergetic_rxf_object_layout(
     const uint64_t name_at = payload_at + payload_len;
     const uint64_t size = pymergetic_rxf_object_pad8(name_at + name_len);
     if (size > avail) {
-        return pymergetic_rxf_status_cut;
+        return pymergetic_rxf_object_status_cut;
     }
 
     out->type = type;
@@ -312,12 +312,12 @@ PYMERGETIC_RXF_SNIPPET int32_t pymergetic_rxf_object_layout(
     out->has_payload = (uint8_t)has_payload;
     out->has_name = (uint8_t)has_name;
     out->has_context = (uint8_t)has_context;
-    return pymergetic_rxf_status_ok;
+    return pymergetic_rxf_object_status_ok;
 }
 
 /* the offset of the word of a role, from the first byte of the object; 0 when
  * the object has not switched the role on (no word can lie at 0: that is the gate) */
-PYMERGETIC_RXF_SNIPPET uint64_t pymergetic_rxf_object_word_offset(
+PYMERGETIC_RXF_OBJECT_SNIPPET uint64_t pymergetic_rxf_object_word_offset(
     const pymergetic_rxf_object_layout_t *layout, unsigned role) {
     if (role >= pymergetic_rxf_object_role_limit || !((layout->words_mask >> role) & 1u)) {
         return 0;
@@ -327,33 +327,33 @@ PYMERGETIC_RXF_SNIPPET uint64_t pymergetic_rxf_object_word_offset(
 }
 
 /* the word of a role: where it lies, or NULL when the object has not switched it on */
-PYMERGETIC_RXF_SNIPPET const uint8_t *pymergetic_rxf_object_word_at(
+PYMERGETIC_RXF_OBJECT_SNIPPET const uint8_t *pymergetic_rxf_object_word_at(
     const pymergetic_rxf_object_t *object, const pymergetic_rxf_object_layout_t *layout, unsigned role) {
     const uint64_t offset = pymergetic_rxf_object_word_offset(layout, role);
     return offset != 0 ? (const uint8_t *)object + offset : NULL;
 }
 
 /* the setter of a word: missing when the role is not switched on */
-PYMERGETIC_RXF_SNIPPET int32_t pymergetic_rxf_object_word_set(
+PYMERGETIC_RXF_OBJECT_SNIPPET int32_t pymergetic_rxf_object_word_set(
     pymergetic_rxf_object_t *object, const pymergetic_rxf_object_layout_t *layout, unsigned role,
     uint64_t value) {
     const uint64_t offset = pymergetic_rxf_object_word_offset(layout, role);
     if (offset == 0) {
-        return pymergetic_rxf_status_missing;
+        return pymergetic_rxf_object_status_missing;
     }
     pymergetic_rxf_object_store((uint8_t *)object + offset, 8, value);
-    return pymergetic_rxf_status_ok;
+    return pymergetic_rxf_object_status_ok;
 }
 
 /* the setter of the type: the value has to fit the width the caps chose */
-PYMERGETIC_RXF_SNIPPET int32_t pymergetic_rxf_object_type_set(
+PYMERGETIC_RXF_OBJECT_SNIPPET int32_t pymergetic_rxf_object_type_set(
     pymergetic_rxf_object_t *object, const pymergetic_rxf_object_layout_t *layout, uint64_t value) {
     const unsigned width = layout->type_width;
     if (width == 0 || (width < 8 && (value >> (8u * width)) != 0)) {
-        return pymergetic_rxf_status_invalid;
+        return pymergetic_rxf_object_status_invalid;
     }
     pymergetic_rxf_object_store((uint8_t *)object + layout->caps_len, width, value);
-    return pymergetic_rxf_status_ok;
+    return pymergetic_rxf_object_status_ok;
 }
 
 #ifdef __cplusplus

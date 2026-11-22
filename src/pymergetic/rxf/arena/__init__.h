@@ -108,7 +108,7 @@ enum {
  * context and the payload are; the values are here. The words the arena gives
  * itself (identity, ring, hold) start empty, whatever is in here. */
 typedef struct {
-    pymergetic_rxf_form_t form;
+    pymergetic_rxf_object_form_t form;
     uint64_t word[pymergetic_rxf_object_role_limit]; /* by role: the named ones, and those of the extension */
     const uint8_t *name;      /* name_len bytes */
     const uint8_t *payload;   /* payload_len bytes, NULL for zeros */

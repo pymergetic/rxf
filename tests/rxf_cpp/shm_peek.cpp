@@ -37,7 +37,7 @@ int main(int argc, char **argv) {
     }
     const arena::band_t band{static_cast<uint8_t *>(map)};
     const int32_t status = band.open(size);
-    if (status != pymergetic_rxf_status_ok) {
+    if (status != pymergetic_rxf_object_status_ok) {
         std::fprintf(stderr, "open: status %d\n", static_cast<int>(status));
         return 1;
     }
@@ -47,7 +47,7 @@ int main(int argc, char **argv) {
                 static_cast<unsigned long long>(band.world(pymergetic_rxf_arena_world_hole_count).value_or(0)));
     for (uint64_t at = 0; at < frontier;) {
         object::layout_t layout;
-        if (band.layout_at(at, layout) != pymergetic_rxf_status_ok) {
+        if (band.layout_at(at, layout) != pymergetic_rxf_object_status_ok) {
             std::fprintf(stderr, "layout at %llu\n", static_cast<unsigned long long>(at));
             return 1;
         }

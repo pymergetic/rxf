@@ -32,7 +32,7 @@ struct band_t {
     /* pymergetic_rxf_arena_world_get / _set */
     std::optional<uint64_t> world(unsigned field) const {
         uint64_t value;
-        if (pymergetic_rxf_arena_world_get(base, field, &value) != pymergetic_rxf_status_ok) {
+        if (pymergetic_rxf_arena_world_get(base, field, &value) != pymergetic_rxf_object_status_ok) {
             return std::nullopt;
         }
         return value;

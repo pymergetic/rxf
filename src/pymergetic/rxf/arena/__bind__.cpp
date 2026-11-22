@@ -76,7 +76,7 @@ struct view_t {
 view_t make_view(nb::handle owner, space_t *space, uint64_t at) {
     view_t view{nb::borrow(owner), space, at};
     object::layout_t layout;
-    if (space->band().layout_at(at, layout) == pymergetic_rxf_status_ok) {
+    if (space->band().layout_at(at, layout) == pymergetic_rxf_object_status_ok) {
         const std::optional<uint64_t> id = space->band().at(at)->word(layout, pymergetic_rxf_object_word_identity_me);
         if (id) {
             view.id = *id;
@@ -106,7 +106,7 @@ void fresh(const view_t &view, const object::layout_t &layout) {
 object::layout_t layout_of(const view_t &view) {
     object::layout_t layout;
     const int32_t status = view.space->band().layout_at(view.at, layout);
-    if (status != pymergetic_rxf_status_ok && status != pymergetic_rxf_status_busy && view.has_id) {
+    if (status != pymergetic_rxf_object_status_ok && status != pymergetic_rxf_object_status_busy && view.has_id) {
         stale(view); /* nothing that is an object stands there any more */
     }
     check(status);
@@ -129,7 +129,7 @@ object::object_t *object_of(const view_t &view) {
 /* The check of bytes that come from elsewhere failed. A band that was made with an older layout of the root has another
  * number of world words (the root grows when the world does): say that, since "broken" would blame the file. */
 void refuse_open(int32_t status, const uint8_t *raw, uint64_t size) {
-    if (status == pymergetic_rxf_status_broken && size > 6 && (raw[0] & 1u) != 0
+    if (status == pymergetic_rxf_object_status_broken && size > 6 && (raw[0] & 1u) != 0
         && raw[6] != pymergetic_rxf_arena_world_count) {
         throw error("refused: broken: the root of this band has " + std::to_string(raw[6]) +
                     " world words and the root of this build has " + std::to_string(pymergetic_rxf_arena_world_count) +
@@ -257,7 +257,7 @@ void bind_arena(nb::module_ &m) {
                  /* the bytes come from elsewhere: the root is checked once, here, before anything trusts it (a copy is
                   * nobody's to write: whatever lock and epoch it carries is a crash, and `recover` is for that) */
                  const int32_t status = space->band().open_as_it_lies(size);
-                 if (status != pymergetic_rxf_status_ok) {
+                 if (status != pymergetic_rxf_object_status_ok) {
                      const std::optional<uint64_t> promised = space->band().world(pymergetic_rxf_arena_world_limit);
                      if (promised && *promised > size) {
                          throw nb::value_error("the root says more room than there is");
@@ -299,7 +299,7 @@ void bind_arena(nb::module_ &m) {
                  }
                  /* memory that holds an arena already: it is checked once, here, and then used where it is */
                  const int32_t status = as_it_lies ? space->band().open_as_it_lies(space->size) : space->band().open(space->size);
-                 if (status != pymergetic_rxf_status_ok) {
+                 if (status != pymergetic_rxf_object_status_ok) {
                      const std::optional<uint64_t> promised = space->band().world(pymergetic_rxf_arena_world_limit);
                      if (promised && *promised > space->size) {
                          throw nb::value_error("the root says more room than there is");
@@ -466,7 +466,7 @@ void bind_arena(nb::module_ &m) {
                          std::vector<uint64_t> flat(2 * pymergetic_rxf_arena_free_first);
                          uint64_t count = 0;
                          int32_t status = s.band().free_ranges(flat.data(), flat.size() / 2, count);
-                         if (status == pymergetic_rxf_status_no_space) {
+                         if (status == pymergetic_rxf_object_status_no_space) {
                              /* the register holds more than that: `count` says how many, ask again with room */
                              flat.resize(2 * count);
                              uint64_t again = 0;
@@ -497,10 +497,10 @@ void bind_arena(nb::module_ &m) {
                  /* the door reads the ring as one stable piece; a ring that grew between two reads is read again */
                  std::vector<uint64_t> out(64);
                  uint64_t count = 0;
-                 int32_t status = pymergetic_rxf_status_no_space;
-                 for (unsigned tries = 0; tries < 8 && status == pymergetic_rxf_status_no_space; ++tries) {
+                 int32_t status = pymergetic_rxf_object_status_no_space;
+                 for (unsigned tries = 0; tries < 8 && status == pymergetic_rxf_object_status_no_space; ++tries) {
                      status = s.band().children(holder, out.data(), out.size(), count);
-                     if (status == pymergetic_rxf_status_no_space) {
+                     if (status == pymergetic_rxf_object_status_no_space) {
                          out.resize(count);
                      }
                  }
@@ -540,7 +540,7 @@ void bind_arena(nb::module_ &m) {
                  uint64_t id;
                  const int32_t status =
                      s.band().find(holder, reinterpret_cast<const uint8_t *>(raw.data()), raw.size(), id);
-                 if (status == pymergetic_rxf_status_missing) {
+                 if (status == pymergetic_rxf_object_status_missing) {
                      return std::nullopt;
                  }
                  check(status);
@@ -559,7 +559,7 @@ void bind_arena(nb::module_ &m) {
              [](space_t &s, uint64_t id) -> std::optional<uint64_t> {
                  uint64_t at;
                  const int32_t status = s.band().locate(id, at);
-                 if (status == pymergetic_rxf_status_missing) {
+                 if (status == pymergetic_rxf_object_status_missing) {
                      return std::nullopt;
                  }
                  check(status);
@@ -570,7 +570,7 @@ void bind_arena(nb::module_ &m) {
              [](nb::pointer_and_handle<space_t> self, uint64_t id) -> std::optional<view_t> {
                  uint64_t at;
                  const int32_t status = self.p->band().locate(id, at);
-                 if (status == pymergetic_rxf_status_missing) {
+                 if (status == pymergetic_rxf_object_status_missing) {
                      return std::nullopt;
                  }
                  check(status);

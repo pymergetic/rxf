@@ -61,26 +61,26 @@ const id_row id_rows[] = {
 
 const char *status_name(int32_t status) {
     switch (status) {
-    case pymergetic_rxf_status_ok: return "ok";
-    case pymergetic_rxf_status_cut: return "cut";
-    case pymergetic_rxf_status_gate: return "gate";
-    case pymergetic_rxf_status_width: return "width";
-    case pymergetic_rxf_status_reserved: return "reserved";
-    case pymergetic_rxf_status_length: return "length";
-    case pymergetic_rxf_status_invalid: return "invalid";
-    case pymergetic_rxf_status_no_space: return "no_space";
-    case pymergetic_rxf_status_missing: return "missing";
-    case pymergetic_rxf_status_broken: return "broken";
-    case pymergetic_rxf_status_busy: return "busy";
+    case pymergetic_rxf_object_status_ok: return "ok";
+    case pymergetic_rxf_object_status_cut: return "cut";
+    case pymergetic_rxf_object_status_gate: return "gate";
+    case pymergetic_rxf_object_status_width: return "width";
+    case pymergetic_rxf_object_status_reserved: return "reserved";
+    case pymergetic_rxf_object_status_length: return "length";
+    case pymergetic_rxf_object_status_invalid: return "invalid";
+    case pymergetic_rxf_object_status_no_space: return "no_space";
+    case pymergetic_rxf_object_status_missing: return "missing";
+    case pymergetic_rxf_object_status_broken: return "broken";
+    case pymergetic_rxf_object_status_busy: return "busy";
     default: return "unknown";
     }
 }
 
 void check(int32_t status) {
-    if (status == pymergetic_rxf_status_busy) {
+    if (status == pymergetic_rxf_object_status_busy) {
         throw busy_error(std::string("refused: ") + status_name(status));
     }
-    if (status != pymergetic_rxf_status_ok) {
+    if (status != pymergetic_rxf_object_status_ok) {
         throw error(std::string("refused: ") + status_name(status));
     }
 }

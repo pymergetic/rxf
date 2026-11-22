@@ -17,7 +17,7 @@ from pathlib import Path
 SRC = Path(__file__).resolve().parent.parent / "src"
 SNIPPETS = SRC / "pymergetic" / "rxf" / "object" / "__impl__.c"
 
-PREFIX = "pymergetic_rxf_snippet_"
+PREFIX = "pymergetic_rxf_object_snippet_"
 
 FLAGS = [
     "-std=c11",

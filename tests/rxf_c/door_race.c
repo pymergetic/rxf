@@ -37,15 +37,15 @@ static int32_t make_under(uint64_t parent, int holds, uint64_t *id) {
     pymergetic_rxf_arena_spec_init(&spec);
     for (unsigned role = pymergetic_rxf_object_word_ring_parent; role <= pymergetic_rxf_object_word_identity_next;
          role++) {
-        pymergetic_rxf_form_word(&spec.form, role);
+        pymergetic_rxf_object_form_word(&spec.form, role);
     }
     spec.word[pymergetic_rxf_object_word_ring_parent] = parent;
     if (holds) {
-        pymergetic_rxf_form_word(&spec.form, pymergetic_rxf_object_word_hold_head);
-        pymergetic_rxf_form_word(&spec.form, pymergetic_rxf_object_word_hold_count);
-        pymergetic_rxf_form_word(&spec.form, pymergetic_rxf_object_word_version_current);
+        pymergetic_rxf_object_form_word(&spec.form, pymergetic_rxf_object_word_hold_head);
+        pymergetic_rxf_object_form_word(&spec.form, pymergetic_rxf_object_word_hold_count);
+        pymergetic_rxf_object_form_word(&spec.form, pymergetic_rxf_object_word_version_current);
     }
-    pymergetic_rxf_form_payload(&spec.form, 16, -1);
+    pymergetic_rxf_object_form_payload(&spec.form, 16, -1);
     static const uint8_t payload[16] = {0};
     spec.payload = payload;
     return pymergetic_rxf_arena_make(band, &spec, id);
@@ -55,7 +55,7 @@ static int32_t make_under(uint64_t parent, int holds, uint64_t *id) {
 #define RETRY(CALL)                                                                                            \
     for (;;) {                                                                                                          \
         status = (CALL);                                                                                                \
-        if (status != pymergetic_rxf_status_busy) {                                                                     \
+        if (status != pymergetic_rxf_object_status_busy) {                                                                     \
             break;                                                                                                      \
         }                                                                                                               \
         mine_busy++;                                                                                                    \
@@ -68,12 +68,12 @@ static void *write_work(void *arg) {
     for (int i = 0; i < rounds; i++) {
         uint64_t child = 0;
         RETRY(make_under(holders[me], 0, &child));
-        if (status != pymergetic_rxf_status_ok || child == 0) {
+        if (status != pymergetic_rxf_object_status_ok || child == 0) {
             fail("a make was refused");
             break;
         }
         RETRY(pymergetic_rxf_arena_release(band, child));
-        if (status != pymergetic_rxf_status_ok) {
+        if (status != pymergetic_rxf_object_status_ok) {
             fail("a release was refused");
             break;
         }
@@ -92,11 +92,11 @@ static void *read_work(void *arg) {
         uint64_t count = 99;
         const uint64_t holder = holders[spin++ % writers];
         const int32_t status = pymergetic_rxf_arena_children(band, holder, ids, 8, &count);
-        if (status == pymergetic_rxf_status_busy) {
+        if (status == pymergetic_rxf_object_status_busy) {
             mine_busy++;
             continue;
         }
-        if (status != pymergetic_rxf_status_ok || count > 1 || (count == 1 && ids[0] == 0)) {
+        if (status != pymergetic_rxf_object_status_ok || count > 1 || (count == 1 && ids[0] == 0)) {
             fail("a reader got a torn ring");
             break;
         }
@@ -105,9 +105,9 @@ static void *read_work(void *arg) {
         uint64_t root_ids[8];
         uint64_t root_count = 99;
         const int32_t root_status = pymergetic_rxf_arena_children(band, 0, root_ids, 8, &root_count);
-        if (root_status == pymergetic_rxf_status_busy) {
+        if (root_status == pymergetic_rxf_object_status_busy) {
             mine_busy++;
-        } else if (root_status != pymergetic_rxf_status_ok || root_count != root_children) {
+        } else if (root_status != pymergetic_rxf_object_status_ok || root_count != root_children) {
             fail("a reader got a torn ring of the root");
             break;
         }
@@ -119,12 +119,12 @@ static void *read_work(void *arg) {
 
 int main(void) {
     band = malloc(capacity);
-    if (band == NULL || pymergetic_rxf_arena_init(band, capacity) != pymergetic_rxf_status_ok) {
+    if (band == NULL || pymergetic_rxf_arena_init(band, capacity) != pymergetic_rxf_object_status_ok) {
         printf("no band\n");
         return 1;
     }
     for (size_t i = 0; i < writers; i++) {
-        if (make_under(0, 1, &holders[i]) != pymergetic_rxf_status_ok) {
+        if (make_under(0, 1, &holders[i]) != pymergetic_rxf_object_status_ok) {
             printf("no holder\n");
             return 1;
         }
@@ -132,9 +132,9 @@ int main(void) {
     /* one make and release first: the register of the free ids is made then, and is a child of the root from now on */
     uint64_t first = 0;
     uint64_t ids[8];
-    if (make_under(holders[0], 0, &first) != pymergetic_rxf_status_ok
-        || pymergetic_rxf_arena_release(band, first) != pymergetic_rxf_status_ok
-        || pymergetic_rxf_arena_children(band, 0, ids, 8, &root_children) != pymergetic_rxf_status_ok) {
+    if (make_under(holders[0], 0, &first) != pymergetic_rxf_object_status_ok
+        || pymergetic_rxf_arena_release(band, first) != pymergetic_rxf_object_status_ok
+        || pymergetic_rxf_arena_children(band, 0, ids, 8, &root_children) != pymergetic_rxf_object_status_ok) {
         printf("no start\n");
         return 1;
     }
@@ -167,7 +167,7 @@ int main(void) {
     if (pymergetic_rxf_object_locked((const pymergetic_rxf_object_t *)band)) {
         fail("the lock of the root was not given back");
     }
-    if (pymergetic_rxf_arena_open(band, capacity) != pymergetic_rxf_status_ok) {
+    if (pymergetic_rxf_arena_open(band, capacity) != pymergetic_rxf_object_status_ok) {
         fail("the band is no arena at the end");
     }
     free(band);

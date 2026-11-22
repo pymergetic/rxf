@@ -58,7 +58,7 @@ struct object_t : pymergetic_rxf_object_t {
 
     /* pymergetic_rxf_object_layout: the places of everything, from the caps. `fixed` is the payload
      * length the type of the object gives, -1 when it gives none; a status other than ok
-     * (pymergetic_rxf_status_*) means nothing was learned */
+     * (pymergetic_rxf_object_status_*) means nothing was learned */
     int32_t layout(uint64_t avail, int64_t fixed, layout_t &out) const {
         return pymergetic_rxf_object_layout(this, avail, fixed, &out);
     }

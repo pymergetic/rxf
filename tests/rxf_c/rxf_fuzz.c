@@ -55,7 +55,7 @@ static int fuzz_layout(void) {
         }
         pymergetic_rxf_object_layout_t layout;
         const int32_t status = pymergetic_rxf_object_layout((const pymergetic_rxf_object_t *)bytes, n, -1, &layout);
-        if (status == pymergetic_rxf_status_ok) {
+        if (status == pymergetic_rxf_object_status_ok) {
             CHECK(layout.size >= 8 && layout.size <= n && layout.size % 8 == 0);
             CHECK(layout.words_at <= layout.context_at && layout.context_at <= layout.payload_at);
             CHECK(layout.payload_at <= layout.name_at && layout.name_at + layout.name_len <= layout.size);
@@ -68,7 +68,7 @@ static int fuzz_layout(void) {
                 CHECK(at == 0 || (at >= layout.words_at && at + 8 <= layout.context_at));
             }
         } else {
-            CHECK(status >= pymergetic_rxf_status_cut && status <= pymergetic_rxf_status_length);
+            CHECK(status >= pymergetic_rxf_object_status_cut && status <= pymergetic_rxf_object_status_length);
         }
         free(bytes);
     }
@@ -79,50 +79,50 @@ static int fuzz_layout(void) {
 
 static int fuzz_forms(void) {
     for (int round = 0; round < 17000; round++) {
-        pymergetic_rxf_form_t form;
-        pymergetic_rxf_form_init(&form);
+        pymergetic_rxf_object_form_t form;
+        pymergetic_rxf_object_form_init(&form);
         for (unsigned role = 0; role < pymergetic_rxf_object_role_limit; role++) {
             if (below(3) == 0) {
-                pymergetic_rxf_form_word(&form, role);
+                pymergetic_rxf_object_form_word(&form, role);
             }
         }
         if (below(4)) {
-            pymergetic_rxf_form_type(&form, below(3) ? below(300) : rnd());
+            pymergetic_rxf_object_form_type(&form, below(3) ? below(300) : rnd());
         }
         if (below(2)) {
-            pymergetic_rxf_form_payload(&form, below(3) ? below(40) : below(5000), below(3) == 0 ? (int64_t)below(40) : -1);
+            pymergetic_rxf_object_form_payload(&form, below(3) ? below(40) : below(5000), below(3) == 0 ? (int64_t)below(40) : -1);
         }
         if (below(2)) {
-            pymergetic_rxf_form_name(&form, (uint8_t)below(256));
+            pymergetic_rxf_object_form_name(&form, (uint8_t)below(256));
         }
         if (below(2)) {
-            pymergetic_rxf_form_context(&form, (uint8_t)below(256));
+            pymergetic_rxf_object_form_context(&form, (uint8_t)below(256));
         }
         uint64_t size;
-        const int32_t status = pymergetic_rxf_form_size(&form, &size);
-        if (status != pymergetic_rxf_status_ok) {
+        const int32_t status = pymergetic_rxf_object_form_size(&form, &size);
+        if (status != pymergetic_rxf_object_status_ok) {
             continue;
         }
         uint8_t *bytes = malloc(size);
         CHECK(bytes != NULL);
         uint64_t made;
-        CHECK(pymergetic_rxf_form_make(bytes, size, &form, &made) == pymergetic_rxf_status_ok);
+        CHECK(pymergetic_rxf_object_form_make(bytes, size, &form, &made) == pymergetic_rxf_object_status_ok);
         CHECK(made == size);
         pymergetic_rxf_object_layout_t layout;
         CHECK(pymergetic_rxf_object_layout((const pymergetic_rxf_object_t *)bytes, size, form.fixed, &layout)
-              == pymergetic_rxf_status_ok);
+              == pymergetic_rxf_object_status_ok);
         CHECK(layout.size == size && layout.payload_len == form.payload_len);
         CHECK(layout.name_len == form.name_len && layout.context_len == form.context_len);
         for (unsigned role = 0; role < pymergetic_rxf_object_role_limit; role++) {
             CHECK((pymergetic_rxf_object_word_offset(&layout, role) != 0)
-                  == (pymergetic_rxf_form_has_word(&form, role) != 0));
+                  == (pymergetic_rxf_object_form_has_word(&form, role) != 0));
         }
         /* one byte less is refused, and nothing of the object is written */
         uint8_t *small = malloc(size - 1);
         CHECK(small != NULL);
-        CHECK(pymergetic_rxf_form_make(small, size - 1, &form, &made) == pymergetic_rxf_status_no_space);
+        CHECK(pymergetic_rxf_object_form_make(small, size - 1, &form, &made) == pymergetic_rxf_object_status_no_space);
         CHECK(pymergetic_rxf_object_layout((const pymergetic_rxf_object_t *)bytes, size - 1, form.fixed, &layout)
-              == pymergetic_rxf_status_cut);
+              == pymergetic_rxf_object_status_cut);
         free(small);
         free(bytes);
     }
@@ -142,13 +142,13 @@ static int make_random(uint8_t *band, uint64_t *holders, size_t *holder_count, s
     spec.before = below(4) == 0 ? below(60) : 0; /* in front of a child that may be none of this parent's */
     for (unsigned role = pymergetic_rxf_object_word_ring_parent; role <= pymergetic_rxf_object_word_identity_next;
          role++) {
-        pymergetic_rxf_form_word(&spec.form, role);
+        pymergetic_rxf_object_form_word(&spec.form, role);
     }
     spec.word[pymergetic_rxf_object_word_ring_parent] = holders[below(*holder_count)];
     const int hold = below(3) == 0;
     if (hold) {
-        pymergetic_rxf_form_word(&spec.form, pymergetic_rxf_object_word_hold_head);
-        pymergetic_rxf_form_word(&spec.form, pymergetic_rxf_object_word_hold_count);
+        pymergetic_rxf_object_form_word(&spec.form, pymergetic_rxf_object_word_hold_head);
+        pymergetic_rxf_object_form_word(&spec.form, pymergetic_rxf_object_word_hold_count);
     }
     static const unsigned extra[] = {
         pymergetic_rxf_object_word_alloc_weight, pymergetic_rxf_object_word_alloc_span,
@@ -159,7 +159,7 @@ static int make_random(uint8_t *band, uint64_t *holders, size_t *holder_count, s
     };
     for (size_t i = 0; i < sizeof extra / sizeof extra[0]; i++) {
         if (below(4) == 0) {
-            pymergetic_rxf_form_word(&spec.form, extra[i]);
+            pymergetic_rxf_object_form_word(&spec.form, extra[i]);
             spec.word[extra[i]] = rnd();
             if (extra[i] == pymergetic_rxf_object_word_alloc_weight && below(2)) {
                 /* a weight that a section can have: the borders of the arena are the objects of the type border */
@@ -170,7 +170,7 @@ static int make_random(uint8_t *band, uint64_t *holders, size_t *holder_count, s
     /* room in front of the object: the reserve of a section (a hole), sometimes on the grid and sometimes not */
     spec.gap = below(5) == 0 ? (below(4) == 0 ? below(100) : 8 * below(20)) : 0;
     if (below(5)) {
-        pymergetic_rxf_form_type(&spec.form, below(40));
+        pymergetic_rxf_object_form_type(&spec.form, below(40));
     }
     uint64_t context[8];
     if (below(3) == 0) {
@@ -178,19 +178,19 @@ static int make_random(uint8_t *band, uint64_t *holders, size_t *holder_count, s
         for (uint8_t i = 0; i < words; i++) {
             context[i] = rnd();
         }
-        pymergetic_rxf_form_context(&spec.form, words);
+        pymergetic_rxf_object_form_context(&spec.form, words);
         spec.context = context;
     }
     if (below(3) == 0) {
-        pymergetic_rxf_form_payload(&spec.form, below(300), -1);
+        pymergetic_rxf_object_form_payload(&spec.form, below(300), -1);
         spec.payload = scratch;
     }
     if (below(2)) {
-        pymergetic_rxf_form_name(&spec.form, (uint8_t)below(40));
+        pymergetic_rxf_object_form_name(&spec.form, (uint8_t)below(40));
         spec.name = scratch;
     }
     *status = pymergetic_rxf_arena_make(band, &spec, id);
-    if (*status == pymergetic_rxf_status_ok && hold && *holder_count < holder_cap) {
+    if (*status == pymergetic_rxf_object_status_ok && hold && *holder_count < holder_cap) {
         holders[(*holder_count)++] = *id;
     }
     return 0;
@@ -207,7 +207,7 @@ static int walk_whole(const uint8_t *band, uint64_t expect_live) {
     uint64_t holes = 0;
     while (at < frontier) {
         pymergetic_rxf_object_layout_t layout;
-        CHECK(pymergetic_rxf_arena_layout_at(band, at, &layout) == pymergetic_rxf_status_ok);
+        CHECK(pymergetic_rxf_arena_layout_at(band, at, &layout) == pymergetic_rxf_object_status_ok);
         CHECK(layout.size > 0 && layout.size % 8 == 0);
         if (pymergetic_rxf_object_word_offset(&layout, pymergetic_rxf_object_word_identity_me) == 0) {
             holes++;
@@ -237,9 +237,9 @@ static int operate(uint8_t *band, uint64_t *holders, size_t *holder_count, uint6
         make_random(band, holders, holder_count, 64, &id, &status);
         /* missing: its parent or its type is not there (released); invalid: the id of its parent was given
          * again to an object that holds nothing */
-        CHECK(status == pymergetic_rxf_status_ok || status == pymergetic_rxf_status_no_space
-              || status == pymergetic_rxf_status_missing || status == pymergetic_rxf_status_invalid);
-        if (status == pymergetic_rxf_status_ok) {
+        CHECK(status == pymergetic_rxf_object_status_ok || status == pymergetic_rxf_object_status_no_space
+              || status == pymergetic_rxf_object_status_missing || status == pymergetic_rxf_object_status_invalid);
+        if (status == pymergetic_rxf_object_status_ok) {
             (*made)++;
             CHECK(id != 0);
             if (id > *known) {
@@ -249,22 +249,22 @@ static int operate(uint8_t *band, uint64_t *holders, size_t *holder_count, uint6
     } else if (pick < 17) {
         /* no_space: the register of the free ids needs room for the id, and the arena has none */
         const int32_t status = pymergetic_rxf_arena_release(band, below(*known + 2));
-        CHECK(status == pymergetic_rxf_status_ok || status == pymergetic_rxf_status_invalid
-              || status == pymergetic_rxf_status_missing || status == pymergetic_rxf_status_no_space);
-        if (status == pymergetic_rxf_status_ok) {
+        CHECK(status == pymergetic_rxf_object_status_ok || status == pymergetic_rxf_object_status_invalid
+              || status == pymergetic_rxf_object_status_missing || status == pymergetic_rxf_object_status_no_space);
+        if (status == pymergetic_rxf_object_status_ok) {
             (*released)++;
         }
     } else if (pick < 19) {
         const int32_t status = pymergetic_rxf_arena_move(
             band, below(*known + 2), holders[below(*holder_count)], below(3) == 0 ? below(*known + 2) : 0);
-        CHECK(status == pymergetic_rxf_status_ok || status == pymergetic_rxf_status_invalid
-              || status == pymergetic_rxf_status_missing);
+        CHECK(status == pymergetic_rxf_object_status_ok || status == pymergetic_rxf_object_status_invalid
+              || status == pymergetic_rxf_object_status_missing);
     } else {
         uint64_t found;
         const int32_t status = pymergetic_rxf_arena_find(
             band, holders[below(*holder_count)], scratch, below(6), &found);
-        CHECK(status == pymergetic_rxf_status_ok || status == pymergetic_rxf_status_invalid
-              || status == pymergetic_rxf_status_missing);
+        CHECK(status == pymergetic_rxf_object_status_ok || status == pymergetic_rxf_object_status_invalid
+              || status == pymergetic_rxf_object_status_missing);
     }
     return 0;
 }
@@ -275,7 +275,7 @@ static int fuzz_arena(void) {
         uint8_t *band = malloc(capacity);
         CHECK(band != NULL);
         memset(band, 0xA5, capacity);  /* what was there before: the arena is plain space */
-        CHECK(pymergetic_rxf_arena_init(band, capacity) == pymergetic_rxf_status_ok);
+        CHECK(pymergetic_rxf_arena_init(band, capacity) == pymergetic_rxf_object_status_ok);
         uint64_t holders[64] = {0};
         size_t holder_count = 1;
         uint64_t made = 0;
@@ -300,8 +300,8 @@ static int fuzz_arena(void) {
             uint64_t kids[128];
             uint64_t count = 0;
             const int32_t listed = pymergetic_rxf_arena_children(band, holders[below(holder_count)], kids, 128, &count);
-            CHECK(listed == pymergetic_rxf_status_ok || listed == pymergetic_rxf_status_invalid
-                  || listed == pymergetic_rxf_status_missing || listed == pymergetic_rxf_status_no_space);
+            CHECK(listed == pymergetic_rxf_object_status_ok || listed == pymergetic_rxf_object_status_invalid
+                  || listed == pymergetic_rxf_object_status_missing || listed == pymergetic_rxf_object_status_no_space);
         }
         if (round == 0) {
             /* a frozen structure is read and not written; given back, it is written again; there is nothing to recover */
@@ -309,11 +309,11 @@ static int fuzz_arena(void) {
             uint64_t now;
             int changed = 1;
             CHECK(pymergetic_rxf_arena_epoch(band, &frozen_epoch) == 0);
-            CHECK(pymergetic_rxf_arena_freeze(band) == pymergetic_rxf_status_ok);
-            CHECK(pymergetic_rxf_arena_freeze(band) == pymergetic_rxf_status_busy);
-            CHECK(pymergetic_rxf_arena_release(band, 1) == pymergetic_rxf_status_busy);
+            CHECK(pymergetic_rxf_arena_freeze(band) == pymergetic_rxf_object_status_ok);
+            CHECK(pymergetic_rxf_arena_freeze(band) == pymergetic_rxf_object_status_busy);
+            CHECK(pymergetic_rxf_arena_release(band, 1) == pymergetic_rxf_object_status_busy);
             CHECK(pymergetic_rxf_arena_epoch(band, &now) == 0 && now == frozen_epoch);
-            CHECK(pymergetic_rxf_arena_locate(band, 0, &now) == pymergetic_rxf_status_ok);
+            CHECK(pymergetic_rxf_arena_locate(band, 0, &now) == pymergetic_rxf_object_status_ok);
             pymergetic_rxf_arena_thaw(band);
             CHECK(pymergetic_rxf_arena_recover(band, &changed) == 0 && changed == 0);
         }
@@ -323,7 +323,7 @@ static int fuzz_arena(void) {
         /* (the register of the free ids is one more live object, once there is one) */
         CHECK(walk_whole(band, 1 + made - released + (register_id != 0 ? 1 : 0)) == 0);
         /* what the doors made is a band that `open` accepts as it is: another process may map it */
-        CHECK(pymergetic_rxf_arena_open(band, capacity) == pymergetic_rxf_status_ok);
+        CHECK(pymergetic_rxf_arena_open(band, capacity) == pymergetic_rxf_object_status_ok);
         uint64_t mint;
         CHECK(pymergetic_rxf_arena_world_get(band, pymergetic_rxf_arena_world_mint, &mint) == 0);
         CHECK(mint >= 1);
@@ -334,8 +334,8 @@ static int fuzz_arena(void) {
         uint64_t frontier;
         CHECK(pymergetic_rxf_arena_world_get(band, pymergetic_rxf_arena_world_limit, &limit) == 0);
         CHECK(pymergetic_rxf_arena_world_get(band, pymergetic_rxf_arena_world_frontier, &frontier) == 0);
-        CHECK(pymergetic_rxf_arena_reserve(band, limit - frontier, &at) == pymergetic_rxf_status_ok && at == frontier);
-        CHECK(pymergetic_rxf_arena_reserve(band, limit - frontier + 1, &at) == pymergetic_rxf_status_no_space);
+        CHECK(pymergetic_rxf_arena_reserve(band, limit - frontier, &at) == pymergetic_rxf_object_status_ok && at == frontier);
+        CHECK(pymergetic_rxf_arena_reserve(band, limit - frontier + 1, &at) == pymergetic_rxf_object_status_no_space);
         free(band);
     }
     return 0;
@@ -347,7 +347,7 @@ static int fuzz_damage(void) {
         const uint64_t capacity = 4096;
         uint8_t *band = malloc(capacity);
         CHECK(band != NULL);
-        CHECK(pymergetic_rxf_arena_init(band, capacity) == pymergetic_rxf_status_ok);
+        CHECK(pymergetic_rxf_arena_init(band, capacity) == pymergetic_rxf_object_status_ok);
         uint64_t holders[64] = {0};
         size_t holder_count = 1;
         for (int i = 0; i < 40; i++) {
@@ -368,7 +368,7 @@ static int fuzz_damage(void) {
             uint64_t at = 0;
             for (uint64_t steps = 0; steps < capacity / 8 + 2; steps++) {
                 uint64_t next;
-                if (pymergetic_rxf_arena_next(copy, at, &next) != pymergetic_rxf_status_ok) {
+                if (pymergetic_rxf_arena_next(copy, at, &next) != pymergetic_rxf_object_status_ok) {
                     break;
                 }
                 at = next;
@@ -392,7 +392,7 @@ static int fuzz_damage(void) {
             for (unsigned k = 1 + (unsigned)below(3); k > 0; k--) {
                 copy[below(frontier)] = (uint8_t)rnd();
             }
-            if (pymergetic_rxf_arena_open_as_it_lies(copy, capacity) == pymergetic_rxf_status_ok) {
+            if (pymergetic_rxf_arena_open_as_it_lies(copy, capacity) == pymergetic_rxf_object_status_ok) {
                 /* open takes the band as it lies: a damaged lock bit or epoch looks like a writer that died inside a
                  * door, and every door says busy until somebody recovers the band */
                 int changed;
@@ -402,7 +402,7 @@ static int fuzz_damage(void) {
                 CHECK(pymergetic_rxf_arena_world_get(copy, pymergetic_rxf_arena_world_frontier, &front) == 0);
                 while (at < front) {
                     uint64_t next;
-                    CHECK(pymergetic_rxf_arena_next(copy, at, &next) == pymergetic_rxf_status_ok);
+                    CHECK(pymergetic_rxf_arena_next(copy, at, &next) == pymergetic_rxf_object_status_ok);
                     at = next;
                 }
                 CHECK(at == front);
@@ -435,19 +435,19 @@ static int32_t make_in_section(uint8_t *band, int border, uint64_t weight, uint6
     pymergetic_rxf_arena_spec_init(&spec);
     for (unsigned role = pymergetic_rxf_object_word_ring_parent; role <= pymergetic_rxf_object_word_identity_next;
          role++) {
-        pymergetic_rxf_form_word(&spec.form, role);
+        pymergetic_rxf_object_form_word(&spec.form, role);
     }
     spec.word[pymergetic_rxf_object_word_ring_parent] = 0;
     if (weight != 0) {
-        pymergetic_rxf_form_word(&spec.form, pymergetic_rxf_object_word_alloc_weight);
+        pymergetic_rxf_object_form_word(&spec.form, pymergetic_rxf_object_word_alloc_weight);
         spec.word[pymergetic_rxf_object_word_alloc_weight] = weight;
     }
     if (border) {
-        pymergetic_rxf_form_type(&spec.form, pymergetic_rxf_id_border);
+        pymergetic_rxf_object_form_type(&spec.form, pymergetic_rxf_id_border);
         spec.forward_type = 1;
     }
     if (payload != 0) {
-        pymergetic_rxf_form_payload(&spec.form, payload, -1);
+        pymergetic_rxf_object_form_payload(&spec.form, payload, -1);
         spec.payload = scratch;
     }
     spec.gap = gap;
@@ -496,17 +496,17 @@ static int fuzz_sections(void) {
         uint8_t *band = malloc(capacity);
         CHECK(band != NULL);
         memset(band, 0xA5, capacity);
-        CHECK(pymergetic_rxf_arena_init(band, capacity) == pymergetic_rxf_status_ok);
+        CHECK(pymergetic_rxf_arena_init(band, capacity) == pymergetic_rxf_object_status_ok);
         uint64_t borders[border_count];
         for (int i = 0; i < border_count; i++) {
-            CHECK(make_in_section(band, 1, border_weights[i], 8 * below(40), 0, &borders[i]) == pymergetic_rxf_status_ok);
+            CHECK(make_in_section(band, 1, border_weights[i], 8 * below(40), 0, &borders[i]) == pymergetic_rxf_object_status_ok);
         }
         uint64_t live[live_max];
         uint64_t weight[live_max];
         size_t count = 0;
         int made_index = 0;
         if (below(10) < 6) {
-            CHECK(pymergetic_rxf_arena_index_build(band, &made_index) == pymergetic_rxf_status_ok);
+            CHECK(pymergetic_rxf_arena_index_build(band, &made_index) == pymergetic_rxf_object_status_ok);
         }
         for (int op = 0; op < 400; op++) {
             uint64_t epoch_before;
@@ -516,10 +516,10 @@ static int fuzz_sections(void) {
                 /* the index is made, written again, or taken away: the answers do not change */
                 if (below(3) == 0) {
                     const int32_t status = pymergetic_rxf_arena_index_drop(band);
-                    CHECK(status == pymergetic_rxf_status_ok || status == pymergetic_rxf_status_no_space);
+                    CHECK(status == pymergetic_rxf_object_status_ok || status == pymergetic_rxf_object_status_no_space);
                 } else {
                     const int32_t status = pymergetic_rxf_arena_index_build(band, &made_index);
-                    CHECK(status == pymergetic_rxf_status_ok || status == pymergetic_rxf_status_no_space);
+                    CHECK(status == pymergetic_rxf_object_status_ok || status == pymergetic_rxf_object_status_no_space);
                 }
             } else if (below(25) == 0) {
                 /* the band is pulled together up to a border (or not at all: 0), or all of it (1): ids stay, the
@@ -527,8 +527,8 @@ static int fuzz_sections(void) {
                 static const uint64_t lines[] = {0, 1, 2000, 3000, 4000, 2500};
                 uint64_t saved = 0;
                 CHECK(pymergetic_rxf_arena_compact(band, lines[below(sizeof lines / sizeof lines[0])], &saved)
-                      == pymergetic_rxf_status_ok);
-                CHECK(pymergetic_rxf_arena_open(band, capacity) == pymergetic_rxf_status_ok);
+                      == pymergetic_rxf_object_status_ok);
+                CHECK(pymergetic_rxf_arena_open(band, capacity) == pymergetic_rxf_object_status_ok);
                 for (size_t i = 0; i < count; i++) {
                     CHECK(stands_in_its_section(band, borders, live[i], weight[i]));
                 }
@@ -536,8 +536,8 @@ static int fuzz_sections(void) {
                 const uint64_t w = object_weights[below(sizeof object_weights / sizeof object_weights[0])];
                 uint64_t id = 0;
                 const int32_t status = make_in_section(band, 0, w, 0, below(200), &id);
-                CHECK(status == pymergetic_rxf_status_ok || status == pymergetic_rxf_status_no_space);
-                if (status == pymergetic_rxf_status_ok) {
+                CHECK(status == pymergetic_rxf_object_status_ok || status == pymergetic_rxf_object_status_no_space);
+                if (status == pymergetic_rxf_object_status_ok) {
                     live[count] = id;
                     weight[count++] = w;
                 }
@@ -546,9 +546,9 @@ static int fuzz_sections(void) {
                 /* no_space: the register of the free ids needs room for the id, and the band has none; invalid: the
                  * object is the type of the root or of the borders (ids 6 and 7), and a type that objects have stays */
                 const int32_t status = pymergetic_rxf_arena_release(band, live[pick]);
-                CHECK(status == pymergetic_rxf_status_ok || status == pymergetic_rxf_status_no_space
-                      || status == pymergetic_rxf_status_invalid);
-                if (status == pymergetic_rxf_status_ok) {
+                CHECK(status == pymergetic_rxf_object_status_ok || status == pymergetic_rxf_object_status_no_space
+                      || status == pymergetic_rxf_object_status_invalid);
+                if (status == pymergetic_rxf_object_status_ok) {
                     live[pick] = live[count - 1];
                     weight[pick] = weight[count - 1];
                     count--;
@@ -558,7 +558,7 @@ static int fuzz_sections(void) {
             CHECK(epoch_after >= epoch_before);
             /* whatever grew or moved, every object that was made is still there, in its section */
             if (op % 20 == 0 || count < 3) {
-                CHECK(pymergetic_rxf_arena_open(band, capacity) == pymergetic_rxf_status_ok);
+                CHECK(pymergetic_rxf_arena_open(band, capacity) == pymergetic_rxf_object_status_ok);
                 for (size_t i = 0; i < count; i++) {
                     CHECK(stands_in_its_section(band, borders, live[i], weight[i]));
                     /* and what the lookup says is what the walk says, with the index and without it */
@@ -567,7 +567,7 @@ static int fuzz_sections(void) {
                 }
             }
         }
-        CHECK(pymergetic_rxf_arena_open(band, capacity) == pymergetic_rxf_status_ok);
+        CHECK(pymergetic_rxf_arena_open(band, capacity) == pymergetic_rxf_object_status_ok);
         free(band);
     }
     return 0;

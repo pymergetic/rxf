@@ -9,9 +9,9 @@
 #define PYMERGETIC_RXF_OBJECT_SNIPPET_H
 
 #if defined(__GNUC__) || defined(__clang__)
-#define PYMERGETIC_RXF_SNIPPET static inline __attribute__((always_inline))
+#define PYMERGETIC_RXF_OBJECT_SNIPPET static inline __attribute__((always_inline))
 #else
-#define PYMERGETIC_RXF_SNIPPET static inline
+#define PYMERGETIC_RXF_OBJECT_SNIPPET static inline
 #endif
 
 #endif /* PYMERGETIC_RXF_OBJECT_SNIPPET_H */

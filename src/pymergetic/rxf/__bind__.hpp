@@ -32,7 +32,7 @@ struct stale_error : error {
     using error::error;
 };
 
-/* the name of a pymergetic_rxf_status_* */
+/* the name of a pymergetic_rxf_object_status_* */
 const char *status_name(int32_t status);
 
 /* throw error when the status is not ok */

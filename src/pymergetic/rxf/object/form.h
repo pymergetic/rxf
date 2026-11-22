@@ -33,16 +33,16 @@ typedef struct {
     int64_t fixed;  /* the payload length the type gives, -1 when it gives none (see form_payload) */
     uint8_t name_len;
     uint8_t context_len;
-} pymergetic_rxf_form_t;
+} pymergetic_rxf_object_form_t;
 
-typedef char pymergetic_rxf_form_is_48_bytes[sizeof(pymergetic_rxf_form_t) == 48 ? 1 : -1];
+typedef char pymergetic_rxf_object_form_is_48_bytes[sizeof(pymergetic_rxf_object_form_t) == 48 ? 1 : -1];
 
 /* the longest prefix there is: byte 0, 5 caps bytes, 7 extension bytes, type 8, three lengths of
  * 1, 1 and 8 bytes, and then some room */
-enum { pymergetic_rxf_form_prefix_max = 32 };
+enum { pymergetic_rxf_object_form_prefix_max = 32 };
 
 /* an empty form: the gate with the anchor, no caps byte named */
-PYMERGETIC_RXF_SNIPPET void pymergetic_rxf_form_init(pymergetic_rxf_form_t *form) {
+PYMERGETIC_RXF_OBJECT_SNIPPET void pymergetic_rxf_object_form_init(pymergetic_rxf_object_form_t *form) {
     for (unsigned i = 0; i < 16; i++) {
         form->caps[i] = 0;
     }
@@ -56,7 +56,7 @@ PYMERGETIC_RXF_SNIPPET void pymergetic_rxf_form_init(pymergetic_rxf_form_t *form
 
 /* set bits in caps byte n (1 to 5) and name the byte in the gate; for n from 6 the bits are those of the
  * extension byte n - 5, and the gate and the chain are written when the form is made */
-PYMERGETIC_RXF_SNIPPET void pymergetic_rxf_form_bits(pymergetic_rxf_form_t *form, unsigned n, unsigned mask) {
+PYMERGETIC_RXF_OBJECT_SNIPPET void pymergetic_rxf_object_form_bits(pymergetic_rxf_object_form_t *form, unsigned n, unsigned mask) {
     if (n >= 1 && n <= 5) {
         form->caps[n] = (uint8_t)(form->caps[n] | mask);
         form->caps[0] = (uint8_t)(form->caps[0] | (1u << n));
@@ -66,50 +66,50 @@ PYMERGETIC_RXF_SNIPPET void pymergetic_rxf_form_bits(pymergetic_rxf_form_t *form
 }
 
 /* switch a word on */
-PYMERGETIC_RXF_SNIPPET void pymergetic_rxf_form_word(pymergetic_rxf_form_t *form, unsigned role) {
+PYMERGETIC_RXF_OBJECT_SNIPPET void pymergetic_rxf_object_form_word(pymergetic_rxf_object_form_t *form, unsigned role) {
     if (role < pymergetic_rxf_object_role_limit) {
-        pymergetic_rxf_form_bits(form, pymergetic_rxf_object_word_byte(role), 1u << pymergetic_rxf_object_word_bit(role));
+        pymergetic_rxf_object_form_bits(form, pymergetic_rxf_object_word_byte(role), 1u << pymergetic_rxf_object_word_bit(role));
     }
 }
 
 /* has the form switched a word on */
-PYMERGETIC_RXF_SNIPPET int pymergetic_rxf_form_has_word(const pymergetic_rxf_form_t *form, unsigned role) {
+PYMERGETIC_RXF_OBJECT_SNIPPET int pymergetic_rxf_object_form_has_word(const pymergetic_rxf_object_form_t *form, unsigned role) {
     return role < pymergetic_rxf_object_role_limit
         && (((unsigned)form->caps[pymergetic_rxf_object_word_byte(role)] >> pymergetic_rxf_object_word_bit(role)) & 1u);
 }
 
 /* give the object a type: the narrowest width that holds the id */
-PYMERGETIC_RXF_SNIPPET void pymergetic_rxf_form_type(pymergetic_rxf_form_t *form, uint64_t type) {
+PYMERGETIC_RXF_OBJECT_SNIPPET void pymergetic_rxf_object_form_type(pymergetic_rxf_object_form_t *form, uint64_t type) {
     form->caps[1] = (uint8_t)(form->caps[1] & 0xF0u); /* a type given before is replaced */
-    pymergetic_rxf_form_bits(form, 1, pymergetic_rxf_object_width_of(type));
+    pymergetic_rxf_object_form_bits(form, 1, pymergetic_rxf_object_width_of(type));
     form->type = type;
 }
 
 /* give the object a payload. `fixed` is the length the type of the object gives
  * (-1 when it gives none): when the payload has that length, it has no length
  * of its own, otherwise it takes a length of the narrowest width. */
-PYMERGETIC_RXF_SNIPPET void pymergetic_rxf_form_payload(
-    pymergetic_rxf_form_t *form, uint64_t length, int64_t fixed) {
+PYMERGETIC_RXF_OBJECT_SNIPPET void pymergetic_rxf_object_form_payload(
+    pymergetic_rxf_object_form_t *form, uint64_t length, int64_t fixed) {
     form->fixed = fixed;
     const unsigned width = (fixed >= 0 && (uint64_t)fixed == length)
         ? 0u : pymergetic_rxf_object_width_of(length);
-    pymergetic_rxf_form_bits(form, 1, 0x10u);
+    pymergetic_rxf_object_form_bits(form, 1, 0x10u);
     form->caps[5] = (uint8_t)(form->caps[5] & 0xF0u); /* a length given before is replaced */
     if (width) {
-        pymergetic_rxf_form_bits(form, 5, width);
+        pymergetic_rxf_object_form_bits(form, 5, width);
     }
     form->payload_len = length;
 }
 
 /* give the object a name of this many bytes (0 is an empty name) */
-PYMERGETIC_RXF_SNIPPET void pymergetic_rxf_form_name(pymergetic_rxf_form_t *form, uint8_t length) {
-    pymergetic_rxf_form_bits(form, 2, 0x08u);
+PYMERGETIC_RXF_OBJECT_SNIPPET void pymergetic_rxf_object_form_name(pymergetic_rxf_object_form_t *form, uint8_t length) {
+    pymergetic_rxf_object_form_bits(form, 2, 0x08u);
     form->name_len = length;
 }
 
 /* give the object a context of this many words */
-PYMERGETIC_RXF_SNIPPET void pymergetic_rxf_form_context(pymergetic_rxf_form_t *form, uint8_t words) {
-    pymergetic_rxf_form_bits(form, 3, 0x20u);
+PYMERGETIC_RXF_OBJECT_SNIPPET void pymergetic_rxf_object_form_context(pymergetic_rxf_object_form_t *form, uint8_t words) {
+    pymergetic_rxf_object_form_bits(form, 3, 0x20u);
     form->context_len = words;
 }
 
@@ -117,14 +117,14 @@ PYMERGETIC_RXF_SNIPPET void pymergetic_rxf_form_context(pymergetic_rxf_form_t *f
  * the form contradicts itself: no anchor, bits in a caps byte the gate does not
  * name, a value that does not fit its width, a length without its bit, a
  * payload with no length. */
-PYMERGETIC_RXF_SNIPPET int32_t pymergetic_rxf_form_plan(
-    const pymergetic_rxf_form_t *form, uint8_t *prefix, uint32_t *prefix_len, uint64_t *size) {
+PYMERGETIC_RXF_OBJECT_SNIPPET int32_t pymergetic_rxf_object_form_plan(
+    const pymergetic_rxf_object_form_t *form, uint8_t *prefix, uint32_t *prefix_len, uint64_t *size) {
     unsigned gate = form->caps[0];
     if (!(gate & 1u)) {
-        return pymergetic_rxf_status_gate;
+        return pymergetic_rxf_object_status_gate;
     }
     if (gate & (pymergetic_rxf_object_gate_lock | pymergetic_rxf_object_gate_ext)) {
-        return pymergetic_rxf_status_invalid; /* the lock is no part of a form, and the chain is written below */
+        return pymergetic_rxf_object_status_invalid; /* the lock is no part of a form, and the chain is written below */
     }
     prefix[0] = (uint8_t)gate;
     unsigned pos = 1;
@@ -132,7 +132,7 @@ PYMERGETIC_RXF_SNIPPET int32_t pymergetic_rxf_form_plan(
         if (gate & (1u << n)) {
             prefix[pos++] = form->caps[n];
         } else if (form->caps[n]) {
-            return pymergetic_rxf_status_invalid; /* bits in a byte the gate does not name */
+            return pymergetic_rxf_object_status_invalid; /* bits in a byte the gate does not name */
         }
     }
     /* the extension bytes: as many as the highest one that has a bit, each with its anchor, and the bit
@@ -140,7 +140,7 @@ PYMERGETIC_RXF_SNIPPET int32_t pymergetic_rxf_form_plan(
     unsigned last_ext = 0;
     for (unsigned k = 1; k <= pymergetic_rxf_object_ext_max; k++) {
         if (form->caps[5u + k] & 0x81u) {
-            return pymergetic_rxf_status_invalid; /* the anchor and the chain bit are the form's to write */
+            return pymergetic_rxf_object_status_invalid; /* the anchor and the chain bit are the form's to write */
         }
         if (form->caps[5u + k]) {
             last_ext = k;
@@ -148,7 +148,7 @@ PYMERGETIC_RXF_SNIPPET int32_t pymergetic_rxf_form_plan(
     }
     for (unsigned i = 13; i < 16; i++) {
         if (form->caps[i]) {
-            return pymergetic_rxf_status_invalid;
+            return pymergetic_rxf_object_status_invalid;
         }
     }
     if (last_ext) {
@@ -161,31 +161,31 @@ PYMERGETIC_RXF_SNIPPET int32_t pymergetic_rxf_form_plan(
     const unsigned type_width = form->caps[1] & 0x0Fu;
     const unsigned payload_width = form->caps[5] & 0x0Fu;
     if (!pymergetic_rxf_object_width_ok(type_width) || !pymergetic_rxf_object_width_ok(payload_width)) {
-        return pymergetic_rxf_status_width;
+        return pymergetic_rxf_object_status_width;
     }
     const unsigned has_payload = (form->caps[1] >> 4) & 1u;
     const unsigned has_name = (form->caps[2] >> 3) & 1u;
     const unsigned has_context = (form->caps[3] >> 5) & 1u;
 
     if (type_width == 0 ? form->type != 0 : (type_width < 8 && (form->type >> (8u * type_width)) != 0)) {
-        return pymergetic_rxf_status_invalid;
+        return pymergetic_rxf_object_status_invalid;
     }
     if ((!has_name && form->name_len) || (!has_context && form->context_len)) {
-        return pymergetic_rxf_status_invalid;
+        return pymergetic_rxf_object_status_invalid;
     }
     if (!has_payload && (payload_width || form->payload_len)) {
-        return pymergetic_rxf_status_invalid;
+        return pymergetic_rxf_object_status_invalid;
     }
     if (payload_width) {
         if (payload_width < 8 && (form->payload_len >> (8u * payload_width)) != 0) {
-            return pymergetic_rxf_status_invalid;
+            return pymergetic_rxf_object_status_invalid;
         }
     } else if (has_payload) {
         if (form->fixed < 0) {
-            return pymergetic_rxf_status_length;
+            return pymergetic_rxf_object_status_length;
         }
         if ((uint64_t)form->fixed != form->payload_len) {
-            return pymergetic_rxf_status_invalid;
+            return pymergetic_rxf_object_status_invalid;
         }
     }
 
@@ -205,37 +205,37 @@ PYMERGETIC_RXF_SNIPPET int32_t pymergetic_rxf_form_plan(
     pymergetic_rxf_object_layout_t layout;
     const int32_t status = pymergetic_rxf_object_layout(
         (const pymergetic_rxf_object_t *)prefix, 0x7FFFFFFFFFFFFFFFu, form->fixed, &layout);
-    if (status == pymergetic_rxf_status_cut) {
-        return pymergetic_rxf_status_no_space;
+    if (status == pymergetic_rxf_object_status_cut) {
+        return pymergetic_rxf_object_status_no_space;
     }
-    if (status != pymergetic_rxf_status_ok) {
+    if (status != pymergetic_rxf_object_status_ok) {
         return status;
     }
     *size = layout.size;
-    return pymergetic_rxf_status_ok;
+    return pymergetic_rxf_object_status_ok;
 }
 
 /* the exact size of the object a form describes */
-PYMERGETIC_RXF_SNIPPET int32_t pymergetic_rxf_form_size(const pymergetic_rxf_form_t *form, uint64_t *size) {
-    uint8_t prefix[pymergetic_rxf_form_prefix_max];
+PYMERGETIC_RXF_OBJECT_SNIPPET int32_t pymergetic_rxf_object_form_size(const pymergetic_rxf_object_form_t *form, uint64_t *size) {
+    uint8_t prefix[pymergetic_rxf_object_form_prefix_max];
     uint32_t prefix_len;
-    return pymergetic_rxf_form_plan(form, prefix, &prefix_len, size);
+    return pymergetic_rxf_object_form_plan(form, prefix, &prefix_len, size);
 }
 
 /* Make the object of a form at `at`, which has `avail` bytes: the prefix is
  * written, every other byte of the object is 0. The words, the context, the
  * payload and the name are then set through the layout. */
-PYMERGETIC_RXF_SNIPPET int32_t pymergetic_rxf_form_make(
-    uint8_t *at, uint64_t avail, const pymergetic_rxf_form_t *form, uint64_t *size) {
-    uint8_t prefix[pymergetic_rxf_form_prefix_max];
+PYMERGETIC_RXF_OBJECT_SNIPPET int32_t pymergetic_rxf_object_form_make(
+    uint8_t *at, uint64_t avail, const pymergetic_rxf_object_form_t *form, uint64_t *size) {
+    uint8_t prefix[pymergetic_rxf_object_form_prefix_max];
     uint32_t prefix_len;
     uint64_t total;
-    const int32_t status = pymergetic_rxf_form_plan(form, prefix, &prefix_len, &total);
-    if (status != pymergetic_rxf_status_ok) {
+    const int32_t status = pymergetic_rxf_object_form_plan(form, prefix, &prefix_len, &total);
+    if (status != pymergetic_rxf_object_status_ok) {
         return status;
     }
     if (total > avail) {
-        return pymergetic_rxf_status_no_space;
+        return pymergetic_rxf_object_status_no_space;
     }
     for (uint64_t i = 0; i < total; i++) {
         at[i] = 0;
@@ -244,7 +244,7 @@ PYMERGETIC_RXF_SNIPPET int32_t pymergetic_rxf_form_make(
         at[i] = prefix[i];
     }
     *size = total;
-    return pymergetic_rxf_status_ok;
+    return pymergetic_rxf_object_status_ok;
 }
 
 #ifdef __cplusplus

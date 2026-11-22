@@ -37,7 +37,7 @@ extern "C" {
 typedef pymergetic_rxf_object_words_header_caps_0_t pymergetic_rxf_object_t;
 
 /* the number of set bits of a byte, by plain arithmetic */
-PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_popcount8(unsigned byte) {
+PYMERGETIC_RXF_OBJECT_SNIPPET unsigned pymergetic_rxf_object_popcount8(unsigned byte) {
     byte &= 0xFFu;
     byte = byte - ((byte >> 1) & 0x55u);
     byte = (byte & 0x33u) + ((byte >> 2) & 0x33u);
@@ -45,7 +45,7 @@ PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_popcount8(unsigned byte) {
 }
 
 /* the number of set bits of 32 */
-PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_popcount32(uint32_t value) {
+PYMERGETIC_RXF_OBJECT_SNIPPET unsigned pymergetic_rxf_object_popcount32(uint32_t value) {
     return pymergetic_rxf_object_popcount8(value & 0xFFu)
         + pymergetic_rxf_object_popcount8((value >> 8) & 0xFFu)
         + pymergetic_rxf_object_popcount8((value >> 16) & 0xFFu)
@@ -53,7 +53,7 @@ PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_popcount32(uint32_t value)
 }
 
 /* the number of set bits of 64 */
-PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_popcount64(uint64_t value) {
+PYMERGETIC_RXF_OBJECT_SNIPPET unsigned pymergetic_rxf_object_popcount64(uint64_t value) {
     return pymergetic_rxf_object_popcount32((uint32_t)(value & 0xFFFFFFFFu))
         + pymergetic_rxf_object_popcount32((uint32_t)(value >> 32));
 }
@@ -75,20 +75,20 @@ enum {
 /* The gate read as a byte (the bits of the struct, as the popcount wants them). Bit 6 can be set and cleared
  * by another thread while this reads, so the read is an atomic one (relaxed: it orders nothing, and it is a
  * plain load of one byte on every machine the library runs on; no reader may use a plain read of byte 0). */
-PYMERGETIC_RXF_SNIPPET uint8_t pymergetic_rxf_object_gate(const pymergetic_rxf_object_t *object) {
+PYMERGETIC_RXF_OBJECT_SNIPPET uint8_t pymergetic_rxf_object_gate(const pymergetic_rxf_object_t *object) {
     return __atomic_load_n((const uint8_t *)object, __ATOMIC_RELAXED);
 }
 
 /* is there an object: a pointer, and the anchor in its byte 0. The anchor is
  * read as a bit of the byte, not through the struct: bytes may have been
  * written as bytes. */
-PYMERGETIC_RXF_SNIPPET int pymergetic_rxf_object_exists(const pymergetic_rxf_object_t *object) {
+PYMERGETIC_RXF_OBJECT_SNIPPET int pymergetic_rxf_object_exists(const pymergetic_rxf_object_t *object) {
     return object != NULL && (pymergetic_rxf_object_gate(object) & 1u);
 }
 
 /* how many bytes byte 0 and the caps bytes 1 to 5 take: byte 0 and every caps byte the gate names (the
  * lock and the extension bit name nothing) */
-PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_main_bytes(const pymergetic_rxf_object_t *object) {
+PYMERGETIC_RXF_OBJECT_SNIPPET unsigned pymergetic_rxf_object_main_bytes(const pymergetic_rxf_object_t *object) {
     return pymergetic_rxf_object_popcount8(
         pymergetic_rxf_object_gate(object) & pymergetic_rxf_object_gate_names);
 }
@@ -96,7 +96,7 @@ PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_main_bytes(const pymergeti
 /* extension byte k (1 to 7): it lies behind the caps bytes and behind the extension bytes before it.
  * NULL when the gate has no extension or the chain ends before k. The chain is followed from the gate:
  * only for an object whose layout was read (`layout` checks the chain against the bytes it may look at). */
-PYMERGETIC_RXF_SNIPPET const uint8_t *pymergetic_rxf_object_ext_at(
+PYMERGETIC_RXF_OBJECT_SNIPPET const uint8_t *pymergetic_rxf_object_ext_at(
     const pymergetic_rxf_object_t *object, unsigned k) {
     if (!pymergetic_rxf_object_exists(object) || k < 1 || k > pymergetic_rxf_object_ext_max
         || !(pymergetic_rxf_object_gate(object) & pymergetic_rxf_object_gate_ext)) {
@@ -112,7 +112,7 @@ PYMERGETIC_RXF_SNIPPET const uint8_t *pymergetic_rxf_object_ext_at(
 }
 
 /* how many extension bytes there are (0 to 7): the chain, counted */
-PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_ext_bytes(const pymergetic_rxf_object_t *object) {
+PYMERGETIC_RXF_OBJECT_SNIPPET unsigned pymergetic_rxf_object_ext_bytes(const pymergetic_rxf_object_t *object) {
     unsigned count = 0;
     while (count < pymergetic_rxf_object_ext_max && pymergetic_rxf_object_ext_at(object, count + 1) != NULL) {
         count++;
@@ -121,12 +121,12 @@ PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_ext_bytes(const pymergetic
 }
 
 /* how many bytes the caps take: byte 0, every caps byte the gate names, and the extension bytes */
-PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_caps_bytes(const pymergetic_rxf_object_t *object) {
+PYMERGETIC_RXF_OBJECT_SNIPPET unsigned pymergetic_rxf_object_caps_bytes(const pymergetic_rxf_object_t *object) {
     return pymergetic_rxf_object_main_bytes(object) + pymergetic_rxf_object_ext_bytes(object);
 }
 
 /* place an empty object at `at`: the gate with the anchor, no caps byte */
-PYMERGETIC_RXF_SNIPPET pymergetic_rxf_object_t *pymergetic_rxf_object_place(uint8_t *at) {
+PYMERGETIC_RXF_OBJECT_SNIPPET pymergetic_rxf_object_t *pymergetic_rxf_object_place(uint8_t *at) {
     *at = 0x01;
     return (pymergetic_rxf_object_t *)at;
 }
@@ -134,7 +134,7 @@ PYMERGETIC_RXF_SNIPPET pymergetic_rxf_object_t *pymergetic_rxf_object_place(uint
 /* caps byte n (1 to 5) of an object: it lies behind byte 0 and behind every
  * caps byte of a smaller number that the gate names. NULL when the gate does
  * not name it. */
-PYMERGETIC_RXF_SNIPPET const uint8_t *pymergetic_rxf_object_caps_at(
+PYMERGETIC_RXF_OBJECT_SNIPPET const uint8_t *pymergetic_rxf_object_caps_at(
     const pymergetic_rxf_object_t *object, unsigned n) {
     if (!pymergetic_rxf_object_exists(object) || n < 1 || n > 5) {
         return NULL;
@@ -149,7 +149,7 @@ PYMERGETIC_RXF_SNIPPET const uint8_t *pymergetic_rxf_object_caps_at(
 
 /* the value of caps byte n, 0 when the gate does not name it: what an absent
  * byte means for every bit it could have held */
-PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_caps_value(
+PYMERGETIC_RXF_OBJECT_SNIPPET unsigned pymergetic_rxf_object_caps_value(
     const pymergetic_rxf_object_t *object, unsigned n) {
     const uint8_t *byte = pymergetic_rxf_object_caps_at(object, n);
     return byte != NULL ? *byte : 0u;
@@ -158,7 +158,7 @@ PYMERGETIC_RXF_SNIPPET unsigned pymergetic_rxf_object_caps_value(
 /* the setter of caps byte n (1 to 5): append it, zeroed, and answer where it lies. Only
  * possible while neither it nor a caps byte of a greater number is named, and while there
  * is no extension (it would have to move): NULL otherwise. */
-PYMERGETIC_RXF_SNIPPET uint8_t *pymergetic_rxf_object_caps_add_at(
+PYMERGETIC_RXF_OBJECT_SNIPPET uint8_t *pymergetic_rxf_object_caps_add_at(
     pymergetic_rxf_object_t *object, unsigned n) {
     if (!pymergetic_rxf_object_exists(object) || n < 1 || n > 5) {
         return NULL;
@@ -174,53 +174,53 @@ PYMERGETIC_RXF_SNIPPET uint8_t *pymergetic_rxf_object_caps_add_at(
 }
 
 /* the getters: a pointer to caps byte n as its struct, or NULL */
-PYMERGETIC_RXF_SNIPPET const pymergetic_rxf_object_words_header_caps_1_t *pymergetic_rxf_object_caps_1(
+PYMERGETIC_RXF_OBJECT_SNIPPET const pymergetic_rxf_object_words_header_caps_1_t *pymergetic_rxf_object_caps_1(
     const pymergetic_rxf_object_t *object) {
     return (const pymergetic_rxf_object_words_header_caps_1_t *)pymergetic_rxf_object_caps_at(object, 1);
 }
 
-PYMERGETIC_RXF_SNIPPET const pymergetic_rxf_object_words_header_caps_2_t *pymergetic_rxf_object_caps_2(
+PYMERGETIC_RXF_OBJECT_SNIPPET const pymergetic_rxf_object_words_header_caps_2_t *pymergetic_rxf_object_caps_2(
     const pymergetic_rxf_object_t *object) {
     return (const pymergetic_rxf_object_words_header_caps_2_t *)pymergetic_rxf_object_caps_at(object, 2);
 }
 
-PYMERGETIC_RXF_SNIPPET const pymergetic_rxf_object_words_header_caps_3_t *pymergetic_rxf_object_caps_3(
+PYMERGETIC_RXF_OBJECT_SNIPPET const pymergetic_rxf_object_words_header_caps_3_t *pymergetic_rxf_object_caps_3(
     const pymergetic_rxf_object_t *object) {
     return (const pymergetic_rxf_object_words_header_caps_3_t *)pymergetic_rxf_object_caps_at(object, 3);
 }
 
-PYMERGETIC_RXF_SNIPPET const pymergetic_rxf_object_words_header_caps_4_t *pymergetic_rxf_object_caps_4(
+PYMERGETIC_RXF_OBJECT_SNIPPET const pymergetic_rxf_object_words_header_caps_4_t *pymergetic_rxf_object_caps_4(
     const pymergetic_rxf_object_t *object) {
     return (const pymergetic_rxf_object_words_header_caps_4_t *)pymergetic_rxf_object_caps_at(object, 4);
 }
 
-PYMERGETIC_RXF_SNIPPET const pymergetic_rxf_object_words_header_caps_5_t *pymergetic_rxf_object_caps_5(
+PYMERGETIC_RXF_OBJECT_SNIPPET const pymergetic_rxf_object_words_header_caps_5_t *pymergetic_rxf_object_caps_5(
     const pymergetic_rxf_object_t *object) {
     return (const pymergetic_rxf_object_words_header_caps_5_t *)pymergetic_rxf_object_caps_at(object, 5);
 }
 
 /* the setters: append caps byte n and answer its struct, or NULL (see above) */
-PYMERGETIC_RXF_SNIPPET pymergetic_rxf_object_words_header_caps_1_t *pymergetic_rxf_object_caps_add_1(
+PYMERGETIC_RXF_OBJECT_SNIPPET pymergetic_rxf_object_words_header_caps_1_t *pymergetic_rxf_object_caps_add_1(
     pymergetic_rxf_object_t *object) {
     return (pymergetic_rxf_object_words_header_caps_1_t *)pymergetic_rxf_object_caps_add_at(object, 1);
 }
 
-PYMERGETIC_RXF_SNIPPET pymergetic_rxf_object_words_header_caps_2_t *pymergetic_rxf_object_caps_add_2(
+PYMERGETIC_RXF_OBJECT_SNIPPET pymergetic_rxf_object_words_header_caps_2_t *pymergetic_rxf_object_caps_add_2(
     pymergetic_rxf_object_t *object) {
     return (pymergetic_rxf_object_words_header_caps_2_t *)pymergetic_rxf_object_caps_add_at(object, 2);
 }
 
-PYMERGETIC_RXF_SNIPPET pymergetic_rxf_object_words_header_caps_3_t *pymergetic_rxf_object_caps_add_3(
+PYMERGETIC_RXF_OBJECT_SNIPPET pymergetic_rxf_object_words_header_caps_3_t *pymergetic_rxf_object_caps_add_3(
     pymergetic_rxf_object_t *object) {
     return (pymergetic_rxf_object_words_header_caps_3_t *)pymergetic_rxf_object_caps_add_at(object, 3);
 }
 
-PYMERGETIC_RXF_SNIPPET pymergetic_rxf_object_words_header_caps_4_t *pymergetic_rxf_object_caps_add_4(
+PYMERGETIC_RXF_OBJECT_SNIPPET pymergetic_rxf_object_words_header_caps_4_t *pymergetic_rxf_object_caps_add_4(
     pymergetic_rxf_object_t *object) {
     return (pymergetic_rxf_object_words_header_caps_4_t *)pymergetic_rxf_object_caps_add_at(object, 4);
 }
 
-PYMERGETIC_RXF_SNIPPET pymergetic_rxf_object_words_header_caps_5_t *pymergetic_rxf_object_caps_add_5(
+PYMERGETIC_RXF_OBJECT_SNIPPET pymergetic_rxf_object_words_header_caps_5_t *pymergetic_rxf_object_caps_add_5(
     pymergetic_rxf_object_t *object) {
     return (pymergetic_rxf_object_words_header_caps_5_t *)pymergetic_rxf_object_caps_add_at(object, 5);
 }
@@ -228,7 +228,7 @@ PYMERGETIC_RXF_SNIPPET pymergetic_rxf_object_words_header_caps_5_t *pymergetic_r
 /* ---- the lock ----------------------------------------------------------------------------- */
 
 /* Is the object locked: bit 6 of its gate. A reading, no more: it can change the next moment. */
-PYMERGETIC_RXF_SNIPPET int pymergetic_rxf_object_locked(const pymergetic_rxf_object_t *object) {
+PYMERGETIC_RXF_OBJECT_SNIPPET int pymergetic_rxf_object_locked(const pymergetic_rxf_object_t *object) {
     return pymergetic_rxf_object_exists(object)
         && (__atomic_load_n((const uint8_t *)object, __ATOMIC_ACQUIRE) & pymergetic_rxf_object_gate_lock) != 0;
 }
@@ -236,7 +236,7 @@ PYMERGETIC_RXF_SNIPPET int pymergetic_rxf_object_locked(const pymergetic_rxf_obj
 /* Try to take the lock: one atomic step on byte 0. 1 when this caller holds it now, 0 when somebody else
  * did already (nothing was changed then). Nothing waits here: whoever gets 0 does what it wants to do about
  * it, and the lock of an object that is never released is the business of whoever finds it. */
-PYMERGETIC_RXF_SNIPPET int pymergetic_rxf_object_try_lock(pymergetic_rxf_object_t *object) {
+PYMERGETIC_RXF_OBJECT_SNIPPET int pymergetic_rxf_object_try_lock(pymergetic_rxf_object_t *object) {
     if (!pymergetic_rxf_object_exists(object)) {
         return 0;
     }
@@ -245,7 +245,7 @@ PYMERGETIC_RXF_SNIPPET int pymergetic_rxf_object_try_lock(pymergetic_rxf_object_
 }
 
 /* Give the lock back: one atomic step on byte 0. Whoever calls it holds the lock, nobody else may. */
-PYMERGETIC_RXF_SNIPPET void pymergetic_rxf_object_unlock(pymergetic_rxf_object_t *object) {
+PYMERGETIC_RXF_OBJECT_SNIPPET void pymergetic_rxf_object_unlock(pymergetic_rxf_object_t *object) {
     if (pymergetic_rxf_object_exists(object)) {
         (void)__atomic_fetch_and((uint8_t *)object, (uint8_t)~pymergetic_rxf_object_gate_lock, __ATOMIC_RELEASE);
     }

@@ -54,7 +54,7 @@ extern "C" {
     fn pymergetic_rxf_arena_open(band: *const u8, size: u64) -> i32;
     fn pymergetic_rxf_arena_world_get(band: *const u8, field: c_uint, value: *mut u64) -> i32;
     fn pymergetic_rxf_arena_layout_at(band: *const u8, at: u64, out: *mut Layout) -> i32;
-    fn pymergetic_rxf_snippet_word_offset(layout: *const Layout, role: c_uint) -> u64;
+    fn pymergetic_rxf_object_snippet_word_offset(layout: *const Layout, role: c_uint) -> u64;
 }
 
 /// A position or length of the band as an index: the band is mapped, so it fits the address space.
@@ -119,7 +119,7 @@ fn main() -> ExitCode {
         }
         // SAFETY: the layout is the one the core just made.
         let offset =
-            unsafe { pymergetic_rxf_snippet_word_offset(&raw const layout, ROLE_IDENTITY_ME) };
+            unsafe { pymergetic_rxf_object_snippet_word_offset(&raw const layout, ROLE_IDENTITY_ME) };
         if offset != 0 {
             // SAFETY: the word lies inside the object, which lies inside the band.
             let id =

@@ -6,7 +6,7 @@ import ctypes
 
 
 class Form(ctypes.Structure):
-    """pymergetic_rxf_form_t (object/form.h)."""
+    """pymergetic_rxf_object_form_t (object/form.h)."""
 
     _fields_ = [
         ("caps", ctypes.c_uint8 * 16),

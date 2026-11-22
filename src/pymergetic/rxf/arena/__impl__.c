@@ -4,7 +4,7 @@
 
 #define ROLE(name) pymergetic_rxf_object_word_##name
 
-#define OK pymergetic_rxf_status_ok
+#define OK pymergetic_rxf_object_status_ok
 
 /* an object of the band: where it stands, and its layout */
 typedef struct {
@@ -46,7 +46,7 @@ static int32_t index_build_locked(uint8_t *band, int *made);
 static int32_t index_drop_locked(uint8_t *band);
 
 void pymergetic_rxf_arena_spec_init(pymergetic_rxf_arena_spec_t *spec) {
-    pymergetic_rxf_form_init(&spec->form);
+    pymergetic_rxf_object_form_init(&spec->form);
     for (unsigned role = 0; role < pymergetic_rxf_object_role_limit; role++) {
         spec->word[role] = 0;
     }
@@ -63,7 +63,7 @@ void pymergetic_rxf_arena_spec_init(pymergetic_rxf_arena_spec_t *spec) {
 static int32_t get_word(const uint8_t *band, const located_t *where, unsigned role, uint64_t *value) {
     const uint64_t offset = pymergetic_rxf_object_word_offset(&where->layout, role);
     if (offset == 0) {
-        return pymergetic_rxf_status_missing;
+        return pymergetic_rxf_object_status_missing;
     }
     *value = pymergetic_rxf_object_load(band + where->at + offset, 8);
     return OK;
@@ -72,7 +72,7 @@ static int32_t get_word(const uint8_t *band, const located_t *where, unsigned ro
 static int32_t put_word(uint8_t *band, const located_t *where, unsigned role, uint64_t value) {
     const uint64_t offset = pymergetic_rxf_object_word_offset(&where->layout, role);
     if (offset == 0) {
-        return pymergetic_rxf_status_missing;
+        return pymergetic_rxf_object_status_missing;
     }
     pymergetic_rxf_object_store(band + where->at + offset, 8, value);
     return OK;
@@ -100,14 +100,14 @@ static int32_t load_root(const uint8_t *band, located_t *root) {
     }
     if (root->layout.context_len < pymergetic_rxf_arena_world_count
         || root->layout.payload_len != pymergetic_rxf_arena_payload_size) {
-        return pymergetic_rxf_status_broken;
+        return pymergetic_rxf_object_status_broken;
     }
     return OK;
 }
 
 static int32_t world_slot(const uint8_t *band, unsigned field, uint64_t *offset) {
     if (field >= pymergetic_rxf_arena_world_count) {
-        return pymergetic_rxf_status_invalid;
+        return pymergetic_rxf_object_status_invalid;
     }
     located_t root;
     const int32_t status = load_root(band, &root);
@@ -140,30 +140,30 @@ static int32_t world_set_locked(uint8_t *band, unsigned field, uint64_t value) {
 
 int32_t pymergetic_rxf_arena_init(uint8_t *band, uint64_t capacity) {
     if (capacity < pymergetic_rxf_arena_root_size) {
-        return pymergetic_rxf_status_no_space;
+        return pymergetic_rxf_object_status_no_space;
     }
     /* the root is typed, a special case of a module: it has identity, hold, alloc and magic, and no
      * ring and no name; the context carries the world, the payload the lengths and the free ids */
-    pymergetic_rxf_form_t form;
-    pymergetic_rxf_form_init(&form);
-    pymergetic_rxf_form_type(&form, pymergetic_rxf_id_root_type);
-    pymergetic_rxf_form_payload(&form, pymergetic_rxf_arena_payload_size, -1);
+    pymergetic_rxf_object_form_t form;
+    pymergetic_rxf_object_form_init(&form);
+    pymergetic_rxf_object_form_type(&form, pymergetic_rxf_id_root_type);
+    pymergetic_rxf_object_form_payload(&form, pymergetic_rxf_arena_payload_size, -1);
     static const unsigned roles[] = {
         ROLE(identity_me), ROLE(identity_prev), ROLE(identity_next), ROLE(hold_head), ROLE(hold_count),
         ROLE(alloc_weight), ROLE(alloc_span), ROLE(alloc_prev), ROLE(alloc_next), ROLE(magic),
     };
     for (unsigned i = 0; i < sizeof roles / sizeof roles[0]; i++) {
-        pymergetic_rxf_form_word(&form, roles[i]);
+        pymergetic_rxf_object_form_word(&form, roles[i]);
     }
-    pymergetic_rxf_form_context(&form, pymergetic_rxf_arena_world_count);
+    pymergetic_rxf_object_form_context(&form, pymergetic_rxf_arena_world_count);
 
     uint64_t size;
-    int32_t status = pymergetic_rxf_form_make(band, capacity, &form, &size);
+    int32_t status = pymergetic_rxf_object_form_make(band, capacity, &form, &size);
     if (status != OK) {
         return status;
     }
     if (size != pymergetic_rxf_arena_root_size) {
-        return pymergetic_rxf_status_broken;
+        return pymergetic_rxf_object_status_broken;
     }
     located_t root;
     status = load_root(band, &root);
@@ -225,18 +225,18 @@ static int32_t register_find(const uint8_t *band, ids_register_t *reg, int *exis
         return OK;
     }
     status = locate_full(band, id, &reg->at);
-    if (status == pymergetic_rxf_status_missing) {
-        return pymergetic_rxf_status_broken; /* the world names an object that is not there */
+    if (status == pymergetic_rxf_object_status_missing) {
+        return pymergetic_rxf_object_status_broken; /* the world names an object that is not there */
     }
     if (status != OK) {
         return status;
     }
     if (reg->at.layout.context_len < 1 || reg->at.layout.payload_len % 16u != 0) {
-        return pymergetic_rxf_status_broken;
+        return pymergetic_rxf_object_status_broken;
     }
     reg->capacity = reg->at.layout.payload_len / 16u;
     reg->n = pymergetic_rxf_object_load(band + reg->at.at + reg->at.layout.context_at, 8);
-    return reg->n > reg->capacity ? pymergetic_rxf_status_broken : OK;
+    return reg->n > reg->capacity ? pymergetic_rxf_object_status_broken : OK;
 }
 
 static uint64_t reg_start(const uint8_t *band, const ids_register_t *reg, uint64_t i) {
@@ -280,13 +280,13 @@ static int32_t register_make(uint8_t *band, uint64_t capacity, uint64_t *id) {
     pymergetic_rxf_arena_spec_t spec;
     pymergetic_rxf_arena_spec_init(&spec);
     for (unsigned role = ROLE(ring_parent); role <= ROLE(identity_next); role++) {
-        pymergetic_rxf_form_word(&spec.form, role);
+        pymergetic_rxf_object_form_word(&spec.form, role);
     }
-    pymergetic_rxf_form_word(&spec.form, ROLE(alloc_weight));
+    pymergetic_rxf_object_form_word(&spec.form, ROLE(alloc_weight));
     spec.word[ROLE(alloc_weight)] = PYMERGETIC_RXF_ARENA_REGISTER_WEIGHT;
-    pymergetic_rxf_form_name(&spec.form, (uint8_t)(sizeof register_name - 1));
-    pymergetic_rxf_form_context(&spec.form, 1);
-    pymergetic_rxf_form_payload(&spec.form, capacity * 16u, -1);
+    pymergetic_rxf_object_form_name(&spec.form, (uint8_t)(sizeof register_name - 1));
+    pymergetic_rxf_object_form_context(&spec.form, 1);
+    pymergetic_rxf_object_form_payload(&spec.form, capacity * 16u, -1);
     spec.word[ROLE(ring_parent)] = 0; /* a child of the root */
     spec.name = (const uint8_t *)register_name;
     static const uint64_t none = 0;
@@ -357,7 +357,7 @@ static int32_t ranges_insert(uint8_t *band, uint64_t id) {
         return status;
     }
     if (!exists) {
-        return pymergetic_rxf_status_broken; /* register_room made sure there is one */
+        return pymergetic_rxf_object_status_broken; /* register_room made sure there is one */
     }
     uint64_t i = 0;
     while (i < reg.n && reg_start(band, &reg, i) < id) {
@@ -377,7 +377,7 @@ static int32_t ranges_insert(uint8_t *band, uint64_t id) {
         reg_put(band, &reg, i, id, reg_number(band, &reg, i) + 1);
     } else {
         if (reg.n >= reg.capacity) {
-            return pymergetic_rxf_status_broken; /* register_room makes sure there is room */
+            return pymergetic_rxf_object_status_broken; /* register_room makes sure there is room */
         }
         for (uint64_t k = reg.n; k > i; k--) {
             reg_put(band, &reg, k, reg_start(band, &reg, k - 1), reg_number(band, &reg, k - 1));
@@ -422,7 +422,7 @@ static int32_t free_ranges_get_raw(
     }
     *count = exists ? reg.n : 0;
     if (*count > capacity) {
-        return pymergetic_rxf_status_no_space;
+        return pymergetic_rxf_object_status_no_space;
     }
     for (uint64_t i = 0; i < *count; i++) {
         ranges[2 * i] = reg_start(band, &reg, i);
@@ -440,7 +440,7 @@ static int32_t free_ranges_set_locked(uint8_t *band, const uint64_t *ranges, uin
     uint64_t previous_end = 0;
     for (uint64_t i = 0; i < count; i++) {
         if (!range_ok(ranges[2 * i], ranges[2 * i + 1], previous_end, mint)) {
-            return pymergetic_rxf_status_invalid;
+            return pymergetic_rxf_object_status_invalid;
         }
         previous_end = ranges[2 * i] + ranges[2 * i + 1];
     }
@@ -449,7 +449,7 @@ static int32_t free_ranges_set_locked(uint8_t *band, const uint64_t *ranges, uin
     for (;;) {
         located_t where;
         status = layout_at_raw(band, at, &where.layout);
-        if (status == pymergetic_rxf_status_missing) {
+        if (status == pymergetic_rxf_object_status_missing) {
             break; /* the end of the band */
         }
         if (status != OK) {
@@ -460,7 +460,7 @@ static int32_t free_ranges_set_locked(uint8_t *band, const uint64_t *ranges, uin
         if (get_word(band, &where, ROLE(identity_me), &me) == OK) {
             for (uint64_t i = 0; i < count; i++) {
                 if (me >= ranges[2 * i] && me - ranges[2 * i] < ranges[2 * i + 1]) {
-                    return pymergetic_rxf_status_invalid;
+                    return pymergetic_rxf_object_status_invalid;
                 }
             }
         }
@@ -481,7 +481,7 @@ static int32_t free_ranges_set_locked(uint8_t *band, const uint64_t *ranges, uin
     }
     status = register_find(band, &reg, &exists);
     if (status != OK || !exists) {
-        return status != OK ? status : pymergetic_rxf_status_broken;
+        return status != OK ? status : pymergetic_rxf_object_status_broken;
     }
     for (uint64_t i = 0; i < count; i++) {
         reg_put(band, &reg, i, ranges[2 * i], ranges[2 * i + 1]);
@@ -502,7 +502,7 @@ static int32_t extent(const uint8_t *band, uint64_t *limit, uint64_t *frontier) 
         return status;
     }
     if (*frontier < pymergetic_rxf_arena_root_size || *frontier > *limit || (*frontier & 7u)) {
-        return pymergetic_rxf_status_broken;
+        return pymergetic_rxf_object_status_broken;
     }
     return OK;
 }
@@ -515,7 +515,7 @@ static int32_t reserve_raw(uint8_t *band, uint64_t bound, uint64_t *at) {
         return status;
     }
     if (bound > limit - frontier) {
-        return pymergetic_rxf_status_no_space;
+        return pymergetic_rxf_object_status_no_space;
     }
     *at = frontier;
     return OK;
@@ -529,7 +529,7 @@ static int32_t commit_locked(uint8_t *band, uint64_t at, uint64_t actual) {
         return status;
     }
     if (at != frontier || (actual & 7u) || actual > limit - frontier) {
-        return pymergetic_rxf_status_invalid;
+        return pymergetic_rxf_object_status_invalid;
     }
     return world_set_locked(band, pymergetic_rxf_arena_world_frontier, frontier + actual);
 }
@@ -556,11 +556,11 @@ static int32_t walk_open(const uint8_t *band, walk_t *walk) {
 
 static int32_t walk_layout(const walk_t *walk, uint64_t at, pymergetic_rxf_object_layout_t *out) {
     if (at >= walk->frontier || (at & 7u)) {
-        return pymergetic_rxf_status_missing;
+        return pymergetic_rxf_object_status_missing;
     }
     const pymergetic_rxf_object_t *object = (const pymergetic_rxf_object_t *)(walk->band + at);
     int32_t status = pymergetic_rxf_object_layout(object, walk->frontier - at, -1, out);
-    if (status == pymergetic_rxf_status_length) {
+    if (status == pymergetic_rxf_object_status_length) {
         /* a value that the type measures: the length is in the root, found without a walk */
         status = pymergetic_rxf_object_layout(
             object, walk->frontier - at, fixed_of(walk->band, &walk->root, out->type), out);
@@ -636,8 +636,8 @@ static int32_t locate_walk(const uint8_t *band, uint64_t id, located_t *where) {
     for (;;) {
         pymergetic_rxf_object_layout_t layout;
         int32_t status = walk_layout(&walk, at, &layout);
-        if (status == pymergetic_rxf_status_missing) {
-            return pymergetic_rxf_status_missing; /* the end of the band: no such id */
+        if (status == pymergetic_rxf_object_status_missing) {
+            return pymergetic_rxf_object_status_missing; /* the end of the band: no such id */
         }
         if (status != OK) {
             return status;
@@ -694,7 +694,7 @@ static int32_t any_object_has_type(const uint8_t *band, uint64_t type, int *used
         located_t where;
         where.at = at;
         const int32_t status = walk_layout(&walk, at, &where.layout);
-        if (status == pymergetic_rxf_status_missing) {
+        if (status == pymergetic_rxf_object_status_missing) {
             return OK;
         }
         if (status != OK) {
@@ -710,7 +710,7 @@ static int32_t any_object_has_type(const uint8_t *band, uint64_t type, int *used
 
 static int32_t fixed_length_set_locked(uint8_t *band, uint64_t type, uint64_t length) {
     if (type >= pymergetic_rxf_arena_fixed_ids || length >= PYMERGETIC_RXF_ARENA_FIXED_NONE) {
-        return pymergetic_rxf_status_invalid;
+        return pymergetic_rxf_object_status_invalid;
     }
     located_t object;
     located_t root;
@@ -731,7 +731,7 @@ static int32_t fixed_length_set_locked(uint8_t *band, uint64_t type, uint64_t le
         return status;
     }
     if (used) {
-        return pymergetic_rxf_status_invalid; /* the sizes of its instances would change */
+        return pymergetic_rxf_object_status_invalid; /* the sizes of its instances would change */
     }
     *slot = (uint8_t)length;
     return OK;
@@ -1021,7 +1021,7 @@ static int32_t grow_section(uint8_t *band, uint64_t lo, uint64_t hi, uint64_t ne
         pos += where.layout.size;
     }
     if (room >= needed) {
-        return pymergetic_rxf_status_broken; /* then the hole would have been found */
+        return pymergetic_rxf_object_status_broken; /* then the hole would have been found */
     }
     const uint64_t least = needed - room;
     /* a tight section (its border weighs as much as the world says, or more) takes what it needs and no slack */
@@ -1066,7 +1066,7 @@ static int32_t grow_section(uint8_t *band, uint64_t lo, uint64_t hi, uint64_t ne
         } else if (least <= limit - frontier) {
             grow = least;
         } else {
-            return pymergetic_rxf_status_no_space;
+            return pymergetic_rxf_object_status_no_space;
         }
     }
     epoch_touch(band); /* from here the band is written, and a refusal no longer means that nothing was */
@@ -1246,12 +1246,12 @@ static int32_t index_make(uint8_t *band, uint64_t entries) {
     pymergetic_rxf_arena_spec_t spec;
     pymergetic_rxf_arena_spec_init(&spec);
     for (unsigned role = ROLE(ring_parent); role <= ROLE(identity_next); role++) {
-        pymergetic_rxf_form_word(&spec.form, role);
+        pymergetic_rxf_object_form_word(&spec.form, role);
     }
-    pymergetic_rxf_form_word(&spec.form, ROLE(alloc_weight));
+    pymergetic_rxf_object_form_word(&spec.form, ROLE(alloc_weight));
     spec.word[ROLE(alloc_weight)] = PYMERGETIC_RXF_ARENA_INDEX_WEIGHT;
-    pymergetic_rxf_form_name(&spec.form, (uint8_t)(sizeof index_name - 1));
-    pymergetic_rxf_form_payload(&spec.form, entries * 8u, -1);
+    pymergetic_rxf_object_form_name(&spec.form, (uint8_t)(sizeof index_name - 1));
+    pymergetic_rxf_object_form_payload(&spec.form, entries * 8u, -1);
     spec.word[ROLE(ring_parent)] = 0; /* a child of the root */
     spec.name = (const uint8_t *)index_name;
     uint64_t id;
@@ -1372,7 +1372,7 @@ static int32_t index_drop_locked(uint8_t *band) {
 
 static int32_t open_raw(const uint8_t *band, uint64_t size) {
     if (size < pymergetic_rxf_arena_root_size) {
-        return pymergetic_rxf_status_cut;
+        return pymergetic_rxf_object_status_cut;
     }
     located_t root;
     int32_t status = load_root(band, &root);
@@ -1386,7 +1386,7 @@ static int32_t open_raw(const uint8_t *band, uint64_t size) {
     };
     for (unsigned i = 0; i < sizeof roles / sizeof roles[0]; i++) {
         if (!has_word(&root, roles[i])) {
-            return pymergetic_rxf_status_broken;
+            return pymergetic_rxf_object_status_broken;
         }
     }
     uint64_t magic;
@@ -1398,7 +1398,7 @@ static int32_t open_raw(const uint8_t *band, uint64_t size) {
     if (root.layout.size != pymergetic_rxf_arena_root_size || !root.layout.type_width
         || root.layout.type != pymergetic_rxf_id_root_type || root.layout.has_name
         || magic != PYMERGETIC_RXF_ARENA_MAGIC || me != 0 || span != pymergetic_rxf_arena_root_size) {
-        return pymergetic_rxf_status_broken;
+        return pymergetic_rxf_object_status_broken;
     }
     uint64_t world[pymergetic_rxf_arena_world_count];
     for (unsigned field = 0; field < pymergetic_rxf_arena_world_count; field++) {
@@ -1410,13 +1410,13 @@ static int32_t open_raw(const uint8_t *band, uint64_t size) {
     /* the limit may not promise memory that is not there (the arena may have more room than the band uses) */
     if (limit > size || frontier < pymergetic_rxf_arena_root_size || frontier > limit || (frontier & 7u)
         || mint < 1) {
-        return pymergetic_rxf_status_broken;
+        return pymergetic_rxf_object_status_broken;
     }
     /* where the index stands, when there is one, is a place in the band (what stands there is the analyst's business:
      * the index only accelerates, and every position it gives is checked) */
     const uint64_t index_at = world[pymergetic_rxf_arena_world_index];
     if (index_at != 0 && (index_at < pymergetic_rxf_arena_root_size || index_at >= frontier || (index_at & 7u))) {
-        return pymergetic_rxf_status_broken;
+        return pymergetic_rxf_object_status_broken;
     }
     /* the walk covers the band exactly, with objects that are whole: so every door may walk it afterwards.
      * The holes it meets are the holes the world counts, and the lowest is the one it says. The register
@@ -1438,7 +1438,7 @@ static int32_t open_raw(const uint8_t *band, uint64_t size) {
         where.at = at;
         status = walk_layout(&walk, at, &where.layout);
         if (status != OK) {
-            return status == pymergetic_rxf_status_cut ? pymergetic_rxf_status_broken : status;
+            return status == pymergetic_rxf_object_status_cut ? pymergetic_rxf_object_status_broken : status;
         }
         if (is_hole(&where)) {
             holes++;
@@ -1458,21 +1458,21 @@ static int32_t open_raw(const uint8_t *band, uint64_t size) {
         at += where.layout.size;
     }
     if (holes != world[pymergetic_rxf_arena_world_hole_count] || lowest != world[pymergetic_rxf_arena_world_hole_head]) {
-        return pymergetic_rxf_status_broken;
+        return pymergetic_rxf_object_status_broken;
     }
     /* the world's word for the biggest hole is a bound: no hole in the band is bigger (a make that looks for room
      * trusts it, and a bound that is too low would send every object to the frontier) */
     if (biggest_hole > world[pymergetic_rxf_arena_world_hole_max]) {
-        return pymergetic_rxf_status_broken;
+        return pymergetic_rxf_object_status_broken;
     }
     if (register_id != 0) {
         if (!found || reg.at.layout.context_len < 1 || reg.at.layout.payload_len % 16u != 0) {
-            return pymergetic_rxf_status_broken;
+            return pymergetic_rxf_object_status_broken;
         }
         reg.capacity = reg.at.layout.payload_len / 16u;
         reg.n = pymergetic_rxf_object_load(band + reg.at.at + reg.at.layout.context_at, 8);
         if (reg.n > reg.capacity || !register_well_formed(band, &reg, mint)) {
-            return pymergetic_rxf_status_broken;
+            return pymergetic_rxf_object_status_broken;
         }
     }
     return OK;
@@ -1506,7 +1506,7 @@ static int32_t thread_identity(uint8_t *band, const located_t *fresh, uint64_t *
     }
     uint64_t old_tail;
     if (get_word(band, &root, ROLE(identity_prev), &old_tail) != OK) {
-        return pymergetic_rxf_status_broken;
+        return pymergetic_rxf_object_status_broken;
     }
     uint64_t fresh_id;
     status = take_id(band, &fresh_id);
@@ -1599,7 +1599,7 @@ static int32_t unhook_plain(uint8_t *band, uint64_t child) {
     if (get_word(band, &member, ROLE(ring_parent), &parent_id) != OK
         || get_word(band, &member, ROLE(ring_prev), &prev) != OK
         || get_word(band, &member, ROLE(ring_next), &next) != OK || prev == 0) {
-        return pymergetic_rxf_status_invalid; /* in no ring: a hooked child has a sibling, itself at least */
+        return pymergetic_rxf_object_status_invalid; /* in no ring: a hooked child has a sibling, itself at least */
     }
     located_t parent;
     status = locate_full(band, parent_id, &parent);
@@ -1610,7 +1610,7 @@ static int32_t unhook_plain(uint8_t *band, uint64_t child) {
     uint64_t count;
     if (get_word(band, &parent, ROLE(hold_head), &head) != OK
         || get_word(band, &parent, ROLE(hold_count), &count) != OK) {
-        return pymergetic_rxf_status_broken;
+        return pymergetic_rxf_object_status_broken;
     }
     if (prev == child && next == child) {
         put_word(band, &parent, ROLE(hold_head), 0); /* the ring of one unhooks into nothing */
@@ -1683,7 +1683,7 @@ static int32_t unlink_identity(uint8_t *band, const located_t *object) {
     uint64_t next;
     if (get_word(band, object, ROLE(identity_prev), &prev) != OK
         || get_word(band, object, ROLE(identity_next), &next) != OK) {
-        return pymergetic_rxf_status_broken;
+        return pymergetic_rxf_object_status_broken;
     }
     located_t before;
     located_t after;
@@ -1724,10 +1724,10 @@ static int32_t inside(const uint8_t *band, uint64_t candidate, uint64_t ancestor
             return status;
         }
         if (get_word(band, &where, ROLE(ring_parent), &at) != OK) {
-            return pymergetic_rxf_status_broken;
+            return pymergetic_rxf_object_status_broken;
         }
     }
-    return pymergetic_rxf_status_broken; /* the parents do not lead to the root */
+    return pymergetic_rxf_object_status_broken; /* the parents do not lead to the root */
 }
 
 /* the three ring words, all of them: an object in a ring has them, and has a sibling (itself at least) */
@@ -1748,7 +1748,7 @@ static int32_t find_raw(
     uint64_t count;
     if (get_word(band, &parent, ROLE(hold_head), &head) != OK
         || get_word(band, &parent, ROLE(hold_count), &count) != OK) {
-        return pymergetic_rxf_status_invalid;
+        return pymergetic_rxf_object_status_invalid;
     }
     uint64_t limit;
     uint64_t frontier;
@@ -1757,14 +1757,14 @@ static int32_t find_raw(
         return status;
     }
     if (count > frontier / 8) {
-        return pymergetic_rxf_status_broken; /* a ring holds no more objects than the band has, whatever the count says */
+        return pymergetic_rxf_object_status_broken; /* a ring holds no more objects than the band has, whatever the count says */
     }
     uint64_t at = head;
     for (uint64_t seen = 0; at != 0 && seen < count; seen++) {
         located_t child;
         status = locate_full(band, at, &child);
-        if (status == pymergetic_rxf_status_missing) {
-            return pymergetic_rxf_status_broken; /* the ring runs into an id that is not there */
+        if (status == pymergetic_rxf_object_status_missing) {
+            return pymergetic_rxf_object_status_broken; /* the ring runs into an id that is not there */
         }
         if (status != OK) {
             return status;
@@ -1780,10 +1780,10 @@ static int32_t find_raw(
             }
         }
         if (get_word(band, &child, ROLE(ring_next), &at) != OK) {
-            return pymergetic_rxf_status_broken;
+            return pymergetic_rxf_object_status_broken;
         }
     }
-    return pymergetic_rxf_status_missing;
+    return pymergetic_rxf_object_status_missing;
 }
 
 /* `before` is 0 (last), or a child of `holder` that is not `child` itself */
@@ -1792,7 +1792,7 @@ static int32_t check_before(const uint8_t *band, uint64_t holder, uint64_t befor
         return OK;
     }
     if (before == child) {
-        return pymergetic_rxf_status_invalid;
+        return pymergetic_rxf_object_status_invalid;
     }
     located_t where;
     const int32_t status = locate_full(band, before, &where);
@@ -1801,14 +1801,14 @@ static int32_t check_before(const uint8_t *band, uint64_t holder, uint64_t befor
     }
     uint64_t parent;
     if (!in_a_ring(band, &where) || get_word(band, &where, ROLE(ring_parent), &parent) != OK || parent != holder) {
-        return pymergetic_rxf_status_invalid;
+        return pymergetic_rxf_object_status_invalid;
     }
     return OK;
 }
 
 static int32_t move_locked(uint8_t *band, uint64_t child, uint64_t holder, uint64_t before) {
     if (child == 0 || child == holder) {
-        return pymergetic_rxf_status_invalid;
+        return pymergetic_rxf_object_status_invalid;
     }
     located_t member;
     located_t target;
@@ -1820,7 +1820,7 @@ static int32_t move_locked(uint8_t *band, uint64_t child, uint64_t holder, uint6
         return status;
     }
     if (!in_a_ring(band, &member) || !has_word(&target, ROLE(hold_head)) || !has_word(&target, ROLE(hold_count))) {
-        return pymergetic_rxf_status_invalid;
+        return pymergetic_rxf_object_status_invalid;
     }
     int below = 0;
     status = inside(band, holder, child, &below);
@@ -1828,7 +1828,7 @@ static int32_t move_locked(uint8_t *band, uint64_t child, uint64_t holder, uint6
         return status;
     }
     if (below) {
-        return pymergetic_rxf_status_invalid; /* it would hang under itself, and leave the root's tree */
+        return pymergetic_rxf_object_status_invalid; /* it would hang under itself, and leave the root's tree */
     }
     status = check_before(band, holder, before, child);
     if (status != OK) {
@@ -1839,7 +1839,7 @@ static int32_t move_locked(uint8_t *band, uint64_t child, uint64_t holder, uint6
     if (get_word(band, &member, ROLE(alloc_weight), &child_weight) == OK
         && get_word(band, &target, ROLE(alloc_weight), &holder_weight) == OK && holder_weight != 0
         && holder_weight < child_weight) {
-        return pymergetic_rxf_status_invalid; /* a high weight is not the child of a lower one */
+        return pymergetic_rxf_object_status_invalid; /* a high weight is not the child of a lower one */
     }
     status = unhook(band, child);
     if (status != OK) {
@@ -1856,22 +1856,22 @@ static int managed(unsigned role) {
 }
 
 static int32_t make_core(uint8_t *band, const pymergetic_rxf_arena_spec_t *spec, uint64_t *id, int index_room_first) {
-    const pymergetic_rxf_form_t *form = &spec->form;
-    pymergetic_rxf_form_t held;
+    const pymergetic_rxf_object_form_t *form = &spec->form;
+    pymergetic_rxf_object_form_t held;
 
     /* an object that is not the root has an identity and a place in a ring */
     for (unsigned role = ROLE(ring_parent); role <= ROLE(identity_next); role++) {
-        if (!pymergetic_rxf_form_has_word(form, role)) {
-            return pymergetic_rxf_status_invalid;
+        if (!pymergetic_rxf_object_form_has_word(form, role)) {
+            return pymergetic_rxf_object_status_invalid;
         }
     }
-    if (pymergetic_rxf_form_has_word(form, ROLE(hold_head)) != pymergetic_rxf_form_has_word(form, ROLE(hold_count))) {
-        return pymergetic_rxf_status_invalid;
+    if (pymergetic_rxf_object_form_has_word(form, ROLE(hold_head)) != pymergetic_rxf_object_form_has_word(form, ROLE(hold_count))) {
+        return pymergetic_rxf_object_status_invalid;
     }
-    if (pymergetic_rxf_form_has_word(form, ROLE(hold_head)) && !pymergetic_rxf_form_has_word(form, ROLE(version_current))) {
+    if (pymergetic_rxf_object_form_has_word(form, ROLE(hold_head)) && !pymergetic_rxf_object_form_has_word(form, ROLE(version_current))) {
         /* a holder carries the version of its ring: a reader of the ring checks it, a writer of the ring moves it */
         held = *form;
-        pymergetic_rxf_form_word(&held, ROLE(version_current));
+        pymergetic_rxf_object_form_word(&held, ROLE(version_current));
         form = &held;
     }
 
@@ -1882,7 +1882,7 @@ static int32_t make_core(uint8_t *band, const pymergetic_rxf_arena_spec_t *spec,
         return status;
     }
     if (!has_word(&parent, ROLE(hold_head)) || !has_word(&parent, ROLE(hold_count))) {
-        return pymergetic_rxf_status_invalid;
+        return pymergetic_rxf_object_status_invalid;
     }
     if ((form->caps[1] & 0x0Fu) && !spec->forward_type) {
         located_t type;
@@ -1896,7 +1896,7 @@ static int32_t make_core(uint8_t *band, const pymergetic_rxf_arena_spec_t *spec,
             return status;
         }
         if (register_id != 0 && form->type == register_id) {
-            return pymergetic_rxf_status_invalid; /* the register of the free ids is the arena's own, no type */
+            return pymergetic_rxf_object_status_invalid; /* the register of the free ids is the arena's own, no type */
         }
     }
     status = check_before(band, spec->word[ROLE(ring_parent)], spec->before, 0);
@@ -1905,13 +1905,13 @@ static int32_t make_core(uint8_t *band, const pymergetic_rxf_arena_spec_t *spec,
     }
     /* a high weight is not the child of a lower one (a parent without a weight says nothing) */
     uint64_t parent_weight;
-    if (pymergetic_rxf_form_has_word(form, ROLE(alloc_weight)) && get_word(band, &parent, ROLE(alloc_weight), &parent_weight) == OK
+    if (pymergetic_rxf_object_form_has_word(form, ROLE(alloc_weight)) && get_word(band, &parent, ROLE(alloc_weight), &parent_weight) == OK
         && parent_weight != 0 && parent_weight < spec->word[ROLE(alloc_weight)]) {
-        return pymergetic_rxf_status_invalid;
+        return pymergetic_rxf_object_status_invalid;
     }
 
     uint64_t size;
-    status = pymergetic_rxf_form_size(form, &size);
+    status = pymergetic_rxf_object_form_size(form, &size);
     if (status != OK) {
         return status;
     }
@@ -1930,7 +1930,7 @@ static int32_t make_core(uint8_t *band, const pymergetic_rxf_arena_spec_t *spec,
         return status;
     }
     /* the room: the lowest hole of its section that fits, or the frontier when the section is the last */
-    const int weighted = pymergetic_rxf_form_has_word(form, ROLE(alloc_weight)) && spec->word[ROLE(alloc_weight)] != 0;
+    const int weighted = pymergetic_rxf_object_form_has_word(form, ROLE(alloc_weight)) && spec->word[ROLE(alloc_weight)] != 0;
     uint64_t holes;
     uint64_t biggest;
     status = world_get_raw(band, pymergetic_rxf_arena_world_hole_count, &holes);
@@ -1947,13 +1947,13 @@ static int32_t make_core(uint8_t *band, const pymergetic_rxf_arena_spec_t *spec,
     const int is_border = (form->caps[1] & 0x0Fu) && form->type == pymergetic_rxf_id_border;
     const uint64_t gap = spec->gap;
     if (gap % 8 != 0 || (gap != 0 && weighted && !is_border)) {
-        return pymergetic_rxf_status_invalid; /* a hole is on the grid of 8, and a weighted object has its section */
+        return pymergetic_rxf_object_status_invalid; /* a hole is on the grid of 8, and a weighted object has its section */
     }
     int has_border = 0;
     uint64_t last_weight = 0;
     if (is_border || gap != 0) {
         lo = frontier;
-        if (is_border && pymergetic_rxf_form_has_word(form, ROLE(alloc_weight))) {
+        if (is_border && pymergetic_rxf_object_form_has_word(form, ROLE(alloc_weight))) {
             /* the borders stand in the order of falling weight: this one is lighter than the last */
             uint64_t from;
             uint64_t to;
@@ -1962,7 +1962,7 @@ static int32_t make_core(uint8_t *band, const pymergetic_rxf_arena_spec_t *spec,
                 return status;
             }
             if (has_border && spec->word[ROLE(alloc_weight)] >= last_weight) {
-                return pymergetic_rxf_status_invalid;
+                return pymergetic_rxf_object_status_invalid;
             }
         }
     } else if (weighted || (holes != 0 && size <= biggest)) {
@@ -1997,17 +1997,17 @@ static int32_t make_core(uint8_t *band, const pymergetic_rxf_arena_spec_t *spec,
             return status;
         }
         if (!in_hole) {
-            return pymergetic_rxf_status_broken; /* it has grown, and the room is not there */
+            return pymergetic_rxf_object_status_broken; /* it has grown, and the room is not there */
         }
     }
     if (!in_hole) {
         if (hi != frontier || gap > limit - frontier || size > limit - frontier - gap) {
-            return pymergetic_rxf_status_no_space;
+            return pymergetic_rxf_object_status_no_space;
         }
         at = frontier + gap; /* the gap is made below, when the object stands */
         room = limit - at;
     }
-    status = pymergetic_rxf_form_make(band + at, room, form, &size);
+    status = pymergetic_rxf_object_form_make(band + at, room, form, &size);
     if (status != OK) {
         return status;
     }
@@ -2019,7 +2019,7 @@ static int32_t make_core(uint8_t *band, const pymergetic_rxf_arena_spec_t *spec,
     }
 
     for (unsigned role = 0; role < pymergetic_rxf_object_role_limit; role++) {
-        if (pymergetic_rxf_form_has_word(form, role) && !managed(role)) {
+        if (pymergetic_rxf_object_form_has_word(form, role) && !managed(role)) {
             put_word(band, &fresh, role, spec->word[role]);
         }
     }
@@ -2110,7 +2110,7 @@ static int32_t referenced_by_context(const uint8_t *band, uint64_t id, int *refe
         located_t where;
         where.at = at;
         const int32_t status = walk_layout(&walk, at, &where.layout);
-        if (status == pymergetic_rxf_status_missing) {
+        if (status == pymergetic_rxf_object_status_missing) {
             break; /* the end of the band */
         }
         if (status != OK) {
@@ -2121,7 +2121,7 @@ static int32_t referenced_by_context(const uint8_t *band, uint64_t id, int *refe
             && where.layout.context_len >= 3 && get_word(band, &where, ROLE(ring_parent), &parent) == OK
             && pymergetic_rxf_object_load(band + at + where.layout.context_at, 8) == pymergetic_rxf_arena_field_id) {
             if (fields == pymergetic_rxf_arena_field_ids) {
-                return pymergetic_rxf_status_broken; /* more fields of the kind id than the check can look at */
+                return pymergetic_rxf_object_status_broken; /* more fields of the kind id than the check can look at */
             }
             holder[fields] = parent;
             position[fields] = pymergetic_rxf_object_load(band + at + where.layout.context_at + 8, 8);
@@ -2138,7 +2138,7 @@ static int32_t referenced_by_context(const uint8_t *band, uint64_t id, int *refe
         located_t where;
         where.at = at;
         const int32_t status = walk_layout(&walk, at, &where.layout);
-        if (status == pymergetic_rxf_status_missing) {
+        if (status == pymergetic_rxf_object_status_missing) {
             return OK;
         }
         if (status != OK) {
@@ -2169,7 +2169,7 @@ static int32_t referenced_by_context(const uint8_t *band, uint64_t id, int *refe
 /* `internal`: the release of the old register by the arena itself, when it is made larger */
 static int32_t release_object(uint8_t *band, uint64_t id, int internal) {
     if (id == 0) {
-        return pymergetic_rxf_status_invalid; /* the root is never released */
+        return pymergetic_rxf_object_status_invalid; /* the root is never released */
     }
     located_t object;
     int32_t status = locate_full(band, id, &object);
@@ -2180,7 +2180,7 @@ static int32_t release_object(uint8_t *band, uint64_t id, int internal) {
      * the border has moved) */
     uint64_t held;
     if (get_word(band, &object, ROLE(hold_count), &held) == OK && held != 0) {
-        return pymergetic_rxf_status_invalid; /* its children would be left without a parent */
+        return pymergetic_rxf_object_status_invalid; /* its children would be left without a parent */
     }
     /* a type that objects still have is not released; the register of the free ids is no type, and its
      * replacement by a larger one (internal) must not fail half way, whatever the objects say */
@@ -2192,7 +2192,7 @@ static int32_t release_object(uint8_t *band, uint64_t id, int internal) {
         }
     }
     if (used) {
-        return pymergetic_rxf_status_invalid; /* objects of this type would be left without it */
+        return pymergetic_rxf_object_status_invalid; /* objects of this type would be left without it */
     }
     int referenced = 0;
     if (!internal) {
@@ -2202,21 +2202,21 @@ static int32_t release_object(uint8_t *band, uint64_t id, int internal) {
         }
     }
     if (referenced) {
-        return pymergetic_rxf_status_invalid; /* a context word that is an id would be left pointing at nothing */
+        return pymergetic_rxf_object_status_invalid; /* a context word that is an id would be left pointing at nothing */
     }
     uint64_t register_id;
     if (world_get_raw(band, pymergetic_rxf_arena_world_free_ids, &register_id) != 0) {
-        return pymergetic_rxf_status_broken;
+        return pymergetic_rxf_object_status_broken;
     }
     if (!internal && id == register_id) {
-        return pymergetic_rxf_status_invalid; /* the register of the free ids is the arena's own */
+        return pymergetic_rxf_object_status_invalid; /* the register of the free ids is the arena's own */
     }
     uint64_t index_at;
     if (world_get_raw(band, pymergetic_rxf_arena_world_index, &index_at) != 0) {
-        return pymergetic_rxf_status_broken;
+        return pymergetic_rxf_object_status_broken;
     }
     if (!internal && index_at != 0 && object.at == index_at) {
-        return pymergetic_rxf_status_invalid; /* the index is the arena's own too: `index_drop` takes it away */
+        return pymergetic_rxf_object_status_invalid; /* the index is the arena's own too: `index_drop` takes it away */
     }
     /* the id needs room in the register: it is made, or made larger, before anything of this object is touched */
     ids_register_t reg;
@@ -2236,7 +2236,7 @@ static int32_t release_object(uint8_t *band, uint64_t id, int internal) {
     uint64_t lowest;
     if (world_get_raw(band, pymergetic_rxf_arena_world_hole_count, &holes) != 0
         || world_get_raw(band, pymergetic_rxf_arena_world_hole_head, &lowest) != 0) {
-        return pymergetic_rxf_status_broken;
+        return pymergetic_rxf_object_status_broken;
     }
 
     /* first the links around the object go, so that it is unknown ... */
@@ -2328,10 +2328,10 @@ static int lock_take(uint8_t *band) {
 
 static int32_t write_begin(uint8_t *band, uint64_t *old) {
     if (!pymergetic_rxf_object_exists((const pymergetic_rxf_object_t *)band)) {
-        return pymergetic_rxf_status_gate;
+        return pymergetic_rxf_object_status_gate;
     }
     if (!lock_take(band)) {
-        return pymergetic_rxf_status_busy;
+        return pymergetic_rxf_object_status_busy;
     }
     uint64_t *slot = epoch_slot(band);
     *old = 0;
@@ -2351,7 +2351,7 @@ static void write_end(uint8_t *band, int32_t status, uint64_t old) {
         /* untouched: the epoch is what the door made it when it began (a door that wrote something before it
          * refused has moved it on: `epoch_touch`), and the refusal is none of `broken` */
         const uint64_t now = __atomic_load_n(slot, __ATOMIC_RELAXED);
-        const int untouched = status != OK && status != pymergetic_rxf_status_broken && (old & 1u) == 0 && now == old + 1u;
+        const int untouched = status != OK && status != pymergetic_rxf_object_status_broken && (old & 1u) == 0 && now == old + 1u;
         __atomic_store_n(slot, untouched ? old : (now | 1u) + 1u, __ATOMIC_RELEASE);
     }
     pymergetic_rxf_object_unlock((pymergetic_rxf_object_t *)band);
@@ -2380,7 +2380,7 @@ static void epoch_touch(uint8_t *band) {
                 return status;                                                                                          \
             }                                                                                                           \
         }                                                                                                               \
-        return pymergetic_rxf_status_busy;                                                                              \
+        return pymergetic_rxf_object_status_busy;                                                                              \
     }
 
 #define PM_WRITE_DOOR(NAME, PARAMS, ARGS)                                                                               \
@@ -2427,11 +2427,11 @@ static int32_t children_raw(const uint8_t *band, uint64_t holder, uint64_t *out,
     uint64_t head = 0;
     uint64_t total = 0;
     if (get_word(band, &parent, ROLE(hold_head), &head) != OK || get_word(band, &parent, ROLE(hold_count), &total) != OK) {
-        return pymergetic_rxf_status_invalid;
+        return pymergetic_rxf_object_status_invalid;
     }
     uint64_t frontier = 0;
     if (world_get_raw(band, pymergetic_rxf_arena_world_frontier, &frontier) != OK || total > frontier / 8u) {
-        return pymergetic_rxf_status_broken; /* more children than the band has room for: a torn reading, or a broken band */
+        return pymergetic_rxf_object_status_broken; /* more children than the band has room for: a torn reading, or a broken band */
     }
     *count = total;
     uint64_t at = head;
@@ -2439,16 +2439,16 @@ static int32_t children_raw(const uint8_t *band, uint64_t holder, uint64_t *out,
         located_t member;
         status = locate_full(band, at, &member);
         if (status != OK) {
-            return pymergetic_rxf_status_broken;
+            return pymergetic_rxf_object_status_broken;
         }
         if (i < capacity) {
             out[i] = at;
         }
         if (get_word(band, &member, ROLE(ring_next), &at) != OK) {
-            return pymergetic_rxf_status_broken;
+            return pymergetic_rxf_object_status_broken;
         }
     }
-    return total > capacity ? pymergetic_rxf_status_no_space : OK;
+    return total > capacity ? pymergetic_rxf_object_status_no_space : OK;
 }
 
 int32_t pymergetic_rxf_arena_children(
@@ -2471,7 +2471,7 @@ int32_t pymergetic_rxf_arena_children(
             return status;
         }
     }
-    return pymergetic_rxf_status_busy;
+    return pymergetic_rxf_object_status_busy;
 }
 
 int32_t pymergetic_rxf_arena_open_as_it_lies(const uint8_t *band, uint64_t size) {
@@ -2481,7 +2481,7 @@ int32_t pymergetic_rxf_arena_open_as_it_lies(const uint8_t *band, uint64_t size)
 int32_t pymergetic_rxf_arena_epoch(const uint8_t *band, uint64_t *value) {
     const uint64_t *slot = epoch_slot(band);
     if (slot == NULL) {
-        return pymergetic_rxf_status_broken;
+        return pymergetic_rxf_object_status_broken;
     }
     *value = __atomic_load_n(slot, __ATOMIC_ACQUIRE);
     return OK;
@@ -2489,9 +2489,9 @@ int32_t pymergetic_rxf_arena_epoch(const uint8_t *band, uint64_t *value) {
 
 int32_t pymergetic_rxf_arena_freeze(uint8_t *band) {
     if (!pymergetic_rxf_object_exists((const pymergetic_rxf_object_t *)band)) {
-        return pymergetic_rxf_status_gate;
+        return pymergetic_rxf_object_status_gate;
     }
-    return lock_take(band) ? OK : pymergetic_rxf_status_busy;
+    return lock_take(band) ? OK : pymergetic_rxf_object_status_busy;
 }
 
 void pymergetic_rxf_arena_thaw(uint8_t *band) {
@@ -2501,11 +2501,11 @@ void pymergetic_rxf_arena_thaw(uint8_t *band) {
 int32_t pymergetic_rxf_arena_recover(uint8_t *band, int *changed) {
     *changed = 0;
     if (!pymergetic_rxf_object_exists((const pymergetic_rxf_object_t *)band)) {
-        return pymergetic_rxf_status_gate;
+        return pymergetic_rxf_object_status_gate;
     }
     uint64_t *slot = epoch_slot(band);
     if (slot == NULL) {
-        return pymergetic_rxf_status_broken;
+        return pymergetic_rxf_object_status_broken;
     }
     if (pymergetic_rxf_object_locked((const pymergetic_rxf_object_t *)band)) {
         pymergetic_rxf_object_unlock((pymergetic_rxf_object_t *)band);

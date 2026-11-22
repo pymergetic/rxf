@@ -38,7 +38,7 @@ static int peek(uint8_t *band) {
     for (uint64_t at = 0; at < frontier;) {
         pymergetic_rxf_object_layout_t layout;
         int32_t status = pymergetic_rxf_arena_layout_at(band, at, &layout);
-        if (status != pymergetic_rxf_status_ok) {
+        if (status != pymergetic_rxf_object_status_ok) {
             return fail("layout", status);
         }
         const uint64_t offset = pymergetic_rxf_object_word_offset(&layout, ROLE_ME);
@@ -76,7 +76,7 @@ int main(int argc, char **argv) {
     }
     uint8_t *band = (uint8_t *)map;
     int32_t status = pymergetic_rxf_arena_open(band, size);
-    if (status != pymergetic_rxf_status_ok) {
+    if (status != pymergetic_rxf_object_status_ok) {
         return fail("open", status);
     }
 
@@ -87,11 +87,11 @@ int main(int argc, char **argv) {
         uint64_t id;
         status = pymergetic_rxf_arena_find(
             band, strtoull(argv[3], NULL, 10), (const uint8_t *)argv[4], strlen(argv[4]), &id);
-        if (status == pymergetic_rxf_status_missing) {
+        if (status == pymergetic_rxf_object_status_missing) {
             printf("none\n");
             return 0;
         }
-        if (status != pymergetic_rxf_status_ok) {
+        if (status != pymergetic_rxf_object_status_ok) {
             return fail("find", status);
         }
         printf("%llu\n", (unsigned long long)id);
@@ -102,19 +102,19 @@ int main(int argc, char **argv) {
         pymergetic_rxf_arena_spec_init(&spec);
         for (unsigned role = pymergetic_rxf_object_word_ring_parent;
              role <= pymergetic_rxf_object_word_identity_next; role++) {
-            pymergetic_rxf_form_word(&spec.form, role);
+            pymergetic_rxf_object_form_word(&spec.form, role);
         }
         if (strlen(argv[5]) > 255) {
             fprintf(stderr, "a name has at most 255 bytes\n");
             return 2;
         }
-        pymergetic_rxf_form_type(&spec.form, strtoull(argv[4], NULL, 10));
-        pymergetic_rxf_form_name(&spec.form, (uint8_t)strlen(argv[5]));
+        pymergetic_rxf_object_form_type(&spec.form, strtoull(argv[4], NULL, 10));
+        pymergetic_rxf_object_form_name(&spec.form, (uint8_t)strlen(argv[5]));
         spec.name = (const uint8_t *)argv[5];
         spec.word[pymergetic_rxf_object_word_ring_parent] = strtoull(argv[3], NULL, 10);
         uint64_t id;
         status = pymergetic_rxf_arena_make(band, &spec, &id);
-        if (status != pymergetic_rxf_status_ok) {
+        if (status != pymergetic_rxf_object_status_ok) {
             return fail("make", status);
         }
         printf("%llu\n", (unsigned long long)id);
