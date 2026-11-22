@@ -110,10 +110,86 @@ def test_an_object_without_a_weight_does_not_take_the_reserve() -> None:
     assert analyst.check(arena) == []
 
 
-def test_the_room_of_a_section_is_used_up_and_then_the_section_is_full() -> None:
+def borders_at(arena: Arena) -> dict[int, int]:
+    return {
+        border: stands(arena, border)
+        for border in (
+            ids.ORIGINAL,
+            ids.CHANGED,
+            ids.STATE,
+            ids.REGISTERS,
+            ids.INDEX,
+            ids.TEMP,
+        )
+    }
+
+
+def test_a_section_whose_room_is_used_up_grows_into_the_room_of_the_one_behind_it() -> (
+    None
+):
     arena = fresh()
+
+    def room() -> int:
+        """What is left of the room in front of `original`."""
+        end = stands(arena, ids.ORIGINAL)
+        return sum(v.size for v in arena.objects() if v.id is None and v.at < end)
+
     size = view(arena, leaf(arena, 5000, name="a")).size
-    taken = 1
+    made = [arena.find(ids.IMAGE, "a")]
+    while room() >= size:
+        made.append(leaf(arena, 5000, name=f"{len(made)}"))
+    before = borders_at(arena)
+    last = leaf(
+        arena, 5000, name="grown"
+    )  # one more than the room holds: the section grows
+    after = borders_at(arena)
+    assert after[ids.ORIGINAL] > before[ids.ORIGINAL]  # its border moved up
+    # the room right behind the border was the room of the next section: only the border moved
+    assert {b: at for b, at in after.items() if b != ids.ORIGINAL} == {
+        b: at for b, at in before.items() if b != ids.ORIGINAL
+    }
+    for id_ in [*made, last]:
+        assert (
+            stands(arena, id_) < after[ids.ORIGINAL]
+        )  # every object stands in its section
+    assert analyst.check(arena) == []
+
+
+def test_a_section_that_grows_moves_what_stands_behind_its_border_and_keeps_every_id() -> (
+    None
+):
+    arena = fresh()
+    keep = leaf(
+        arena, 3500, name="keeper"
+    )  # in the room of `changed`, right behind the border of `original`
+    other = leaf(arena, 1200, name="other")  # in the room of `temp`, further behind
+    names = {v.id: v.name for v in arena.objects() if v.id is not None}
+    keep_at, other_at = stands(arena, keep), stands(arena, other)
+    heavy = [
+        leaf(arena, 5000, name=f"h{i}") for i in range(30)
+    ]  # the section grows when it has to
+    assert analyst.check(arena) == []
+    assert (
+        stands(arena, keep) > keep_at
+    )  # it stood between the border and the room that gave way: it moved up
+    assert (
+        stands(arena, other) == other_at
+    )  # what stands behind the room that gave way does not move
+    after = {v.id: v.name for v in arena.objects() if v.id is not None}
+    assert {
+        id_: after[id_] for id_ in names
+    } == names  # every id still names the same object
+    assert arena.find(ids.IMAGE, "keeper") == keep
+    assert arena.find(ids.IMAGE, "other") == other
+    for id_ in heavy:
+        assert stands(arena, id_) < stands(arena, ids.ORIGINAL)
+    assert stands(arena, keep) < stands(arena, ids.CHANGED)
+    assert stands(arena, other) < stands(arena, ids.TEMP)
+
+
+def test_a_band_that_has_no_room_left_says_no_space_and_nothing_is_written() -> None:
+    arena = fresh()
+    taken = 0
     while True:
         before = arena.bytes()
         try:
@@ -123,10 +199,13 @@ def test_the_room_of_a_section_is_used_up_and_then_the_section_is_full() -> None
             assert arena.bytes() == before  # refused, nothing written
             break
         taken += 1
-    assert taken == GAPS[0][1] // size  # as many as the 256 bytes hold
+    assert (
+        taken > GAPS[0][1] // 72
+    )  # far more than the room in front of `original` holds
     assert analyst.check(arena) == []
-    # the other sections have their own room, and the arena itself still has room
-    assert stands(arena, leaf(arena, 3500, name="c")) == CHANGED_GAP
+    assert (
+        arena.limit - arena.frontier < 4 * 80
+    )  # what is left cannot hold the section's step
 
 
 def test_a_released_object_of_a_section_is_room_for_that_section_only() -> None:

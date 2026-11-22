@@ -494,7 +494,7 @@ def test_a_refusal_says_the_door_and_the_reasons_and_changes_nothing() -> None:
     assert not editor.can_undo  # a refusal is no change
 
 
-def test_a_full_section_is_said_to_be_full() -> None:
+def test_a_band_with_no_room_for_a_section_to_grow_says_so() -> None:
     editor = Editor.new(1 << 16)
     taken = 0
     while True:
@@ -504,7 +504,12 @@ def test_a_full_section_is_said_to_be_full() -> None:
         if not result.ok:
             break
         taken += 1
-    assert taken == 2 and "no_space" in result.message and "full" in result.message
+    # the section grows into the room behind it, until the band has none: only then is it refused
+    assert (
+        taken > 100
+        and "no_space" in result.message
+        and "no room left" in result.message
+    )
 
 
 def test_a_file_is_saved_and_opened_again(tmp_path: Path) -> None:

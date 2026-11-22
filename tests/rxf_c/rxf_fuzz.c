@@ -421,9 +421,117 @@ static int fuzz_damage(void) {
     return 0;
 }
 
+/* ---- sections: borders, weights, and sections that grow -------------------------------------------- */
+
+enum { border_count = 3, live_max = 256 };
+static const uint64_t border_weights[border_count] = {4000, 3000, 2000};
+static const uint64_t object_weights[] = {5000, 3500, 2500, 1500, 0};
+
+/* a border (the type `border` need not exist: the bootstrap is not here) or an object with a weight, under the root */
+static int32_t make_in_section(uint8_t *band, int border, uint64_t weight, uint64_t gap, uint64_t payload,
+                               uint64_t *id) {
+    pymergetic_rxf_arena_spec_t spec;
+    pymergetic_rxf_arena_spec_init(&spec);
+    for (unsigned role = pymergetic_rxf_object_word_ring_parent; role <= pymergetic_rxf_object_word_identity_next;
+         role++) {
+        pymergetic_rxf_form_word(&spec.form, role);
+    }
+    spec.word[pymergetic_rxf_object_word_ring_parent] = 0;
+    if (weight != 0) {
+        pymergetic_rxf_form_word(&spec.form, pymergetic_rxf_object_word_alloc_weight);
+        spec.word[pymergetic_rxf_object_word_alloc_weight] = weight;
+    }
+    if (border) {
+        pymergetic_rxf_form_type(&spec.form, pymergetic_rxf_id_border);
+        spec.forward_type = 1;
+    }
+    if (payload != 0) {
+        pymergetic_rxf_form_payload(&spec.form, payload, -1);
+        spec.payload = scratch;
+    }
+    spec.gap = gap;
+    return pymergetic_rxf_arena_make(band, &spec, id);
+}
+
+/* where an object of this weight has to stand: after the border before its section, before the border that ends it */
+static int stands_in_its_section(const uint8_t *band, const uint64_t *borders, uint64_t id, uint64_t weight) {
+    uint64_t at;
+    if (pymergetic_rxf_arena_locate(band, id, &at) != 0) {
+        return 0;
+    }
+    uint64_t lower = 0;
+    for (int i = 0; i < border_count; i++) {
+        uint64_t border_at;
+        if (pymergetic_rxf_arena_locate(band, borders[i], &border_at) != 0) {
+            return 0;
+        }
+        if (weight != 0 && border_weights[i] <= weight) {
+            return at > lower && at < border_at;
+        }
+        lower = border_at;
+    }
+    return at > lower; /* behind the last border: no weight, or a weight below every border */
+}
+
+static int fuzz_sections(void) {
+    for (int round = 0; round < 8; round++) {
+        const uint64_t capacity = 4096 + below(1 << 15);
+        uint8_t *band = malloc(capacity);
+        CHECK(band != NULL);
+        memset(band, 0xA5, capacity);
+        CHECK(pymergetic_rxf_arena_init(band, capacity) == pymergetic_rxf_status_ok);
+        uint64_t borders[border_count];
+        for (int i = 0; i < border_count; i++) {
+            CHECK(make_in_section(band, 1, border_weights[i], 8 * below(40), 0, &borders[i]) == pymergetic_rxf_status_ok);
+        }
+        uint64_t live[live_max];
+        uint64_t weight[live_max];
+        size_t count = 0;
+        for (int op = 0; op < 400; op++) {
+            uint64_t epoch_before;
+            uint64_t epoch_after;
+            CHECK(pymergetic_rxf_arena_epoch(band, &epoch_before) == 0);
+            if (count == 0 || (below(10) < 7 && count < live_max)) {
+                const uint64_t w = object_weights[below(sizeof object_weights / sizeof object_weights[0])];
+                uint64_t id = 0;
+                const int32_t status = make_in_section(band, 0, w, 0, below(200), &id);
+                CHECK(status == pymergetic_rxf_status_ok || status == pymergetic_rxf_status_no_space);
+                if (status == pymergetic_rxf_status_ok) {
+                    live[count] = id;
+                    weight[count++] = w;
+                }
+            } else {
+                const size_t pick = below(count);
+                /* no_space: the register of the free ids needs room for the id, and the band has none; invalid: the
+                 * object is the type of the root or of the borders (ids 6 and 7), and a type that objects have stays */
+                const int32_t status = pymergetic_rxf_arena_release(band, live[pick]);
+                CHECK(status == pymergetic_rxf_status_ok || status == pymergetic_rxf_status_no_space
+                      || status == pymergetic_rxf_status_invalid);
+                if (status == pymergetic_rxf_status_ok) {
+                    live[pick] = live[count - 1];
+                    weight[pick] = weight[count - 1];
+                    count--;
+                }
+            }
+            CHECK(pymergetic_rxf_arena_epoch(band, &epoch_after) == 0 && epoch_after % 2 == 0);
+            CHECK(epoch_after >= epoch_before);
+            /* whatever grew or moved, every object that was made is still there, in its section */
+            if (op % 20 == 0 || count < 3) {
+                CHECK(pymergetic_rxf_arena_open(band, capacity) == pymergetic_rxf_status_ok);
+                for (size_t i = 0; i < count; i++) {
+                    CHECK(stands_in_its_section(band, borders, live[i], weight[i]));
+                }
+            }
+        }
+        CHECK(pymergetic_rxf_arena_open(band, capacity) == pymergetic_rxf_status_ok);
+        free(band);
+    }
+    return 0;
+}
+
 int main(int argc, char **argv) {
     if (argc != 3) {
-        fprintf(stderr, "usage: rxf_fuzz layout|forms|arena|damage SEED\n");
+        fprintf(stderr, "usage: rxf_fuzz layout|forms|arena|damage|sections SEED\n");
         return 2;
     }
     /* every seed is another run of the same section: the sections and the seeds are run side by side */
@@ -443,6 +551,8 @@ int main(int argc, char **argv) {
         failed = fuzz_arena();
     } else if (strcmp(argv[1], "damage") == 0) {
         failed = fuzz_damage();
+    } else if (strcmp(argv[1], "sections") == 0) {
+        failed = fuzz_sections();
     } else {
         fprintf(stderr, "no such section: %s\n", argv[1]);
         return 2;

@@ -846,6 +846,97 @@ static int32_t use_hole(uint8_t *band, uint64_t at, uint64_t room, uint64_t size
     return OK;
 }
 
+/* ---- growing a section ------------------------------------------------------------------- */
+
+/* A section whose room is used up grows into the room of the sections behind it, and no object is released or
+ * made again for that: the border that ends it moves up, and with it everything between the border and the nearest
+ * hole behind it (the room of a later section, or the room behind the frontier). Nothing in the band stores a
+ * position of an object that has no weight, and the ids and the rings are ids, so a move is a copy of bytes and a
+ * new count of the holes. The nearest hole is the cheapest source: when the section behind has room right behind the
+ * border, only the border moves. A section grows by what it needs and a slack, so that it does not move for every
+ * object; when the band has no room for the slack, by what it needs. */
+enum { grow_slack = 256 };
+
+/* `count` bytes at `from` move up by `distance`, the last byte first: the two places may overlap */
+static void move_up(uint8_t *from, uint64_t count, uint64_t distance) {
+    for (uint64_t i = count; i > 0; i--) {
+        from[i - 1 + distance] = from[i - 1];
+    }
+}
+
+static int32_t grow_section(uint8_t *band, uint64_t lo, uint64_t hi, uint64_t needed) {
+    uint64_t limit;
+    uint64_t frontier;
+    int32_t status = extent(band, &limit, &frontier);
+    if (status != OK) {
+        return status;
+    }
+    /* the room the section has: the hole that ends at its border, when there is one */
+    uint64_t room = 0;
+    for (uint64_t pos = lo; pos < hi;) {
+        located_t where;
+        where.at = pos;
+        status = layout_at_raw(band, pos, &where.layout);
+        if (status != OK) {
+            return status;
+        }
+        room = is_hole(&where) ? where.layout.size : 0;
+        pos += where.layout.size;
+    }
+    if (room >= needed) {
+        return pymergetic_rxf_status_broken; /* then the hole would have been found */
+    }
+    const uint64_t least = needed - room;
+    const uint64_t slack = least + grow_slack;
+    /* the nearest hole behind the border that holds what is needed; the section takes the slack too when the hole
+     * has it. When there is none, the room behind the frontier. */
+    uint64_t source = frontier;
+    uint64_t source_size = 0;
+    uint64_t grow = 0;
+    for (uint64_t pos = hi; pos < frontier && grow == 0;) {
+        located_t where;
+        where.at = pos;
+        status = layout_at_raw(band, pos, &where.layout);
+        if (status != OK) {
+            return status;
+        }
+        const uint64_t size = where.layout.size;
+        if (is_hole(&where) && (size == least || size >= least + 8)) {
+            source = pos;
+            source_size = size;
+            grow = (size == slack || size >= slack + 8) ? slack : least;
+        }
+        pos += size;
+    }
+    const int in_hole = grow != 0;
+    if (!in_hole) {
+        if (slack <= limit - frontier) {
+            grow = slack;
+        } else if (least <= limit - frontier) {
+            grow = least;
+        } else {
+            return pymergetic_rxf_status_no_space;
+        }
+    }
+    move_up(band + hi, source - hi, grow);
+    make_hole(band + hi, grow);
+    if (in_hole) {
+        if (source_size > grow) {
+            make_hole(band + source + grow, source_size - grow);
+        }
+    } else {
+        world_set_locked(band, pymergetic_rxf_arena_world_frontier, frontier + grow);
+    }
+    /* every hole behind the border moved, and there is a new one: the lowest hole is the new one, or one below */
+    uint64_t head = 0;
+    status = world_get_raw(band, pymergetic_rxf_arena_world_hole_head, &head);
+    if (status != OK) {
+        return status;
+    }
+    world_set_locked(band, pymergetic_rxf_arena_world_hole_head, head == 0 || head >= hi ? hi : head);
+    return coalesce(band);
+}
+
 /* ---- open --------------------------------------------------------------------------------- */
 
 static int32_t open_raw(const uint8_t *band, uint64_t size) {
@@ -1419,6 +1510,26 @@ static int32_t make_locked(uint8_t *band, const pymergetic_rxf_arena_spec_t *spe
     status = take_hole(band, size, lo, hi, &at, &room, &in_hole);
     if (status != OK) {
         return status;
+    }
+    if (!in_hole && hi != frontier) {
+        /* the section is full: it grows into the room behind it (the objects behind its border move up) */
+        status = grow_section(band, lo, hi, size);
+        if (status != OK) {
+            return status;
+        }
+        status = extent(band, &limit, &frontier);
+        if (status == OK) {
+            status = section(band, frontier, weighted, spec->word[ROLE(alloc_weight)], &lo, &hi, &has_border, &last_weight);
+        }
+        if (status == OK) {
+            status = take_hole(band, size, lo, hi, &at, &room, &in_hole);
+        }
+        if (status != OK) {
+            return status;
+        }
+        if (!in_hole) {
+            return pymergetic_rxf_status_broken; /* it has grown, and the room is not there */
+        }
     }
     if (!in_hole) {
         if (hi != frontier || gap > limit - frontier || size > limit - frontier - gap) {

@@ -271,3 +271,24 @@ viewer's band and editor and the analyst use it. The analyst says `epoch` when t
   threads of one process are for the readers; the writers are processes.
 - The thread sanitizer on the doors: a sequence lock reads data that a writer changes, on purpose; the test that holds
   the doors to this is the stress test (`rxf_c/door_race.c`, `rxf_stress_writer.py`).
+
+## Sections that grow
+
+The user's decision (the question "what happens when a section is full"): it has to be able to grow. Moving objects
+for every make would be mad, so the band should say how compact it has to be and where there may be slack, and
+when the sections are evenly spread only a border moves until both sides are full; only then objects move.
+
+### Chosen: the border moves, and what stands between it and the nearest hole with it
+
+**Why:** it is the one mechanism that covers all cases: the room of the next section right behind the border (only
+the border moves), a room further away (the sections in between move up), and the room behind the frontier (the
+band grows). The nearest hole is the cheapest source, so a band whose rooms are spread evenly moves almost nothing.
+
+**Slack:** a section takes 256 bytes more than it needs when the hole has them, so one grow serves a few makes.
+
+**Cost:** an object behind the border changes its position. Ids do not (a ring and the circle are ids, and no
+alloc word chains). A position held across a write is void: that was true of a released object before, and is
+true of every object behind a grown section now.
+
+**Not done yet:** the root word that says up to which border the band must be compact (and a door that closes
+the holes up to it, for a saved image).

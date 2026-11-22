@@ -25,7 +25,7 @@ SRC = HERE.parent / "src"
 
 COMPILERS = [name for name in ("gcc", "clang") if shutil.which(name)]
 OPTIMISATIONS = ["-O1", "-O2"]
-SECTIONS = ["layout", "forms", "arena", "damage"]
+SECTIONS = ["layout", "forms", "arena", "damage", "sections"]
 # a night run asks for more: RXF_FUZZ_SEEDS=500 pytest tests/test_rxf_sanitized.py -n 88
 SEEDS = range(int(os.environ.get("RXF_FUZZ_SEEDS", "6")))
 

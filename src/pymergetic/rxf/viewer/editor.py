@@ -218,7 +218,7 @@ class Editor:
         if not self.holds(parent):
             return f" ({self.band.title(parent)} does not hold children)"
         if weight:
-            return " (the section of that weight is full, or a heavier child under a lighter parent)"
+            return " (the band has no room left for its section to grow, or a heavier child under a lighter parent)"
         return ""
 
     def holds(self, id: int) -> bool:

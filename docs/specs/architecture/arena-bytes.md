@@ -176,9 +176,9 @@ The band is sorted by weight, and a border ends a section. Taken during the nigh
   border (the room and the border are one step, so a band that runs out of room has neither). The first guess is
   the reserve of the border in percent of the used size of the section, and at least 256 bytes, on the grid of 8.
 - `make` takes, for an object of a weight, the lowest hole of its section that fits, first fit. When there is
-  none, the section is full and `make` says `no_space`: nothing is moved to make room. An object without a
-  weight takes the lowest hole behind the last border, or the frontier; the holes in front of a border are
-  for the objects of that section only. A border is never put into a hole: it stands at the frontier.
+  none, the section grows (see "A section grows"). An object without a weight takes the lowest hole behind the
+  last border, or the frontier; the holes in front of a border are for the objects of that section only. A
+  border is never put into a hole: it stands at the frontier.
 - A border with a weight is lighter than the last border before it: `make` refuses (invalid) a border that is
   not. A border without a weight orders nothing.
 - A high weight is not the child of a lower one: `make` and `move` refuse it (invalid). An object or a parent
@@ -193,8 +193,20 @@ The band is sorted by weight, and a border ends a section. Taken during the nigh
 The analyst names a border that is not lighter than the one before it, an object that stands outside the
 section of its weight, and a child that is heavier than its parent.
 
-Not decided: how a full section grows. Moving the objects behind it down is what the dump does with the gaps
-(see "Reserve"), and that needs the positions in the alloc words to be adjusted.
+### A section grows
+
+A section whose room is used up grows into the room of the sections behind it. The border that ends it moves up,
+and with it everything between the border and the nearest hole behind it (the room of a later section, or the room
+behind the frontier). Only the border moves when the room of the next section stands right behind it. The nearest
+hole that holds what is needed is the source: it is the cheapest, and the sections behind it do not move. A section
+takes a slack of 256 bytes on top of what it needs, so that it does not move for every object, when the hole has it;
+when the band has no room for the slack, it takes what it needs. `make` says `no_space` only when the band itself
+has no room left, and then it has written nothing.
+
+Moving is a copy of bytes and a new count of the holes: nothing in the band stores the position of an object that has
+no weight (the rings and the circle are ids), and the alloc words do not chain. So the ids stay, and what a reader
+holds from before (a position, a view) is void after any door that writes: the positions of the objects behind the
+border have changed. Hold ids, not positions.
 
 ## Room, opening and finding
 
