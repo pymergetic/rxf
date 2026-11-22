@@ -93,6 +93,45 @@ def test_the_native_step_takes_the_next_ids_behind_the_schema(
     assert list(made.values()) == list(range(mint + 3, mint + 3 + len(blobs)))
 
 
+def test_the_native_code_has_the_weight_of_the_core_and_stands_in_its_section(
+    blobs: dict[str, bytes],
+) -> None:
+    arena = bootstrap.new_arena(1 << 18)
+    made = native.fill(arena, blobs)
+    core = arena.locate(ids.CORE)
+    assert core is not None
+    module = arena.find(ids.RXF, native.NATIVE)
+    assert module is not None
+    for id_ in (module, native.holder(arena), *made.values()):
+        view = arena.object(id_)
+        assert view is not None and view.word("alloc_weight") == 8000
+        at = arena.locate(id_)
+        assert (
+            at is not None and at < core
+        )  # in the section that `core` ends, which grew for it
+    assert analyst.check(arena) == []
+
+
+def test_a_maker_can_place_the_native_code_in_another_section_or_nowhere(
+    blobs: dict[str, bytes],
+) -> None:
+    arena = bootstrap.new_arena(1 << 18)
+    placed = native.fill(arena, blobs, "x86_64", weight=4000)  # `original`
+    original, core = arena.locate(ids.ORIGINAL), arena.locate(ids.CORE)
+    assert original is not None and core is not None
+    for id_ in placed.values():
+        at = arena.locate(id_)
+        assert at is not None and core < at < original
+    loose = bootstrap.new_arena(1 << 18)
+    unplaced = native.fill(loose, blobs, weight=None)  # no weight: the end of the band
+    for id_ in unplaced.values():
+        view = loose.object(id_)
+        at = loose.locate(id_)
+        assert view is not None and view.word("alloc_weight") is None
+        assert at is not None and at > (loose.locate(ids.TEMP) or 0)
+    assert analyst.check(arena) == [] and analyst.check(loose) == []
+
+
 def test_what_stands_in_the_native_code_cannot_be_released_from_under_it(
     blobs: dict[str, bytes],
 ) -> None:

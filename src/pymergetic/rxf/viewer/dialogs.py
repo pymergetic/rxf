@@ -12,7 +12,6 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QLabel,
     QLineEdit,
-    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -86,11 +85,16 @@ class MakeDialog(QDialog):
         self.name_edit = QLineEdit()
         self.name_edit.setPlaceholderText("name (at most 255 bytes)")
         self.hold_box = QCheckBox("holds children (has a ring of its own)")
-        self.weight_box = QSpinBox()
-        self.weight_box.setRange(0, 2_000_000_000)
-        self.weight_box.setSpecialValueText("none")
-        self.weight_box.setToolTip(
-            "a weight puts the object in the room of its section"
+        self.section_box = QComboBox()
+        self.section_box.addItem("the end of the band (no weight)", None)
+        for section in editor.band.sections:
+            if section.weight is not None:
+                self.section_box.addItem(
+                    f"{section.name}   (weight {section.weight}, room {section.room} B)",
+                    section.weight,
+                )
+        self.section_box.setToolTip(
+            "a weight puts the object in the room of its section; without one it stands at the end of the band"
         )
         self.payload_edit = QLineEdit()
         self.payload_edit.setPlaceholderText(
@@ -105,7 +109,7 @@ class MakeDialog(QDialog):
         form.addRow("Type", self.type_box)
         form.addRow("Name", self.name_edit)
         form.addRow("", self.hold_box)
-        form.addRow("Weight", self.weight_box)
+        form.addRow("Section", self.section_box)
         form.addRow("Payload", self.payload_edit)
         form.addRow("Position", self.before_box)
         buttons = QDialogButtonBox(
@@ -145,7 +149,7 @@ class MakeDialog(QDialog):
             type=self.type_box.currentData(),
             name=self.name_edit.text(),
             hold=self.hold_box.isChecked(),
-            weight=self.weight_box.value() or None,
+            weight=self.section_box.currentData(),
             payload=self._payload(),
             before=self.before_box.currentData(),
         )

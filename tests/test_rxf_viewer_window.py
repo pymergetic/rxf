@@ -461,6 +461,9 @@ def test_a_click_on_a_section_picks_its_border_or_the_start_of_the_open_one(
 ) -> None:
     window.tabs.setCurrentIndex(TABS.index("Sections"))
     table = window.sections.table
+    window.editor.make(
+        parent=ids.IMAGE, type=ids.MODULE, name="loose"
+    )  # a line behind the last border
     table.cellClicked.emit(2, 0)  # changed
     assert window.roll.selected_id() == ids.CHANGED
     table.cellClicked.emit(
@@ -635,7 +638,20 @@ def test_the_make_dialog_asks_for_what_make_needs(
     )  # and the children
     dialog.name_edit.setText("typed")
     dialog.hold_box.setChecked(True)
-    dialog.weight_box.setValue(5000)
+    dialog.section_box.setCurrentIndex(dialog.section_box.findData(4000))  # `original`
+    assert dialog.section_box.itemText(0).startswith("the end of the band")
+    assert [
+        dialog.section_box.itemData(i) for i in range(dialog.section_box.count())
+    ] == [
+        None,
+        8000,
+        4000,
+        3000,
+        2000,
+        1750,
+        1500,
+        1000,
+    ]
     dialog.payload_edit.setText("00 ff 10")
     values = dialog.values()
     assert (values.parent, values.type, values.name, values.hold) == (
@@ -645,7 +661,7 @@ def test_the_make_dialog_asks_for_what_make_needs(
         True,
     )
     assert (values.weight, values.payload, values.before) == (
-        5000,
+        4000,
         b"\x00\xff\x10",
         None,
     )
@@ -712,7 +728,9 @@ def test_the_sections_tab_lists_the_borders_with_their_room(window: MainWindow) 
         "temp",
         "open",
     ]
-    assert text(table, 2, 6) == "256 B"
+    assert (
+        text(table, 3, 6) == "256 B"
+    )  # `state`, whose room nothing took (the native code made `core` grow)
 
 
 def test_the_band_menu_compacts_builds_and_drops_the_index_and_recovers(
@@ -807,7 +825,9 @@ def test_the_types_tab_shows_bases_fields_and_instances(window: MainWindow) -> N
 
 
 def test_the_colours_of_the_kinds_are_on_the_roll(window: MainWindow) -> None:
-    window.go_to(ids.ORIGINAL)  # a border and the room in front of it are in view
+    window.go_to(
+        ids.CORE
+    )  # a border and the end of the type library in front of it are in view
     QApplication.processEvents()
     image = pixels(window.roll.viewport())
     border = theme.KIND_COLOUR[Kind.BORDER]

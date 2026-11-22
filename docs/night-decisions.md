@@ -366,6 +366,13 @@ room in front of it. The analyst checks it like every weight.
 **Cost:** 8 bytes for each of the 34 objects, the border takes the id 35 (all the borders behind it move up by one: the
 band has 58 objects and ends at 7680), and nothing may be heavier than 8000 under the image.
 
-**Not decided:** the weight of the native code (`original` is the obvious one: it is what the image ships; the maker of
-the code, `native.fill`, does not say it yet) and what the editor offers for the objects of the user.
+### The questions that were open, and the answers
+
+- **The native code has the weight of the core** (`native.fill`, with `weight` for another section or None): its type
+  `intrinsic` is a base type, so the code is a part of the type library. The section of `core` grows for it.
+- **The editor offers a section, not a number:** a list (the end of the band, then every border with its weight and its
+  room); the default is the end of the band, as it was.
+- **Stacks of functions go to `temp`, the data of a process to `state`** (a process may be kept, a stack does not
+  survive a restart). Neither exists as an object yet; the table in `arena-bytes.md` says it.
+- **The branch `night` keeps its commits and is pushed** (the user's decision).
 

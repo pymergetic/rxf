@@ -195,13 +195,13 @@ The band is sorted by weight, and a border ends a section. Taken during the nigh
 
   | Section | Weight | What stands there | Who says it |
   |---|---|---|---|
-  | `core` | 8000 | the type library: the modules, the base types, the image (the bootstrap), and a library type that is made again | `bootstrap` |
-  | `original` | 4000 | what the image ships: the fields of the base types (room for 16), native code | `fill_schema` (native code: its maker, not yet) |
+  | `core` | 8000 | the type library: the modules, the base types, the image (the bootstrap), a library type that is made again, and the native code (its type `intrinsic` is a base type) | `bootstrap`, `native.fill` |
+  | `original` | 4000 | what the image ships besides the type library: the fields of the base types (room for 16) | `fill_schema` |
   | `changed` | 3000 | what was changed in the shipped image | the maker |
-  | `state` | 2000 | the state of a running image (not yet decided: process data and the stacks of functions may be `temp`) | the maker |
+  | `state` | 2000 | the state of a running image that is kept: the data of a process | the maker |
   | `registers` | 1750 | the bookkeeping that has to stay: the register of the free ids (it cannot be built again, because `set_mint` skips ids that are no free ids) | the arena |
   | `index` | 1500 | what can be built again from the band: the index of the ids (optional in a saved image) | the arena |
-  | `temp` | 1000 | what is disposable | the maker |
+  | `temp` | 1000 | what is disposable: the stacks of functions, anything that does not survive a restart | the maker |
   | the end | none | whatever a maker did not place: the module tree says where it hangs, the band does not care where it stands | nobody |
 
   An object that is made again keeps its section only when its maker says the weight again.

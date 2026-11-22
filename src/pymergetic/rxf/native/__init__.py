@@ -28,6 +28,7 @@ from typing import Any
 
 from .. import ids
 from ..arena import Arena
+from ..bootstrap import CORE_WEIGHT
 
 MACHINE = "x86_64"
 NATIVE = "native"
@@ -91,25 +92,42 @@ class Machine:
 
 
 def fill(
-    arena: Arena, blobs: Mapping[str, bytes], machine: str = MACHINE
+    arena: Arena,
+    blobs: Mapping[str, bytes],
+    machine: str = MACHINE,
+    *,
+    weight: int | None = CORE_WEIGHT,
 ) -> dict[str, int]:
     """Place the module `native`, the module of the machine with its type `intrinsic`, and one intrinsic per blob in
     it; the id of each intrinsic by name.
 
     The step runs behind the bootstrap and the image: what it makes takes the next ids. A second machine
     takes the module `native` that is there; one machine is filled once.
+
+    The code belongs to the type library (`intrinsic` is a type of the bootstrap): it has the weight of the core,
+    so it stands in the section that `core` ends, which grows for it. `weight` says another (a section of its
+    own), or None (no weight: the end of the band).
     """
+    words = {"alloc_weight": weight} if weight else None
     module = arena.find(ids.RXF, NATIVE)
     if module is None:
-        module = arena.make(parent=ids.RXF, type=ids.MODULE, name=NATIVE, hold=True)
+        module = arena.make(
+            parent=ids.RXF, type=ids.MODULE, name=NATIVE, hold=True, words=words
+        )
     elif arena.find(module, machine) is not None:
         raise ValueError(f"the arena has native code for {machine} already")
-    holder = arena.make(parent=module, type=ids.MODULE, name=machine, hold=True)
+    holder = arena.make(
+        parent=module, type=ids.MODULE, name=machine, hold=True, words=words
+    )
     kind = arena.make(
-        parent=holder, type=ids.TYPE, name=KIND, context=[1, ids.INTRINSIC]
+        parent=holder,
+        type=ids.TYPE,
+        name=KIND,
+        context=[1, ids.INTRINSIC],
+        words=words,
     )
     return {
-        name: arena.make(parent=holder, type=kind, name=name, payload=code)
+        name: arena.make(parent=holder, type=kind, name=name, payload=code, words=words)
         for name, code in blobs.items()
     }
 
