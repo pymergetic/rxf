@@ -41,7 +41,7 @@ def test_one_row_per_object_in_the_order_of_the_bytes(band: Band) -> None:
     assert [row.at for row in band.rows] == [v.at for v in arena.objects()]
     assert sum(row.size for row in band.rows) == arena.frontier
     live = [row.id for row in band.rows if row.id is not None]
-    assert live == sorted(live) and len(live) == 52
+    assert live == sorted(live) and len(live) == 53
     assert band.rows[0].kind is Kind.ROOT and band.rows[0].id == 0
 
 
@@ -50,7 +50,7 @@ def test_every_kind_is_told_apart(band: Band) -> None:
     assert counts[Kind.ROOT] == 1
     assert counts[Kind.MODULE] == 7  # pymergetic rxf types uint int float image
     assert counts[Kind.BORDER] == 4
-    assert counts[Kind.FIELD] == 13
+    assert counts[Kind.FIELD] == 14
     assert counts[Kind.RESERVE] == 4  # the rooms in front of the borders
     assert counts[Kind.HOLE] == 0
     assert counts[Kind.TYPE] == 27  # `type` itself and the base types
@@ -116,7 +116,7 @@ def test_the_borders_make_the_sections(band: Band) -> None:
     ]
     assert [s.room for s in sections] == [256, 256, 256, 256, 0]
     assert (
-        sections[0].objects == 34 and sections[-1].objects == 13
+        sections[0].objects == 34 and sections[-1].objects == 14
     )  # base types and image; the schema
     # each section is the bytes between two borders, and the bytes of the section are its objects and its room
     for section in sections:
@@ -154,10 +154,10 @@ def test_a_type_links_to_its_ring_its_bases_its_fields_and_its_instances(
     got = labels(band, ids.FIELD)
     assert got["parent"] == [ids.TYPES]
     assert got["base"] == [ids.TYPE]
-    assert got["child"] == [49, 50, 51]  # kind position run
+    assert got["child"] == [50, 51, 52]  # kind position run
     assert got["instance"] == list(
-        range(39, 52)
-    )  # the thirteen fields of the base types
+        range(39, 53)
+    )  # the fourteen fields of the base types
     assert got["previous id"] == [ids.INTRINSIC] and got["next id"] == [ids.IMAGE]
     derived = labels(band, ids.TYPE)["derived"]
     assert ids.MODULE in derived and ids.FIELD in derived

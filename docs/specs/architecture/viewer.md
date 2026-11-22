@@ -32,7 +32,11 @@ nobody sees them from a hex dump. The structure has to be something a person can
   their role; its context by the names its type gives it; and its links. A word or a context word that is an id is
   a link, in the table and in the bytes.
   The extension bytes of the gate are a run of their own (`extension`), and an object that is locked (bit 6 of its
-  gate) says `locked` in the location bar, in the details and in its line of the roll; the laws name every lock.
+  gate) says `locked` in the location bar, in the details and in its line of the roll; the laws name every lock
+  except the one of the root, which is the lock of the structure.
+- **A band that others write.** The band is read as one piece that held still (`stable`), so the roll never shows a half-written
+  band. Where the writers never let it hold still, the editor keeps the rows it had and says `stale`. A change made here
+  that meets a writer in the door is refused with `busy` like any refusal, and changes nothing.
 - **Tabs**: *Modules* (the tree of rings, opened as it is read), *Types* (the bases, fields and instances),
   *Sections* (the borders, their weight, fill and room), *Holes and ids* (the holes, the ranges of free ids and
   what the root says), *Native* (the machines and their intrinsics), *Laws* (what the analyst finds, each a link
@@ -89,6 +93,6 @@ tests draw the window and look at the colours.
 
 ## Not done
 
-Writing to a band that another process also writes (no door takes the lock of the gate yet), editing a word or a context in
+Editing a word or a context in
 place, and a version for the browser (the core builds to WebAssembly with `clang --target=wasm32 -mbulk-memory`,
 which was tried but is not part of this tool).

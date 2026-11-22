@@ -70,11 +70,15 @@ const char *status_name(int32_t status) {
     case pymergetic_rxf_status_no_space: return "no_space";
     case pymergetic_rxf_status_missing: return "missing";
     case pymergetic_rxf_status_broken: return "broken";
+    case pymergetic_rxf_status_busy: return "busy";
     default: return "unknown";
     }
 }
 
 void check(int32_t status) {
+    if (status == pymergetic_rxf_status_busy) {
+        throw busy_error(std::string("refused: ") + status_name(status));
+    }
     if (status != pymergetic_rxf_status_ok) {
         throw error(std::string("refused: ") + status_name(status));
     }
@@ -112,6 +116,8 @@ NB_MODULE(rxf, m) {
     m.doc() = "the object model of the byte band: arena, objects, forms";
     /* the constructor registers the python exception and the translation from bind::error */
     nb::exception<bind::error> object_error(m, "ObjectError", PyExc_ValueError);
+    /* registered after its base: the more special translation is tried first */
+    nb::exception<bind::busy_error>(m, "BusyError", object_error);
 
     nb::module_ ids = m.def_submodule("ids", "the ids of the objects that exist from the start");
     for (const bind::id_row &row : bind::id_rows) {

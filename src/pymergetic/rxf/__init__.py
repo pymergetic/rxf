@@ -21,10 +21,11 @@ The extension module is built with `tools/build_ext.py`.
 from __future__ import annotations
 
 try:
-    from . import analyst, bootstrap, gaps, native, schema, shared
+    from . import analyst, bootstrap, gaps, native, schema, shared, stable
     from .rxf import (
         FIXED_IDS,
         Arena,
+        BusyError,
         Object,
         ObjectError,
         decode,
@@ -44,6 +45,7 @@ except (
 __all__ = [
     "FIXED_IDS",
     "Arena",
+    "BusyError",
     "Object",
     "ObjectError",
     "analyst",
@@ -56,6 +58,7 @@ __all__ = [
     "native",
     "schema",
     "shared",
+    "stable",
     "status_name",
     "words",
 ]

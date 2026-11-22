@@ -22,6 +22,11 @@ struct error : std::runtime_error {
     using std::runtime_error::runtime_error;
 };
 
+/* the status `busy` is the one a caller may answer with another try: BusyError, an ObjectError */
+struct busy_error : error {
+    using error::error;
+};
+
 /* the name of a pymergetic_rxf_status_* */
 const char *status_name(int32_t status);
 

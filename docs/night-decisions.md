@@ -152,8 +152,8 @@ its resource tracker unlinks a segment that a reader attached, and a file in `/d
 
 ### No lock (superseded)
 
-Later the gate got a lock bit and an extension (see `arena-bytes.md`, "Byte 0"); no door takes the lock yet, so
-the text below still describes what the arena does.
+Later the gate got a lock bit and an extension (see `arena-bytes.md`, "Byte 0"), and the doors took the lock of the
+root (see "Locking the structure" at the end of this page). The text below is what was decided first.
 
 
 **Chosen:** the format gets none. One writer, readers read between two doors.
@@ -208,3 +208,66 @@ The seeds are asked for by environment: `RXF_FUZZ_SEEDS` for the fuzzer, `RXF_SE
 
 No fuzzer for `attach` on memory that changes while it is read (there is no lock, topic C), and none for the native
 step (its input is bytes that a build step made).
+
+## Locking the structure
+
+The user's decisions: the circle of the ids stays; every holder has its own version word; the old lock word goes and
+bit 6 of the gate is the only lock; the first door to lock was left to the agent ("what is performant and sensible in
+the long run"); extension bytes are normal caps bytes (anchor in bit 0, bit 7 says another follows).
+
+### The lock of the root, a bounded spin
+
+**Chosen:** a writing door takes bit 6 of the root's gate and spins a bounded time (about a tenth of a second), then
+says `busy`. Nothing in the library blocks for ever, and nothing needs a futex or a thread library: the core is
+freestanding.
+
+**Why not a lock per object:** `make`, `release` and `move` change the circle, the hole list, the frontier and the
+register: all of it is one structure. A lock per object would need an order among the locks, and the doors would hold
+many of them at once. The format still allows it (every object has the bit), and no door needs it yet.
+
+**Cost:** the writers are one at a time. That is correct and not parallel; parallel writers need a sharded
+frontier, circle and hole list, which is another design.
+
+### The epoch is a world word of the root
+
+**Chosen:** the epoch is the seventh world word, not a version word of the root. The first draft used the version
+word of the root, and it broke: the ring of the root is changed by `ring_push`, which moves the version word of its
+holder, so the word would have moved twice inside one write and been even while a door was still writing. The root
+has no version word; its readers check the epoch.
+
+### Readers take no lock, and say `busy`
+
+**Chosen:** a reading door reads the epoch before and after and starts again when it moved. After 65536 tries it
+says `busy` (a status, and `BusyError` in python).
+
+**Measured:** before this, a reader of a band that others write got a consistent band 217 times in 13000. After it,
+no answer in the stress tests is torn. Under a constant storm of four writers a reader gets a real answer about
+once in a hundred tries, and `busy` otherwise.
+
+**Not chosen:** a reader that takes the lock (it would keep every writer waiting), and a retry without a bound (a
+writer that died holding the lock would hang every reader for ever).
+
+### A refused door puts the epoch back
+
+**Chosen:** a door that refused wrote nothing (that is the law of every refusal but `broken`), so it puts the epoch
+back to what it was. Without it, every refused call would move the epoch and make every reader start again.
+
+### `open` waits for a quiet structure, `open_as_it_lies` does not
+
+**Chosen:** `open` is a reading door. The first test of it, a writer process that attached while others wrote,
+found `broken` in a band that was fine. A band that a writer died in has an odd epoch for ever, so `open` says `busy` to
+it for ever, and `open_as_it_lies` (python: `attach(..., as_it_lies=True)`) takes it as it is, so that `recover` can
+clear it.
+
+### Many doors, one read
+
+**Chosen:** a read that takes many doors is stable only as a whole, so `stable(arena, read)` is the helper, and the
+viewer's band and editor and the analyst use it. The analyst says `epoch` when the structure never held still.
+
+### Not done
+
+- Sharded allocation for parallel writers, and an index of the ids (a read is still a walk over the band).
+- A python write door that releases the GIL while it spins: a writer thread spins with the GIL of its process, so
+  threads of one process are for the readers; the writers are processes.
+- The thread sanitizer on the doors: a sequence lock reads data that a writer changes, on purpose; the test that holds
+  the doors to this is the stress test (`rxf_c/door_race.c`, `rxf_stress_writer.py`).

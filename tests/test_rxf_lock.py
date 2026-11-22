@@ -1,8 +1,8 @@
 """The lock of an object: bit 6 of its gate, taken and given back in one atomic step on byte 0.
 
-Nothing of the layout depends on the lock, and no door of the arena takes it yet: these tests hold the bit, what the
-views say of it, the law of the analyst that a band nobody works on has none, and that it is one lock for every
-process that maps the band.
+Nothing of the layout depends on the lock. The doors of the arena take the lock of the root for their time (see
+tests/test_rxf_structure.py); these tests hold the bit itself, what the views say of it, the law of the analyst that
+no other object has it, and that it is one lock for every process that maps the band.
 """
 
 from __future__ import annotations

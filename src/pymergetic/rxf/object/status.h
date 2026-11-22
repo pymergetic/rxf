@@ -19,7 +19,8 @@ enum {
     pymergetic_rxf_status_invalid = 6,   /* what was asked contradicts itself */
     pymergetic_rxf_status_no_space = 7,  /* the arena has not the room */
     pymergetic_rxf_status_missing = 8,   /* the id or the word is not there */
-    pymergetic_rxf_status_broken = 9     /* the band breaks its own laws */
+    pymergetic_rxf_status_broken = 9,    /* the band breaks its own laws */
+    pymergetic_rxf_status_busy = 10      /* somebody else holds the structure, or it did not hold still for a read */
 };
 
 #ifdef __cplusplus

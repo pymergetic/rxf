@@ -86,17 +86,6 @@ uint64_t world_of(space_t &space, unsigned field) {
     return *value;
 }
 
-/* a word of the object with an id: nullopt when there is no such object or it has not the word */
-std::optional<uint64_t> word_of(space_t &space, uint64_t id, unsigned role) {
-    uint64_t at;
-    if (space.band().locate(id, at) != pymergetic_rxf_status_ok) {
-        return std::nullopt;
-    }
-    object::layout_t layout;
-    check(space.band().layout_at(at, layout));
-    return space.band().at(at)->word(layout, role);
-}
-
 /* the words the arena gives itself: a caller does not set them */
 bool managed(unsigned role) {
     return role <= pymergetic_rxf_object_word_identity_next
@@ -204,8 +193,9 @@ void bind_arena(nb::module_ &m) {
                  }
                  auto space = std::make_unique<space_t>(size);
                  std::memcpy(space->base(), raw.c_str(), raw.size());
-                 /* the bytes come from elsewhere: the root is checked once, here, before anything trusts it */
-                 const int32_t status = space->band().open(size);
+                 /* the bytes come from elsewhere: the root is checked once, here, before anything trusts it (a copy is
+                  * nobody's to write: whatever lock and epoch it carries is a crash, and `recover` is for that) */
+                 const int32_t status = space->band().open_as_it_lies(size);
                  if (status != pymergetic_rxf_status_ok) {
                      const std::optional<uint64_t> promised = space->band().world(pymergetic_rxf_arena_world_limit);
                      if (promised && *promised > size) {
@@ -222,7 +212,7 @@ void bind_arena(nb::module_ &m) {
              nb::arg("raw"), nb::arg("capacity") = nb::none(),
              "open the bytes of an arena, optionally in more room than they had")
         .def_static("attach",
-             [](nb::object buffer, bool writable, bool create) {
+             [](nb::object buffer, bool writable, bool create, bool as_it_lies) {
                  auto space = std::make_unique<space_t>();
                  const int flags = writable ? PyBUF_WRITABLE : PyBUF_SIMPLE;
                  if (PyObject_GetBuffer(buffer.ptr(), &space->held, flags) != 0) {
@@ -247,7 +237,7 @@ void bind_arena(nb::module_ &m) {
                      return space;
                  }
                  /* memory that holds an arena already: it is checked once, here, and then used where it is */
-                 const int32_t status = space->band().open(space->size);
+                 const int32_t status = as_it_lies ? space->band().open_as_it_lies(space->size) : space->band().open(space->size);
                  if (status != pymergetic_rxf_status_ok) {
                      const std::optional<uint64_t> promised = space->band().world(pymergetic_rxf_arena_world_limit);
                      if (promised && *promised > space->size) {
@@ -257,10 +247,11 @@ void bind_arena(nb::module_ &m) {
                  }
                  return space;
              },
-             nb::arg("buffer"), nb::arg("writable") = true, nb::arg("create") = false,
+             nb::arg("buffer"), nb::arg("writable") = true, nb::arg("create") = false, nb::arg("as_it_lies") = false,
              "use memory as an arena without copying it: any buffer (shared memory, a mapped file); `create` "
              "zeroes it and writes the root, otherwise it is opened as it is. A read-only attach refuses every "
-             "change. The arena keeps the buffer until it is gone")
+             "change. The arena keeps the buffer until it is gone. The check waits for a quiet structure when others write "
+             "(BusyError); `as_it_lies` takes the band as it is, for whoever recovers a band that a writer died in")
         .def_prop_ro("writable", [](const space_t &s) { return s.writable; },
                      "false when the memory was attached read-only")
         .def_prop_ro("owns_memory", [](const space_t &s) { return s.external == nullptr; },
@@ -415,31 +406,44 @@ void bind_arena(nb::module_ &m) {
              "below the mint; the register is made, or made larger, when it has not the room")
         .def("children",
              [](space_t &s, uint64_t holder) {
-                 const std::optional<uint64_t> head = word_of(s, holder, pymergetic_rxf_object_word_hold_head);
-                 const std::optional<uint64_t> count = word_of(s, holder, pymergetic_rxf_object_word_hold_count);
-                 uint64_t at;
-                 if (s.band().locate(holder, at) != pymergetic_rxf_status_ok) {
-                     check(pymergetic_rxf_status_missing);
-                 }
-                 if (!head || !count) {
-                     check(pymergetic_rxf_status_invalid); /* it holds nothing */
-                 }
-                 if (*count > world_of(s, pymergetic_rxf_arena_world_frontier) / 8) {
-                     check(pymergetic_rxf_status_broken); /* more children than the band has objects */
-                 }
-                 std::vector<uint64_t> out;
-                 uint64_t id = *head;
-                 while (id != 0 && out.size() < *count) {
-                     out.push_back(id);
-                     const std::optional<uint64_t> next = word_of(s, id, pymergetic_rxf_object_word_ring_next);
-                     if (!next) {
-                         check(pymergetic_rxf_status_broken);
+                 /* the door reads the ring as one stable piece; a ring that grew between two reads is read again */
+                 std::vector<uint64_t> out(64);
+                 uint64_t count = 0;
+                 int32_t status = pymergetic_rxf_status_no_space;
+                 for (unsigned tries = 0; tries < 8 && status == pymergetic_rxf_status_no_space; ++tries) {
+                     status = s.band().children(holder, out.data(), out.size(), count);
+                     if (status == pymergetic_rxf_status_no_space) {
+                         out.resize(count);
                      }
-                     id = *next;
                  }
+                 check(status);
+                 out.resize(count);
                  return out;
              },
-             nb::arg("holder"), "the ids of the children of a holder, in the order of its ring")
+             nb::arg("holder"),
+             "the ids of the children of a holder, in the order of its ring, read as one stable piece "
+             "(BusyError when the structure does not hold still; missing for an unknown holder; invalid for one "
+             "that holds nothing)")
+        .def_prop_ro("epoch",
+                     [](space_t &s) {
+                         uint64_t value = 0;
+                         check(s.band().epoch(value));
+                         return value;
+                     },
+                     "the epoch of the structure: odd while a door writes it, two higher after every write door")
+        .def("freeze",
+             [](space_t &s) { check(s.wband().freeze()); },
+             "hold the structure still: the lock of the root without a move of the epoch. Readers go on, writers "
+             "get BusyError until thaw")
+        .def("thaw", [](space_t &s) { s.wband().thaw(); }, "give the lock of the root back (after freeze)")
+        .def("recover",
+             [](space_t &s) {
+                 int changed = 0;
+                 check(s.wband().recover(changed));
+                 return changed != 0;
+             },
+             "after a writer died holding the lock: clear the lock and make the epoch even; true when it had to. "
+             "Only for whoever knows that nobody holds the lock for real")
         .def("find",
              [](space_t &s, uint64_t holder, const text_t &name) -> std::optional<uint64_t> {
                  uint64_t at;

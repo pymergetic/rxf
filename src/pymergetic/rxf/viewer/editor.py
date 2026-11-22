@@ -13,7 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .. import bootstrap, shared
-from ..rxf import Arena, ObjectError
+from ..rxf import Arena, BusyError, ObjectError
+from ..stable import stable
 from .model import Band, Kind
 
 ROOM = 1 << 20  # the room that a file opened for changes gets behind its bytes
@@ -26,6 +27,7 @@ class Result:
     ok: bool
     message: str
     id: int | None = None
+    busy: bool = False  # refused because somebody holds the structure: try again, the arguments were not the reason
 
 
 class Editor:
@@ -42,6 +44,7 @@ class Editor:
         self.band = Band(arena)
         self.path = path
         self.mapped = mapped
+        self.stale = False  # true while the band is written so hard that the last read of it failed (busy)
         self._undo: list[bytes] = []
         self._redo: list[bytes] = []
         self._listeners: list[Callable[[], None]] = []
@@ -86,8 +89,13 @@ class Editor:
         self._listeners.append(listener)
 
     def refresh(self) -> None:
-        """Read the band again: it was changed by someone else, or by a change here."""
-        self.band.refresh()
+        """Read the band again: it was changed by someone else, or by a change here. A band that others write
+        so hard that it never holds still keeps the rows it had, and `stale` says so until a read succeeds."""
+        try:
+            self.band.refresh()
+            self.stale = False
+        except BusyError:
+            self.stale = True
         for listener in self._listeners:
             listener()
 
@@ -96,9 +104,11 @@ class Editor:
     def _run(self, what: str, door: Callable[[], int | None]) -> Result:
         if not self.writable:
             return Result(False, "the band is attached read-only")
-        before = self.arena.bytes()
         try:
+            before = stable(self.arena, self.arena.bytes)
             made = door()
+        except BusyError as refused:
+            return Result(False, f"{what}: {refused}", busy=True)
         except ObjectError as refused:
             return Result(False, f"{what}: {refused}")
         self._undo.append(before)
@@ -135,7 +145,7 @@ class Editor:
             )
 
         result = self._run(label, door)
-        if not result.ok:
+        if not result.ok and not result.busy:
             return Result(
                 False, f"{result.message}{self._why_not_make(parent, weight)}"
             )
@@ -149,7 +159,7 @@ class Editor:
             self.arena.move(id, holder, before=before)
 
         result = self._run(label, door)
-        if not result.ok and self.writable:
+        if not result.ok and not result.busy and self.writable:
             return Result(False, f"{result.message}{self._why_not_move(id, holder)}")
         return result
 
@@ -161,7 +171,7 @@ class Editor:
             self.arena.release(id)
 
         result = self._run(label, door)
-        if not result.ok and self.writable:
+        if not result.ok and not result.busy and self.writable:
             return Result(False, f"{result.message}{self._why_not_release(id)}")
         return result
 

@@ -128,8 +128,11 @@ def test_the_rings_run_in_the_order_the_objects_were_made(filled: Arena) -> None
 def test_the_root_carries_the_world(filled: Arena) -> None:
     root = filled.object(0)
     assert root is not None
-    # limit, frontier, mint, hole head, hole count, free ranges
-    assert root.context == [1 << 14, END, 39, GAPS[0][0], len(GAPS), 0]
+    # limit, frontier, mint, hole head, hole count, free ranges, epoch (even: no door is writing)
+    world = root.context
+    assert world is not None
+    assert world[:6] == [1 << 14, END, 39, GAPS[0][0], len(GAPS), 0]
+    assert world[6] == filled.epoch and filled.epoch % 2 == 0
     assert (filled.limit, filled.frontier, filled.mint) == (1 << 14, END, 39)
     assert (
         root.size == 408
@@ -461,12 +464,12 @@ def le(value: int) -> bytes:
         ("the magic", {root_word_at("magic"): b"nonsense"}),
         (
             "the type of the root",
-            {6: b"\x07"},
-        ),  # byte 0, five caps bytes, then the type
+            {5: b"\x07"},
+        ),  # byte 0, four caps bytes, then the type
         ("the id of the root", {root_word_at("identity_me"): le(3)}),
         ("the span of the root", {root_word_at("alloc_span"): le(64)}),
         ("a word the root has not", {0: b"\x0b"}),  # the gate names other caps bytes
-        ("the size of the payload of the root", {8: b"\x00\x02"}),
+        ("the size of the payload of the root", {7: b"\x00\x02"}),
         ("the frontier beyond the limit", {FRONTIER: le((1 << 14) + 8)}),
         ("a frontier that is not on the grid", {FRONTIER: le(3753)}),
         ("a frontier inside the root", {FRONTIER: le(64)}),

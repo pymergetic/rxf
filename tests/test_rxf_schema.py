@@ -46,6 +46,7 @@ BASE_FIELDS: dict[int, list[tuple[str, int, int, int | None]]] = {
         ("hole_head", NUMBER, 3, NO_RUN),
         ("hole_count", NUMBER, 4, NO_RUN),
         ("free_ids", ID, 5, NO_RUN),
+        ("epoch", NUMBER, 6, NO_RUN),
     ],
     ids.FIELD: [
         ("kind", NUMBER, 0, NO_RUN),
@@ -157,6 +158,7 @@ def test_the_world_is_told_by_name() -> None:
         "hole_head": arena.hole_head,
         "hole_count": arena.hole_count,
         "free_ids": world["free_ids"],
+        "epoch": arena.epoch,
     }
     assert world["free_ids"] != 0  # the register's id
 
@@ -284,10 +286,10 @@ def test_without_the_fields_the_arena_does_not_know_which_words_are_ids() -> Non
 
 
 def test_the_schema_is_part_of_every_arena_unless_it_is_left_out() -> None:
-    """The default arena is the 39 bootstrap objects, the 4 rooms before the borders and the 13 fields behind them."""
+    """The default arena is the 39 bootstrap objects, the 4 rooms before the borders and the 14 fields behind them."""
     arena = bootstrap.new_arena(1 << 15)
     objects = [v for v in arena.objects() if v.id is not None]
-    assert (len(objects), arena.frontier, arena.mint) == (52, 5928, 52)
+    assert (len(objects), arena.frontier, arena.mint) == (53, 6016, 53)
     assert [f.name for f in schema.fields(arena, ids.FIELD)] == [
         "kind",
         "position",

@@ -27,9 +27,11 @@ what an image can be asked before it is trusted.
                with a lower weight
     references every context word that a field of its type says is an id holds the
                id of an object
-    locks      nothing is locked: the lock of an object (bit 6 of its gate) is held by whoever works on the
-               object (no door of the arena takes it yet), so a band that nobody works on has none; one
-               that is found belongs to somebody who is working right now, or who died
+    locks      no object but the root is locked: the lock of an object (bit 6 of its gate) is held by whoever
+               works on that object, so a band that nobody works on has none; one that is found belongs to
+               somebody who is working right now, or who died. (The lock of the root is the lock of the
+               structure: the doors that write take it for their time, and `freeze` holds it.)
+    epoch      the epoch of the structure is even: odd means a door is writing, or died while it did
     world      the frontier is inside the limit, and the mint is ahead of all ids
 """
 
@@ -39,7 +41,16 @@ import itertools
 from dataclasses import dataclass
 from typing import Any
 
-from .rxf import FIELD_ID, FIELD_NO_RUN, FIELD_NUMBER, Arena, ObjectError, ids
+from .rxf import (
+    FIELD_ID,
+    FIELD_NO_RUN,
+    FIELD_NUMBER,
+    Arena,
+    BusyError,
+    ObjectError,
+    ids,
+)
+from .stable import epoch_of, stable
 
 
 @dataclass(frozen=True)
@@ -51,7 +62,31 @@ class Finding:
 
 
 def check(arena: Arena) -> list[Finding]:
-    """Every law that is broken in the arena; an empty list means they all hold."""
+    """Every law that is broken in the arena; an empty list means they all hold.
+
+    The band is read as one piece that held still (`stable`): where somebody writes it meanwhile, the check starts
+    again. A structure that never holds still (a writer at work for the whole time, or one that died holding it) is
+    checked as it lies, and the `epoch` law says so."""
+    try:
+        return stable(arena, lambda: _check_once(arena))
+    except BusyError:
+        try:
+            found = _check_once(arena)
+        except (
+            BusyError
+        ):  # a door told it so in the middle: what is left to say is the epoch
+            found = []
+        found.insert(
+            0,
+            Finding(
+                "epoch",
+                f"the structure did not hold still (epoch {epoch_of(arena)}): a writer is at work, or died with the lock",
+            ),
+        )
+        return found
+
+
+def _check_once(arena: Arena) -> list[Finding]:
     found: list[Finding] = []
     try:
         objects = arena.objects()
@@ -80,7 +115,7 @@ def check(arena: Arena) -> list[Finding]:
             found.append(Finding("identity", f"id {me} lives twice"))
         else:
             by_id[me] = item
-        if item.get("gate", 0) & 0x40:
+        if item.get("gate", 0) & 0x40 and me != 0:
             found.append(
                 Finding("locks", f"id {me} (at {item['at']}) is locked")
                 if me is not None

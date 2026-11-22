@@ -52,7 +52,8 @@ enum {
     pymergetic_rxf_arena_world_hole_head = 3,
     pymergetic_rxf_arena_world_hole_count = 4,
     pymergetic_rxf_arena_world_free_ids = 5,
-    pymergetic_rxf_arena_world_count = 6
+    pymergetic_rxf_arena_world_epoch = 6, /* the epoch of the structure: odd while a door changes it */
+    pymergetic_rxf_arena_world_count = 7
 };
 
 /* The payload of the root: one byte of length for each of the first 256 type ids. */
@@ -116,6 +117,13 @@ int32_t pymergetic_rxf_arena_init(uint8_t *band, uint64_t capacity);
  * world says. Every other door may be used after an ok. A status other than ok
  * (cut, gate, broken, ...) means the bytes are no arena. */
 int32_t pymergetic_rxf_arena_open(const uint8_t *band, uint64_t size);
+
+/* The same check without the wait for a quiet structure: `open` reads the epoch around its walk like every reading door
+ * (a band that others write is checked as one piece, or says busy), and a band left by a writer that died has an odd
+ * epoch for ever, so `open` says busy to it for ever. This one takes the band as it lies, with whatever lock and epoch it
+ * has, so that whoever recovers it (`recover`) can open it first. A band that is being written may be reported
+ * broken by this one, falsely. */
+int32_t pymergetic_rxf_arena_open_as_it_lies(const uint8_t *band, uint64_t size);
 
 int32_t pymergetic_rxf_arena_world_get(const uint8_t *band, unsigned field, uint64_t *value);
 int32_t pymergetic_rxf_arena_world_set(uint8_t *band, unsigned field, uint64_t value);
@@ -194,6 +202,36 @@ int32_t pymergetic_rxf_arena_move(uint8_t *band, uint64_t child, uint64_t holder
  * words that no field describes are only numbers to the arena: whoever put an id there has to take it
  * away first. */
 int32_t pymergetic_rxf_arena_release(uint8_t *band, uint64_t id);
+
+/* ---- the structure: its lock and its epoch ----
+ *
+ * Every door that writes the structure (make, move, release, commit, fixed_length_set, free_ranges_set, world_set)
+ * takes the lock of the root, bit 6 of its gate, for its own time and moves the epoch, a world word of the root:
+ * odd while it changes the band, two higher afterwards. A writer that finds the lock taken tries a bounded time and
+ * says `busy`. Every door that reads (layout_at, next, locate, find, world_get, fixed_length, free_ranges_get,
+ * reserve, children) never takes a lock: it reads the epoch, reads, reads the epoch again, and starts again when
+ * it was odd or moved; after a bounded number of tries it says `busy`. So readers never block a writer, and
+ * never see a half-written band. The writers are one at a time: there is one frontier, one circle of ids, one
+ * list of holes. */
+
+/* The children of a holder in the order of its ring, written to `out` (as many as `capacity`); `count` is how many
+ * there are. no_space when `capacity` was too small (`count` is right then). A holder's own version word is checked
+ * as well as the epoch. invalid for an object that holds nothing. */
+int32_t pymergetic_rxf_arena_children(
+    const uint8_t *band, uint64_t holder, uint64_t *out, uint64_t capacity, uint64_t *count);
+
+/* The epoch as it is now: an atomic reading that never waits. */
+int32_t pymergetic_rxf_arena_epoch(const uint8_t *band, uint64_t *value);
+
+/* Hold the structure still: take the lock of the root without moving the epoch. Readers go on reading (nothing
+ * changes), writers get `busy` until `thaw`. busy when somebody holds it. */
+int32_t pymergetic_rxf_arena_freeze(uint8_t *band);
+void pymergetic_rxf_arena_thaw(uint8_t *band);
+
+/* After a writer died while it held the lock: clear the lock and make the epoch even again. `changed` says whether
+ * it had to. Whoever calls this has to know that nobody holds the lock for real; check the band with the analyst
+ * first (it is as the writer left it, possibly half written). */
+int32_t pymergetic_rxf_arena_recover(uint8_t *band, int *changed);
 
 #ifdef __cplusplus
 }

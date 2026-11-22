@@ -121,8 +121,9 @@ maps the file. Taken during the night run, see `docs/night-decisions.md`, so far
 - What a writer makes is seen by the readers as it is written: they hold the same bytes. A second process,
   in python or in C, finds the object without opening the arena again, and an object a C process makes is
   found by the python arena that was attached before.
-- The format has a lock bit in every gate (see "The lock"), but no door takes it yet. There is one writer at a time, and a reader reads between two doors: a `make` is
-  several writes, and a reader that looks while it runs can see the band half way.
+- Many processes may map the band and write it: the doors that write take the lock of the root for their time and the
+  doors that read take none and read again when the structure moved (see "The structure under many hands"). A reader
+  therefore never sees a `make` half way; a read that needs many doors is made stable with the epoch (`stable`).
 - The arena holds the buffer as long as it or one of its views exists, so a mapping is not closed under it
   (`close` raises while a view is held).
 
@@ -211,7 +212,9 @@ the limit and on the grid of 8, the mint is a number that can be given, the walk
 from byte 0 covers the band exactly with objects that are whole and counts the
 holes the world says, and the register of the free ids, when the world names
 one, is an object that is well formed. An arena can be opened in more room than
-its image had; it then gets the larger limit.
+its image had; it then gets the larger limit. The check reads the band as one stable piece (see "The structure under
+many hands"): where others write it, it waits for a quiet moment and says `busy` when it gets none.
+`open_as_it_lies` is the check without that wait, for whoever recovers a band that a writer died in.
 
 ### Finding an id
 
@@ -219,6 +222,45 @@ An id is a counter, never a place. It is found by walking the band from byte 0:
 each object is read, its `identity.me` is the existence check, and the next
 object stands where the size of this one ends. An index belongs to the
 boundaries, with the dump and the open.
+
+## The structure under many hands
+
+Many processes may map one band and write it. The structure (the circle of the ids, the holes, the register of the free
+ids, the frontier, the rings) is one thing, and one door changes it at a time:
+
+- **The lock.** Every door that writes (`make`, `move`, `release`, `commit`, `fixed_length_set`, `free_ranges_set`,
+  `world_set`) takes the lock of the root, bit 6 of its gate, for its own time. A writer that finds it taken tries a
+  bounded time (about a tenth of a second) and says `busy`; whoever gets `busy` asks again. Inside, the doors call each
+  other only in their inner forms (`*_locked`, `*_raw`), so nothing takes the lock twice.
+- **The epoch.** The last world word of the root. A writing door moves it to odd after it took the lock and to even
+  before it gives the lock back: two higher after every write. A door that refused has written nothing, and
+  puts the epoch back to what it was.
+- **The readers take no lock.** A door that reads (`layout_at`, `next`, `locate`, `find`, `world_get`, `fixed_length`,
+  `free_ranges_get`, `reserve`, `children`, `open`) reads the epoch, reads, and reads the epoch again. When it was odd
+  or moved, what was read may have been torn, and the read starts again; after a bounded number of tries the door says
+  `busy`. So a reader never keeps a writer from writing, and never gets a half-written band.
+- **The version word of a holder.** A holder has `version.current`, odd while one of its rings is changed and two
+  higher after every change (the root has none: its version is the epoch). `children` reads a ring as one piece and
+  checks the holder's version as well as the epoch.
+- **Many doors, one read.** A read that takes many doors (a walk over the band, the analyst, the viewer) is stable
+  only as a whole: `stable(arena, read)` runs it until the epoch held still, and says `BusyError` when it never does.
+  `frozen(arena)` holds the structure still for a block: it takes the lock of the root without moving the epoch.
+  Readers go on, and writers get `busy`.
+- **A writer that dies.** It leaves the lock of the root held and the epoch odd, and every door says `busy`. The
+  analyst names it (the law `epoch`). `open_as_it_lies` opens such a band, and `recover` clears the lock and makes the
+  epoch even; whoever calls it has to know that nobody holds the lock for real.
+
+What it does not do, and what it costs:
+
+- The writers are one at a time. There is one frontier, one circle, one list of holes, one register, and they are
+  not split into shards. Writers in many processes are correct, not parallel.
+- A reader that meets a constant storm of writers gets `busy` often: in the C stress test (four writers, three readers)
+  about one reader answer in a hundred is a real one, and none is torn. That is the price of readers that never
+  block. A read that must succeed holds the structure with `freeze`.
+- A reader reads the bytes of the band without atomics, between the two readings of the epoch: the answer of a torn
+  read is thrown away, never used. (The thread sanitizer reports this, as it does for every sequence lock.)
+- `locate` is still a walk over the band, so a read is as long as the band, and the longer it is, the more likely
+  the epoch moves meanwhile. The index of the ids that the boundaries foresee would shorten it.
 
 ## Byte 0
 
@@ -260,11 +302,13 @@ atomically (relaxed), because another thread may set or clear bit 6 while it rea
 - `try_lock` answers 1 when the caller holds the lock now and 0 when somebody did already, and changes nothing
   then. Nothing waits in the library: whoever gets 0 does what it wants to do about it.
 - `unlock` gives it back. Only the holder may call it.
-- A band that nobody works on has no lock set. The analyst names every object that has one (the law `locks`): it
-  belongs to somebody who is working right now, or who died. `open` does not refuse such a band, because a reader
+- A band that nobody works on has no lock set. The analyst names every object but the root that has one (the law
+  `locks`): it belongs to somebody who is working right now, or who died. The lock of the root is the lock of the
+  structure and is told by the epoch. `open` does not refuse such a band, because a reader
   that maps a live band may find one.
-- No door of the arena takes the lock yet. There is no lock word: bit 6 of the gate is all the lock there is. Who
-  holds it, when somebody needs to know, would be a word of the extension that only the objects that want it carry.
+- The doors of the arena take the lock of the root and of no other object (see "The structure under many hands"). There
+  is no lock word: bit 6 of the gate is all the lock there is. Who holds it, when somebody needs to know, would be a
+  word of the extension that only the objects that want it carry.
 
 ### The extension
 
@@ -430,14 +474,15 @@ Every object that holds children carries `version.current` (the arena adds the w
 writer of the ring makes it odd before it changes the ring and even after; a reader that finds it odd, or finds it
 changed when it has read, reads again.
 
-The root (id 0). It is 408 bytes. It holds the band, so it carries a version as well: that is the epoch of the structure.
+The root (id 0). It is 408 bytes. It holds the band, so it has no version word of its own: the epoch of the structure,
+the last world word, is its version.
 
 ```
-+0    3F 11 37 3F 01 02  byte 0, bytes 1 to 5
-+6    06                 type = 6 (root type), 1 byte
-+7    06                 context length = 6 words
-+8    00 01              payload length = 256, 2 bytes
-+10   padding            6 bytes, the prefix is padded to 16
++0    2F 11 37 3F 02     byte 0, byte 1, byte 2, byte 3, byte 5
++5    06                 type = 6 (root type), 1 byte
++6    07                 context length = 7 words
++7    00 01              payload length = 256, 2 bytes
++9    padding            7 bytes, the prefix is padded to 16
 +16   identity.me   = 0
 +24   identity.prev = 38  the tail of the circle
 +32   identity.next = 1  pymergetic
@@ -448,13 +493,13 @@ The root (id 0). It is 408 bytes. It holds the band, so it carries a version as 
 +72   alloc.prev    = 0  nothing before
 +80   alloc.next    = 408  pymergetic
 +88   magic         = "rxf0bj!"
-+96   version.current = 0  the epoch of the structure
-+104  world.limit        = the capacity of the arena
-+112  world.frontier     = 4760  the fill marker
-+120  world.mint         = 39
-+128  world.hole_head    = 3288  the lowest hole, 0 when there is none
-+136  world.hole_count   = 4  the four rooms before the borders
-+144  world.free_ids     = 0  the id of the register of the free ids, 0 while there is none
++96   world.limit        = the capacity of the arena
++104  world.frontier     = 4760  the fill marker
++112  world.mint         = 39
++120  world.hole_head    = 3288  the lowest hole, 0 when there is none
++128  world.hole_count   = 4  the four rooms before the borders
++136  world.free_ids     = 0  the id of the register of the free ids, 0 while there is none
++144  world.epoch        = the epoch of the structure: odd while a door writes, two higher after every write
 +152  payload: the lengths    256 bytes, one per type id, 0xFF = none
 +408  end
 ```
@@ -603,7 +648,7 @@ reader of an object, which can call its context words by name. The check of a
 release reads the fields of the kind id in one walk of the band and the contexts
 of their instances in a second, so it needs no index and is as long as the band.
 Fields come with a step of their own behind the image (`fill_schema`), and every
-arena made by `new_arena` takes it: 52 objects and the 4 rooms, the band ends at 5928 bytes. The
+arena made by `new_arena` takes it: 53 objects and the 4 rooms, the band ends at 6016 bytes. The
 39 bootstrap objects below are the part of it that is the same in every arena;
 an arena made without the step does not know which context words are ids. The
 fields of a type are not moved to another type: a field describes the type it

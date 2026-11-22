@@ -14,6 +14,7 @@ from typing import Any
 
 from .. import schema
 from ..rxf import Arena, Object, ObjectError, ids
+from ..stable import stable
 
 WORDS_PER_LINE = (
     8  # the bytes of an object are shown 16 to a line; the grid of the format is 8
@@ -120,7 +121,11 @@ class Band:
     # ---- the rows ------------------------------------------------------------------------
 
     def refresh(self) -> None:
-        """Read the band: every object in the order of the bytes, and the sections the borders make."""
+        """Read the band: every object in the order of the bytes, and the sections the borders make. A band that
+        somebody else writes meanwhile is read again until it held still (`stable`)."""
+        stable(self.arena, self._read)
+
+    def _read(self) -> None:
         arena = self.arena
         views = arena.objects()
         names: dict[int, str] = {}

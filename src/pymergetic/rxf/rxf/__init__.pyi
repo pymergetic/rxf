@@ -8,6 +8,9 @@ from pymergetic.rxf.rxf import ids as ids
 class ObjectError(ValueError):
     pass
 
+class BusyError(ObjectError):
+    pass
+
 def words() -> list[tuple[str, int, int]]:
     """the words: name, caps byte and bit of each, in the order of the bits"""
 
@@ -111,9 +114,9 @@ class Arena:
         """open the bytes of an arena, optionally in more room than they had"""
 
     @staticmethod
-    def attach(buffer: object, writable: bool = True, create: bool = False) -> Arena:
+    def attach(buffer: object, writable: bool = True, create: bool = False, as_it_lies: bool = False) -> Arena:
         """
-        use memory as an arena without copying it: any buffer (shared memory, a mapped file); `create` zeroes it and writes the root, otherwise it is opened as it is. A read-only attach refuses every change. The arena keeps the buffer until it is gone
+        use memory as an arena without copying it: any buffer (shared memory, a mapped file); `create` zeroes it and writes the root, otherwise it is opened as it is. A read-only attach refuses every change. The arena keeps the buffer until it is gone. The check waits for a quiet structure when others write (BusyError); `as_it_lies` takes the band as it is, for whoever recovers a band that a writer died in
         """
 
     @property
@@ -188,7 +191,28 @@ class Arena:
         """
 
     def children(self, holder: int) -> list[int]:
-        """the ids of the children of a holder, in the order of its ring"""
+        """
+        the ids of the children of a holder, in the order of its ring, read as one stable piece (BusyError when the structure does not hold still; missing for an unknown holder; invalid for one that holds nothing)
+        """
+
+    @property
+    def epoch(self) -> int:
+        """
+        the epoch of the structure: odd while a door writes it, two higher after every write door
+        """
+
+    def freeze(self) -> None:
+        """
+        hold the structure still: the lock of the root without a move of the epoch. Readers go on, writers get BusyError until thaw
+        """
+
+    def thaw(self) -> None:
+        """give the lock of the root back (after freeze)"""
+
+    def recover(self) -> bool:
+        """
+        after a writer died holding the lock: clear the lock and make the epoch even; true when it had to. Only for whoever knows that nobody holds the lock for real
+        """
 
     def find(self, holder: int, name: bytes | str) -> int | None:
         """the child of a holder with that name, None when it has none"""

@@ -27,6 +27,7 @@ struct band_t {
 
     /* pymergetic_rxf_arena_open: check a band made elsewhere, once, before it is trusted */
     int32_t open(uint64_t size) const { return pymergetic_rxf_arena_open(base, size); }
+    int32_t open_as_it_lies(uint64_t size) const { return pymergetic_rxf_arena_open_as_it_lies(base, size); }
 
     /* pymergetic_rxf_arena_world_get / _set */
     std::optional<uint64_t> world(unsigned field) const {
@@ -66,6 +67,15 @@ struct band_t {
     int32_t free_ranges_set(const uint64_t *ranges, uint64_t count) {
         return pymergetic_rxf_arena_free_ranges_set(base, ranges, count);
     }
+
+    /* pymergetic_rxf_arena_children, _epoch, _freeze, _thaw, _recover: the structure, its lock and its epoch */
+    int32_t children(uint64_t holder, uint64_t *out, uint64_t capacity, uint64_t &count) const {
+        return pymergetic_rxf_arena_children(base, holder, out, capacity, &count);
+    }
+    int32_t epoch(uint64_t &value) const { return pymergetic_rxf_arena_epoch(base, &value); }
+    int32_t freeze() { return pymergetic_rxf_arena_freeze(base); }
+    void thaw() { pymergetic_rxf_arena_thaw(base); }
+    int32_t recover(int &changed) { return pymergetic_rxf_arena_recover(base, &changed); }
 
     /* pymergetic_rxf_arena_find, _move, _release */
     int32_t find(uint64_t holder, const uint8_t *name, uint64_t name_len, uint64_t &id) const {

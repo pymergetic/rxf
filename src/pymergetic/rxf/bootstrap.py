@@ -213,6 +213,7 @@ FIELDS: list[tuple[int, str, int, int, int | None]] = [
     (ids.ROOT_TYPE, "hole_head", schema.FIELD_NUMBER, 3, None),
     (ids.ROOT_TYPE, "hole_count", schema.FIELD_NUMBER, 4, None),
     (ids.ROOT_TYPE, "free_ids", schema.FIELD_ID, 5, None),
+    (ids.ROOT_TYPE, "epoch", schema.FIELD_NUMBER, 6, None),
     (ids.FIELD, "kind", schema.FIELD_NUMBER, 0, None),
     (ids.FIELD, "position", schema.FIELD_NUMBER, 1, None),
     (ids.FIELD, "run", schema.FIELD_NUMBER, 2, None),

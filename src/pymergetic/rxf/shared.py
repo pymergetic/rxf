@@ -72,8 +72,13 @@ def create(path: str | Path, capacity: int) -> Shared:
     return Shared(where, mapping, arena)
 
 
-def attach(path: str | Path, *, writable: bool = False) -> Shared:
-    """Map a file that holds an arena. Read-only unless told otherwise: a reader changes nothing."""
+def attach(
+    path: str | Path, *, writable: bool = False, as_it_lies: bool = False
+) -> Shared:
+    """Map a file that holds an arena. Read-only unless told otherwise: a reader changes nothing.
+
+    The check of the band waits for a quiet structure when others write it (`BusyError` when it never comes).
+    `as_it_lies` takes the band as it is: for whoever recovers a band that a writer died in."""
     where = Path(path)
     descriptor = os.open(where, os.O_RDWR if writable else os.O_RDONLY)
     try:
@@ -84,7 +89,7 @@ def attach(path: str | Path, *, writable: bool = False) -> Shared:
     finally:
         os.close(descriptor)
     try:
-        arena = Arena.attach(mapping, writable, False)
+        arena = Arena.attach(mapping, writable, False, as_it_lies)
     except BaseException:
         mapping.close()
         raise

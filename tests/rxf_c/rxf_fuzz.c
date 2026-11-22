@@ -282,7 +282,39 @@ static int fuzz_arena(void) {
         uint64_t released = 0;
         uint64_t known = 0;
         for (int i = 0; i < 500; i++) {
+            /* after every operation the structure holds still: the lock of the root is given back, the epoch is even,
+             * and it moved by two for one door that wrote (a door that refused wrote nothing: it moved by none) */
+            uint64_t epoch_before;
+            CHECK(pymergetic_rxf_arena_epoch(band, &epoch_before) == 0 && epoch_before % 2 == 0);
+            const uint64_t changed_before = made + released;
             CHECK(operate(band, holders, &holder_count, &made, &released, &known) == 0);
+            uint64_t epoch_after;
+            CHECK(pymergetic_rxf_arena_epoch(band, &epoch_after) == 0 && epoch_after % 2 == 0);
+            CHECK(!pymergetic_rxf_object_locked((const pymergetic_rxf_object_t *)band));
+            CHECK(epoch_after == epoch_before || epoch_after == epoch_before + 2);
+            if (made + released != changed_before) {
+                CHECK(epoch_after == epoch_before + 2 * (made + released - changed_before));
+            }
+            /* the children of any holder come as one stable piece: the door answers, or says what is wrong with the holder */
+            uint64_t kids[128];
+            uint64_t count = 0;
+            const int32_t listed = pymergetic_rxf_arena_children(band, holders[below(holder_count)], kids, 128, &count);
+            CHECK(listed == pymergetic_rxf_status_ok || listed == pymergetic_rxf_status_invalid
+                  || listed == pymergetic_rxf_status_missing || listed == pymergetic_rxf_status_no_space);
+        }
+        if (round == 0) {
+            /* a frozen structure is read and not written; given back, it is written again; there is nothing to recover */
+            uint64_t frozen_epoch;
+            uint64_t now;
+            int changed = 1;
+            CHECK(pymergetic_rxf_arena_epoch(band, &frozen_epoch) == 0);
+            CHECK(pymergetic_rxf_arena_freeze(band) == pymergetic_rxf_status_ok);
+            CHECK(pymergetic_rxf_arena_freeze(band) == pymergetic_rxf_status_busy);
+            CHECK(pymergetic_rxf_arena_release(band, 1) == pymergetic_rxf_status_busy);
+            CHECK(pymergetic_rxf_arena_epoch(band, &now) == 0 && now == frozen_epoch);
+            CHECK(pymergetic_rxf_arena_locate(band, 0, &now) == pymergetic_rxf_status_ok);
+            pymergetic_rxf_arena_thaw(band);
+            CHECK(pymergetic_rxf_arena_recover(band, &changed) == 0 && changed == 0);
         }
         /* the band holds every live object, and the holes the released ones left (or none, when they were room again) */
         uint64_t register_id;
@@ -359,7 +391,11 @@ static int fuzz_damage(void) {
             for (unsigned k = 1 + (unsigned)below(3); k > 0; k--) {
                 copy[below(frontier)] = (uint8_t)rnd();
             }
-            if (pymergetic_rxf_arena_open(copy, capacity) == pymergetic_rxf_status_ok) {
+            if (pymergetic_rxf_arena_open_as_it_lies(copy, capacity) == pymergetic_rxf_status_ok) {
+                /* open takes the band as it lies: a damaged lock bit or epoch looks like a writer that died inside a
+                 * door, and every door says busy until somebody recovers the band */
+                int changed;
+                CHECK(pymergetic_rxf_arena_recover(copy, &changed) == 0);
                 uint64_t at = 0;
                 uint64_t front;
                 CHECK(pymergetic_rxf_arena_world_get(copy, pymergetic_rxf_arena_world_frontier, &front) == 0);
