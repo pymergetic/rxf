@@ -1,7 +1,7 @@
 """The arena and the band in it, held to the documentation and to its own laws.
 
-- the fill of an empty arena makes the 38 objects of "Bootstrap objects" at the
-  positions and with the sizes the documentation lists, and the band ends at 3496
+- the fill of an empty arena makes the 41 objects of "Bootstrap objects" at the
+  positions and with the sizes the documentation lists, and the band ends at 6784
 - the laws of the band (rxf.analyst) hold on the fill and on random bands, and
   the analyst names a law when something breaks it behind the doors
 - a door that refuses leaves no trace; room is reserved and then committed
@@ -77,7 +77,7 @@ def test_the_fill_places_the_objects_where_the_documentation_says(
     # and in front of each border the room that is its section's reserve: a hole
     assert [(v.at, v.size) for v in filled.objects() if v.id is None] == GAPS
     assert filled.frontier == END
-    assert len(got) == 39
+    assert len(got) == 41
 
 
 def test_the_fill_names_the_objects_as_the_documentation_does(filled: Arena) -> None:
@@ -97,7 +97,7 @@ def test_the_fill_builds_the_tree_of_the_documentation(filled: Arena) -> None:
             continue  # the context of the root is the world, checked below
         expected = (
             [0, 0]
-            if id in (35, 36, 37, 38)
+            if id in (35, 36, 37, 38, 39, 40)
             else None
             if bases is None
             else [len(bases), *bases]
@@ -131,16 +131,16 @@ def test_the_root_carries_the_world(filled: Arena) -> None:
     # limit, frontier, mint, hole head, hole count, free ranges, epoch (even: no door is writing)
     world = root.context
     assert world is not None
-    assert world[:6] == [1 << 14, END, 39, GAPS[0][0], len(GAPS), 0]
+    assert world[:6] == [1 << 14, END, 41, GAPS[0][0], len(GAPS), 0]
     assert world[6] == filled.epoch and filled.epoch % 2 == 0
-    assert (filled.limit, filled.frontier, filled.mint) == (1 << 14, END, 39)
+    assert (filled.limit, filled.frontier, filled.mint) == (1 << 14, END, 41)
     assert (
         root.size == 408
     )  # 400 and the version word that is the epoch of the structure
     assert root.word("alloc_weight") == 2**64 - 1  # pinned
     assert root.word("alloc_span") == 408
     assert root.word("alloc_next") == 408  # the anchor: the first object placed
-    assert root.word("identity_prev") == 38  # the newest
+    assert root.word("identity_prev") == 40  # the newest
     assert root.word("identity_next") == 1  # the oldest
     assert root.word("ring_parent") is None  # the root is in no ring
     assert root.name is None
@@ -227,7 +227,7 @@ def test_an_object_cannot_have_a_type_that_does_not_exist() -> None:
 def test_the_image_takes_the_next_ids(filled: Arena) -> None:
     """No id is set aside: what is made behind the base types takes the next id."""
     ids_ = [v.id for v in filled.objects() if v.id is not None]
-    assert ids_[31:39] == [31, 32, 33, 34, 35, 36, 37, 38]
+    assert ids_[31:41] == [31, 32, 33, 34, 35, 36, 37, 38, 39, 40]
     assert ids_[34] == ids.IMAGE == 34
 
 

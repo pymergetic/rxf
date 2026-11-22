@@ -59,7 +59,9 @@ enum {
     pymergetic_rxf_id_original = 35,
     pymergetic_rxf_id_changed = 36,
     pymergetic_rxf_id_state = 37,
-    pymergetic_rxf_id_temp = 38
+    pymergetic_rxf_id_registers = 38, /* the bookkeeping of the band that has to stay: the register of the free ids */
+    pymergetic_rxf_id_index = 39,     /* what can be built again from the band: the index of the ids */
+    pymergetic_rxf_id_temp = 40
 };
 
 #ifdef __cplusplus

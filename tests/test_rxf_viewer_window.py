@@ -207,7 +207,7 @@ def test_a_line_says_the_type_the_band_has_and_nothing_is_left_out(
     assert note_of(rows[ids.IMAGE]) == "module"
     assert note_of(rows[ids.U8]) == "type"
     assert note_of(rows[ids.FIELD]) == "type"
-    assert note_of(rows[40]) == "field"
+    assert note_of(rows[42]) == "field"
     assert note_of(rows[ids.ORIGINAL]) == "border"
     assert note_of(rows[0]) == "root"
     caps = next(row for row in rows.values() if row.name == "caps_at")
@@ -706,6 +706,8 @@ def test_the_sections_tab_lists_the_borders_with_their_room(window: MainWindow) 
         "original",
         "changed",
         "state",
+        "registers",
+        "index",
         "temp",
         "open",
     ]

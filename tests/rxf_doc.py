@@ -39,16 +39,19 @@ PLACES = [
     (32, "intrinsic", 3008, 88),
     (33, "field", 3096, 104),
     (34, "image", 3200, 88),
-    (35, "original", 3544, 112),
-    (36, "changed", 3912, 112),
-    (37, "state", 4280, 112),
-    (38, "temp", 4648, 112),
+    (35, "original", 4824, 112),
+    (36, "changed", 5192, 112),
+    (37, "state", 5560, 112),
+    (38, "registers", 5928, 120),
+    (39, "index", 6304, 112),
+    (40, "temp", 6672, 112),
 ]
 
-END = 4760
+END = 6784
 
-# the room left in front of each border, the reserve of the section it ends: at, size
-GAPS = [(3288, 256), (3656, 256), (4024, 256), (4392, 256)]
+# the room left in front of each border, the reserve of the section it ends: at, size (the room of `original` is the
+# room of the fields of the base types)
+GAPS = [(3288, 1536), (4936, 256), (5304, 256), (5672, 256), (6048, 256), (6416, 256)]
 
 # the tree of "Bootstrap objects": id -> (parent, type, bases); a type has bases, the others none
 TREE: dict[int, tuple[int | None, int | None, list[int] | None]] = {
@@ -91,6 +94,8 @@ TREE: dict[int, tuple[int | None, int | None, list[int] | None]] = {
     36: (34, 7, None),
     37: (34, 7, None),
     38: (34, 7, None),
+    39: (34, 7, None),
+    40: (34, 7, None),
 }
 HELD = {
     0: 1,
@@ -100,5 +105,5 @@ HELD = {
     8: 4,
     13: 4,
     18: 2,
-    34: 4,
+    34: 6,
 }  # holder id -> how many children

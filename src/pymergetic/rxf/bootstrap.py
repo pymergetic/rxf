@@ -21,8 +21,16 @@ BORDER_WEIGHTS = {
     ids.ORIGINAL: (4000, 5),
     ids.CHANGED: (3000, 10),
     ids.STATE: (2000, 20),
+    # the bookkeeping that has to stay in the image (the register of the free ids: it cannot be built again, because
+    # `set_mint` skips ids that are no free ids), and the index of the ids (it can: it is optional in a saved image)
+    ids.REGISTERS: (1750, 20),
+    ids.INDEX: (1500, 20),
     ids.TEMP: (1000, 20),
 }
+
+# The room of the section `original` is the room of the fields of the base types (`fill_schema`): 14 fields of 96
+# bytes, and a little more. The room of the other sections is a percent of what they hold.
+ORIGINAL_ROOM = 1536
 
 
 @dataclass(frozen=True)
@@ -75,6 +83,8 @@ def _border(id: int) -> Row:
         ids.ORIGINAL: "original",
         ids.CHANGED: "changed",
         ids.STATE: "state",
+        ids.REGISTERS: "registers",
+        ids.INDEX: "index",
         ids.TEMP: "temp",
     }
     return Row(
@@ -137,6 +147,8 @@ LATE = [
     _border(ids.ORIGINAL),
     _border(ids.CHANGED),
     _border(ids.STATE),
+    _border(ids.REGISTERS),
+    _border(ids.INDEX),
     _border(ids.TEMP),
 ]
 
@@ -182,7 +194,7 @@ def _gap(used: int, percent: int) -> int:
 
 
 def fill_image(arena: Arena, *, reserve: bool = True) -> None:
-    """Place the image and its borders behind the base types: they take the next ids, 34 to 38.
+    """Place the image and its borders behind the base types: they take the next ids, 34 to 40.
 
     A border ends a section, and the room before it is the reserve of that section: the objects that
     have a weight of the section take it (the band is sorted by weight, see `make`). The room is left
@@ -196,6 +208,8 @@ def fill_image(arena: Arena, *, reserve: bool = True) -> None:
         if reserve and row.type == ids.BORDER:
             _weight, percent = BORDER_WEIGHTS[row.id]
             gap = _gap(arena.frontier - section_start, percent)
+            if row.id == ids.ORIGINAL:
+                gap = max(gap, ORIGINAL_ROOM)
         _place(arena, row, gap=gap)
         if row.type == ids.BORDER:
             section_start = arena.frontier
@@ -220,14 +234,17 @@ FIELDS: list[tuple[int, str, int, int, int | None]] = [
 ]
 
 
-def fill_schema(arena: Arena) -> None:
-    """Place the fields of the base types behind the image: the type library describes its own types.
+def fill_schema(arena: Arena, *, sectioned: bool = True) -> None:
+    """Place the fields of the base types in the section `original`: the type library describes its own types, and
+    stays together with the types. (`sectioned` off, for a band whose borders have no room, leaves them without a
+    weight, behind the last border.)
 
     From here on the arena knows which context words are ids (the bases of a type, the register of the
     free ids), and refuses to release an object that one of them names.
     """
+    weight = BORDER_WEIGHTS[ids.ORIGINAL][0] if sectioned else None
     for type_id, name, kind, position, run in FIELDS:
-        schema.define(arena, type_id, name, kind, position, run)
+        schema.define(arena, type_id, name, kind, position, run, weight=weight)
 
 
 def new_arena(
@@ -246,5 +263,5 @@ def new_arena(
     if image:
         fill_image(arena, reserve=reserve)
     if with_schema:
-        fill_schema(arena)
+        fill_schema(arena, sectioned=image and reserve)
     return arena

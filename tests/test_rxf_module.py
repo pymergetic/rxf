@@ -62,7 +62,9 @@ DOCUMENTED = {
     "ORIGINAL": 35,
     "CHANGED": 36,
     "STATE": 37,
-    "TEMP": 38,
+    "REGISTERS": 38,
+    "INDEX": 39,
+    "TEMP": 40,
 }
 
 

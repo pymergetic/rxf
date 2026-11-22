@@ -41,7 +41,9 @@ def test_one_row_per_object_in_the_order_of_the_bytes(band: Band) -> None:
     assert [row.at for row in band.rows] == [v.at for v in arena.objects()]
     assert sum(row.size for row in band.rows) == arena.frontier
     live = [row.id for row in band.rows if row.id is not None]
-    assert live == sorted(live) and len(live) == 53
+    assert sorted(live) == list(
+        range(55)
+    )  # the fields stand before the borders, so the ids are no order of the bytes
     assert band.rows[0].kind is Kind.ROOT and band.rows[0].id == 0
 
 
@@ -49,9 +51,9 @@ def test_every_kind_is_told_apart(band: Band) -> None:
     counts = kinds(band)
     assert counts[Kind.ROOT] == 1
     assert counts[Kind.MODULE] == 7  # pymergetic rxf types uint int float image
-    assert counts[Kind.BORDER] == 4
+    assert counts[Kind.BORDER] == 6
     assert counts[Kind.FIELD] == 14
-    assert counts[Kind.RESERVE] == 4  # the rooms in front of the borders
+    assert counts[Kind.RESERVE] == 6  # the rooms in front of the borders
     assert counts[Kind.HOLE] == 0
     assert counts[Kind.TYPE] == 27  # `type` itself and the base types
     assert band.by_id[ids.TYPE].kind is Kind.TYPE
@@ -111,19 +113,29 @@ def test_the_borders_make_the_sections(band: Band) -> None:
         ("original", 4000),
         ("changed", 3000),
         ("state", 2000),
+        ("registers", 1750),
+        ("index", 1500),
         ("temp", 1000),
         ("open", None),
     ]
-    assert [s.room for s in sections] == [256, 256, 256, 256, 0]
+    # the room of `original` is what the fields of the base types left of it
+    assert [s.room for s in sections] == [168, 256, 256, 256, 256, 256, 0]
     assert (
-        sections[0].objects == 34 and sections[-1].objects == 14
-    )  # base types and image; the schema
+        sections[0].objects == 48 and sections[-1].objects == 0
+    )  # base types and image, and the 14 fields; nothing behind the borders
     # each section is the bytes between two borders, and the bytes of the section are its objects and its room
     for section in sections:
         assert section.used + section.room <= section.end - section.start
     assert sections[0].start == band.rows[0].size
     assert sections[-1].end == band.arena.frontier
-    assert [row.section for row in band.rows if row.kind is Kind.BORDER] == [0, 1, 2, 3]
+    assert [row.section for row in band.rows if row.kind is Kind.BORDER] == [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+    ]
 
 
 def test_a_weighted_object_shows_in_its_section(band: Band) -> None:
@@ -134,8 +146,8 @@ def test_a_weighted_object_shows_in_its_section(band: Band) -> None:
     band.refresh()
     row = band.by_id[made]
     assert (row.section, row.weight) == (0, 5000)
-    assert band.sections[0].objects == 35
-    assert band.sections[0].room < 256  # it took some of the reserve
+    assert band.sections[0].objects == 49
+    assert band.sections[0].room < 168  # it took some of the reserve
 
 
 # ---- the links -------------------------------------------------------------------------------------
@@ -154,9 +166,9 @@ def test_a_type_links_to_its_ring_its_bases_its_fields_and_its_instances(
     got = labels(band, ids.FIELD)
     assert got["parent"] == [ids.TYPES]
     assert got["base"] == [ids.TYPE]
-    assert got["child"] == [50, 51, 52]  # kind position run
+    assert got["child"] == [52, 53, 54]  # kind position run
     assert got["instance"] == list(
-        range(39, 53)
+        range(41, 55)
     )  # the fourteen fields of the base types
     assert got["previous id"] == [ids.INTRINSIC] and got["next id"] == [ids.IMAGE]
     derived = labels(band, ids.TYPE)["derived"]
@@ -164,7 +176,7 @@ def test_a_type_links_to_its_ring_its_bases_its_fields_and_its_instances(
 
 
 def test_a_field_links_to_the_type_it_describes(band: Band) -> None:
-    got = labels(band, 40)  # bases
+    got = labels(band, 42)  # bases
     assert got["describes"] == [ids.TYPE]
     assert got["type"] == [ids.FIELD]
 
@@ -290,7 +302,8 @@ def test_in_a_band_made_in_order_every_line_hangs_under_the_lines_above_it() -> 
 def test_the_fields_of_the_schema_stand_behind_the_types_they_hang_under(
     band: Band,
 ) -> None:
-    """The first field of each type is made after the image, far from its type: those lines say where they hang."""
+    """The first field of each type stands far from its type (they all stand together, in the room of `original`), and
+    the border that ends that section hangs under the image, which is far above: those lines say where they hang."""
     stray = [
         (row.name, band.by_id[row.parent or 0].name)
         for index, row in enumerate(band.rows)
@@ -301,6 +314,7 @@ def test_the_fields_of_the_schema_stand_behind_the_types_they_hang_under(
         ("equipment", "border"),
         ("limit", "root"),
         ("kind", "field"),
+        ("original", "image"),
     ]
 
 
@@ -490,7 +504,7 @@ def test_a_full_section_is_said_to_be_full() -> None:
         if not result.ok:
             break
         taken += 1
-    assert taken == 3 and "no_space" in result.message and "full" in result.message
+    assert taken == 2 and "no_space" in result.message and "full" in result.message
 
 
 def test_a_file_is_saved_and_opened_again(tmp_path: Path) -> None:

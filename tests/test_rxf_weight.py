@@ -1,7 +1,8 @@
 """The band is sorted by weight: the borders end the sections, the room before a border is its reserve.
 
-The image has four borders, `original` 4000, `changed` 3000, `state` 2000 and `temp` 1000, in the order of falling
-weight, and 256 bytes of room (a hole) in front of each. An object that has a weight stands in the section that
+The image has six borders, `original` 4000, `changed` 3000, `state` 2000, `registers` 1750, `index` 1500 and `temp`
+1000, in the order of falling weight, and room (a hole) in front of each: 256 bytes, and the room of the fields of the
+base types in front of `original` (the bands here have no schema, so that the room is all there). An object that has a weight stands in the section that
 ends at the first border whose weight is not above its own; an object without a weight stands behind the last
 border. These tests hold `make`, `move`, the analyst and the opened band to that.
 """
@@ -21,18 +22,23 @@ from tests.rxf_doc import GAPS
 from tests.rxf_seeds import seeds
 
 # the sections by weight: a weight, and where the room of its section stands (the hole in front of its border)
-ORIGINAL_GAP, CHANGED_GAP, STATE_GAP, TEMP_GAP = (at for at, _size in GAPS)
+ORIGINAL_GAP, CHANGED_GAP, STATE_GAP, REGISTERS_GAP, INDEX_GAP, TEMP_GAP = (
+    at for at, _size in GAPS
+)
 SECTIONS = [
     (5000, ORIGINAL_GAP),  # above original
     (4000, ORIGINAL_GAP),  # the weight of the border: before it
     (3500, CHANGED_GAP),
     (2500, STATE_GAP),
-    (1500, TEMP_GAP),
+    (1900, REGISTERS_GAP),
+    (1750, REGISTERS_GAP),  # the weight of the border: before it
+    (1600, INDEX_GAP),
+    (1200, TEMP_GAP),
 ]
 
 
 def fresh() -> Arena:
-    return bootstrap.new_arena(1 << 15)
+    return bootstrap.new_arena(1 << 15, with_schema=False)
 
 
 def refused(reason: str) -> pytest.RaisesExc[ObjectError]:
@@ -64,8 +70,15 @@ def test_every_border_has_room_in_front_of_it_and_the_laws_hold() -> None:
     assert arena.hole_count == len(GAPS) and arena.hole_head == GAPS[0][0]
     assert [
         view(arena, border).word("alloc_weight")
-        for border in (ids.ORIGINAL, ids.CHANGED, ids.STATE, ids.TEMP)
-    ] == [4000, 3000, 2000, 1000]
+        for border in (
+            ids.ORIGINAL,
+            ids.CHANGED,
+            ids.STATE,
+            ids.REGISTERS,
+            ids.INDEX,
+            ids.TEMP,
+        )
+    ] == [4000, 3000, 2000, 1750, 1500, 1000]
     assert analyst.check(arena) == []
 
 

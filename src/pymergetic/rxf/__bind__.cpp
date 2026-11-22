@@ -52,7 +52,8 @@ const id_row id_rows[] = {
     ID("CLASS", class), ID("FUNCTION", function), ID("NONE", none), ID("REF", ref),
     ID("STRUCT", struct), ID("METHOD", method), ID("INTRINSIC", intrinsic), ID("FIELD", field),
     ID("IMAGE", image), ID("ORIGINAL", original), ID("CHANGED", changed),
-    ID("STATE", state), ID("TEMP", temp),
+    ID("STATE", state), ID("REGISTERS", registers), ID("INDEX", index),
+    ID("TEMP", temp),
 };
 #undef ID
 

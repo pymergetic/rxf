@@ -96,7 +96,7 @@ def test_the_children_are_the_ring_in_the_order_they_were_made() -> None:
     arena = fresh()
     assert arena.children(ids.TYPES) == [4, 5, 6, 7, 8, 13, 18, *range(21, 34)]
     assert arena.children(0) == [1]
-    assert arena.children(ids.IMAGE) == [35, 36, 37, 38]
+    assert arena.children(ids.IMAGE) == [35, 36, 37, 38, 39, 40]
     assert arena.children(ids.UINT) == [9, 10, 11, 12]
     leaf = arena.make(parent=ids.IMAGE, type=ids.MODULE, name="leaf", hold=True)
     assert arena.children(leaf) == []
@@ -170,11 +170,11 @@ def test_the_circle_of_the_ids_closes_over_the_gap() -> None:
     # the register of the free ids was made by that release, and is the newest: the circle closes behind it
     register = register_id(arena)
     assert register != 0 and root.word("identity_prev") == register
-    arena.release(38)  # temp, the one before the register
+    arena.release(40)  # temp, the one before the register
     newest = arena.object(register)
     assert newest is not None
-    assert newest.word("identity_prev") == 37
-    assert arena.object(37).word("identity_next") == register  # type: ignore[union-attr]
+    assert newest.word("identity_prev") == 39
+    assert arena.object(39).word("identity_next") == register  # type: ignore[union-attr]
     assert analyst.check(arena) == []
 
 
@@ -373,7 +373,7 @@ def test_ids_are_given_again_lowest_first() -> None:
     arena.release(ids.REF)
     arena.release(ids.NONE)
     arena.release(ids.METHOD)
-    mint = arena.mint  # (the first release made the register, which took the id 38)
+    mint = arena.mint  # (the first release made the register, which took the id 41)
     assert arena.free_ids == [(28, 2), (31, 1)]  # none and ref are one range
     made = [arena.make(parent=ids.TYPES, **SMALL, name=f"n{i}") for i in range(4)]
     assert made == [28, 29, 31, mint]  # the free ids first, lowest first; then the mint
@@ -481,9 +481,9 @@ def test_no_ids_are_set_aside() -> None:
     arena = plain()
     assert gaps.find(arena) == []  # every id below the mint is an object
     # the image took the ids behind the base types, no jump
-    assert (ids.FIELD, ids.IMAGE, ids.TEMP, arena.mint) == (33, 34, 38, 39)
+    assert (ids.FIELD, ids.IMAGE, ids.TEMP, arena.mint) == (33, 34, 40, 41)
     assert gaps.refill(arena) == 0 and arena.free_ids == []
-    assert arena.make(parent=ids.IMAGE, type=ids.MODULE, name="next", hold=True) == 39
+    assert arena.make(parent=ids.IMAGE, type=ids.MODULE, name="next", hold=True) == 41
 
 
 def test_a_register_that_is_not_well_formed_is_refused() -> None:
@@ -686,7 +686,7 @@ def test_an_object_can_hang_under_the_root() -> None:
 def test_a_holder_can_move_with_its_children() -> None:
     arena = fresh()
     arena.move(ids.UINT, ids.IMAGE)
-    assert arena.children(ids.IMAGE) == [35, 36, 37, 38, ids.UINT]
+    assert arena.children(ids.IMAGE) == [35, 36, 37, 38, 39, 40, ids.UINT]
     assert arena.children(ids.UINT) == [9, 10, 11, 12]
     assert analyst.check(arena) == []
 

@@ -50,9 +50,12 @@ def define(
     run: int | None = None,
     *,
     before: int | None = None,
+    weight: int | None = None,
 ) -> int:
-    """Make a field of a type (which has to hold): the id of the field."""
+    """Make a field of a type (which has to hold): the id of the field. A `weight` puts it into the section of that
+    weight (the fields of the base types are in `original`)."""
     return arena.make(
+        words={"alloc_weight": weight} if weight else None,
         parent=type_id,
         type=ids.FIELD,
         name=name,

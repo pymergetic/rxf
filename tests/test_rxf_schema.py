@@ -286,17 +286,17 @@ def test_without_the_fields_the_arena_does_not_know_which_words_are_ids() -> Non
 
 
 def test_the_schema_is_part_of_every_arena_unless_it_is_left_out() -> None:
-    """The default arena is the 39 bootstrap objects, the 4 rooms before the borders and the 14 fields behind them."""
+    """The default arena is the 41 bootstrap objects, the 6 rooms before the borders (the first one holds the 14 fields)."""
     arena = bootstrap.new_arena(1 << 15)
     objects = [v for v in arena.objects() if v.id is not None]
-    assert (len(objects), arena.frontier, arena.mint) == (53, 6016, 53)
+    assert (len(objects), arena.frontier, arena.mint) == (55, 6784, 55)
     assert [f.name for f in schema.fields(arena, ids.FIELD)] == [
         "kind",
         "position",
         "run",
     ]
     bare = bootstrap.new_arena(1 << 15, with_schema=False, reserve=False)
-    assert (len(list(bare.objects())), bare.frontier, bare.mint) == (39, 3736, 39)
+    assert (len(list(bare.objects())), bare.frontier, bare.mint) == (41, 3968, 41)
     assert schema.fields(bare, ids.FIELD) == []
 
 

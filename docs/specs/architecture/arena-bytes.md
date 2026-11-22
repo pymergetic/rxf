@@ -4,8 +4,8 @@
 The format of the band. The core is rebuilt on the new format: the caps bytes,
 the layout law, forms and `make`, the arena with its root, the walk, the
 identity circle and the rings, finding by name, moving and releasing objects with
-holes and free ids, the fields of the types, and the fill of the 39 bootstrap objects. The numbers on this
-page (sizes, positions, the end of the band at 4760 bytes) are checked against it
+holes and free ids, the fields of the types, and the fill of the 41 bootstrap objects. The numbers on this
+page (sizes, positions, the end of the band at 6784 bytes) are checked against it
 by tests (see "Proof"). The first format, the word grid, is history:
 {doc}`arena-words`.
 ```
@@ -165,10 +165,11 @@ The band is sorted by weight, and a border ends a section. Taken during the nigh
 `docs/night-decisions.md`, so far not confirmed:
 
 - An object has a weight when it has the word `alloc.weight` and it is not 0. The borders stand in the order
-  of falling weight; the first guess is 4000, 3000, 2000 and 1000. The weight of the root is the highest there
-  is, and it is in no section.
+  of falling weight; the first guess is 4000, 3000, 2000, 1750, 1500 and 1000 (`original`, `changed`, `state`,
+  `registers`, `index`, `temp`). The weight of the root is the highest there is, and it is in no section.
 - An object of weight `w` stands in the section that ends at the first border whose weight is not above `w`.
-  So 5000 and 4000 are before `original`, 3500 before `changed`, 2500 before `state`, 1500 before `temp`.
+  So 5000 and 4000 are before `original`, 3500 before `changed`, 2500 before `state`, 1900 and 1750 before
+  `registers`, 1600 before `index`, 1200 before `temp`.
   An object without a weight, or with a weight of 0, and an object with a weight below every border stand behind
   the last border, where the band grows.
 - The room in front of a border is the reserve of its section: a hole, left by `make` with `gap` in front of the
@@ -183,6 +184,11 @@ The band is sorted by weight, and a border ends a section. Taken during the nigh
 - A high weight is not the child of a lower one: `make` and `move` refuse it (invalid). An object or a parent
   without a weight says nothing.
 - A hole of a released object that touches the reserve is one hole with it: the section gets the room back.
+- What stands in which section: the types and the fields of the base types in `original` (the fields have the
+  weight 4000, and the room in front of `original` is the room that they take, 1536 bytes); the bookkeeping that
+  has to stay in the image in `registers` (the register of the free ids: it cannot be built again, because
+  `set_mint` skips ids that are no free ids); what can be built again from the band in `index` (the index of the
+  ids, optional in a saved image); disposable objects in `temp`.
 
 The analyst names a border that is not lighter than the one before it, an object that stands outside the
 section of its weight, and a child that is heavier than its parent.
@@ -484,7 +490,7 @@ the last world word, is its version.
 +7    00 01              payload length = 256, 2 bytes
 +9    padding            7 bytes, the prefix is padded to 16
 +16   identity.me   = 0
-+24   identity.prev = 38  the tail of the circle
++24   identity.prev = 40  the tail of the circle
 +32   identity.next = 1  pymergetic
 +40   hold.head     = 1  pymergetic
 +48   hold.count    = 1
@@ -494,10 +500,10 @@ the last world word, is its version.
 +80   alloc.next    = 408  pymergetic
 +88   magic         = "rxf0bj!"
 +96   world.limit        = the capacity of the arena
-+104  world.frontier     = 4760  the fill marker
-+112  world.mint         = 39
++104  world.frontier     = 6784  the fill marker
++112  world.mint         = 41
 +120  world.hole_head    = 3288  the lowest hole, 0 when there is none
-+128  world.hole_count   = 4  the four rooms before the borders
++128  world.hole_count   = 6  the six rooms before the borders
 +136  world.free_ids     = 0  the id of the register of the free ids, 0 while there is none
 +144  world.epoch        = the epoch of the structure: odd while a door writes, two higher after every write
 +152  payload: the lengths    256 bytes, one per type id, 0xFF = none
@@ -525,7 +531,7 @@ The type `module` (id 5). It is 80 bytes.
 +80   end
 ```
 
-The first seven bootstrap objects in the band. All 39 are in "Bootstrap
+The first seven bootstrap objects in the band. All 41 are in "Bootstrap
 objects".
 
 ```
@@ -648,8 +654,9 @@ reader of an object, which can call its context words by name. The check of a
 release reads the fields of the kind id in one walk of the band and the contexts
 of their instances in a second, so it needs no index and is as long as the band.
 Fields come with a step of their own behind the image (`fill_schema`), and every
-arena made by `new_arena` takes it: 53 objects and the 4 rooms, the band ends at 6016 bytes. The
-39 bootstrap objects below are the part of it that is the same in every arena;
+arena made by `new_arena` takes it: 55 objects and the 6 rooms, the band ends at 6784 bytes, and the
+fields stand in the room in front of `original`, not behind the borders. The
+41 bootstrap objects below are the part of it that is the same in every arena;
 an arena made without the step does not know which context words are ids. The
 fields of a type are not moved to another type: a field describes the type it
 hangs under, so a moved field changes the meaning of the words of that type.
@@ -714,7 +721,9 @@ the weight of its objects, not by the numbers of their ids.
 35  |- original             instance of border
 36  |- changed              instance of border
 37  |- state                instance of border
-38  `- temp                 instance of border
+38  |- registers            instance of border
+39  |- index                instance of border
+40  `- temp                 instance of border
 ```
 
 Everything that inherits nothing else inherits `type`. Only `type` itself
@@ -749,14 +758,18 @@ id  object      at    size      id  object      at    size
 33  field       3096  104
 
 34  image       3200  88
-    (room       3288  256)
-35  original    3544  112
-    (room       3656  256)
-36  changed     3912  112
-    (room       4024  256)
-37  state       4280  112
-    (room       4392  256)
-38  temp        4648  112                      end 4760
+    (room       3288  1536, the room of the fields of the base types)
+35  original    4824  112
+    (room       4936  256)
+36  changed     5192  112
+    (room       5304  256)
+37  state       5560  112
+    (room       5672  256)
+38  registers   5928  120
+    (room       6048  256)
+39  index       6304  112
+    (room       6416  256)
+40  temp        6672  112                      end 6784
 ```
 
 Inheritance concerns the types, so it belongs to the type, not to the
@@ -828,8 +841,8 @@ Numbers are stored little endian, on every host: an image is the same bytes
 wherever it is opened.
 
 The 34 base objects end at 3200, the root being 408 bytes of them. Together with
-the image and its borders (39 objects) the band ends at 4760: the borders have the room of their sections in front
-of them, four holes of 256 bytes (see "Weights and sections"). Without those rooms it ends at 3736.
+the image and its borders (41 objects) the band ends at 6784: the borders have the room of their sections in front
+of them, five holes of 256 bytes and one of 1536 (see "Weights and sections"). Without those rooms it ends at 3968.
 
 ## Releasing, holes and free ids
 
@@ -980,8 +993,8 @@ comes out as flat bytes: no relocation, no data section.
   and moves keep every law.
 - Long runs: `RXF_SEEDS=3000 pytest tests/test_rxf_*.py -n 88` and `RXF_FUZZ_SEEDS=1500 pytest
   tests/test_rxf_sanitized.py -n 88` run the random tests and the fuzzer with that many seeds each.
-- `tests/test_rxf_arena.py`: the fill makes the 39 objects at the positions and
-  with the sizes of "Bootstrap objects", the band ends at 4760 with the four rooms in front of the borders, the tree is the
+- `tests/test_rxf_arena.py`: the fill makes the 41 objects at the positions and
+  with the sizes of "Bootstrap objects", the band ends at 6784 with the six rooms in front of the borders, the tree is the
   one listed, the root carries the world; the laws of the band (`analyst.py`:
   the walk covers the band, every id lives once, the circle and the rings close,
   counts are true, nothing is an orphan, spans are sizes, types are objects)

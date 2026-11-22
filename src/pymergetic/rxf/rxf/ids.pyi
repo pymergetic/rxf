@@ -78,4 +78,8 @@ CHANGED: int = 36
 
 STATE: int = 37
 
-TEMP: int = 38
+REGISTERS: int = 38
+
+INDEX: int = 39
+
+TEMP: int = 40
