@@ -187,6 +187,43 @@ def test_a_section_that_grows_moves_what_stands_behind_its_border_and_keeps_ever
     assert stands(arena, other) < stands(arena, ids.TEMP)
 
 
+def register_of(arena: Arena) -> int:
+    root = view(arena, 0)
+    context = root.context
+    assert context is not None
+    return context[5]  # the id of the register of the free ids, a world word
+
+
+def test_the_register_of_the_free_ids_stands_in_the_section_registers_and_grows_there() -> (
+    None
+):
+    arena = bootstrap.new_arena(1 << 16)  # with the schema, as every band is made
+    holder = arena.make(parent=ids.IMAGE, type=ids.MODULE, name="many", hold=True)
+    leaves = [
+        arena.make(parent=holder, type=ids.MODULE, name=f"l{i}") for i in range(60)
+    ]
+    seen = set()
+    for leaf_id in leaves[
+        ::2
+    ]:  # ranges that do not touch: the register is made larger, more than once
+        arena.release(leaf_id)
+        register = register_of(arena)
+        seen.add(register)
+        # in the section that the border `registers` ends: behind `state`, in front of `registers`
+        assert (
+            stands(arena, ids.STATE)
+            < stands(arena, register)
+            < stands(arena, ids.REGISTERS)
+        )
+        assert view(arena, register).word("alloc_weight") == 1750
+    assert len(seen) > 2
+    assert analyst.check(arena) == []
+    again = Arena.from_bytes(
+        arena.bytes(), arena.capacity
+    )  # the band that is opened is the same
+    assert register_of(again) == register_of(arena)
+
+
 def test_a_band_that_has_no_room_left_says_no_space_and_nothing_is_written() -> None:
     arena = fresh()
     taken = 0

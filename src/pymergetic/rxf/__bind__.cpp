@@ -138,6 +138,7 @@ NB_MODULE(rxf, m) {
           nb::arg("status"), "the name of a status the core answers");
     m.attr("ROLE_EXT_FIRST") = static_cast<uint64_t>(pymergetic_rxf_object_role_ext_first);
     m.attr("ROLE_LIMIT") = static_cast<uint64_t>(pymergetic_rxf_object_role_limit);
+    m.attr("REGISTER_WEIGHT") = static_cast<uint64_t>(PYMERGETIC_RXF_ARENA_REGISTER_WEIGHT);
     m.attr("EXT_MAX") = static_cast<uint64_t>(pymergetic_rxf_object_ext_max);
     m.attr("GATE_LOCK") = static_cast<uint64_t>(pymergetic_rxf_object_gate_lock);
     m.attr("GATE_EXT") = static_cast<uint64_t>(pymergetic_rxf_object_gate_ext);

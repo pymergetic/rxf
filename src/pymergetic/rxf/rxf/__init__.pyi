@@ -21,6 +21,8 @@ ROLE_EXT_FIRST: int = 20
 
 ROLE_LIMIT: int = 62
 
+REGISTER_WEIGHT: int = 1750
+
 EXT_MAX: int = 7
 
 GATE_LOCK: int = 64

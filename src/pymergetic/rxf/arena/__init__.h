@@ -88,6 +88,11 @@ enum {
 /* the weight of the root: the highest there is, it is pinned */
 #define PYMERGETIC_RXF_ARENA_ROOT_WEIGHT UINT64_MAX
 
+/* The weight of the register of the free ids. The arena makes the register itself, so the arena says which section
+ * it stands in: the one that ends at the border `registers`, which takes this weight (see bootstrap.py). A band
+ * without that border has the register behind its last border, where the band grows. */
+#define PYMERGETIC_RXF_ARENA_REGISTER_WEIGHT UINT64_C(1750)
+
 /* everything `make` needs: the form says which words, how long the name, the
  * context and the payload are; the values are here. The words the arena gives
  * itself (identity, ring, hold) start empty, whatever is in here. */

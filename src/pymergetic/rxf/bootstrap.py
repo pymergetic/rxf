@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from . import schema
-from .rxf import Arena, ids
+from .rxf import REGISTER_WEIGHT, Arena, ids
 
 # the borders: the weight of each, and the reserve in percent of the section.
 # A first guess, a convention of the build and not part of the format.
@@ -23,7 +23,7 @@ BORDER_WEIGHTS = {
     ids.STATE: (2000, 20),
     # the bookkeeping that has to stay in the image (the register of the free ids: it cannot be built again, because
     # `set_mint` skips ids that are no free ids), and the index of the ids (it can: it is optional in a saved image)
-    ids.REGISTERS: (1750, 20),
+    ids.REGISTERS: (REGISTER_WEIGHT, 20),  # the arena makes the register, so the arena says its weight
     ids.INDEX: (1500, 20),
     ids.TEMP: (1000, 20),
 }

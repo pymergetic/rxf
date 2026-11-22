@@ -897,7 +897,11 @@ one is made, the ranges are copied, the world points at it, and the old one is
 released, so its id and its room are free again like any other. The world says its
 id. A release puts its id into the register, next to a range it touches, and
 `make` takes the lowest free id before it takes the mint. The register is the
-arena's own: it is not released by the doors, and it is no type. The check of the
+arena's own: it is not released by the doors, and it is no type. It has the weight 1750 (the arena says so:
+`PYMERGETIC_RXF_ARENA_REGISTER_WEIGHT`), so it stands in the section that the border `registers` ends, and a larger
+register, which needs room next to the old one, makes that section grow like any other. (A door that makes the
+register may therefore move the objects behind that border: `release` reads the position of its object after the
+register is there.) The check of the
 ids (walk the band, say every gap, write them into the register) is for a band
 that was damaged or written by hand: after the doors alone, the register knows
 every id they released, and a register that names the id of an object is refused.
@@ -922,7 +926,7 @@ value. The reader is the same for all of them.
 | node with children | `07 E1 3F` | module, list, class (name `items`) | 80 |
 | type | `0F E1 0F 20` | `module` with one base | 80 |
 | border | `0F E1 0F AD` | `original`, with 2 context words for equipment and build | 112 |
-| root | `3F 11 37 3F 01 02` | the world and the lengths of the types, with its version | 408 |
+| root | `2F 11 37 3F 02` | the world and the lengths of the types | 408 |
 
 A node of an arena that holds children also carries `version.current` (see the module `pymergetic` above): the header bytes
 are `17 E1 3F 01` and the object is 8 bytes larger than in this table.

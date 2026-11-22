@@ -272,6 +272,8 @@ static int32_t register_make(uint8_t *band, uint64_t capacity, uint64_t *id) {
     for (unsigned role = ROLE(ring_parent); role <= ROLE(identity_next); role++) {
         pymergetic_rxf_form_word(&spec.form, role);
     }
+    pymergetic_rxf_form_word(&spec.form, ROLE(alloc_weight));
+    spec.word[ROLE(alloc_weight)] = PYMERGETIC_RXF_ARENA_REGISTER_WEIGHT;
     pymergetic_rxf_form_name(&spec.form, (uint8_t)(sizeof register_name - 1));
     pymergetic_rxf_form_context(&spec.form, 1);
     pymergetic_rxf_form_payload(&spec.form, capacity * 16u, -1);
@@ -1693,6 +1695,8 @@ static int32_t release_object(uint8_t *band, uint64_t id, int internal) {
     if (status != OK) {
         return status;
     }
+    /* (`object` is read again below, after the register: making it may grow a section, and then what stands behind
+     * the border has moved) */
     uint64_t held;
     if (get_word(band, &object, ROLE(hold_count), &held) == OK && held != 0) {
         return pymergetic_rxf_status_invalid; /* its children would be left without a parent */
@@ -1733,6 +1737,10 @@ static int32_t release_object(uint8_t *band, uint64_t id, int internal) {
     if (status == OK) {
         status = register_room(band, (exists ? reg.n : 0) + 1);
     }
+    if (status != OK) {
+        return status;
+    }
+    status = locate_full(band, id, &object);
     if (status != OK) {
         return status;
     }

@@ -134,7 +134,7 @@ def register_id(arena: Arena) -> int:
 
 
 def test_a_released_leaf_leaves_the_band_whole() -> None:
-    arena = fresh()
+    arena = bare()
     walked = [(v.at, v.size) for v in arena.objects()]
     at = arena.locate(ids.U8)
     assert at is not None
@@ -249,7 +249,7 @@ def test_a_type_is_released_when_nothing_has_it_any_more() -> None:
 
 
 def test_a_holder_is_released_when_its_last_child_is_gone() -> None:
-    arena = fresh()
+    arena = bare()
     uint_at = arena.locate(ids.UINT)
     for id in (9, 10, 11, 12):
         arena.release(id)
@@ -268,7 +268,7 @@ def test_a_holder_is_released_when_its_last_child_is_gone() -> None:
 
 
 def test_the_hole_head_is_the_lowest_hole() -> None:
-    arena = fresh()
+    arena = bare()
     at = {id: arena.locate(id) for id in (9, 20, 31)}
     arena.release(31)
     assert arena.hole_head == at[31]
@@ -281,7 +281,7 @@ def test_the_hole_head_is_the_lowest_hole() -> None:
 
 
 def test_holes_that_touch_are_one_hole() -> None:
-    arena = fresh()
+    arena = bare()
     first, second = (
         arena.locate(30),
         arena.locate(31),
@@ -295,15 +295,15 @@ def test_holes_that_touch_are_one_hole() -> None:
 
 
 def test_a_hole_at_the_end_is_room_again() -> None:
-    arena = fresh()
+    arena = bare()
     arena.release(
         ids.U8
     )  # the first release makes the register, at the end: that is not the room asked about
     end = arena.frontier
     first = arena.make(
-        parent=ids.IMAGE, type=ids.TYPE, name="x", payload=bytes(200)
+        parent=ids.UINT, type=ids.TYPE, name="x", payload=bytes(200)
     )  # too big for the hole
-    second = arena.make(parent=ids.IMAGE, type=ids.TYPE, name="y", payload=bytes(200))
+    second = arena.make(parent=ids.UINT, type=ids.TYPE, name="y", payload=bytes(200))
     first_at, second_at = arena.locate(first), arena.locate(second)
     assert first_at == end
     assert first_at is not None and second_at is not None and second_at > first_at
@@ -341,10 +341,10 @@ def test_a_hole_that_fits_is_used_before_the_frontier_is() -> None:
 
 
 def test_an_object_that_does_not_fit_any_hole_goes_to_the_frontier() -> None:
-    arena = fresh()
+    arena = bare()
     arena.release(ids.U8)  # a hole of 80
     end = arena.frontier  # (the release made the register at the end)
-    big = arena.make(parent=ids.IMAGE, type=ids.TYPE, name="big", payload=bytes(200))
+    big = arena.make(parent=ids.UINT, type=ids.TYPE, name="big", payload=bytes(200))
     assert arena.locate(big) == end  # too big for the hole
     assert arena.hole_count == 1
     assert analyst.check(arena) == []
@@ -428,6 +428,8 @@ def test_a_hole_is_a_valid_object_of_every_size() -> None:
         70000,
     ):
         arena = bootstrap.new_arena(1 << 18, with_schema=False, reserve=False)
+        # the first release makes the register, and may grow its section: positions are only read after it
+        arena.release(ids.REF)
         victim = arena.make(
             parent=ids.IMAGE, type=ids.MODULE, name="v", payload=bytes(payload)
         )
@@ -446,7 +448,12 @@ def test_a_hole_is_a_valid_object_of_every_size() -> None:
         again = Arena.from_bytes(
             arena.bytes(), arena.capacity
         )  # and the arena that is opened accepts it
-        assert (again.hole_count, again.hole_head) == (1, at)
+        holes = [(v.at, v.size) for v in arena.objects() if v.id is None]
+        assert (
+            at,
+            size,
+        ) in holes  # the victim's room, whole, among the holes of the band
+        assert (again.hole_count, again.hole_head) == (len(holes), holes[0][0])
 
 
 def test_the_register_grows_and_knows_every_released_id() -> None:
@@ -564,7 +571,7 @@ def test_the_register_can_be_written_again_from_the_check_of_the_ids() -> None:
 
 
 def test_an_arena_that_is_opened_keeps_its_holes_and_free_ids() -> None:
-    arena = fresh()
+    arena = bare()
     for id in (9, 12, 30):
         arena.release(id)
     again = Arena.from_bytes(arena.bytes(), arena.capacity)
