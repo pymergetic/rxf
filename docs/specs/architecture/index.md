@@ -20,6 +20,7 @@ object/index
 module-layout
 arena-words
 arena-bytes
+intrinsics
 viewer
 ```
 
