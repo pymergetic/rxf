@@ -79,7 +79,8 @@ class LocationBar(QFrame):
         section = ""
         if row.kind is not Kind.ROOT and row.section < len(band.sections):
             section = f" · section {band.sections[row.section].name}"
+        lock = ' <b style="color:#e06c75">· locked</b>' if row.locked else ""
         return (
             f'<b>#{row.id}</b> <span style="color:{muted}">@{row.at} · {row.size} B</span>  {path}'
-            f'<span style="color:{muted}">{ring}{section}</span>'
+            f'<span style="color:{muted}">{ring}{section}</span>{lock}'
         )

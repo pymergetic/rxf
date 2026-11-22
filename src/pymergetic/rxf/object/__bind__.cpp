@@ -51,6 +51,7 @@ described_t describe(const uint8_t *object, const object::layout_t &l) {
     nb::dict d;
     d["size"] = l.size;
     d["caps"] = nb::bytes(reinterpret_cast<const char *>(object), l.caps_len);
+    d["gate"] = object[0];
     d["type_width"] = l.type_width;
     d["type"] = l.type_width ? nb::object(nb::cast(l.type)) : nb::none();
     d["name"] = l.has_name
@@ -70,7 +71,7 @@ described_t describe(const uint8_t *object, const object::layout_t &l) {
         d["context"] = nb::none();
     }
     nb::dict words;
-    for (unsigned role = 0; role < pymergetic_rxf_object_word_count; ++role) {
+    for (unsigned role = 0; role < pymergetic_rxf_object_role_limit; ++role) {
         const uint64_t offset = pymergetic_rxf_object_word_offset(&l, role);
         if (offset != 0) {
             words[word_name(role)] = pymergetic_rxf_object_load(object + offset, 8);

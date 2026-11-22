@@ -45,6 +45,15 @@ WORD_BITS = [
 ]
 WORD_NAMES = [name for name, _byte, _bit in WORD_BITS]
 
+# "The extension": the roles from 21 up are switched by extension bytes, six to a byte (bits 1 to 6; bit 0 is the
+# anchor of the byte, bit 7 says another follows). They have no name: `role_21` ... `role_62`.
+EXT_FIRST = 21
+ROLE_LIMIT = 63
+EXT_NAMES = [f"role_{n}" for n in range(EXT_FIRST, ROLE_LIMIT)]
+ALL_NAMES = WORD_NAMES + EXT_NAMES
+GATE_LOCK = 0x40
+GATE_EXT = 0x80
+
 # "Payload": what a type of the start gives as the length of its payload
 FIXED = {
     28: 0,
@@ -98,8 +107,8 @@ def pad8(n: int) -> int:
 
 
 def caps_bytes(shape: dict[str, Any]) -> bytes:
-    """Byte 0 and the caps bytes the shape needs, as the format says them."""
-    caps = [0] * 8
+    """Byte 0, the caps bytes the shape needs, and the chain of extension bytes, as the format says them."""
+    caps = [0] * 6
     type_ = shape.get("type")
     payload = shape.get("payload")
     if type_ is not None:
@@ -112,14 +121,23 @@ def caps_bytes(shape: dict[str, Any]) -> bytes:
         caps[2] |= 0x08
     if shape.get("context") is not None:
         caps[3] |= 0x20
+    extension = [0] * 7
     for name in shape.get("words", {}):
-        _name, byte, bit = WORD_BITS[WORD_NAMES.index(name)]
-        caps[byte] |= 1 << bit
+        role = ALL_NAMES.index(name)
+        if role < EXT_FIRST:
+            _name, byte, bit = WORD_BITS[role]
+            caps[byte] |= 1 << bit
+        else:
+            extension[(role - EXT_FIRST) // 6] |= 1 << (1 + (role - EXT_FIRST) % 6)
     gate = 1
-    for n in range(1, 8):
+    for n in range(1, 6):
         if caps[n]:
             gate |= 1 << n
-    return bytes([gate] + [caps[n] for n in range(1, 8) if caps[n]])
+    last = max((k + 1 for k in range(7) if extension[k]), default=0)
+    if last:
+        gate |= GATE_EXT
+    chain = [extension[k] | 1 | (0x80 if k + 1 < last else 0) for k in range(last)]
+    return bytes([gate] + [caps[n] for n in range(1, 6) if caps[n]] + chain)
 
 
 def le(value: int, width: int) -> bytes:
@@ -149,7 +167,7 @@ def encode(shape: dict[str, Any]) -> bytes:
     body = bytearray()
     if grid:
         body += bytes(pad8(len(prefix)) - len(prefix))
-    for name_ in WORD_NAMES:
+    for name_ in ALL_NAMES:
         if name_ in words:
             body += le(words[name_], 8)
     for value in context or []:
@@ -186,4 +204,11 @@ def random_shape(rng: random.Random) -> dict[str, Any]:
         ]
         if chosen:
             shape["words"] = {name: rng.getrandbits(64) for name in chosen}
+    if rng.random() < 0.25:
+        # words of the extension: a few roles, near and far
+        extra = rng.sample(EXT_NAMES, rng.choice([1, 1, 2, 5]))
+        shape["words"] = {
+            **shape.get("words", {}),
+            **{name: rng.getrandbits(64) for name in extra},
+        }
     return shape

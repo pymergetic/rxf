@@ -45,6 +45,7 @@ KIND_LABEL: dict[Kind, str] = {
 PART_COLOUR: dict[str, QColor] = {
     "gate": QColor("#e06c75"),
     "caps": QColor("#d19a66"),
+    "ext": QColor("#e0a458"),
     "prefix": QColor("#e5c07b"),
     "word": QColor("#61afef"),
     "context": QColor("#c678dd"),
@@ -56,6 +57,7 @@ PART_COLOUR: dict[str, QColor] = {
 PART_LABEL: dict[str, str] = {
     "gate": "gate (byte 0)",
     "caps": "caps bytes",
+    "ext": "extension",
     "prefix": "type and lengths",
     "word": "words",
     "context": "context",

@@ -60,10 +60,10 @@ static int fuzz_layout(void) {
             CHECK(layout.words_at <= layout.context_at && layout.context_at <= layout.payload_at);
             CHECK(layout.payload_at <= layout.name_at && layout.name_at + layout.name_len <= layout.size);
             CHECK(layout.payload_at + layout.payload_len <= layout.name_at);
-            CHECK(layout.words_at + 8u * pymergetic_rxf_object_popcount32(layout.words_mask)
+            CHECK(layout.words_at + 8u * pymergetic_rxf_object_popcount64(layout.words_mask)
                   == layout.context_at);
             /* the walk of the words stays inside the object */
-            for (unsigned role = 0; role < pymergetic_rxf_object_word_count; role++) {
+            for (unsigned role = 0; role < pymergetic_rxf_object_role_limit; role++) {
                 const uint64_t at = pymergetic_rxf_object_word_offset(&layout, role);
                 CHECK(at == 0 || (at >= layout.words_at && at + 8 <= layout.context_at));
             }
@@ -81,7 +81,7 @@ static int fuzz_forms(void) {
     for (int round = 0; round < 17000; round++) {
         pymergetic_rxf_form_t form;
         pymergetic_rxf_form_init(&form);
-        for (unsigned role = 0; role < pymergetic_rxf_object_word_count; role++) {
+        for (unsigned role = 0; role < pymergetic_rxf_object_role_limit; role++) {
             if (below(3) == 0) {
                 pymergetic_rxf_form_word(&form, role);
             }
@@ -113,7 +113,7 @@ static int fuzz_forms(void) {
               == pymergetic_rxf_status_ok);
         CHECK(layout.size == size && layout.payload_len == form.payload_len);
         CHECK(layout.name_len == form.name_len && layout.context_len == form.context_len);
-        for (unsigned role = 0; role < pymergetic_rxf_object_word_count; role++) {
+        for (unsigned role = 0; role < pymergetic_rxf_object_role_limit; role++) {
             CHECK((pymergetic_rxf_object_word_offset(&layout, role) != 0)
                   == (pymergetic_rxf_form_has_word(&form, role) != 0));
         }
@@ -154,6 +154,8 @@ static int make_random(uint8_t *band, uint64_t *holders, size_t *holder_count, s
         pymergetic_rxf_object_word_alloc_weight, pymergetic_rxf_object_word_alloc_span,
         pymergetic_rxf_object_word_magic, pymergetic_rxf_object_word_lock,
         pymergetic_rxf_object_word_version_current, pymergetic_rxf_object_word_acl_deny,
+        pymergetic_rxf_object_role_ext_first, pymergetic_rxf_object_role_ext_first + 19,
+        pymergetic_rxf_object_role_limit - 1,
     };
     for (size_t i = 0; i < sizeof extra / sizeof extra[0]; i++) {
         if (below(4) == 0) {

@@ -526,6 +526,30 @@ def test_a_pick_of_a_finding_is_the_object_it_names(window: MainWindow) -> None:
     assert window.tabs.currentIndex() == TABS.index("Laws")
 
 
+def test_a_locked_object_says_so_in_the_bar_and_the_details(window: MainWindow) -> None:
+    view = window.editor.arena.object(ids.U8)
+    assert view is not None
+    window.go_to(ids.U8)
+    assert (
+        "locked" not in window.location.label.text()
+        and "locked" not in window.detail.facts.text()
+    )
+    assert view.try_lock()
+    window.editor.refresh()
+    assert (
+        "locked" in window.location.label.text()
+        and "locked" in window.detail.facts.text()
+    )
+    window.tabs.setCurrentIndex(TABS.index("Laws"))
+    window.laws.reload(window.editor.band)
+    assert "locks" in [
+        text(window.laws.table, r, 0) for r in range(window.laws.table.rowCount())
+    ]
+    view.unlock()
+    window.editor.refresh()
+    assert "locked" not in window.location.label.text()
+
+
 # ---- stopping ----------------------------------------------------------------------------------------------------
 
 

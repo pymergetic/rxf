@@ -337,6 +337,17 @@ class RollView(QAbstractScrollArea):
                     metrics.elidedText(hint, Qt.TextElideMode.ElideRight, left),
                 )
         right = f"w {row.weight}   " if row.weight else ""
+        if row.locked:
+            # somebody holds this object: the tag stands left of the weight and the size
+            tag_right = (
+                rect.width() - 10 - metrics.horizontalAdvance(f"{right}{row.size} B   ")
+            )
+            painter.setPen(theme.KIND_COLOUR[Kind.BORDER])
+            painter.drawText(
+                QRect(rect.left(), rect.top(), tag_right, rect.height()),
+                int(mid | Qt.AlignmentFlag.AlignRight),
+                "locked",
+            )
         painter.setPen(theme.MUTED)
         painter.drawText(
             QRect(rect.left(), rect.top(), rect.width() - 10, rect.height()),

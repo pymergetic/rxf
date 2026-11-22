@@ -9,7 +9,7 @@ class Form(ctypes.Structure):
     """pymergetic_rxf_form_t (object/form.h)."""
 
     _fields_ = [
-        ("caps", ctypes.c_uint8 * 8),
+        ("caps", ctypes.c_uint8 * 16),
         ("type", ctypes.c_uint64),
         ("payload_len", ctypes.c_uint64),
         ("fixed", ctypes.c_int64),
@@ -29,7 +29,7 @@ class Layout(ctypes.Structure):
         ("payload_at", ctypes.c_uint64),
         ("name_at", ctypes.c_uint64),
         ("size", ctypes.c_uint64),
-        ("words_mask", ctypes.c_uint32),
+        ("words_mask", ctypes.c_uint64),
         ("caps_len", ctypes.c_uint8),
         ("type_width", ctypes.c_uint8),
         ("payload_width", ctypes.c_uint8),

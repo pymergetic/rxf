@@ -291,8 +291,23 @@ def test_no_anchor_is_no_object() -> None:
             "reserved",
         ),  # a payload width without the payload bit
         (bytes([0x23, 0x10, 0x10, 0, 0, 0, 0, 0]), "reserved"),  # a free bit of byte 5
-        (bytes([0x43, 0x00, 0x01, 0, 0, 0, 0, 0]), "reserved"),  # byte 6 is free
-        (bytes([0x83, 0x00, 0x01, 0, 0, 0, 0, 0]), "reserved"),  # byte 7 is free
+        # the extension: a byte of the chain has its anchor, the chain is not cut, and not longer than a reader knows
+        (
+            bytes([0x83, 0x00, 0x00, 0, 0, 0, 0, 0]),
+            "gate",
+        ),  # an extension byte without its anchor
+        (
+            bytes([0x83, 0x00]),
+            "cut",
+        ),  # the gate says an extension follows, and there is none
+        (
+            bytes([0x83, 0x00, 0x81]),
+            "cut",
+        ),  # it says another follows, and there is none
+        (
+            bytes([0x81, *([0x81] * 8), *([0] * 7)]),
+            "reserved",
+        ),  # a chain of more bytes than this reader knows
         (
             bytes([0x03, 0x11, 0x05, 0, 0, 0, 0, 0]),
             "length",
@@ -301,6 +316,59 @@ def test_no_anchor_is_no_object() -> None:
 )
 def test_what_is_no_object_is_refused_for_its_reason(raw: bytes, reason: str) -> None:
     assert refused(raw) == reason
+
+
+def test_the_lock_of_the_gate_changes_nothing_of_the_layout() -> None:
+    rng = random.Random(11)
+    for _ in range(300):
+        shape = model.random_shape(rng)
+        fixed = model.fixed_for(shape)
+        raw = encode(**shape, fixed_length=fixed)
+        assert raw[0] & 0x40 == 0  # an object made is not locked
+        locked = bytes([raw[0] | 0x40]) + raw[1:]
+        seen: dict[str, Any] = decode(raw, fixed_length=fixed)
+        again: dict[str, Any] = decode(locked, fixed_length=fixed)
+        for field, value in seen.items():
+            if field not in ("gate", "caps"):
+                assert again[field] == value, (
+                    field
+                )  # nothing of the layout depends on the lock
+        assert (
+            again["gate"] == seen["gate"] | 0x40
+            and again["caps"][1:] == seen["caps"][1:]
+        )
+
+
+@pytest.mark.parametrize(
+    "roles", [[21], [26], [27], [21, 62], [40], list(range(21, 63))]
+)
+def test_words_of_the_extension_have_their_place_by_the_number_of_their_role(
+    roles: list[int],
+) -> None:
+    words = {f"role_{role}": role * 1000 for role in roles}
+    raw = encode(type=ids.U8, name=b"x", words=words, fixed_length=1)
+    model_bytes = model.encode({"type": ids.U8, "name": b"x", "words": words})
+    assert raw == model_bytes  # two readings of one page agree on the bytes
+    seen = decode(raw, fixed_length=1)
+    assert seen["words"] == words
+    assert raw[0] & 0x80  # the gate says an extension follows
+    last = (max(roles) - 21) // 6 + 1  # the chain is as long as the highest role needs
+    chain = raw[
+        3 : 3 + last
+    ]  # byte 0, caps byte 1 (the type) and caps byte 2 (the name), then the chain
+    assert len(chain) == last and all(
+        byte & 1 for byte in chain
+    )  # every byte has its anchor
+    assert [bool(byte & 0x80) for byte in chain] == [True] * (last - 1) + [
+        False
+    ]  # "more" on all but the last
+
+
+def test_an_object_without_extension_roles_has_no_chain() -> None:
+    raw = encode(type=ids.U8, name=b"x", words={"ring_parent": 1}, fixed_length=1)
+    assert raw[0] & 0x80 == 0 and decode(raw, fixed_length=1)["words"] == {
+        "ring_parent": 1
+    }
 
 
 def test_an_empty_caps_byte_is_allowed_only_a_set_free_bit_is_not() -> None:

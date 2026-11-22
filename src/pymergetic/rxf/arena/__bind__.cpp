@@ -110,6 +110,20 @@ void bind_arena(nb::module_ &m) {
         .def_prop_ro("at", [](const view_t &v) { return v.at; }, "where it stands, in bytes from arena byte 0")
         .def_prop_ro("size", [](const view_t &v) { return layout_of(v).size; })
         .def_prop_ro("gate", [](const view_t &v) { return object_of(v)->gate(); }, "byte 0")
+        .def_prop_ro("locked", [](const view_t &v) { return object_of(v)->locked(); },
+                     "is the lock of the object taken (bit 6 of its gate)")
+        .def("try_lock",
+             [](const view_t &v) {
+                 v.space->refuse_when_read_only();
+                 return object_of(v)->try_lock();
+             },
+             "take the lock in one atomic step: True when this caller holds it now, False when somebody did already")
+        .def("unlock",
+             [](const view_t &v) {
+                 v.space->refuse_when_read_only();
+                 object_of(v)->unlock();
+             },
+             "give the lock back (only the holder may)")
         .def("describe",
              [](const view_t &v) {
                  described_t d = describe(v.space->base() + v.at, layout_of(v));

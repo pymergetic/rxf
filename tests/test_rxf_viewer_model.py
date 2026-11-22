@@ -373,6 +373,54 @@ def test_the_siblings_are_the_ring_of_the_parent(band: Band) -> None:
     assert band.siblings(0) == [0]
 
 
+# ---- the lock and the extension of the gate --------------------------------------------------------------------------
+
+
+def test_a_locked_object_is_a_locked_row_and_the_bytes_say_so(band: Band) -> None:
+    view = band.arena.object(ids.U8)
+    assert view is not None and not band.by_id[ids.U8].locked
+    assert view.try_lock()
+    band.refresh()
+    assert band.by_id[ids.U8].locked and not band.by_id[ids.U16].locked
+    assert [row.id for row in band.rows if row.locked] == [ids.U8]
+    assert_tiles(
+        band, band.by_id[ids.U8].at, band.by_id[ids.U8].size
+    )  # the runs are the same
+    view.unlock()
+    band.refresh()
+    assert not any(row.locked for row in band.rows)
+
+
+def test_the_extension_bytes_are_a_run_of_their_own(band: Band) -> None:
+    made = band.arena.make(
+        parent=ids.IMAGE,
+        type=ids.MODULE,
+        name="wide",
+        words={"role_21": 5, "role_40": 7, "magic": 3},
+    )
+    band.refresh()
+    row = band.by_id[made]
+    spans = band.spans(row.at)
+    assert_tiles(band, row.at, row.size)
+    parts = [span.part for span in spans]
+    assert parts[:3] == [
+        "gate",
+        "caps",
+        "ext",
+    ]  # byte 0, the caps bytes, then the chain
+    extension = next(span for span in spans if span.part == "ext")
+    assert (
+        extension.end - extension.start == 4
+    )  # roles 21 and 40 need four extension bytes
+    words = {span.label: span.value for span in spans if span.part == "word"}
+    assert (words["magic"], words["role_21"], words["role_40"]) == (3, 5, 7)
+    assert list(words)[-3:] == [
+        "magic",
+        "role_21",
+        "role_40",
+    ]  # in the order of the roles, the extension last
+
+
 # ---- the editor ---------------------------------------------------------------------------------------
 
 

@@ -51,6 +51,9 @@ class Row:
     parent: int | None
     weight: int | None
     section: int
+    locked: bool = (
+        False  # bit 6 of the gate: somebody holds the object (or died holding it)
+    )
 
 
 @dataclass(frozen=True)
@@ -159,6 +162,7 @@ class Band:
                     parent=view.word("ring_parent") if view.id is not None else None,
                     weight=weight,
                     section=row_section,
+                    locked=bool(view.gate & 0x40),
                 )
             )
         self.rows = rows
@@ -473,8 +477,12 @@ class Band:
         offsets: dict[str, int] = info["offsets"]
         caps: bytes = info["caps"]
         out: list[Span] = [Span(0, 1, "gate", "gate")]
-        if len(caps) > 1:
-            out.append(Span(1, len(caps), "caps", "caps"))
+        # the caps bytes the gate names, and behind them the chain of extension bytes (bit 7 of the gate)
+        main = (info["gate"] & 0x3F).bit_count()
+        if main > 1:
+            out.append(Span(1, main, "caps", "caps"))
+        if len(caps) > main:
+            out.append(Span(main, len(caps), "ext", "extension bytes"))
         end = len(caps)
         starts: list[int] = []
         words: dict[str, int] = info["words"]

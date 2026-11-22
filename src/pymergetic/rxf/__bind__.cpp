@@ -80,13 +80,24 @@ void check(int32_t status) {
     }
 }
 
+/* the roles 21 and up have no name: `role_21` ... `role_62`, a word that every reader finds the place of */
 const char *word_name(unsigned role) {
-    return role < pymergetic_rxf_object_word_count ? word_names[role] : "?";
+    static const std::vector<std::string> extension = [] {
+        std::vector<std::string> names;
+        for (unsigned r = pymergetic_rxf_object_word_count; r < pymergetic_rxf_object_role_limit; r++) {
+            names.push_back("role_" + std::to_string(r));
+        }
+        return names;
+    }();
+    if (role < pymergetic_rxf_object_word_count) {
+        return word_names[role];
+    }
+    return role < pymergetic_rxf_object_role_limit ? extension[role - pymergetic_rxf_object_word_count].c_str() : "?";
 }
 
 unsigned role_of(const std::string &name) {
-    for (unsigned role = 0; role < pymergetic_rxf_object_word_count; role++) {
-        if (name == word_names[role]) {
+    for (unsigned role = 0; role < pymergetic_rxf_object_role_limit; role++) {
+        if (name == word_name(role)) {
             return role;
         }
     }
@@ -118,6 +129,11 @@ NB_MODULE(rxf, m) {
 
     m.def("status_name", [](int32_t status) { return std::string(bind::status_name(status)); },
           nb::arg("status"), "the name of a status the core answers");
+    m.attr("ROLE_EXT_FIRST") = static_cast<uint64_t>(pymergetic_rxf_object_role_ext_first);
+    m.attr("ROLE_LIMIT") = static_cast<uint64_t>(pymergetic_rxf_object_role_limit);
+    m.attr("EXT_MAX") = static_cast<uint64_t>(pymergetic_rxf_object_ext_max);
+    m.attr("GATE_LOCK") = static_cast<uint64_t>(pymergetic_rxf_object_gate_lock);
+    m.attr("GATE_EXT") = static_cast<uint64_t>(pymergetic_rxf_object_gate_ext);
     m.attr("FIXED_IDS") = static_cast<uint64_t>(pymergetic_rxf_arena_fixed_ids);
     m.attr("FIELD_NUMBER") = static_cast<uint64_t>(pymergetic_rxf_arena_field_number);
     m.attr("FIELD_ID") = static_cast<uint64_t>(pymergetic_rxf_arena_field_id);

@@ -4,8 +4,11 @@ C leaves the order of bit-fields to the compiler, so each program below is
 built with every C compiler of the machine and run:
 
 - caps_bits.c sets each field of each caps byte alone and reads the byte back
+- lock_race.c: eight threads take, use and give back the lock of a gate, 4000 rounds each (built plain, and under the
+  thread sanitizer where the machine can run it)
 - caps_access.c puts caps bytes into an object with the setters, for every
-  combination of the bytes 1 to 7, and reads them back with the getters
+  combination of the bytes 1 to 5, takes and gives back the lock, builds chains of extension bytes, and reads
+  them back with the getters
 """
 
 from __future__ import annotations
@@ -70,3 +73,25 @@ def test_the_cpp_views_compile() -> None:
         check=False,
     )
     assert build.returncode == 0, build.stderr
+
+
+@pytest.mark.skipif(not COMPILERS, reason="no C compiler")
+@pytest.mark.parametrize("sanitize", [False, True], ids=["plain", "thread-sanitizer"])
+@pytest.mark.parametrize("compiler", COMPILERS)
+def test_the_lock_of_the_gate_is_mutual_exclusion(
+    compiler: str, sanitize: bool, tmp_path: Path
+) -> None:
+    exe = tmp_path / "lock_race"
+    flags = ["-O1", "-g", "-fsanitize=thread"] if sanitize else ["-O2"]
+    build = subprocess.run(
+        [compiler, "-std=c11", "-pthread", *flags, "-Wall", "-Wextra", "-Werror", f"-I{SRC}",
+         str(HERE / "rxf_c" / "lock_race.c"), "-o", str(exe)],
+        capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    assert build.returncode == 0, build.stderr
+    run = subprocess.run([str(exe)], capture_output=True, text=True, check=False)
+    if sanitize and "unexpected memory mapping" in run.stderr:
+        pytest.skip(
+            "the thread sanitizer cannot run on this kernel (address space randomisation)"
+        )
+    assert run.returncode == 0 and run.stdout.startswith("ok"), run.stdout + run.stderr

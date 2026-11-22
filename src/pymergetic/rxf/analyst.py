@@ -27,6 +27,9 @@ what an image can be asked before it is trusted.
                with a lower weight
     references every context word that a field of its type says is an id holds the
                id of an object
+    locks      nothing is locked: the lock of an object (bit 6 of its gate) is held by whoever works on the
+               object (no door of the arena takes it yet), so a band that nobody works on has none; one
+               that is found belongs to somebody who is working right now, or who died
     world      the frontier is inside the limit, and the mint is ahead of all ids
 """
 
@@ -77,6 +80,12 @@ def check(arena: Arena) -> list[Finding]:
             found.append(Finding("identity", f"id {me} lives twice"))
         else:
             by_id[me] = item
+        if item.get("gate", 0) & 0x40:
+            found.append(
+                Finding("locks", f"id {me} (at {item['at']}) is locked")
+                if me is not None
+                else Finding("locks", f"the hole at {item['at']} is locked")
+            )
         span = item["words"].get("alloc_span")
         if span is not None and span != item["size"]:
             found.append(Finding("span", f"id {me}: span {span}, size {item['size']}"))

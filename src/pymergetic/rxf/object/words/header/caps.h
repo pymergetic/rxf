@@ -2,9 +2,14 @@
  *
  * An object is bytes in an arena and nothing more: a pointer to its byte 0,
  * or NULL when there is no object. Byte 0 is the gate: its bit 0 is the anchor
- * (byte 0 exists, so the object exists), and bit n says that caps byte n
+ * (byte 0 exists, so the object exists), and bit n (1 to 5) says that caps byte n
  * exists. The caps bytes that exist follow byte 0 in the order of their
  * numbers; a byte whose gate bit is not set is not there, not even as a zero.
+ * Bit 6 of the gate is the lock: a flag that is set and cleared while the object
+ * is in use, which names no byte and changes nothing of the layout. Bit 7 says
+ * that extension bytes follow the caps bytes: each of them has its own anchor in
+ * bit 0, six more roles of words in bits 1 to 6, and in bit 7 whether another
+ * one follows (the "extension" struct below).
  * Every struct below is exactly one byte, the first field is the lowest bit.
  *
  * The width fields are numbers: read as a number, the nibble is the width in
@@ -33,8 +38,8 @@ typedef struct {
     uint8_t has_3 : 1;
     uint8_t has_4 : 1;
     uint8_t has_5 : 1;
-    uint8_t has_6 : 1;
-    uint8_t has_7 : 1;
+    uint8_t lock : 1; /* set while somebody holds the object; no layout depends on it */
+    uint8_t ext : 1;  /* an extension byte follows the caps bytes */
 } pymergetic_rxf_object_words_header_caps_0_t;
 
 /* byte 1: the type, the payload, the ring */
@@ -86,14 +91,21 @@ typedef struct {
     uint8_t : 4;                   /* free */
 } pymergetic_rxf_object_words_header_caps_5_t;
 
-/* bytes 6 and 7: free, no bit is named yet */
+/* an extension byte: it follows the caps bytes (and the extension byte before it) when the gate
+ * says so. Its bit 0 is its own anchor, as in the gate; each of its bits 1 to 6 switches one word
+ * on (the roles from 21 up, six to a byte, in the order of the bytes); bit 7 says that another
+ * extension byte follows. Only words are switched here, never a length or a flag, so that the
+ * size of an object is the number of set bits whatever a reader knows of the roles. */
 typedef struct {
-    uint8_t free;
-} pymergetic_rxf_object_words_header_caps_6_t;
-
-typedef struct {
-    uint8_t free;
-} pymergetic_rxf_object_words_header_caps_7_t;
+    uint8_t anchor : 1; /* always 1: this byte exists */
+    uint8_t role_1 : 1;
+    uint8_t role_2 : 1;
+    uint8_t role_3 : 1;
+    uint8_t role_4 : 1;
+    uint8_t role_5 : 1;
+    uint8_t role_6 : 1;
+    uint8_t more : 1; /* another extension byte follows */
+} pymergetic_rxf_object_words_header_caps_ext_t;
 
 /* every caps byte is one byte: a build that packs the bits wider fails here */
 typedef char pymergetic_rxf_object_words_header_caps_0_is_one_byte[
@@ -108,10 +120,8 @@ typedef char pymergetic_rxf_object_words_header_caps_4_is_one_byte[
     sizeof(pymergetic_rxf_object_words_header_caps_4_t) == 1 ? 1 : -1];
 typedef char pymergetic_rxf_object_words_header_caps_5_is_one_byte[
     sizeof(pymergetic_rxf_object_words_header_caps_5_t) == 1 ? 1 : -1];
-typedef char pymergetic_rxf_object_words_header_caps_6_is_one_byte[
-    sizeof(pymergetic_rxf_object_words_header_caps_6_t) == 1 ? 1 : -1];
-typedef char pymergetic_rxf_object_words_header_caps_7_is_one_byte[
-    sizeof(pymergetic_rxf_object_words_header_caps_7_t) == 1 ? 1 : -1];
+typedef char pymergetic_rxf_object_words_header_caps_ext_is_one_byte[
+    sizeof(pymergetic_rxf_object_words_header_caps_ext_t) == 1 ? 1 : -1];
 
 #ifdef __cplusplus
 }

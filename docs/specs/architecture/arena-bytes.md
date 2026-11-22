@@ -121,7 +121,7 @@ maps the file. Taken during the night run, see `docs/night-decisions.md`, so far
 - What a writer makes is seen by the readers as it is written: they hold the same bytes. A second process,
   in python or in C, finds the object without opening the arena again, and an object a C process makes is
   found by the python arena that was attached before.
-- The format has no lock. There is one writer at a time, and a reader reads between two doors: a `make` is
+- The format has a lock bit in every gate (see "The lock"), but no door takes it yet. There is one writer at a time, and a reader reads between two doors: a `make` is
   several writes, and a reader that looks while it runs can see the band half way.
 - The arena holds the buffer as long as it or one of its views exists, so a mapping is not closed under it
   (`close` raises while a view is held).
@@ -222,14 +222,16 @@ boundaries, with the dump and the open.
 
 ## Byte 0
 
-Byte 0 is the first byte of the caps. It stands for the caps bytes: each
-of its 8 bits says whether one of the 8 bytes of the caps exists.
+Byte 0 is the first byte of the caps, the gate. Its bits say which caps
+bytes exist, and two of them are about something else.
 
 ```
-byte 0:   b7  b6  b5  b4  b3  b2  b1  b0
-          |                           |
-          |                           +-- byte 0 exists. Always 1.
-          +-- byte 7 exists
+byte 0:   b7   b6    b5  b4  b3  b2  b1  b0
+          |    |     |                   |
+          |    |     |                   +-- byte 0 exists. Always 1.
+          |    |     +-- caps byte 5 exists  (and 4, 3, 2, 1 below it)
+          |    +-- LOCK: somebody holds the object
+          +-- EXTENSION: extension bytes follow the caps bytes
 ```
 
 Bit 0 stands for byte 0 itself. It is always 1, so byte 0 gives itself
@@ -241,6 +243,65 @@ nothing would allow the other bytes: byte 0 is the one that allows them.
 0000 0001   only byte 0 exists
 0000 0011   bytes 0 and 1 exist
 0000 0111   bytes 0, 1 and 2 exist
+0100 0111   the same, and the object is locked
+1000 0111   the same, and extension bytes follow
+```
+
+The number of bytes that byte 0 and the caps bytes 1 to 5 take is the number of set bits in `byte0 & 0x3F`:
+the lock and the extension bit name no byte.
+
+### The lock
+
+Bit 6 of the gate is the lock of the object, taken and given back in one atomic step on byte 0, so every
+object has one at no cost in bytes: even a hole has a gate. Nothing of the layout depends on it: a locked object
+has the same size, the same places and the same words as an unlocked one, and every reader of byte 0 reads it
+atomically (relaxed), because another thread may set or clear bit 6 while it reads.
+
+- `try_lock` answers 1 when the caller holds the lock now and 0 when somebody did already, and changes nothing
+  then. Nothing waits in the library: whoever gets 0 does what it wants to do about it.
+- `unlock` gives it back. Only the holder may call it.
+- A band that nobody works on has no lock set. The analyst names every object that has one (the law `locks`): it
+  belongs to somebody who is working right now, or who died. `open` does not refuse such a band, because a reader
+  that maps a live band may find one.
+- No door of the arena takes the lock yet. A lock word (caps byte 3, bit 6, a word of 8 bytes) exists as well;
+  it is not the lock but a place for whatever a carrier wants to keep next to it, such as the holder.
+
+### The extension
+
+Bit 7 of the gate says that the caps bytes are followed by extension bytes. An extension byte has the form of the
+gate in its bit 0, which is its own anchor, always 1, and a byte whose bit 0 is 0 is no extension byte. Its bits 1
+to 6 switch six more words, and its bit 7 says whether another extension byte follows.
+
+```
+extension byte:   b7     b6  b5  b4  b3  b2  b1   b0
+                  |      |                    |    |
+                  |      +--------------------+    +-- this byte exists. Always 1.
+                  |      six words: roles 21 + 6(k-1) + 0 ... 5   (k = 1 for the first extension byte)
+                  +-- another extension byte follows
+```
+
+- An extension byte switches only words, and each bit switches exactly one word of 8 bytes, never a length or a
+  flag. So the size of an object is the number of set bits, whatever a reader knows of the roles: a word of a
+  role it has no name for is a word it can step over.
+- The roles 21 to 62 have no name yet (`role_21` ... `role_62`). Their words follow the named words, in the order
+  of the role numbers.
+- This build reads a chain of up to seven extension bytes (the roles up to 62). A longer chain is refused
+  (reserved): the chain can be longer, a reader has to know how much it reads.
+- The chain stands behind the caps bytes and in front of the type. A caps byte cannot be added to an object that has
+  a chain, because the chain would have to move.
+
+```
+u8 type object, 80 bytes, without an extension:
+  0f e1 0f 20 | 04 | 02 | 02 | 00 | words ...
+  gate caps1 caps2 caps3 type name context pad
+
+the same with the word of role 21 (one extension byte):
+  8f e1 0f 20 03 | 04 | 02 | 02 | words ...      the prefix is still 8 bytes
+  gate caps1 caps2 caps3 E1 ...                    E1 = 0000 0011: its anchor and role 21
+
+with the roles 21 and 40 (four extension bytes):
+  8f e1 0f 20 | 81 81 81 05 | 04 | 02 | 02 ...    E1..E3 only carry their anchor and "another follows",
+                                                   E4 = 0000 0101: its anchor and role 40
 ```
 
 ## The caps bytes
@@ -268,7 +329,7 @@ byte 2   identity.me, prev, next, name_len (4) | hold.head, hold.count (2) | 2 f
 byte 3   alloc.weight, span, prev, next (4) | magic, context, lock (3) | alloc.reserve (1)
 byte 4   version.current, back, prev, next (4) | acl.allow, deny (2) | 2 free
 byte 5   payload length width (4) | 4 free
-byte 6-7 free
+         (the gate has two more bits: the lock, and the extension that switches more words)
 ```
 
 The header bytes of the objects we know (a value or a string as bytes of
@@ -434,7 +495,9 @@ nothing.
 | byte | bit | field | adds | where |
 |---|---|---|---|---|
 | 0 | 0 | byte 0 | 1 byte, always | prefix |
-| 0 | 1 to 7 | caps byte 1 to 7 | 1 byte each | prefix |
+| 0 | 1 to 5 | caps byte 1 to 5 | 1 byte each | prefix |
+| 0 | 6 | lock | nothing: a flag of the gate | - |
+| 0 | 7 | extension | the chain of extension bytes, 1 byte each | prefix |
 | 1 | 0 to 3 | type, 1, 2, 4 or 8 bytes (at most one bit) | 1, 2, 4 or 8 bytes | prefix |
 | 1 | 4 | payload | as many payload bytes as its length says, see Payload | end |
 | 1 | 5 | ring.parent | 8 bytes | words |
@@ -449,11 +512,12 @@ nothing.
 | 3 | 0 to 3 | alloc.weight, span, prev, next | 8 bytes each | words |
 | 3 | 4 | magic | 8 bytes | words |
 | 3 | 5 | context | 1 byte, the number of context words, and that many words | prefix, words |
-| 3 | 6 | lock | 8 bytes | words |
+| 3 | 6 | lock word | 8 bytes (not the lock: that is bit 6 of the gate) | words |
 | 3 | 7 | alloc.reserve | 8 bytes, the wanted reserve in percent, on borders | words |
 | 4 | 0 to 3 | version.current, back, prev, next | 8 bytes each | words |
 | 4 | 4 to 5 | acl.allow, acl.deny | 8 bytes each | words |
 | 5 | 0 to 3 | payload length width, 1, 2, 4 or 8 bytes (at most one bit) | 1, 2, 4 or 8 bytes | prefix |
+| ext k | 1 to 6 | word of the role 21 + 6(k-1) + bit - 1 (the bit 0 is the anchor, the bit 7 "another follows") | 8 bytes | words |
 
 A word bit is a set bit whose place in the table is "words".
 
@@ -461,7 +525,8 @@ A word bit is a set bit whose place in the table is "words".
 
 1. The prefix is byte 0, the caps bytes the mask names, the type width
    and the lengths (name, context, payload). The number of caps bytes
-   after byte 0 is the number of set bits in byte 0, minus one.
+   after byte 0 is the number of set bits in byte 0 below bit 6, minus one;
+   behind them stand the extension bytes, as many as the chain has.
 2. If words follow, the prefix is padded to a multiple of 8.
 3. The words are 8 bytes for every set word bit.
 4. The context words follow the words.
@@ -472,9 +537,9 @@ The place of a word is the padded prefix plus 8 times the number of set
 word bits below it. The popcount stays, for the words.
 
 A reader accepts a caps byte that names nothing (it is empty), and refuses a
-set bit in a free place: bits 6 and 7 of bytes 2 and 4, bits 4 to 7 of byte 5,
-and every bit of bytes 6 and 7. It also refuses a payload width without the
-payload bit, and a width nibble with more than one bit. A reader that skipped
+set bit in a free place: bits 6 and 7 of bytes 2 and 4 and bits 4 to 7 of byte 5. It also refuses an extension
+byte without its anchor (gate), a chain that is cut (cut) or longer than it reads (reserved), a payload width
+without the payload bit, and a width nibble with more than one bit. A reader that skipped
 these bits would read another format.
 
 ## Types

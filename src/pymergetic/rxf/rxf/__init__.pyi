@@ -14,6 +14,16 @@ def words() -> list[tuple[str, int, int]]:
 def status_name(status: int) -> str:
     """the name of a status the core answers"""
 
+ROLE_EXT_FIRST: int = 21
+
+ROLE_LIMIT: int = 63
+
+EXT_MAX: int = 7
+
+GATE_LOCK: int = 64
+
+GATE_EXT: int = 128
+
 FIXED_IDS: int = 256
 
 FIELD_NUMBER: int = 0
@@ -50,6 +60,18 @@ class Object:
     @property
     def gate(self) -> int:
         """byte 0"""
+
+    @property
+    def locked(self) -> bool:
+        """is the lock of the object taken (bit 6 of its gate)"""
+
+    def try_lock(self) -> bool:
+        """
+        take the lock in one atomic step: True when this caller holds it now, False when somebody did already
+        """
+
+    def unlock(self) -> None:
+        """give the lock back (only the holder may)"""
 
     def describe(self) -> dict[str, object]:
         """everything the object says, as a dict"""

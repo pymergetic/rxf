@@ -347,6 +347,8 @@ class DetailPanel(QScrollArea):
             parts.append(f"type <b>{row.type_name}</b> ({row.type_id})")
         if row.weight:
             parts.append(f"weight <b>{row.weight}</b>")
+        if row.locked:
+            parts.append('<b style="color:#e06c75">locked</b>')
         if row.kind not in (Kind.ROOT,) and row.section < len(band.sections):
             parts.append(f"section <b>{band.sections[row.section].name}</b>")
         self.facts.setText(" · ".join(parts))

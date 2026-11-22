@@ -24,7 +24,10 @@ extern "C" {
 #endif
 
 typedef struct {
-    uint8_t caps[8];  /* byte 0 (the gate) and the caps bytes 1 to 7, as they lie in the object */
+    /* byte 0 (the gate), the caps bytes 1 to 5, and from 6 the extension bytes 1 to 7 (index 5 + k), as their
+     * bits lie in the object: the anchor and the "another follows" bit of an extension byte are the form's
+     * to write, they stay 0 here */
+    uint8_t caps[16];
     uint64_t type;
     uint64_t payload_len;
     int64_t fixed;  /* the payload length the type gives, -1 when it gives none (see form_payload) */
@@ -32,15 +35,15 @@ typedef struct {
     uint8_t context_len;
 } pymergetic_rxf_form_t;
 
-typedef char pymergetic_rxf_form_is_40_bytes[sizeof(pymergetic_rxf_form_t) == 40 ? 1 : -1];
+typedef char pymergetic_rxf_form_is_48_bytes[sizeof(pymergetic_rxf_form_t) == 48 ? 1 : -1];
 
-/* the longest prefix there is: byte 0, 7 caps bytes, type 8, three lengths of
+/* the longest prefix there is: byte 0, 5 caps bytes, 7 extension bytes, type 8, three lengths of
  * 1, 1 and 8 bytes, and then some room */
 enum { pymergetic_rxf_form_prefix_max = 32 };
 
 /* an empty form: the gate with the anchor, no caps byte named */
 PYMERGETIC_RXF_SNIPPET void pymergetic_rxf_form_init(pymergetic_rxf_form_t *form) {
-    for (unsigned i = 0; i < 8; i++) {
+    for (unsigned i = 0; i < 16; i++) {
         form->caps[i] = 0;
     }
     form->caps[0] = 1;
@@ -51,24 +54,27 @@ PYMERGETIC_RXF_SNIPPET void pymergetic_rxf_form_init(pymergetic_rxf_form_t *form
     form->context_len = 0;
 }
 
-/* set bits in caps byte n (1 to 7) and name the byte in the gate */
+/* set bits in caps byte n (1 to 5) and name the byte in the gate; for n from 6 the bits are those of the
+ * extension byte n - 5, and the gate and the chain are written when the form is made */
 PYMERGETIC_RXF_SNIPPET void pymergetic_rxf_form_bits(pymergetic_rxf_form_t *form, unsigned n, unsigned mask) {
-    if (n >= 1 && n <= 7) {
+    if (n >= 1 && n <= 5) {
         form->caps[n] = (uint8_t)(form->caps[n] | mask);
         form->caps[0] = (uint8_t)(form->caps[0] | (1u << n));
+    } else if (n >= 6 && n <= 12) {
+        form->caps[n] = (uint8_t)(form->caps[n] | mask);
     }
 }
 
 /* switch a word on */
 PYMERGETIC_RXF_SNIPPET void pymergetic_rxf_form_word(pymergetic_rxf_form_t *form, unsigned role) {
-    if (role < pymergetic_rxf_object_word_count) {
+    if (role < pymergetic_rxf_object_role_limit) {
         pymergetic_rxf_form_bits(form, pymergetic_rxf_object_word_byte(role), 1u << pymergetic_rxf_object_word_bit(role));
     }
 }
 
 /* has the form switched a word on */
 PYMERGETIC_RXF_SNIPPET int pymergetic_rxf_form_has_word(const pymergetic_rxf_form_t *form, unsigned role) {
-    return role < pymergetic_rxf_object_word_count
+    return role < pymergetic_rxf_object_role_limit
         && (((unsigned)form->caps[pymergetic_rxf_object_word_byte(role)] >> pymergetic_rxf_object_word_bit(role)) & 1u);
 }
 
@@ -113,17 +119,43 @@ PYMERGETIC_RXF_SNIPPET void pymergetic_rxf_form_context(pymergetic_rxf_form_t *f
  * payload with no length. */
 PYMERGETIC_RXF_SNIPPET int32_t pymergetic_rxf_form_plan(
     const pymergetic_rxf_form_t *form, uint8_t *prefix, uint32_t *prefix_len, uint64_t *size) {
-    const unsigned gate = form->caps[0];
+    unsigned gate = form->caps[0];
     if (!(gate & 1u)) {
         return pymergetic_rxf_status_gate;
     }
+    if (gate & (pymergetic_rxf_object_gate_lock | pymergetic_rxf_object_gate_ext)) {
+        return pymergetic_rxf_status_invalid; /* the lock is no part of a form, and the chain is written below */
+    }
     prefix[0] = (uint8_t)gate;
     unsigned pos = 1;
-    for (unsigned n = 1; n < 8; n++) {
+    for (unsigned n = 1; n < 6; n++) {
         if (gate & (1u << n)) {
             prefix[pos++] = form->caps[n];
         } else if (form->caps[n]) {
             return pymergetic_rxf_status_invalid; /* bits in a byte the gate does not name */
+        }
+    }
+    /* the extension bytes: as many as the highest one that has a bit, each with its anchor, and the bit
+     * that says another follows on all of them but the last */
+    unsigned last_ext = 0;
+    for (unsigned k = 1; k <= pymergetic_rxf_object_ext_max; k++) {
+        if (form->caps[5u + k] & 0x81u) {
+            return pymergetic_rxf_status_invalid; /* the anchor and the chain bit are the form's to write */
+        }
+        if (form->caps[5u + k]) {
+            last_ext = k;
+        }
+    }
+    for (unsigned i = 13; i < 16; i++) {
+        if (form->caps[i]) {
+            return pymergetic_rxf_status_invalid;
+        }
+    }
+    if (last_ext) {
+        gate |= pymergetic_rxf_object_gate_ext;
+        prefix[0] = (uint8_t)gate;
+        for (unsigned k = 1; k <= last_ext; k++) {
+            prefix[pos++] = (uint8_t)(form->caps[5u + k] | 1u | (k < last_ext ? 0x80u : 0u));
         }
     }
     const unsigned type_width = form->caps[1] & 0x0Fu;

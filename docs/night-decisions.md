@@ -150,7 +150,11 @@ its resource tracker unlinks a segment that a reader attached, and a file in `/d
 
 **Why:** a reader that changes the band is a second writer, and the format has no lock.
 
-### No lock
+### No lock (superseded)
+
+Later the gate got a lock bit and an extension (see `arena-bytes.md`, "Byte 0"); no door takes the lock yet, so
+the text below still describes what the arena does.
+
 
 **Chosen:** the format gets none. One writer, readers read between two doors.
 

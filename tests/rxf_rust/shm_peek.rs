@@ -29,7 +29,7 @@ struct Layout {
     payload_at: u64,
     name_at: u64,
     size: u64,
-    words_mask: u32,
+    words_mask: u64,
     caps_len: u8,
     type_width: u8,
     payload_width: u8,

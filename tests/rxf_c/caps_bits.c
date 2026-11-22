@@ -48,6 +48,7 @@ static int failures;
 #define T3 pymergetic_rxf_object_words_header_caps_3_t
 #define T4 pymergetic_rxf_object_words_header_caps_4_t
 #define T5 pymergetic_rxf_object_words_header_caps_5_t
+#define TX pymergetic_rxf_object_words_header_caps_ext_t
 
 int main(void) {
     /* byte 0: the gate */
@@ -57,8 +58,8 @@ int main(void) {
     CHECK(T0, has_3, 1, 0x08);
     CHECK(T0, has_4, 1, 0x10);
     CHECK(T0, has_5, 1, 0x20);
-    CHECK(T0, has_6, 1, 0x40);
-    CHECK(T0, has_7, 1, 0x80);
+    CHECK(T0, lock, 1, 0x40);
+    CHECK(T0, ext, 1, 0x80);
 
     /* byte 1: the width is a number, the other fields are single bits */
     CHECK(T1, type_width, 1, 0x01);
@@ -106,6 +107,16 @@ int main(void) {
     CHECK(T5, payload_len_width, 4, 0x04);
     CHECK(T5, payload_len_width, 8, 0x08);
     CHECK_ALL(T5, 0x0F, u.s.payload_len_width = 15;);
+
+    /* an extension byte: its own anchor, six roles of words, and the bit that says another follows */
+    CHECK(TX, anchor, 1, 0x01);
+    CHECK(TX, role_1, 1, 0x02);
+    CHECK(TX, role_2, 1, 0x04);
+    CHECK(TX, role_3, 1, 0x08);
+    CHECK(TX, role_4, 1, 0x10);
+    CHECK(TX, role_5, 1, 0x20);
+    CHECK(TX, role_6, 1, 0x40);
+    CHECK(TX, more, 1, 0x80);
 
     if (failures) {
         printf("%d field(s) in the wrong place\n", failures);

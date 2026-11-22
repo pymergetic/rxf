@@ -92,7 +92,7 @@ enum {
  * itself (identity, ring, hold) start empty, whatever is in here. */
 typedef struct {
     pymergetic_rxf_form_t form;
-    uint64_t word[pymergetic_rxf_object_word_count];
+    uint64_t word[pymergetic_rxf_object_role_limit]; /* by role: the named ones, and those of the extension */
     const uint8_t *name;      /* name_len bytes */
     const uint8_t *payload;   /* payload_len bytes, NULL for zeros */
     const uint64_t *context;  /* context_len words, NULL for zeros */

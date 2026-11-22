@@ -31,6 +31,8 @@ nobody sees them from a hex dump. The structure has to be something a person can
   type and lengths, words, context, payload, name, padding), with identical lines folded; its words by the name of
   their role; its context by the names its type gives it; and its links. A word or a context word that is an id is
   a link, in the table and in the bytes.
+  The extension bytes of the gate are a run of their own (`extension`), and an object that is locked (bit 6 of its
+  gate) says `locked` in the location bar, in the details and in its line of the roll; the laws name every lock.
 - **Tabs**: *Modules* (the tree of rings, opened as it is read), *Types* (the bases, fields and instances),
   *Sections* (the borders, their weight, fill and room), *Holes and ids* (the holes, the ranges of free ids and
   what the root says), *Native* (the machines and their intrinsics), *Laws* (what the analyst finds, each a link
@@ -87,6 +89,6 @@ tests draw the window and look at the colours.
 
 ## Not done
 
-Writing to a band that another process also writes (the format has no lock), editing a word or a context in
+Writing to a band that another process also writes (no door takes the lock of the gate yet), editing a word or a context in
 place, and a version for the browser (the core builds to WebAssembly with `clang --target=wasm32 -mbulk-memory`,
 which was tried but is not part of this tool).

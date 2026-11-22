@@ -15,8 +15,7 @@ using caps_2_t = pymergetic_rxf_object_words_header_caps_2_t;
 using caps_3_t = pymergetic_rxf_object_words_header_caps_3_t;
 using caps_4_t = pymergetic_rxf_object_words_header_caps_4_t;
 using caps_5_t = pymergetic_rxf_object_words_header_caps_5_t;
-using caps_6_t = pymergetic_rxf_object_words_header_caps_6_t;
-using caps_7_t = pymergetic_rxf_object_words_header_caps_7_t;
+using caps_ext_t = pymergetic_rxf_object_words_header_caps_ext_t;
 
 } // namespace pymergetic::rxf::object::words::header::caps
 

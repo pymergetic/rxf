@@ -42,7 +42,7 @@ ABI: dict[str, tuple[Any, tuple[Any, ...]]] = {
     "caps_bytes": (ctypes.c_uint, (_u,)),
     "place": (ctypes.c_void_p, (_u,)),
     "exists": (ctypes.c_int, (_u,)),
-    "words_mask": (ctypes.c_uint32, (_u,)),
+    "words_mask": (ctypes.c_uint64, (_u,)),
     "layout": (ctypes.c_int32, (_u, ctypes.c_uint64, ctypes.c_int64, _u)),
     "word_offset": (ctypes.c_uint64, (_u, ctypes.c_uint)),
     "word_set": (ctypes.c_int32, (_u, _u, ctypes.c_uint, ctypes.c_uint64)),

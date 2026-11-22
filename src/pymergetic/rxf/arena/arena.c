@@ -17,7 +17,7 @@ static int32_t release_object(uint8_t *band, uint64_t id, int internal);
 
 void pymergetic_rxf_arena_spec_init(pymergetic_rxf_arena_spec_t *spec) {
     pymergetic_rxf_form_init(&spec->form);
-    for (unsigned role = 0; role < pymergetic_rxf_object_word_count; role++) {
+    for (unsigned role = 0; role < pymergetic_rxf_object_role_limit; role++) {
         spec->word[role] = 0;
     }
     spec->name = NULL;
@@ -1371,7 +1371,7 @@ int32_t pymergetic_rxf_arena_make(uint8_t *band, const pymergetic_rxf_arena_spec
         return status;
     }
 
-    for (unsigned role = 0; role < pymergetic_rxf_object_word_count; role++) {
+    for (unsigned role = 0; role < pymergetic_rxf_object_role_limit; role++) {
         if (pymergetic_rxf_form_has_word(form, role) && !managed(role)) {
             put_word(band, &fresh, role, spec->word[role]);
         }

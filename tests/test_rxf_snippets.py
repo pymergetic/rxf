@@ -57,7 +57,7 @@ pytestmark = pytest.mark.skipif(
 
 
 def test_the_mirrors_have_the_size_the_headers_assert() -> None:
-    assert ctypes.sizeof(Form) == 40  # pymergetic_rxf_form_is_40_bytes
+    assert ctypes.sizeof(Form) == 48  # pymergetic_rxf_form_is_48_bytes
     assert ctypes.sizeof(Layout) == 72  # pymergetic_rxf_object_layout_is_72_bytes
 
 
@@ -136,7 +136,7 @@ def popcount(value: int) -> int:
 
 def model_caps_at(gate: int, n: int) -> int:
     """The law of the format: caps byte n lies behind byte 0 and the smaller named caps bytes."""
-    if not gate & 1 or not 1 <= n <= 7 or not gate & (1 << n):
+    if not gate & 1 or not 1 <= n <= 5 or not gate & (1 << n):
         return 0
     return 1 + popcount(gate & ((1 << n) - 1) & ~1)
 
@@ -193,7 +193,11 @@ def test_caps_bytes_exists_and_place(
         buffer = ctypes.create_string_buffer(bytes([gate]) + bytes(15), 16)
         base = ctypes.addressof(buffer)
         for door in (machines, host):
-            assert door["caps_bytes"](base) == popcount(gate)
+            # byte 0, the caps bytes the gate names (the lock and the extension bit name none), and the chain: the
+            # bytes behind the gate are zero here, so a chain is one byte long (that byte has no "more")
+            assert door["caps_bytes"](base) == popcount(gate & 0x3F) + (
+                1 if gate & 0x81 == 0x81 else 0
+            )
             assert bool(door["exists"](base)) == bool(gate & 1)
     assert not machines["exists"](None)
     for run in (machines["place"], host["place"]):
@@ -207,8 +211,8 @@ def test_caps_bytes_exists_and_place(
 def test_caps_add_at_builds_what_the_law_says(
     machines: dict[str, Callable[..., Any]], host: dict[str, Callable[..., Any]]
 ) -> None:
-    for subset in range(128):  # bit k-1: caps byte k is named
-        named = [n for n in range(1, 8) if subset & (1 << (n - 1))]
+    for subset in range(32):  # bit k-1: caps byte k is named
+        named = [n for n in range(1, 6) if subset & (1 << (n - 1))]
         gate = 1 + sum(1 << n for n in named)
         results: list[bytes] = []
         for door in (machines, host):
@@ -219,7 +223,7 @@ def test_caps_add_at_builds_what_the_law_says(
                 where = door["caps_add_at"](base, n)
                 assert where, (subset, n)
                 assert offset(base, where) == model_caps_at(gate, n)
-            for n in range(1, 8):
+            for n in range(1, 6):
                 if (
                     subset >> (n - 1)
                 ) != 0:  # itself or a greater one is named: the bytes would move
@@ -248,7 +252,7 @@ def form_of(door: dict[str, Callable[..., Any]], shape: dict[str, Any]) -> Form:
     form = Form()
     door["form_init"](address(form))
     for name in shape.get("words", {}):
-        door["form_word"](address(form), model.WORD_NAMES.index(name))
+        door["form_word"](address(form), model.ALL_NAMES.index(name))
     if shape.get("type") is not None:
         door["form_type"](address(form), shape["type"])
     if shape.get("payload") is not None:
@@ -361,7 +365,7 @@ def test_the_words_lie_where_the_model_puts_them(
         expected = model.encode(
             {
                 **zeroed(shape),
-                "words": {name: model.WORD_NAMES.index(name) + 1 for name in present},
+                "words": {name: model.ALL_NAMES.index(name) + 1 for name in present},
             }
         )
         for door in (machines, host):
@@ -381,9 +385,9 @@ def test_the_words_lie_where_the_model_puts_them(
                 )
                 == STATUS["ok"]
             )
-            mask = sum(1 << model.WORD_NAMES.index(name) for name in present)
+            mask = sum(1 << model.ALL_NAMES.index(name) for name in present)
             assert layout.words_mask == mask == door["words_mask"](address(buffer))
-            for role, name in enumerate(model.WORD_NAMES):
+            for role, name in enumerate(model.ALL_NAMES):
                 if name in present:
                     assert (
                         door["word_set"](
@@ -398,7 +402,7 @@ def test_the_words_lie_where_the_model_puts_them(
                         == STATUS["missing"]
                     )
                     assert door["word_offset"](address(layout), role) == 0
-            assert door["word_offset"](address(layout), 21) == 0  # there is no role 21
+            assert door["word_offset"](address(layout), 63) == 0  # there is no role 63
             assert bytes(buffer.raw) == expected
 
 
@@ -551,6 +555,30 @@ def test_byte_0_of_the_form_is_the_gate(
         door["form_init"](address(stray))
         stray.caps[2] = 0x01
         assert door["form_size"](address(stray), address(size)) == STATUS["invalid"]
+
+        # the lock is no part of a form, and the extension chain is the form's to write: bits there contradict it
+        for caps_index, bit in ((0, 0x40), (0, 0x80), (6, 0x01), (6, 0x80), (12, 0x01)):
+            odd = Form()
+            door["form_init"](address(odd))
+            odd.caps[caps_index] |= bit
+            assert (
+                door["form_size"](address(odd), address(size)) == STATUS["invalid"]
+            ), (caps_index, bit)
+
+        # a word of the extension: the form writes the gate bit and the chain
+        wide = Form()
+        door["form_init"](address(wide))
+        door["form_word"](address(wide), 40)  # role 40: the fourth extension byte
+        assert door["form_size"](address(wide), address(size)) == STATUS["ok"]
+        assert (
+            size.value == 16
+        )  # the gate, four extension bytes, then the grid of 8 for the one word
+        buffer = ctypes.create_string_buffer(size.value)
+        made = ctypes.c_uint64()
+        door["form_make"](address(buffer), size.value, address(wide), address(made))
+        assert bytes(buffer.raw[:5]) == bytes(
+            [0x81, 0x81, 0x81, 0x81, 0x05]
+        )  # gate with the extension bit, the chain
 
         # without the anchor there is no object
         bare = Form()

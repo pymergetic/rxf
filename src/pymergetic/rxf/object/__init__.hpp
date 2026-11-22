@@ -37,23 +37,24 @@ struct object_t : pymergetic_rxf_object_t {
         return pymergetic_rxf_object_caps_bytes(this);
     }
 
-    /* pymergetic_rxf_object_caps_1 .. _7: caps byte n as its struct, nullptr when absent */
+    /* pymergetic_rxf_object_caps_1 .. _5: caps byte n as its struct, nullptr when absent */
     const caps::caps_1_t *caps_1() const { return pymergetic_rxf_object_caps_1(this); }
     const caps::caps_2_t *caps_2() const { return pymergetic_rxf_object_caps_2(this); }
     const caps::caps_3_t *caps_3() const { return pymergetic_rxf_object_caps_3(this); }
     const caps::caps_4_t *caps_4() const { return pymergetic_rxf_object_caps_4(this); }
     const caps::caps_5_t *caps_5() const { return pymergetic_rxf_object_caps_5(this); }
-    const caps::caps_6_t *caps_6() const { return pymergetic_rxf_object_caps_6(this); }
-    const caps::caps_7_t *caps_7() const { return pymergetic_rxf_object_caps_7(this); }
 
-    /* pymergetic_rxf_object_caps_add_1 .. _7: append caps byte n, nullptr when it cannot be */
+    /* pymergetic_rxf_object_caps_add_1 .. _5: append caps byte n, nullptr when it cannot be */
     caps::caps_1_t *caps_add_1() { return pymergetic_rxf_object_caps_add_1(this); }
     caps::caps_2_t *caps_add_2() { return pymergetic_rxf_object_caps_add_2(this); }
     caps::caps_3_t *caps_add_3() { return pymergetic_rxf_object_caps_add_3(this); }
     caps::caps_4_t *caps_add_4() { return pymergetic_rxf_object_caps_add_4(this); }
     caps::caps_5_t *caps_add_5() { return pymergetic_rxf_object_caps_add_5(this); }
-    caps::caps_6_t *caps_add_6() { return pymergetic_rxf_object_caps_add_6(this); }
-    caps::caps_7_t *caps_add_7() { return pymergetic_rxf_object_caps_add_7(this); }
+
+    /* the lock, bit 6 of the gate: reading it, taking it in one atomic step, giving it back */
+    bool locked() const { return pymergetic_rxf_object_locked(this) != 0; }
+    bool try_lock() { return pymergetic_rxf_object_try_lock(this) != 0; }
+    void unlock() { pymergetic_rxf_object_unlock(this); }
 
     /* pymergetic_rxf_object_layout: the places of everything, from the caps. `fixed` is the payload
      * length the type of the object gives, -1 when it gives none; a status other than ok

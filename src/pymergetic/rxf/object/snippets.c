@@ -52,7 +52,7 @@ int pymergetic_rxf_snippet_exists(const pymergetic_rxf_object_t *object) {
     return pymergetic_rxf_object_exists(object);
 }
 
-uint32_t pymergetic_rxf_snippet_words_mask(const pymergetic_rxf_object_t *object) {
+uint64_t pymergetic_rxf_snippet_words_mask(const pymergetic_rxf_object_t *object) {
     return pymergetic_rxf_object_words_mask(object);
 }
 
