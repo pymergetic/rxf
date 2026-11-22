@@ -280,7 +280,8 @@ ids, the frontier, the rings) is one thing, and one door changes it at a time:
   bounded time (about a tenth of a second) and says `busy`; whoever gets `busy` asks again. Inside, the doors call each
   other only in their inner forms (`*_locked`, `*_raw`), so nothing takes the lock twice.
 - **The epoch.** The last world word of the root. A writing door moves it to odd after it took the lock and to even
-  before it gives the lock back: two higher after every write. A door that refused has written nothing, and
+  before it gives the lock back: at least two higher after every write (more when the door wrote before it knew
+  whether it would refuse). A door that refused has written nothing, and
   puts the epoch back to what it was.
 - **The readers take no lock.** A door that reads (`layout_at`, `next`, `locate`, `find`, `world_get`, `fixed_length`,
   `free_ranges_get`, `reserve`, `children`, `open`) reads the epoch, reads, and reads the epoch again. When it was odd
@@ -546,7 +547,7 @@ the last world word, is its version.
 +120  world.hole_head    = 3304  the lowest hole, 0 when there is none
 +128  world.hole_count   = 6  the six rooms before the borders
 +136  world.free_ids     = 0  the id of the register of the free ids, 0 while there is none
-+144  world.epoch        = the epoch of the structure: odd while a door writes, two higher after every write
++144  world.epoch        = the epoch of the structure: odd while a door writes, at least two higher after every write
 +152  world.tight        = 0  from this weight the sections are tight (see "A section grows"), 0: none
 +160  world.index        = 0  where the index of the ids stands (a position), 0 while there is none
 +168  payload: the lengths    256 bytes, one per type id, 0xFF = none

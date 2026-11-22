@@ -243,7 +243,7 @@ int32_t pymergetic_rxf_arena_index_drop(uint8_t *band);
  *
  * Every door that writes the structure (make, move, release, commit, fixed_length_set, free_ranges_set, world_set)
  * takes the lock of the root, bit 6 of its gate, for its own time and moves the epoch, a world word of the root:
- * odd while it changes the band, two higher afterwards. A writer that finds the lock taken tries a bounded time and
+ * odd while it changes the band, at least two higher afterwards. A writer that finds the lock taken tries a bounded time and
  * says `busy`. Every door that reads (layout_at, next, locate, find, world_get, fixed_length, free_ranges_get,
  * reserve, children) never takes a lock: it reads the epoch, reads, reads the epoch again, and starts again when
  * it was odd or moved; after a bounded number of tries it says `busy`. So readers never block a writer, and

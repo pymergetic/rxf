@@ -3,7 +3,7 @@
 A door of the arena that reads is stable by itself: it never returns a half-written answer (it starts again, or says
 `BusyError`). A read that takes many doors (a walk over all objects, the analyst, a view of the whole band) is stable only
 as a whole, and this is the helper for that: it reads the epoch, runs the read, and reads the epoch again. The epoch is
-odd while a door writes and two higher after every write; when it was odd or moved, the read may have seen the band
+odd while a door writes and at least two higher after every write; when it was odd or moved, the read may have seen the band
 in two states, and it runs again. Nothing here takes a lock, so a reader never keeps a writer from writing.
 
 A band without a valid root has no epoch: its reads run once, as they are (the analyst is the one who says what is wrong).

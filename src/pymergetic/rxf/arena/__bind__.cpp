@@ -457,7 +457,7 @@ void bind_arena(nb::module_ &m) {
                          check(s.band().epoch(value));
                          return value;
                      },
-                     "the epoch of the structure: odd while a door writes it, two higher after every write door")
+                     "the epoch of the structure: odd while a door writes it, at least two higher after every write door")
         .def("freeze",
              [](space_t &s) { check(s.wband().freeze()); },
              "hold the structure still: the lock of the root without a move of the epoch. Readers go on, writers "

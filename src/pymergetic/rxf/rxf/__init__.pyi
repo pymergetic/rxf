@@ -229,7 +229,7 @@ class Arena:
     @property
     def epoch(self) -> int:
         """
-        the epoch of the structure: odd while a door writes it, two higher after every write door
+        the epoch of the structure: odd while a door writes it, at least two higher after every write door
         """
 
     def freeze(self) -> None:
