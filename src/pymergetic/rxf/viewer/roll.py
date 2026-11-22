@@ -70,6 +70,7 @@ class RollView(QAbstractScrollArea):
         # the whole path of every line: the roll is the order of the bytes, and where a line hangs is its parent
         self.path_mode = True
         self._depth: dict[int, int] = {}
+        self._hover: int | None = None  # the row the mouse is over, for its tip
         self._font = theme.mono(10)
         self._bold = QFont(self._font)
         self._bold.setBold(True)
@@ -97,6 +98,7 @@ class RollView(QAbstractScrollArea):
         self._rows_height = top
         self._height = top + END_ROW
         self._depth = {}
+        self._hover = None
         self.current = -1
         if keep is not None:
             index = self.index_of_id(keep)
@@ -111,6 +113,7 @@ class RollView(QAbstractScrollArea):
         self._depth = {}
         self._rows_height = 0
         self._height = 0
+        self._hover = None
         self.current = -1
         self.viewport().update()
 
@@ -213,13 +216,23 @@ class RollView(QAbstractScrollArea):
 
     # ---- painting -------------------------------------------------------------------------------
 
+    def scrollContentsBy(self, dx: int, dy: int) -> None:
+        """Move the pixels that are there, and paint only the strip that came into view. (The default paints the whole
+        viewport again for every step of the scroll bar: on a screen that is reached over the network, that is every
+        pixel of every step.)"""
+        self.viewport().scroll(dx, dy)
+
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self.viewport())
         painter.fillRect(event.rect(), theme.BACKGROUND)
         if self.band is None or not self._tops:
             return
         offset = self.verticalScrollBar().value()
-        first, last = self.visible_range()
+        # only the rows that touch the part that has to be painted (a scroll step: one or two rows)
+        dirty = event.rect()
+        first = self.index_at_y(offset + dirty.top()) or 0
+        last = self.index_at_y(offset + dirty.bottom())
+        last = len(self.band.rows) - 1 if last is None else last
         width = self.viewport().width()
         for index in range(first, min(last + 1, len(self.band.rows))):
             height = self.row_height(index)
@@ -465,6 +478,9 @@ class RollView(QAbstractScrollArea):
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         index = self._row_under(int(event.position().y()))
+        if index == self._hover:
+            return  # the same row: the tip stays as it is (a new text for every pixel of the mouse is a repaint)
+        self._hover = index
         if index is None or self.band is None:
             self.viewport().setToolTip("")
             return
@@ -522,15 +538,38 @@ class MiniMap(QWidget):
         super().__init__(parent)
         self.roll = roll
         self._image: QImage | None = None
+        self._box: QRect | None = None  # where the window of the roll was drawn last
         self.setFixedWidth(self.WIDTH)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        roll.verticalScrollBar().valueChanged.connect(self.update)
+        roll.verticalScrollBar().valueChanged.connect(self._moved)
         roll.selection_changed.connect(lambda _index: self.update())
 
     def invalidate(self) -> None:
         """The band changed: draw the strip again."""
         self._image = None
         self.update()
+
+    def _window(self) -> QRect | None:
+        """The part of the strip that the roll shows."""
+        band = self.roll.band
+        if band is None or not band.rows:
+            return None
+        scale = self.height() / band.arena.frontier
+        first, last = self.roll.visible_range()
+        if last < first:
+            return None
+        top = int(band.rows[first].at * scale)
+        bottom = int((band.rows[last].at + band.rows[last].size) * scale)
+        return QRect(1, top, self.width() - 3, max(4, bottom - top))
+
+    def _moved(self) -> None:
+        """The roll scrolled: only the place where the window was and the place where it is are painted again, not the
+        whole strip (a strip that is sent over the network for every step of the scroll bar is what made it slow)."""
+        box = self._window()
+        for part in (self._box, box):
+            if part is not None:
+                self.update(part.adjusted(-2, -2, 3, 3))
+        self._box = box
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
@@ -568,18 +607,17 @@ class MiniMap(QWidget):
         painter = QPainter(self)
         if self._image is None or self._image.size() != self.size():
             self._image = self._build()
-        painter.drawImage(0, 0, self._image)
+        painter.drawImage(event.rect().topLeft(), self._image, event.rect())
         band = self.roll.band
         if band is None or not band.rows:
             return
         scale = self.height() / band.arena.frontier
-        first, last = self.roll.visible_range()
-        if last >= first:
-            top = int(band.rows[first].at * scale)
-            bottom = int((band.rows[last].at + band.rows[last].size) * scale)
+        box = self._window()
+        self._box = box
+        if box is not None:
             painter.setPen(QPen(theme.ACCENT, 1))
             painter.setBrush(QBrush(QColor(82, 139, 255, 50)))
-            painter.drawRect(QRect(1, top, self.width() - 3, max(4, bottom - top)))
+            painter.drawRect(box)
         row = self.roll.selected_row()
         if row is not None:
             y = int(row.at * scale)

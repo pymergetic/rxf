@@ -838,6 +838,61 @@ def test_the_colours_of_the_kinds_are_on_the_roll(window: MainWindow) -> None:
     assert has_colour(image, theme.KIND_COLOUR[Kind.TYPE], near=10)
 
 
+def test_a_step_of_the_scroll_paints_only_the_rows_that_came_into_view(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The pixels that are there are moved, and the rows that appear are painted: on a screen that is reached over
+    the network, every row painted again is sent again, and that was what made the scroll slow."""
+    roll = window.roll
+    window.tabs.setCurrentIndex(0)
+    QApplication.processEvents()
+    bar = roll.verticalScrollBar()
+    bar.setValue(0)
+    QApplication.processEvents()
+    painted: list[int] = []
+    original = roll._paint_row
+    monkeypatch.setattr(
+        roll,
+        "_paint_row",
+        lambda painter, index, rect, selected: (
+            painted.append(index),
+            original(painter, index, rect, selected),
+        )[1],
+    )
+    shown = roll.visible_range()[1] - roll.visible_range()[0] + 1
+    assert shown > 10
+    for _ in range(5):
+        bar.setValue(bar.value() + ROW)  # one row
+        QApplication.processEvents()
+    assert 0 < len(painted) <= 5 * 3, (
+        len(painted),
+        shown,
+    )  # not the 5 * shown rows of a full repaint
+
+
+def test_the_strip_paints_again_only_where_the_window_of_the_roll_was_and_is(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    strip = window.strip
+    window.roll.verticalScrollBar().setValue(0)
+    QApplication.processEvents()
+    areas: list[int] = []
+    original = strip.update
+
+    def record(*args: object) -> None:
+        if args and hasattr(args[0], "width"):
+            rect = args[0]
+            areas.append(rect.width() * rect.height())  # type: ignore[attr-defined]
+        original(*args)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(strip, "update", record)
+    window.roll.verticalScrollBar().setValue(
+        window.roll.verticalScrollBar().value() + 3 * ROW
+    )
+    QApplication.processEvents()
+    assert areas and max(areas) < strip.width() * strip.height() // 2, areas
+
+
 def test_the_strip_shows_the_borders_as_lines(window: MainWindow) -> None:
     image = pixels(window.strip)
     assert has_colour(image, theme.KIND_COLOUR[Kind.BORDER], near=6)
