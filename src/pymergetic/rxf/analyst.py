@@ -27,6 +27,8 @@ what an image can be asked before it is trusted.
                with a lower weight
     references every context word that a field of its type says is an id holds the
                id of an object
+    index      the index of the ids, when the band has one: it stands where the world says, and its table has the place
+               of every object and nothing for an id that is not there
     locks      no object but the root is locked: the lock of an object (bit 6 of its gate) is held by whoever
                works on that object, so a band that nobody works on has none; one that is found belongs to
                somebody who is working right now, or who died. (The lock of the root is the lock of the
@@ -133,6 +135,7 @@ def _check_once(arena: Arena) -> list[Finding]:
 
     found += _holes_of_the_world(arena, holes)
     found += _free_ids(arena, by_id)
+    found += _index(arena, described, by_id)
     found += _schema(described, by_id)
     found += _weights(described, by_id)
     found += _circle(by_id)
@@ -209,6 +212,62 @@ def _free_ids(arena: Arena, by_id: dict[int, dict[str, Any]]) -> list[Finding]:
                 break
         previous_end = start + number
     return found
+
+
+def _index(
+    arena: Arena, described: list[dict[str, Any]], by_id: dict[int, dict[str, Any]]
+) -> list[Finding]:
+    """The index of the ids, when the world names one: it stands where the world says, it is the object that it should
+    be, and its table has the place of every object and nothing for an id that is not there."""
+    root = arena.object(0)
+    context = None if root is None else root.context
+    if context is None or len(context) < 9 or context[8] == 0:
+        return []  # no index: the band is slower and no less right
+    where = context[8]
+    try:
+        view = arena.at(where)
+        named = view.id is not None and view.name == b"index"
+        payload = view.payload
+    except ObjectError:
+        named, payload = False, None
+    if not named:
+        return [
+            Finding(
+                "index",
+                f"the world says the index stands at {where}, and no index is there",
+            )
+        ]
+    if payload is None or len(payload) % 8:
+        return [Finding("index", "the table of the index is no table of positions")]
+    entries = [
+        int.from_bytes(payload[i : i + 8], "little") for i in range(0, len(payload), 8)
+    ]
+    found: list[Finding] = []
+    for id_, item in by_id.items():
+        if id_ == 0:
+            continue
+        if id_ >= len(entries):
+            found.append(
+                Finding(
+                    "index",
+                    f"id {id_} is beyond the {len(entries)} entries of the table",
+                )
+            )
+        elif entries[id_] != item["at"]:
+            found.append(
+                Finding(
+                    "index",
+                    f"id {id_} stands at {item['at']}, the index says {entries[id_]}",
+                )
+            )
+    for id_, at in enumerate(entries):
+        if at != 0 and id_ not in by_id:
+            found.append(
+                Finding(
+                    "index", f"the index has a place for id {id_}, and nothing is there"
+                )
+            )
+    return found[:20]
 
 
 def _weights(

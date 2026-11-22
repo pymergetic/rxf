@@ -53,32 +53,43 @@ class Editor:
 
     @classmethod
     def new(cls, capacity: int = ROOM) -> Editor:
-        """The standard arena: the base types, the image with its borders, and the schema."""
-        return cls(bootstrap.new_arena(capacity))
+        """The standard arena: the base types, the image with its borders, the schema, and the index of the ids."""
+        return cls(bootstrap.new_arena(capacity, index=True))
 
     @classmethod
     def open(cls, path: str | Path, *, room: int = ROOM) -> Editor:
         """A file that holds a band, with room behind it to make more."""
         where = Path(path)
         raw = where.read_bytes()
-        return cls(Arena.from_bytes(raw, len(raw) + room), path=where)
+        arena = Arena.from_bytes(raw, len(raw) + room)
+        if arena.index_at == 0:
+            arena.build_index()  # an image may leave the index out: the band builds it when it starts
+        return cls(arena, path=where)
 
     @classmethod
     def attach(cls, path: str | Path, *, writable: bool = False) -> Editor:
         """A band in a mapped file, used where it is: read-only unless told otherwise."""
         mapped = shared.attach(path, writable=writable)
+        if writable and mapped.arena.index_at == 0:
+            mapped.arena.build_index()
         return cls(mapped.arena, path=Path(path), mapped=mapped)
 
     @property
     def writable(self) -> bool:
         return self.arena.writable
 
-    def save(self, path: str | Path | None = None) -> Path:
-        """Write the band (up to its frontier) to a file."""
+    def save(self, path: str | Path | None = None, *, index: bool = True) -> Path:
+        """Write the band (up to its frontier) to a file. `index` off leaves the index of the ids out of the image
+        (it is built again when the file is opened); the band here keeps its own."""
         where = Path(path) if path is not None else self.path
         if where is None:
             raise ValueError("there is no file to save to")
-        where.write_bytes(self.arena.bytes())
+        raw = self.arena.bytes()
+        if not index and self.arena.index_at != 0:
+            copy = Arena.from_bytes(raw, self.arena.capacity)
+            copy.drop_index()
+            raw = copy.bytes()
+        where.write_bytes(raw)
         self.path = where
         return where
 
@@ -186,6 +197,8 @@ class Editor:
             reasons.append("the root is never released")
         if row.kind is Kind.REGISTER:
             reasons.append("it is the register of the free ids")
+        if row.kind is Kind.INDEX:
+            reasons.append("it is the index of the ids (drop it to take it away)")
         children = self.arena.children(id) if self.holds(id) else []
         if children:
             reasons.append(f"it holds {len(children)} child(ren)")

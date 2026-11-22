@@ -283,7 +283,8 @@ static int fuzz_arena(void) {
         uint64_t known = 0;
         for (int i = 0; i < 500; i++) {
             /* after every operation the structure holds still: the lock of the root is given back, the epoch is even,
-             * and it moved by two for one door that wrote (a door that refused wrote nothing: it moved by none) */
+             * and it moved by at least two for a door that wrote (more when the door wrote before it knew whether it
+             * would refuse, and a door that refused without writing moved it by none) */
             uint64_t epoch_before;
             CHECK(pymergetic_rxf_arena_epoch(band, &epoch_before) == 0 && epoch_before % 2 == 0);
             const uint64_t changed_before = made + released;
@@ -291,9 +292,9 @@ static int fuzz_arena(void) {
             uint64_t epoch_after;
             CHECK(pymergetic_rxf_arena_epoch(band, &epoch_after) == 0 && epoch_after % 2 == 0);
             CHECK(!pymergetic_rxf_object_locked((const pymergetic_rxf_object_t *)band));
-            CHECK(epoch_after == epoch_before || epoch_after == epoch_before + 2);
+            CHECK(epoch_after >= epoch_before);
             if (made + released != changed_before) {
-                CHECK(epoch_after == epoch_before + 2 * (made + released - changed_before));
+                CHECK(epoch_after >= epoch_before + 2 * (made + released - changed_before));
             }
             /* the children of any holder come as one stable piece: the door answers, or says what is wrong with the holder */
             uint64_t kids[128];
@@ -473,6 +474,22 @@ static int stands_in_its_section(const uint8_t *band, const uint64_t *borders, u
     return at > lower; /* behind the last border: no weight, or a weight below every border */
 }
 
+/* where an id stands, found by the walk over the band with the public doors (no index, no lookup): 0 when it is not there */
+static uint64_t walk_for(const uint8_t *band, uint64_t id) {
+    uint64_t at = 0;
+    for (;;) {
+        pymergetic_rxf_object_layout_t layout;
+        if (pymergetic_rxf_arena_layout_at(band, at, &layout) != 0) {
+            return UINT64_MAX; /* the end of the band: nowhere */
+        }
+        const uint64_t offset = pymergetic_rxf_object_word_offset(&layout, pymergetic_rxf_object_word_identity_me);
+        if (offset != 0 && pymergetic_rxf_object_load(band + at + offset, 8) == id) {
+            return at;
+        }
+        at += layout.size;
+    }
+}
+
 static int fuzz_sections(void) {
     for (int round = 0; round < 8; round++) {
         const uint64_t capacity = 4096 + below(1 << 15);
@@ -487,11 +504,24 @@ static int fuzz_sections(void) {
         uint64_t live[live_max];
         uint64_t weight[live_max];
         size_t count = 0;
+        int made_index = 0;
+        if (below(10) < 6) {
+            CHECK(pymergetic_rxf_arena_index_build(band, &made_index) == pymergetic_rxf_status_ok);
+        }
         for (int op = 0; op < 400; op++) {
             uint64_t epoch_before;
             uint64_t epoch_after;
             CHECK(pymergetic_rxf_arena_epoch(band, &epoch_before) == 0);
-            if (below(25) == 0) {
+            if (below(40) == 0) {
+                /* the index is made, written again, or taken away: the answers do not change */
+                if (below(3) == 0) {
+                    const int32_t status = pymergetic_rxf_arena_index_drop(band);
+                    CHECK(status == pymergetic_rxf_status_ok || status == pymergetic_rxf_status_no_space);
+                } else {
+                    const int32_t status = pymergetic_rxf_arena_index_build(band, &made_index);
+                    CHECK(status == pymergetic_rxf_status_ok || status == pymergetic_rxf_status_no_space);
+                }
+            } else if (below(25) == 0) {
                 /* the band is pulled together up to a border (or not at all: 0), or all of it (1): ids stay, the
                  * objects keep their sections */
                 static const uint64_t lines[] = {0, 1, 2000, 3000, 4000, 2500};
@@ -531,6 +561,9 @@ static int fuzz_sections(void) {
                 CHECK(pymergetic_rxf_arena_open(band, capacity) == pymergetic_rxf_status_ok);
                 for (size_t i = 0; i < count; i++) {
                     CHECK(stands_in_its_section(band, borders, live[i], weight[i]));
+                    /* and what the lookup says is what the walk says, with the index and without it */
+                    uint64_t at;
+                    CHECK(pymergetic_rxf_arena_locate(band, live[i], &at) == 0 && at == walk_for(band, live[i]));
                 }
             }
         }

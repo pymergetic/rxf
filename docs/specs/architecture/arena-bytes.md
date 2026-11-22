@@ -248,8 +248,27 @@ many hands"): where others write it, it waits for a quiet moment and says `busy`
 
 An id is a counter, never a place. It is found by walking the band from byte 0:
 each object is read, its `identity.me` is the existence check, and the next
-object stands where the size of this one ends. An index belongs to the
-boundaries, with the dump and the open.
+object stands where the size of this one ends. That is as long as the band, and it
+is what the band does without an index.
+
+### The index of the ids
+
+The index is a table with one position per id: an object of the section `index` (weight 1500), the child of the
+root, named `index`, with the table as its payload (8 bytes per id). The world says where it stands
+(`world.index`, a position, 0 while there is none). The doors keep it: `make` writes the position of what it made
+(and makes the table larger, twice the room, when the mint outgrows it, and releases the old one), `release`
+clears it, and whatever moves objects (a section that grows, `compact`) writes the table again, in one walk.
+`index_build` makes it when the band has none and writes it again when it has one; `index_drop` takes it away.
+
+It is an accelerator and nothing else. A position the table gives is checked against the object that stands there (its
+`identity.me` is the id asked for), and an id that is not in the table, or whose entry is wrong, is looked for by
+the walk. So a missing or stale index costs time and never gives a wrong answer, and an image may leave it out: the
+editor builds it when it opens a band for writing, and `save(index=False)` writes an image without it. `open`
+checks only that the word is a place in the band; the analyst has the law `index`: it stands where the world says,
+every object has its place in the table, and an id that is not there has none. The index is the arena's own: the
+doors do not release it (invalid), as they do not release the register of the free ids.
+
+Measured on 1500 objects: 300 lookups take 0.2 ms with the index and 69 ms with the walk.
 
 ## The structure under many hands
 
@@ -529,7 +548,7 @@ the last world word, is its version.
 +136  world.free_ids     = 0  the id of the register of the free ids, 0 while there is none
 +144  world.epoch        = the epoch of the structure: odd while a door writes, two higher after every write
 +152  world.tight        = 0  from this weight the sections are tight (see "A section grows"), 0: none
-+160  world.index        = 0  the id of the index of the ids, 0 while there is none
++160  world.index        = 0  where the index of the ids stands (a position), 0 while there is none
 +168  payload: the lengths    256 bytes, one per type id, 0xFF = none
 +424  end
 ```

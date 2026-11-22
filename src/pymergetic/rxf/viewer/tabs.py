@@ -494,7 +494,9 @@ class HolesTab(BandTab):
         self.world.setText(
             f"limit <b>{arena.limit}</b> · frontier <b>{arena.frontier}</b> · mint <b>{arena.mint}</b> · "
             f"holes <b>{arena.hole_count}</b> (lowest at <b>{arena.hole_head}</b>) · "
-            f"register of the free ids: <b>{'#' + str(register.id) if register else 'none yet'}</b>"
+            f"register of the free ids: <b>{'#' + str(register.id) if register else 'none yet'}</b> · "
+            f"index of the ids: <b>{'at ' + str(arena.index_at) if arena.index_at else 'none'}</b> · "
+            f"tight from weight: <b>{arena.tight or 'none'}</b>"
         )
 
 

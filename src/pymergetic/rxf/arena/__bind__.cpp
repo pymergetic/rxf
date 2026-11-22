@@ -271,6 +271,19 @@ void bind_arena(nb::module_ &m) {
                  check(s.wband().world_set(pymergetic_rxf_arena_world_mint, mint));
              },
              nb::arg("mint"), "move the mint forward: the ids in between are never given")
+        .def_prop_ro("index_at", [](space_t &s) { return world_of(s, pymergetic_rxf_arena_world_index); },
+                     "where the index of the ids stands in the band (a position, void after any write), 0 while "
+                     "the band has none")
+        .def("build_index",
+             [](space_t &s) {
+                 int made = 0;
+                 check(s.wband().index_build(made));
+                 return made != 0;
+             },
+             "make the index of the ids when the band has none, or write it again from the band; True when it was "
+             "made. With it, `locate` and every lookup by id is no longer a walk over the band")
+        .def("drop_index", [](space_t &s) { check(s.wband().index_drop()); },
+             "take the index away (an image may leave it out; the band builds it again when it is opened for writing)")
         .def_prop_ro("tight", [](space_t &s) { return world_of(s, pymergetic_rxf_arena_world_tight); },
                      "the weight from which the sections are tight (they grow by what they need and no slack, and "
                      "`compact` has closed their holes); 0 when none is")

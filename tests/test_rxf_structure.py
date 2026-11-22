@@ -83,8 +83,22 @@ def test_the_epoch_is_the_world_word_after_the_free_ranges_and_is_even_at_rest()
     assert root.context is not None and root.context[6] == arena.epoch
 
 
+def test_a_door_that_writes_before_it_knows_it_will_refuse_keeps_the_epoch_moved() -> (
+    None
+):
+    arena = fresh()
+    start = arena.epoch
+    arena.release(
+        ids.REF
+    )  # the first release makes the register: written before the door is done
+    assert arena.epoch > start + 2 and arena.epoch % 2 == 0
+
+
 def test_every_door_that_writes_moves_the_epoch_by_two_and_a_refusal_by_none() -> None:
     arena = fresh()
+    arena.release(
+        ids.REF
+    )  # (the first release makes the register, and moves the epoch on by more)
     start = arena.epoch
     home = arena.make(parent=ids.IMAGE, type=ids.MODULE, name="home", hold=True)
     assert arena.epoch == start + 2

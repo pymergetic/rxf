@@ -48,7 +48,7 @@ BASE_FIELDS: dict[int, list[tuple[str, int, int, int | None]]] = {
         ("free_ids", ID, 5, NO_RUN),
         ("epoch", NUMBER, 6, NO_RUN),
         ("tight", NUMBER, 7, NO_RUN),
-        ("index", ID, 8, NO_RUN),
+        ("index", NUMBER, 8, NO_RUN),  # a position
     ],
     ids.FIELD: [
         ("kind", NUMBER, 0, NO_RUN),

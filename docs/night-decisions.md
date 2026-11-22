@@ -304,3 +304,27 @@ release. The word is the line that `compact` draws and the slack a section takes
 
 **Cost:** the root grew by two world words (`tight` and `index`, which is for the index of the ids and is 0 until
 that is built): 424 bytes, all positions behind it moved by 16.
+
+## The index of the ids
+
+The user's decision: the index gets its own section (a weight between `state` and `temp`) so that an image can carry it
+or leave it out, and a band without it builds it when it starts; the register of the free ids is a separate border.
+
+### Chosen: a table of positions, checked on every use
+
+**Why not a hash or a sorted list:** ids are dense (the lowest free id is given again), so a table indexed by id is the
+smallest and the fastest, and a hole in it is a free id.
+
+**Why checked:** the table is an accelerator. A position is checked against the object that stands there, and the walk
+answers when it does not agree, so no bug or hand-written band can make a lookup wrong, only slow. That also means that
+`open` need not check the table (it checks that the word is a place), and the analyst has a law for it instead.
+
+**Why the world says a position and not an id:** a lookup of the index object itself by id would need the index. The
+position is fixed up by whatever moves objects.
+
+**Cost:** a section that grows, and `compact`, write the whole table again (one walk, as long as the move itself). A
+door that writes before it knows whether it refuses (the register, the table, a growing section) now moves the epoch on
+(`epoch_touch`): the epoch goes back only for a refusal that wrote nothing, so a reader can trust a repeated epoch.
+
+**Default:** `new_arena` makes none (the numbers of the specification are those of the band without it), the editor makes
+it for every band it makes or opens for writing.

@@ -31,6 +31,7 @@ class Kind(enum.Enum):
     BORDER = "border"
     INTRINSIC = "intrinsic"
     REGISTER = "register"
+    INDEX = "index"
     OBJECT = "object"
     HOLE = "hole"
     RESERVE = (
@@ -140,6 +141,7 @@ class Band:
                 context = view.context or [0]
                 bases[view.id] = list(context[1 : 1 + context[0]])
         register = self._register_id()
+        index_at = self._index_at()
         is_border = [view.id is not None and view.type == ids.BORDER for view in views]
         rows: list[Row] = []
         section = 0
@@ -159,6 +161,7 @@ class Band:
                     kind=self._kind(
                         view,
                         register,
+                        index_at,
                         bases,
                         index + 1 < len(views) and is_border[index + 1],
                     ),
@@ -178,6 +181,13 @@ class Band:
                 self.name_counts[row.name] = self.name_counts.get(row.name, 0) + 1
         self.sections = self._sections()
 
+    def _index_at(self) -> int | None:
+        """Where the index of the ids stands (the world says a position), None when the band has none."""
+        root = self.arena.object(0)
+        if root is None or not root.context or len(root.context) < 9:
+            return None
+        return root.context[8] or None
+
     def _register_id(self) -> int | None:
         root = self.arena.object(0)
         if root is None or not root.context or len(root.context) < 6:
@@ -188,6 +198,7 @@ class Band:
     def _kind(
         view: Object,
         register: int | None,
+        index_at: int | None,
         bases: dict[int, list[int]],
         before_border: bool,
     ) -> Kind:
@@ -197,6 +208,8 @@ class Band:
             return Kind.ROOT
         if view.id == register:
             return Kind.REGISTER
+        if view.at == index_at:
+            return Kind.INDEX
         kind = view.type
         if kind == ids.FIELD:
             return Kind.FIELD

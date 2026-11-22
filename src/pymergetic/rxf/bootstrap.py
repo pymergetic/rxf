@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from . import schema
-from .rxf import REGISTER_WEIGHT, Arena, ids
+from .rxf import INDEX_WEIGHT, REGISTER_WEIGHT, Arena, ids
 
 # the borders: the weight of each, and the reserve in percent of the section.
 # A first guess, a convention of the build and not part of the format.
@@ -27,7 +27,7 @@ BORDER_WEIGHTS = {
         REGISTER_WEIGHT,
         20,
     ),  # the arena makes the register, so the arena says its weight
-    ids.INDEX: (1500, 20),
+    ids.INDEX: (INDEX_WEIGHT, 20),
     ids.TEMP: (1000, 20),
 }
 
@@ -232,7 +232,7 @@ FIELDS: list[tuple[int, str, int, int, int | None]] = [
     (ids.ROOT_TYPE, "free_ids", schema.FIELD_ID, 5, None),
     (ids.ROOT_TYPE, "epoch", schema.FIELD_NUMBER, 6, None),
     (ids.ROOT_TYPE, "tight", schema.FIELD_NUMBER, 7, None),
-    (ids.ROOT_TYPE, "index", schema.FIELD_ID, 8, None),
+    (ids.ROOT_TYPE, "index", schema.FIELD_NUMBER, 8, None),  # a position, not an id
     (ids.FIELD, "kind", schema.FIELD_NUMBER, 0, None),
     (ids.FIELD, "position", schema.FIELD_NUMBER, 1, None),
     (ids.FIELD, "run", schema.FIELD_NUMBER, 2, None),
@@ -258,15 +258,21 @@ def new_arena(
     image: bool = True,
     with_schema: bool = True,
     reserve: bool = True,
+    index: bool = False,
 ) -> Arena:
     """An arena with the root and the base types; with the image and its borders and with the fields of the
     base types (`fill_schema`) unless told not to. The schema is the default: without it the arena does not
     know which context words are ids and cannot refuse to release an object that a type names. `reserve`
-    is the room before the borders (`fill_image`); the tests that count holes leave it out."""
+    is the room before the borders (`fill_image`); the tests that count holes leave it out. `index` makes the index of
+    the ids (an object in the section `index`: every lookup by id is no longer a walk over the band). A band
+    without it works the same and is slower; it can build it at any time (`Arena.build_index`), and the editor
+    does when it makes or opens a band."""
     arena = Arena(capacity)
     fill(arena)
     if image:
         fill_image(arena, reserve=reserve)
     if with_schema:
         fill_schema(arena, sectioned=image and reserve)
+    if index:
+        arena.build_index()
     return arena

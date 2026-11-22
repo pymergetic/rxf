@@ -56,7 +56,7 @@ enum {
     /* the weight from which the sections of the band are tight: `compact` closes the holes in the sections whose
      * border weighs this much or more, and they grow by what they need and no slack. 0: no section is tight. */
     pymergetic_rxf_arena_world_tight = 7,
-    pymergetic_rxf_arena_world_index = 8, /* the id of the index of the ids, 0 while there is none */
+    pymergetic_rxf_arena_world_index = 8, /* where the index of the ids stands (a position), 0 while there is none */
     pymergetic_rxf_arena_world_count = 9
 };
 
@@ -96,6 +96,9 @@ enum {
  * it stands in: the one that ends at the border `registers`, which takes this weight (see bootstrap.py). A band
  * without that border has the register behind its last border, where the band grows. */
 #define PYMERGETIC_RXF_ARENA_REGISTER_WEIGHT UINT64_C(1750)
+
+/* The weight of the index of the ids: the section that ends at the border `index`, as for the register. */
+#define PYMERGETIC_RXF_ARENA_INDEX_WEIGHT UINT64_C(1500)
 
 /* everything `make` needs: the form says which words, how long the name, the
  * context and the payload are; the values are here. The words the arena gives
@@ -220,6 +223,21 @@ int32_t pymergetic_rxf_arena_release(uint8_t *band, uint64_t id);
  * be pulled together first. 0 closes nothing and says that no section is tight. The ids stay; positions do not (see
  * "A section grows" in the specification). */
 int32_t pymergetic_rxf_arena_compact(uint8_t *band, uint64_t weight, uint64_t *saved);
+
+/* ---- the index of the ids ----
+ *
+ * `locate`, and every door that looks an object up by its id, is a walk over the band, as long as the band. The index
+ * is a table with one position per id, an object of the section `index` that the doors keep: `make` writes the
+ * position of what it made, `release` clears it, and whatever moves objects (a section that grows, `compact`) writes
+ * the table again. It is optional, in an image as in a running band: a position that the table gives is checked against
+ * the object that stands there, and an id that is not in the table is looked for by the walk, so a missing or stale
+ * index costs time and never gives a wrong answer. The index is the arena's own: the doors do not release it.
+ *
+ * `index_build` makes the index when the band has none (room for twice the ids there are, made larger when the mint
+ * outgrows it), and writes the table again from the band when it has one; `made` says which. `index_drop` takes it away
+ * (for an image that leaves it out: the band builds it again when it is opened for writing). */
+int32_t pymergetic_rxf_arena_index_build(uint8_t *band, int *made);
+int32_t pymergetic_rxf_arena_index_drop(uint8_t *band);
 
 /* ---- the structure: its lock and its epoch ----
  *

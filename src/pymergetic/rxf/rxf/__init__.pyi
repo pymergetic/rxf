@@ -23,6 +23,8 @@ ROLE_LIMIT: int = 62
 
 REGISTER_WEIGHT: int = 1750
 
+INDEX_WEIGHT: int = 1500
+
 EXT_MAX: int = 7
 
 GATE_LOCK: int = 64
@@ -149,6 +151,22 @@ class Arena:
 
     def set_mint(self, mint: int) -> None:
         """move the mint forward: the ids in between are never given"""
+
+    @property
+    def index_at(self) -> int:
+        """
+        where the index of the ids stands in the band (a position, void after any write), 0 while the band has none
+        """
+
+    def build_index(self) -> bool:
+        """
+        make the index of the ids when the band has none, or write it again from the band; True when it was made. With it, `locate` and every lookup by id is no longer a walk over the band
+        """
+
+    def drop_index(self) -> None:
+        """
+        take the index away (an image may leave it out; the band builds it again when it is opened for writing)
+        """
 
     @property
     def tight(self) -> int:
