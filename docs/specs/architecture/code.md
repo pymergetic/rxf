@@ -25,10 +25,10 @@ not bend to a language.
 |---|---|
 | An intrinsic is an instance of the type `intrinsic` of a machine; its payload is flat code (no relocation, no data section, no call into a library) | `object/__impl__.c`, `tests/test_rxf_snippets.py` |
 | The code stands in the module of its machine: `pymergetic.rxf.native.x86_64.layout` | `native/__init__.py`, `tests/test_rxf_native.py` |
-| Running copies the bytes into an executable page and calls them as C functions, on x86_64 Linux only | `native.load`, `native.can_run` |
+| Today only a python shim runs them: it copies the bytes into an executable page and calls them as C functions, on x86_64 Linux only. That is the limit of the shim, not of the band: nothing in the band says the code could not run where it lies, or on another machine | `native.load`, `native.can_run` |
 | A name has no dot, so a dotted path is unambiguous; `find` gives the child of a holder by its name | `make`, the law `names`, `pymergetic_rxf_arena_find` |
 | Ids are stable until the object is released and are then given again, lowest first; positions are void after every door that writes | `arena-bytes.md`, "Free ids", "A section grows" |
-| A reader that meets a band that did not hold still gets `busy` and reads again; a writer holds the lock of the root | `stable`, `pymergetic_rxf_object_status_busy`, "The structure under many hands" |
+| Today a door that writes takes one lock (the lock of the root) and moves one epoch; a door that reads takes no lock, reads the epoch before and after, and answers `busy` when it moved. That is how the band is made today, not a rule this page relies on: the writers run one at a time, and every write makes every read retry | `stable`, `pymergetic_rxf_object_status_busy`, "The structure under many hands" |
 | The statuses of a door | `object/status.h` |
 
 ## Decision
@@ -60,12 +60,13 @@ not bend to a language.
    helper is left behind.
 9. **Parallel.** The same bytes may run on any number of carriers at once. This follows from 8 and from two rules:
    it writes only through the pointers it was given, and a write into the band is made only by the doors, which
-   hold the lock of the root.
+   synchronize themselves. How they do it (today one lock of the root; finer locks are open, see below) is not part
+   of this contract, and an intrinsic may not depend on it.
 10. **Its data comes from outside.** What it works on arrives as arguments: addresses, or ids that it resolves. It
     does not know where the band is except by an argument.
-11. **A read is valid while the structure holds still.** An intrinsic that reads the band reads the epoch before and
-    after and answers `busy` when it moved, like every door that reads. The caller reads again. No new status is
-    needed.
+11. **A read is valid only if what it read did not change meanwhile.** An intrinsic that reads the band checks
+    that, as every door that reads does (today by the epoch before and after; a finer word may say it later), and
+    answers `busy` when it did. The caller reads again. No new status is needed.
 12. **The stack.** An intrinsic never calls itself, and the native stack it needs is a bound that the build can
     measure. Whether it needs no stack at all, because a region is handed to it for its locals, is open (see below).
 
@@ -121,8 +122,8 @@ Nothing below exists yet unless it is said so.
 - **The contract:** rules 7 and 8 are held by `tests/test_rxf_snippets.py` today (`test_every_snippet_is_flat`: no
   relocation, nothing but the code of each function). That the same bytes give the same answers at two addresses is
   not tested yet and would be added there. Rule 9 needs a test that runs one blob on several threads against one shared band under the
-  thread sanitizer (`tests/test_rxf_native_parallel.py`, new). Rule 11 needs a test that moves the epoch under a
-  running intrinsic and sees `busy`.
+  thread sanitizer (`tests/test_rxf_native_parallel.py`, new). Rule 11 needs a test that changes what a running
+  intrinsic reads (today: moves the epoch) and sees `busy`.
 - **The primitives:** a primitive that compiles to a call into a library needs a relocation, and the flat check
   refuses it today (`tests/test_rxf_snippets.py`). A builtin that compiles to an inline instruction is not stopped
   by that check; the table is kept by review until a test lists the instructions of the blobs.
@@ -148,4 +149,15 @@ These are not decided, and nothing above depends on them.
   stands for the running machine.
 - **What an intrinsic was made from.** The band holds bytes and no source. Source objects, a build object and a
   digest on the intrinsic would let the band say it; whether and how is not decided.
+- **How fine the locks are.** Today one lock of the root and one epoch serialize the writers and make every read
+  retry at every write ("The structure under many hands" names this cost). Whether the lock is split by what is
+  shared (the allocation step, the ring of a holder, one object) and a read checks only what it read, is open. The
+  rules above do not depend on it.
+- **Where the code stands while it runs.** Today the shim runs a copy. Running where it lies needs the memory of the
+  band to be executable on a host (on the bare machine there is nothing to map), and it needs the code not to be moved
+  or released meanwhile: the doors move objects when a section grows and on `compact`, zero the room of a released
+  object, and nothing holds an object in place. The ways: run a copy (good until the object is replaced); hold the
+  structure for the whole run (blocks the writers, and an intrinsic that calls a writing door cannot run); pin the
+  object; or count the runs on the object and refuse a move and a release while the count is above 0. The last two need
+  a mark or a word in the format. Which one is open.
 - **The names of the base types** (`u8` or `uint8_t`).
