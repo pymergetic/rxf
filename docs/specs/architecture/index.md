@@ -18,9 +18,7 @@ The map fixes what each layer may know.
 
 object/index
 module-layout
-arena-words
 arena-bytes
-intrinsics
 viewer
 ```
 
@@ -34,7 +32,7 @@ viewer
 - The **names** are the paths of the folders ({doc}`module-layout`): python, C and C++ spell the same module the same way.
 - The **format** is the byte band ({doc}`arena-bytes`), a design of which the
   caps bytes are code. The word grid it grew out of is history
-  ({doc}`arena-words`).
+  (`attic/docs/specs/architecture/arena-words.md`).
 
 ## Reason
 

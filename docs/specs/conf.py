@@ -2,7 +2,7 @@
 
 The specs are the one place where the design is written down as decided:
 problem, decision, reason, proof - never a story (the stories live in
-docs/ideas/). The build fails on broken references and on any spec without
+attic/docs/ideas/). The build fails on broken references and on any spec without
 its status, so a stale document cannot hide.
 """
 

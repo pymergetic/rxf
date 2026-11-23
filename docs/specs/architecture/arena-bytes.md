@@ -7,7 +7,7 @@ identity circle and the rings, finding by name, moving and releasing objects wit
 holes and free ids, the fields of the types, and the fill of the 42 bootstrap objects. The numbers on this
 page (sizes, positions, the end of the band at 7344 bytes) are checked against it
 by tests (see "Proof"). The first format, the word grid, is history:
-{doc}`arena-words`.
+`attic/docs/specs/architecture/arena-words.md`.
 ```
 
 The band's first format is a grid of 8-byte words. This page describes a

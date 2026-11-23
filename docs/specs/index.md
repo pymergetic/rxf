@@ -1,7 +1,7 @@
 # The RXF specifications
 
 The design as decided: every document states a problem, a decision, the reason,
-and the proof that it holds. The stories that led here live in `docs/ideas/`;
+and the proof that it holds. The stories that led here live in `attic/docs/ideas/`;
 this tree is what stands.
 
 ```{toctree}

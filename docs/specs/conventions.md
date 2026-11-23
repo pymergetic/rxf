@@ -23,7 +23,7 @@ Every document states, in this order:
 - The words of the domain live in {doc}`glossary` once; a spec cites a term
   with `{term}` and never redefines it.
 - A spec decides; it does not narrate. No "we discussed", no "at first we
-  thought" — that belongs in `docs/ideas/`.
+  thought" — that belongs in a story (`attic/docs/ideas/` holds the old ones).
 
 ## Status
 
