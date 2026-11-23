@@ -406,4 +406,8 @@ structure holds still, a bounded stack), calls (outside callers resolve, find th
 for now), and the primitives of the machine (only the atomics and the spin hint that the core uses today). The source
 language, the compiler, the body of other functions, lifetime, the entry form, the stack model and calls between
 intrinsics are listed as open on purpose.
+- **Added on 2026-11-23 (the owner's design, not agreed as a spec):** the original intrinsic never runs. It is a
+  holder; the code runs in an instance, a copy in `temp` under a new id with `use_count` and `successor`, and `O`
+  has `current` for the newest. A used instance stands still, a mover treats it as a wall, enter takes the lock of the
+  structure for a moment, leave takes none. See rules 16 to 22 of `code.md`.
 

@@ -72,13 +72,44 @@ not bend to a language.
 
 ### Calls (proposal)
 
-13. A call from **outside the band** (a host program, a driver) is: resolve the path to an id, find the code, put it
-    where the machine can run it, call it with the arguments, and read the status. That is what `native` does today
-    for each name.
+13. A call from **outside the band** (a host program, a driver) is: resolve the path to an id, enter it (rules 16
+    to 21), call the code at the position that enter returned, with the arguments, read the status, and leave. Today
+    `native` does it with a copy outside the band for each name.
 14. For now an intrinsic is a **leaf**: it calls no other intrinsic. A helper that two intrinsics share is built into
     each of them when the blob is made, as it is today. A way for one intrinsic to call another is added only when a
     use needs it, and it is then one gate that takes an id and arguments, checks the id as in rule 5, and has a depth
     that is counted. Nothing in 7 to 12 changes when it is added.
+
+### Running code (proposal; the owner's design of 2026-11-23)
+
+16. **The original does not run.** An intrinsic object, the *original* `O`, is never executed. It is a holder, and its
+    children are its *instances*: copies of its code made to run. So `O` can always be moved or have its code
+    replaced like any object, and it is released only when no instance of it is in use.
+17. **An instance** is a child of `O`: a copy of its code in the section `temp`, under a new id. Its path is the path of
+    `O` and a name without a dot (a running number): `pymergetic.rxf.native.x86_64.layout.7`. It has two words:
+    `use_count`, how many runs are inside (atomic), and `successor`, the id of a newer instance (0 while there is
+    none). Its link back to `O` is its parent. A word is one bit of the caps; free bits exist for both.
+18. **A used instance stands still.** While `use_count` is above 0, no door moves it (the growth of a section,
+    `compact`) and none releases it or moves it in the tree. A mover treats it as a wall: it takes another hole to grow
+    into, or answers `busy` when there is none. So the code runs where it stands, and nothing has to be copied out of
+    the band: on a host the pages of the band must be executable, on the bare machine there is nothing to map. An
+    instance with `use_count` 0 is a cache: it may be moved, and released when memory is short.
+19. **Versions.** When the code of `O` is replaced, the next enter makes a new instance, and the older one gets
+    `successor` set to it and goes on with the runs it has. A carrier that keeps an instance looks at `successor`
+    when it leaves a call, and enters the successor when it is set. The old instance is released when its
+    `use_count` is 0. The children of `O` are its open versions; there is no other map of them.
+20. **The newest.** `O` has a word `current`: the id of its newest complete instance (0 while there is none), so that
+    a new run does not walk the ring. An instance is complete when it is visible, because it is made by one `make`
+    with its payload. Besides `current`, `O` carries the words of a holder (`hold_head`, `hold_count`,
+    `version_current`).
+21. **Enter and leave.** *Enter* is a door: it resolves `O`, takes `current` (or makes an instance when there is
+    none), raises `use_count` and gives back the position. *Leave* lowers `use_count`; it needs no lock, because the
+    instance cannot move while the count is above 0. Enter takes the lock of the structure for its short time
+    (today the lock of the root), because it raises the count at a position that is good only while nothing moves.
+    A carrier that keeps its instance over many calls pays it once, not at every call.
+22. **A dead run.** A run that dies inside leaves `use_count` above 0 and the instance fixed. The analyst names an
+    instance that has a count in a band nobody works on (as it does a lock, the law `locks`), and `recover` sets
+    such counts to 0.
 
 ### The primitives of the machine (proposal)
 
@@ -106,6 +137,10 @@ and the compiler out keeps this page true whichever way they go. Calling a leaf 
 costs nothing now and removes nothing later; deciding the gate now would decide a context, a table and a depth
 budget for a use that does not exist yet.
 
+Running a copy under a counter, and never the original, keeps the original free to move and to be replaced, makes the
+open versions the children of the original, and lets a used instance be the only thing that stands still. The cost is
+one copy per version in use, a few hundred bytes for the intrinsics of today.
+
 The `tree` word is chosen over the two alternatives because a check at every use is slower and a change of the epoch
 is too coarse: the epoch moves at every write, so a cache that follows it would never hold. The word changes at the
 two events that can change what a path means.
@@ -123,7 +158,10 @@ Nothing below exists yet unless it is said so.
   relocation, nothing but the code of each function). That the same bytes give the same answers at two addresses is
   not tested yet and would be added there. Rule 9 needs a test that runs one blob on several threads against one shared band under the
   thread sanitizer (`tests/test_rxf_native_parallel.py`, new). Rule 11 needs a test that changes what a running
-  intrinsic reads (today: moves the epoch) and sees `busy`.
+  intrinsic reads (today: moves the epoch) and sees `busy`. Rules 16 to 22 need: an instance with a count that
+  growth and `compact` leave where it is, in a random band with random makes, releases and runs; a release of an
+  instance that is in use is refused; enter and leave on many threads against one band (the thread sanitizer); a
+  replaced intrinsic that gets a successor while old runs go on; and the analyst and `recover` on a dead run.
 - **The primitives:** a primitive that compiles to a call into a library needs a relocation, and the flat check
   refuses it today (`tests/test_rxf_snippets.py`). A builtin that compiles to an inline instruction is not stopped
   by that check; the table is kept by review until a test lists the instructions of the blobs.
@@ -153,11 +191,10 @@ These are not decided, and nothing above depends on them.
   retry at every write ("The structure under many hands" names this cost). Whether the lock is split by what is
   shared (the allocation step, the ring of a holder, one object) and a read checks only what it read, is open. The
   rules above do not depend on it.
-- **Where the code stands while it runs.** Today the shim runs a copy. Running where it lies needs the memory of the
-  band to be executable on a host (on the bare machine there is nothing to map), and it needs the code not to be moved
-  or released meanwhile: the doors move objects when a section grows and on `compact`, zero the room of a released
-  object, and nothing holds an object in place. The ways: run a copy (good until the object is replaced); hold the
-  structure for the whole run (blocks the writers, and an intrinsic that calls a writing door cannot run); pin the
-  object; or count the runs on the object and refuse a move and a release while the count is above 0. The last two need
-  a mark or a word in the format. Which one is open.
+- **How enter is protected without the lock of the structure.** The lock of the parent does not protect a move: the
+  rings hold ids, never positions, so a move does not touch the ring of the parent. What has to be kept out is the
+  mover. Ways: the short lock of the structure (rule 21); or the current instance held in place by being current,
+  with a grace period before a replaced one may move (no lock, but subtle).
+- **Whether a bit `ready` is needed** besides `current`, for an instance that is made in more than one step.
+- **The names of the instances** (a running number is assumed in rule 17).
 - **The names of the base types** (`u8` or `uint8_t`).
