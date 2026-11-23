@@ -395,3 +395,15 @@ is no word of the grid any more: it has no bit in `words_mask` and no place in `
   bands of this build. Nothing keeps old bands alive yet, as before.
 - **The viewer** shows the weight byte as its own run of the bytes ("weight (class)") and the compact dialog asks for a
   weight between 0 and 255.
+
+### Proposed: the page `code.md` (draft, nothing agreed)
+
+After the old stories and the intrinsics draft were set aside, the owner asked for one spec built only on the objects,
+the caps and the band. `docs/specs/architecture/code.md` proposes, in 15 rules: dotted paths and how they resolve,
+how an id is kept (a world word `tree` that counts releases and moves; the one format change it asks for), the
+contract of an intrinsic (position independent, no state, parallel, data from outside, a read valid while the
+structure holds still, a bounded stack), calls (outside callers resolve, find the code and call; an intrinsic is a leaf
+for now), and the primitives of the machine (only the atomics and the spin hint that the core uses today). The source
+language, the compiler, the body of other functions, lifetime, the entry form, the stack model and calls between
+intrinsics are listed as open on purpose.
+
