@@ -50,7 +50,7 @@ def main(path: str, name: str, rounds: int, seed: int) -> int:
 
     home = make(ids.IMAGE, name)
     for round_ in range(rounds):
-        made = [make(home, f"{name}.{round_}.{i}") for i in range(rng.randrange(2, 6))]
+        made = [make(home, f"{name}_{round_}_{i}") for i in range(rng.randrange(2, 6))]
         outer, inner = made[0], made[1]
         retry(lambda o=outer, i=inner: arena.move(i, o))  # a module under a module
         retry(lambda i=inner: arena.release(i))
@@ -58,8 +58,8 @@ def main(path: str, name: str, rounds: int, seed: int) -> int:
             if id_ != inner:
                 retry(lambda id_=id_: arena.release(id_))
         time.sleep(rng.random() * 0.0003)
-    make(home, f"{name}.keep.0")
-    make(home, f"{name}.keep.1")
+    make(home, f"{name}_keep_0")
+    make(home, f"{name}_keep_1")
     print("done", busy, flush=True)
     return 0
 

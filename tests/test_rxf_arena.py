@@ -577,7 +577,7 @@ def random_band(seed: int, count: int) -> Arena:
             )  # (a field has a context of its own shape)
         if rng.random() < 0.7:
             kwargs["name"] = bytes(
-                rng.randrange(256) for _ in range(rng.choice([0, 1, 5, 9, 60, 255]))
+                rng.choice(NAME_BYTES) for _ in range(rng.choice([0, 1, 5, 9, 60, 255]))
             )
         if rng.random() < 0.4:
             kwargs["payload"] = bytes(
@@ -668,6 +668,24 @@ def test_the_analyst_names_a_type_that_is_no_object() -> None:
         view.set_type(200)
 
     assert broken(retype) == ["types"]
+
+
+# every byte but the dot: a name has none
+NAME_BYTES = [byte for byte in range(256) if byte != ord(".")]
+
+
+def test_a_name_with_a_dot_is_refused_and_the_analyst_names_one_that_is_there() -> None:
+    arena = bootstrap.new_arena(1 << 14, with_schema=False, reserve=False)
+    before = arena.bytes()
+    for name in ("a.b", ".", "x."):
+        with pytest.raises(ObjectError, match="invalid"):
+            arena.make(parent=ids.TYPES, type=ids.TYPE, name=name)
+    assert arena.bytes() == before  # refused, nothing written
+
+    def dotted(a: Arena) -> None:
+        a.poke(424 + 80 + 2, b".")  # `py.ergetic`: the name of pymergetic
+
+    assert broken(dotted) == ["names"]
 
 
 def test_the_analyst_names_padding_that_is_not_clean() -> None:

@@ -25,6 +25,8 @@ what an image can be asked before it is trusted.
                weight stands in the section that its weight says (it ends at the first
                border whose weight is not above it), and is not the child of an object
                with a lower weight
+    names      a name has no dot: a path is written the way a python module is (`pymergetic.rxf.types.u8`),
+               so a dot inside a name would make a path ambiguous
     references every context word that a field of its type says is an id holds the
                id of an object
     index      the index of the ids, when the band has one: it stands where the world says, and its table has the place
@@ -117,6 +119,8 @@ def _check_once(arena: Arena) -> list[Finding]:
                 if me is not None
                 else Finding("locks", f"the hole at {item['at']} is locked")
             )
+        if me is not None and b"." in (item["name"] or b""):
+            found.append(Finding("names", f"id {me} has a dot in its name"))
         span = item["words"].get("alloc_span")
         if span is not None and span != item["size"]:
             found.append(Finding("span", f"id {me}: span {span}, size {item['size']}"))

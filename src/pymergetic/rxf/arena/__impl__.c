@@ -1902,6 +1902,13 @@ static int32_t make_core(uint8_t *band, const pymergetic_rxf_arena_spec_t *spec,
         return pymergetic_rxf_object_status_invalid;
     }
 
+    /* a name has no dot: a path is written the way a python module is, so a dot inside a name would make it ambiguous */
+    for (unsigned i = 0; spec->name != NULL && i < form->name_len; i++) {
+        if (spec->name[i] == (uint8_t)'.') {
+            return pymergetic_rxf_object_status_invalid;
+        }
+    }
+
     /* the parent has to be there and hold, and the type has to be there: refused before anything is written */
     located_t parent;
     int32_t status = locate_full(band, spec->word[ROLE(ring_parent)], &parent);

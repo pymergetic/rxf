@@ -501,6 +501,10 @@ the prefix, and the name bytes at the end of the object (see Alignment). A
 name that is not set costs nothing. The root has no name: its bit is not
 set.
 
+A name has no dot. A path is written the way a python module is (`pymergetic.rxf.types.uint.u8`, see
+{doc}`module-layout`), so a dot inside a name would make a path ambiguous: `make` refuses it (invalid, nothing
+written), and the analyst names one that is there anyway (the law `names`).
+
 Names are not shared. A shared name object would be referenced from many
 sections, and a cut at a border could leave such a reference without its
 target, an orphan. Renaming a name can change the object's size, which
