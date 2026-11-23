@@ -110,7 +110,7 @@ def test_selecting_an_object_shows_its_details(window: MainWindow) -> None:
     row = window.roll.selected_row()
     assert row is not None and row.id == ids.BORDER
     assert "border" in window.detail.title.text()
-    assert window.detail.path.text() == "pymergetic/rxf/types/border"
+    assert window.detail.path.text() == "pymergetic.rxf.types.border"
     words = [
         text(window.detail.words, r, 0) for r in range(window.detail.words.rowCount())
     ]

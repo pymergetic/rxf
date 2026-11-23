@@ -294,7 +294,7 @@ class Band:
         return f"{row.name or '·'} ({id})"
 
     def path(self, id: int) -> str:
-        """The names from the root down to an object: `pymergetic/rxf/types/u8`."""
+        """The names from the root down to an object: `pymergetic.rxf.types.uint.u8`, the way a python module is written."""
         parts: list[str] = []
         seen: set[int] = set()
         current: int | None = id
@@ -305,7 +305,7 @@ class Band:
                 break
             parts.append(row.name or f"#{current}")
             current = row.parent
-        return "/".join(reversed(parts))
+        return ".".join(reversed(parts))
 
     def ancestors(self, id: int) -> list[int]:
         """The ids from the first object under the root down to the object itself: the way the path names."""

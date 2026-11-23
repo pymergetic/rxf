@@ -98,7 +98,7 @@ def test_a_position_finds_the_row_that_covers_it(band: Band) -> None:
 
 
 def test_the_path_names_the_way_from_the_root(band: Band) -> None:
-    assert band.path(ids.U8) == "pymergetic/rxf/types/uint/u8"
+    assert band.path(ids.U8) == "pymergetic.rxf.types.uint.u8"
     assert band.path(0) == ""
     assert band.title(ids.U8) == "u8 (9)"
     assert band.title(9999) == "#9999"

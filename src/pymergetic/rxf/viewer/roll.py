@@ -82,7 +82,7 @@ class RollView(QAbstractScrollArea):
     # ---- what it shows ------------------------------------------------------------------
 
     def set_path_mode(self, on: bool) -> None:
-        """Write the whole path of every line (`pymergetic/rxf/types/u8`) instead of indenting by depth."""
+        """Write the whole path of every line (`pymergetic.rxf.types.u8`) instead of indenting by depth."""
         self.path_mode = on
         self.viewport().update()
 
@@ -306,7 +306,7 @@ class RollView(QAbstractScrollArea):
             names = [
                 self.band.by_id[a].name or "·" for a in self.band.ancestors(row.id or 0)
             ]
-            head = "/".join(names[:-1]) + "/" if len(names) > 1 else ""
+            head = ".".join(names[:-1]) + "." if len(names) > 1 else ""
             width = min(300, max(0, right_edge - x) // 2)
             painter.setPen(theme.MUTED)
             shown = metrics.elidedText(head, Qt.TextElideMode.ElideLeft, width)

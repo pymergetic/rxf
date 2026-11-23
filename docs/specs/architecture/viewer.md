@@ -67,7 +67,7 @@ names all three for the same object:
   the table of sections. What is picked in a tree, a section (its border, or the first line of the open section), a
   hole or a finding that names an id or a position is selected in the roll, the details and the bar. The view that
   was picked in stays where it is.
-- **The roll writes the whole path of every line** by default (`pymergetic/rxf/image/tmp/net`, the name last): the
+- **The roll writes the whole path of every line** by default (`pymergetic.rxf.image.tmp.net`, the name last, written as a python module is): the
   roll is the order of the bytes, and where an object hangs is written, not implied by its place. `Ctrl+P` (or
   `--indent`) indents by depth instead; a line whose parent is not the line above or one of the lines it hangs under
   then carries `↳ in parent #id`. In a band made in order only the first field of each type has it (the fields are
