@@ -80,6 +80,24 @@ not bend to a language.
     use needs it, and it is then one gate that takes an id and arguments, checks the id as in rule 5, and has a depth
     that is counted. Nothing in 7 to 12 changes when it is added.
 
+### The primitives of the machine (proposal)
+
+15. The code uses only the primitives of this table. A primitive is added when a piece of code needs it, with the test
+    that shows it, and not before. The table is what the core uses today.
+
+| Primitive | Meaning | Used for, today |
+|---|---|---|
+| `__atomic_load_n` (relaxed, acquire) | read a word that others may write | the gate of an object (`object/__init__.h`), the epoch (`arena/__impl__.c`) |
+| `__atomic_store_n` (release) | write such a word | the epoch |
+| `__atomic_fetch_add` (acquire-release) | add and read the old value | the epoch (`epoch_touch`), the version word of a ring (`version_move`) |
+| `__atomic_fetch_or`, `__atomic_fetch_and` | set and clear bits, read the old value | the lock bit of the gate (`try_lock`, `unlock`) |
+| `__atomic_thread_fence` (acquire) | order what other carriers wrote | a reader of the structure that checks the epoch |
+| `__builtin_ia32_pause` | a spin hint | the wait of a writer that finds the structure busy; x86 only |
+
+Not in the table, and not needed by anything today: copy, fill and compare (the arena moves bytes with its own
+loops), compare-and-swap, a clock, a cache flush for code that was just written, device access, interrupts, a
+context switch, and a way to tell which machine is running. Each of them comes with its first user.
+
 ### Running code (proposal; the owner's design of 2026-11-23)
 
 16. **The original does not run.** An intrinsic object, the *original* `O`, is never executed. It is a holder, and its
@@ -110,24 +128,6 @@ not bend to a language.
 22. **A dead run.** A run that dies inside leaves `use_count` above 0 and the instance fixed. The analyst names an
     instance that has a count in a band nobody works on (as it does a lock, the law `locks`), and `recover` sets
     such counts to 0.
-
-### The primitives of the machine (proposal)
-
-15. The code uses only the primitives of this table. A primitive is added when a piece of code needs it, with the test
-    that shows it, and not before. The table is what the core uses today.
-
-| Primitive | Meaning | Used for, today |
-|---|---|---|
-| `__atomic_load_n` (relaxed, acquire) | read a word that others may write | the gate of an object (`object/__init__.h`), the epoch (`arena/__impl__.c`) |
-| `__atomic_store_n` (release) | write such a word | the epoch |
-| `__atomic_fetch_add` (acquire-release) | add and read the old value | the epoch (`epoch_touch`), the version word of a ring (`version_move`) |
-| `__atomic_fetch_or`, `__atomic_fetch_and` | set and clear bits, read the old value | the lock bit of the gate (`try_lock`, `unlock`) |
-| `__atomic_thread_fence` (acquire) | order what other carriers wrote | a reader of the structure that checks the epoch |
-| `__builtin_ia32_pause` | a spin hint | the wait of a writer that finds the structure busy; x86 only |
-
-Not in the table, and not needed by anything today: copy, fill and compare (the arena moves bytes with its own
-loops), compare-and-swap, a clock, a cache flush for code that was just written, device access, interrupts, a
-context switch, and a way to tell which machine is running. Each of them comes with its first user.
 
 ## Reason
 
