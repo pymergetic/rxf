@@ -413,3 +413,13 @@ The user saw three intrinsics in the viewer: that was the demo band (`caps_at`, 
   from text). Not final until the size of the subset compiler is known (preprocessor, bit-fields). The proof is the
   differential oracle that exists plus stage 1 equal to stage 2; bytes equal to clang's are not expected.
 
+### Changed in the talk: a language of our own instead of a C compiler in the image (a direction, not final)
+
+The entry above made a C-subset compiler the direction. The user dropped it: not `.rxfs` again, not C, but **a language
+of our own** (Python syntax, C++-strict static types), with a **reference compiler in Python** on the Python face of the
+band (the `ast` module reads the source; the types come from the type objects of the band) and, later, a second compiler
+written in the language that writes the same bytes. `@intrinsic` marks flat machine code; everything else becomes
+function objects and variables in the world, by name. Open: the language, the extension, the body of a function object
+(program, glue or code), calls between intrinsics, and whether the Python compiler beside the one in the image is an
+exception to `one-defining-lang` (the user's to decide). First the format of the band has to be certain.
+

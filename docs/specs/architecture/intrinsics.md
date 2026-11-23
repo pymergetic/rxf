@@ -36,7 +36,8 @@ stands. The 21 snippets are library. Once the image compiles itself they are sou
 
 ### Level 0: the language
 
-The language is the C subset of the snippets (`object/__impl__.c`, first comment): fixed-width integers, structs
+The language of the library today is the C subset of the snippets (`object/__impl__.c`, first comment); the language of
+our own (see "The compiler") is to have the same operations with the same meaning: fixed-width integers, structs
 and bit-fields, enums, pointers, `if`, loops, `switch` with few cases, calls to snippet helpers. No library, no
 globals, no string literals, no function pointers, no floating point, no varargs. The contract is the exact
 meaning of the operations, not a map to mnemonics:
@@ -122,27 +123,29 @@ rxf
   its binary where there is one); once the image has its own, it is an intrinsic like any other, built by a build.
   The provenance never says less than the truth.
 
-### The compiler (the user's direction, not confirmed)
+### The compiler (a direction, not final)
 
-C stays the language of the library, so the compiler of the image is a small compiler for the C subset above. The
-alternative, the older `.rxfs` dialect with its seed, would make every function a second time in another language;
-a new muscle language replacing C is possible later and is a second step, not the first.
+An earlier version of this page planned a compiler for the C subset inside the image. That is dropped, and the older
+`.rxfs` dialect is not taken up either. The direction now is a language of our own: Python syntax (so the reference
+compiler can read it with the `ast` module of python), static types as strict as C++, and a compiler that writes into
+a band.
 
-```
-stage 0   host clang   compiles   cc (the subset compiler, written in the subset)      -> the trust base
-stage 1   cc           compiles   the library, and cc itself                            -> in the image
-stage 2   cc (stage 1) compiles   cc itself                                              -> must equal stage 1, byte for byte
-```
-
-- **What it needs:** a preprocessor for `#include`, `#define`, `#if` and include guards (the headers of the object
-  library have a handful of them), declarations (`typedef`, `struct`, `enum`, bit-fields), the statements of the
-  table, the builtins of level 1, and the freestanding build the snippets already need (no jump tables, no vector
-  registers, flat bytes). It is written in the subset itself and allocates from a region the caller gives it.
-- **What is proven:** bytes of `cc` are not the bytes of clang and need not be. The proof is the oracle the
-  snippets have already: the compiled library gives the answers of the host build for every object of a band
-  (`tests/test_rxf_native.py`), plus the self-reproduction of stage 1 and stage 2.
-- **Not known:** how large the subset compiler is, and how bit-fields are laid out so that they match the host
-  compilers. If bit-fields cost too much, the library may stop using them where the snippets use them.
+- **The reference compiler is Python, on the Python face of the band.** It parses a validated subset of Python, takes
+  the types from the type objects of the band (`pymergetic.rxf.types.*`, the fields of a struct from the schema), and
+  writes its output into a band with the doors that exist (`make`, `find`, words). The language and the object model
+  have one type system.
+- **Two kinds of output.** An *intrinsic* (marked in the source, a decorator is enough: `@intrinsic`) is flat machine
+  code of one machine, a leaf. Everything else is a *function object* with its variables, placed in the world by
+  name. What the body of a function object is (a program to interpret, calls of intrinsics to glue, or code made
+  from it) is not decided.
+- **The second compiler is written in the language itself,** later, and writes the same bytes as the Python one:
+  that equality is the proof, and the Python compiler stays as the reference and as the seed.
+- **C stays the language of the 21 library snippets** until they are ported, one by one, with the host build as the
+  oracle (`tests/test_rxf_native.py`). Host clang is stage 0.
+- **Not decided:** the language (syntax subset, types, what is not allowed), the name and the extension of its
+  files, the body of a function object, the calls between intrinsics, and whether a Python reference compiler beside
+  one in the image is an exception to the rule `one-defining-lang` (it is a tool, not a card, and the equality of
+  the two is the proof; the rule is the user's to bend).
 
 ### Machines
 
@@ -165,12 +168,11 @@ Planned, in this order:
   (atomics also under two threads and under the thread sanitizer).
 - `tests/test_rxf_source.py`: every intrinsic has a source and a build whose closure is complete, and its digest is
   the digest of its bytes.
-- `tests/test_rxf_cc.py`: stage 1 and stage 2 are equal, and the library compiled by `cc` answers like the host
-  build.
+- `tests/test_rxf_compiler.py`: the Python compiler and the compiler in the language write the same bytes, and the
+  library compiled by them answers like the host build.
 
 ## Open
 
 - The names of the `machine` module are a proposal.
 - Whether `machine_features` and `machine_counter_hz` are needed before the first scheduler exists.
-- The compiler: the subset, the size, bit-fields. The decision to write it is the user's direction; it is final when
-  the size is known.
+- The language and its compiler: see "The compiler".
