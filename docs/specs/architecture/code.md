@@ -190,7 +190,7 @@ These are not decided, and nothing above depends on them.
 - **How fine the locks are.** Today one lock of the root and one epoch serialize the writers and make every read
   retry at every write ("The structure under many hands" names this cost). Whether the lock is split by what is
   shared (the allocation step, the ring of a holder, one object) and a read checks only what it read, is open. The
-  rules above do not depend on it.
+  rules above do not depend on it. A proposal for it is {doc}`locks`.
 - **How enter is protected without the lock of the structure.** The lock of the parent does not protect a move: the
   rings hold ids, never positions, so a move does not touch the ring of the parent. What has to be kept out is the
   mover. Ways: the short lock of the structure (rule 21); or the current instance held in place by being current,

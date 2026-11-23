@@ -411,3 +411,12 @@ intrinsics are listed as open on purpose.
   has `current` for the newest. A used instance stands still, a mover treats it as a wall, enter takes the lock of the
   structure for a moment, leave takes none. See rules 16 to 22 of `code.md`.
 
+### Proposed: the page `locks.md` (draft, nothing agreed)
+
+The owner called the lock of the root a bottleneck and asked to secure only the environment of a write.
+`docs/specs/architecture/locks.md` reads the footprint of a `make` from the code (check, room, fill, publish), proposes
+one small lock for each shared thing (the ring of a holder, the allocation, the ids; the index of the ids is one atomic
+word) so that fill happens outside any lock, splits the epoch for readers (`moves`, `tree`, the version of a holder),
+asks for whole-word stores, and proposes an index of the holes (the index of the ids cannot hold them: a hole has no
+id). Open on purpose: where the locks stand, how a reserved room shows in the band, and the circle of the ids.
+

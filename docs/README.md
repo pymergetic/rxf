@@ -10,7 +10,7 @@ This page is a map. What is decided is written in the specs; what is not decided
 
 | What | Where |
 |---|---|
-| The decided design, with the proof of each page | [`specs/`](specs/index.md): [the layer map](specs/architecture/index.md), [the band, byte by byte](specs/architecture/arena-bytes.md), [the layout of a module](specs/architecture/module-layout.md), [the viewer](specs/architecture/viewer.md) |
+| The decided design, with the proof of each page | [`specs/`](specs/index.md): [the layer map](specs/architecture/index.md), [the band, byte by byte](specs/architecture/arena-bytes.md), [locks](specs/architecture/locks.md), [code in the band](specs/architecture/code.md), [the layout of a module](specs/architecture/module-layout.md), [the viewer](specs/architecture/viewer.md) |
 | The log of what was decided and why, in the order it happened | [`night-decisions.md`](night-decisions.md) |
 | The code | `src/pymergetic/rxf/`: the C core (`object/`, `arena/`), the C++ views, the nanobind faces (`core`), and the python modules (`bootstrap`, `schema`, `native`, `analyst`, `shared`, `viewer`, ...) |
 | The proof in code | `tests/test_rxf_*.py`, `tests/rxf_c/` (the fuzzer and the C races), `tests/rxf_model.py` (a second reading of the format that shares no code with the core) |

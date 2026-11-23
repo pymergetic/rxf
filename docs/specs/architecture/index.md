@@ -19,6 +19,7 @@ The map fixes what each layer may know.
 object/index
 module-layout
 arena-bytes
+locks
 code
 viewer
 ```
