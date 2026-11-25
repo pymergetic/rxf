@@ -420,3 +420,14 @@ word) so that fill happens outside any lock, splits the epoch for readers (`move
 asks for whole-word stores, and proposes an index of the holes (the index of the ids cannot hold them: a hole has no
 id). Open on purpose: where the locks stand, how a reserved room shows in the band, and the circle of the ids.
 
+### Rewritten on 2026-11-25: `locks.md` with counted ids and holes that are objects (draft, nothing agreed)
+
+Three ideas of the owner, written down as rules: (1) an id is **counted** (`next`, one atomic add) and never given
+again, so the register of the free ids goes with its border and its module, and an old id is never another object;
+the index of the ids becomes a hash table and stays an accelerator. (2) **Holes are objects** with `identity.me`, the
+whole band is covered (the room behind the frontier is the last hole), room is made by cutting a piece from the back of
+a hole with one compare-and-swap on its length, a hole is taken whole or left with at least the smallest hole, and holes
+are joined to the right only. (3) The locks are the footprint: the ring of a holder, the circle (open), an object; the
+rare exclusive door moves live objects. One change to the earlier thought: a hole does **not** keep the id of the
+object it was, because that would give an id again. See the open list at the end of the page.
+
