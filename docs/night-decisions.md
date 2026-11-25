@@ -430,4 +430,8 @@ a hole with one compare-and-swap on its length, a hole is taken whole or left wi
 are joined to the right only. (3) The locks are the footprint: the ring of a holder, the circle (open), an object; the
 rare exclusive door moves live objects. One change to the earlier thought: a hole does **not** keep the id of the
 object it was, because that would give an id again. See the open list at the end of the page.
+- **Made precise (2026-11-25):** "an old id never names a new object" is no promise: after the counter has turned round
+  it does not hold. Counting forward is the rule, and not giving an id again within the life of a band is a consequence,
+  not an intention. A hole is taken to be the corpse of the released object (same id, same place), and a new object cut
+  from it is another object with a new id.
 

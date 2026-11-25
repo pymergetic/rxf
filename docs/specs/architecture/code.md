@@ -188,7 +188,8 @@ These are not decided, and nothing above depends on them.
 - **What an intrinsic was made from.** The band holds bytes and no source. Source objects, a build object and a
   digest on the intrinsic would let the band say it; whether and how is not decided.
 - **Whether ids are given again.** {doc}`locks` proposes that an id is counted and never given again. Then a kept
-  id needs no counter (a dead id is `missing`), and `tree` (rule 5) is needed only for a kept *path*, and counts only
+  id needs no counter within the life of a band (a dead id is `missing`; after the counter has turned round that is no
+  promise), and `tree` (rule 5) is needed only for a kept *path*, and counts only
   the moves in the tree.
 - **How fine the locks are.** Today one lock of the root and one epoch serialize the writers and make every read
   retry at every write ("The structure under many hands" names this cost). Whether the lock is split by what is
