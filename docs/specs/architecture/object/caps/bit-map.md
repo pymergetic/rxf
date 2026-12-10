@@ -30,13 +30,13 @@ Every bit of caps 1 to 5 and what it adds. A word is 8 bytes; *prefix*,
 | 3 | 5 | <span class="caps-tag fam--magic">magic.value</span> | a word | words |
 | 3 | 6 | <span class="caps-tag fam--acl">acl.allow</span> | a word | words |
 | 3 | 7 | <span class="caps-tag fam--acl">acl.deny</span> | a word | words |
-| 4 | 0–7 | free | | |
-| 5 | 0 | <span class="caps-tag fam--alloc">alloc.weight</span> | 1 byte, the weight class | prefix |
-| 5 | 1 | <span class="caps-tag fam--alloc">alloc.span</span> | a word | words |
-| 5 | 2 | <span class="caps-tag fam--alloc">alloc.prev</span> | a word | words |
-| 5 | 3 | <span class="caps-tag fam--alloc">alloc.next</span> | a word | words |
-| 5 | 4 | <span class="caps-tag fam--alloc">alloc.reserve</span> | a word | words |
-| 5 | 5–7 | free | | |
+| 4 | 0 | <span class="caps-tag fam--alloc">alloc.weight</span> | 1 byte, the weight class | prefix |
+| 4 | 1 | <span class="caps-tag fam--alloc">alloc.span</span> | a word | words |
+| 4 | 2 | <span class="caps-tag fam--alloc">alloc.prev</span> | a word | words |
+| 4 | 3 | <span class="caps-tag fam--alloc">alloc.next</span> | a word | words |
+| 4 | 4 | <span class="caps-tag fam--alloc">alloc.reserve</span> | a word | words |
+| 4 | 5–7 | free | | |
+| 5 | 0–7 | free | | |
 
 `short` and `long` bits come in pairs: neither set means the field is off,
 exactly one means a 1-byte or an 8-byte length or id, both set is undefined

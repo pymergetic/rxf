@@ -43,16 +43,16 @@ Caps byte 1 with a short type and a short payload:
 [ gate ][ caps1 ][ type, payload length ][ payload bytes … ]
 ```
 
-Caps bytes 1 and 5, with four alloc fields. A caps byte that is not named
-is skipped, so caps 5 follows caps 1 directly:
+Caps bytes 1 and 4, with four alloc fields. A caps byte that is not named
+is skipped, so caps 4 follows caps 1 directly:
 
 ```
-45   05   0F
-│    │    └─ caps 5 = 0000 1111   alloc.weight, span, prev, next
+25   05   0F
+│    │    └─ caps 4 = 0000 1111   alloc.weight, span, prev, next
 │    └─ caps 1 = 0000 0101        type.short + payload.short
-└─ gate  = 0100 0101              bits 2, 6: caps bytes 1 and 5
+└─ gate  = 0010 0101              bits 2, 5: caps bytes 1 and 4
 
-[ gate ][ caps1 ][ caps5 ][ small fields ][ words … ]
+[ gate ][ caps1 ][ caps4 ][ small fields ][ words … ]
 ```
 
 Caps byte 1 and, through the extension, caps byte 6:

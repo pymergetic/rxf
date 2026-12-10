@@ -121,14 +121,14 @@ An object with a short type and the two acl words:
 
 The place of a word is the end of the padded prefix plus 8 bytes for every
 set word bit before it, caps byte by caps byte ({doc}`../index`). Add
-`alloc.span`, which lives in caps 5, and `span` comes last, so both acl words
+`alloc.span`, which lives in caps 4, and `span` comes last, so both acl words
 stay where they are:
 
 ```{raw} html
 <div class="caps-bytes">
   <div class="caps-bytes__seg caps-bytes__seg--gate">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>55</b><i>0101 0101</i></span>
+      <span class="caps-bytes__cell"><b>35</b><i>0011 0101</i></span>
     </div>
     <div class="caps-bytes__cap">gate</div>
   </div>
@@ -144,11 +144,11 @@ stay where they are:
     </div>
     <div class="caps-bytes__cap">caps 3</div>
   </div>
-  <div class="caps-bytes__seg caps-bytes__seg--c5">
+  <div class="caps-bytes__seg caps-bytes__seg--c4">
     <div class="caps-bytes__cells">
       <span class="caps-bytes__cell"><b>02</b><i>0000 0010</i></span>
     </div>
-    <div class="caps-bytes__cap">caps 5</div>
+    <div class="caps-bytes__cap">caps 4</div>
   </div>
   <div class="caps-bytes__seg fam--type">
     <div class="caps-bytes__cells">
@@ -183,6 +183,6 @@ stay where they are:
 </div>
 ```
 
-Gate `55` names caps 1, caps 3 and caps 5. Caps 3 `C0` is bit 6 and bit 7,
-`acl.allow` and `acl.deny`. Caps 5 `02` is bit 1, `alloc.span`. The object is
+Gate `35` names caps 1, caps 3 and caps 4. Caps 3 `C0` is bit 6 and bit 7,
+`acl.allow` and `acl.deny`. Caps 4 `02` is bit 1, `alloc.span`. The object is
 32 bytes.
