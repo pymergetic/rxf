@@ -213,6 +213,38 @@ A position is only good until something moves. Whoever holds one across a
 write holds a number that may now point into another object; ids do not have
 that problem. When an object moves, its pair is rewritten.
 
+### The pairs are sorted
+
+The pairs of an alloc object are sorted by id, the smallest first. A reader
+that looks for an id compares it with the first and the last pair of a
+table: only when it lies between them is the table searched, by halving, and
+a table of 1024 pairs costs 10 steps. A fresh id is larger than every other,
+so its pair is added at the end of the last table. When an object is released,
+its pair is removed and the pairs behind it move down by one place; an id
+that is used again is inserted at its place in the same way.
+
+### How the tables grow
+
+An alloc object never grows. Its room is its payload, `payload length / 16`
+pairs, and `count` says how many of them are in use. When the last table is
+full, a new alloc object is made behind it, as the last of the ring, and its
+own pair is the first in it. The first table has 512 pairs and every one
+after it has twice as many, up to 2^20 pairs, 16 MiB; from there on every new
+table is as large as the last.
+
+| table | pairs | payload | ids in all tables so far |
+|---|---|---|---|
+| 1, the root | 512 | 8 KiB | 512 |
+| 2 | 1024 | 16 KiB | 1536 |
+| 3 | 2048 | 32 KiB | 3584 |
+| … | doubles | doubles | |
+| 11 | 524288 | 8 MiB | 1048064 |
+| 12 | 1048576 | 16 MiB | 2096640 |
+| 13 and on | 1048576 | 16 MiB | +1048576 each |
+
+The doubling keeps the ring short: a reader has to look at twelve tables at
+most for two million ids.
+
 ### Where an alloc object stands
 
 An alloc object is an object like the others: it stands in one section, and
