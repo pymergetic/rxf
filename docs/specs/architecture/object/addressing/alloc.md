@@ -122,7 +122,7 @@ pairs:
       </div>
       <div class="caps-obj__row fam--arena">
         <span class="caps-obj__field">arena.size</span>
-        <span class="caps-obj__value">4096</span>
+        <span class="caps-obj__value">0x10000000</span>
       </div>
       <div class="caps-obj__row fam--payload">
         <span class="caps-obj__field">pair 0</span>
@@ -173,8 +173,8 @@ pairs:
 3. The second one, id 3, has `count` 1. Its `prev` is 0, the position of the
    root, and its `next` is 0 as well: after the last comes the root again.
 4. `arena.offset` is 0x40000000: the first byte of the arena, the byte where
-   the root begins, lies at this physical address. `arena.size` is 4096: the
-   arena is 4096 bytes. A position is counted from the first byte, so the
+   the root begins, lies at this physical address. `arena.size` is 0x10000000: the
+   arena is 256 MiB. A position is counted from the first byte, so the
    object at position 128 lies at the physical address 0x40000080.
 
 ### Finding an id
