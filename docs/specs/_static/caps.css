@@ -589,6 +589,56 @@
   opacity: 0.6;
 }
 
+/* garbage bytes: content nobody reads, drawn hatched */
+.caps-bytes__seg--garbage {
+  --fam: var(--caps-fam-trash);
+}
+
+.caps-bytes__seg--garbage .caps-bytes__cells {
+  border-style: dashed;
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--fam) 30%, transparent) 0 5px,
+    transparent 5px 10px
+  );
+}
+
+.caps-bytes__seg--garbage .caps-bytes__cell {
+  background: transparent;
+  font-style: italic;
+}
+
+/* a bracket under several segments: which bytes belong together */
+.caps-bytes__group {
+  --gc: var(--color-foreground-secondary);
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.4rem;
+  align-items: flex-start;
+  padding-bottom: 1.6rem;
+  border-bottom: 3px solid var(--gc);
+  border-radius: 0 0 0.3rem 0.3rem;
+}
+
+.caps-bytes__group::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 0;
+  bottom: 0.3rem;
+  color: var(--gc);
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.caps-bytes__group + .caps-bytes__group {
+  margin-left: 0.6rem;
+}
+
+.caps-bytes__group--object { --gc: var(--color-foreground-primary); }
+.caps-bytes__group--trash { --gc: var(--caps-fam-trash); }
+
 /* ---- the band: objects side by side, width follows size ------------------ */
 
 .caps-band {
@@ -936,7 +986,7 @@ body[data-theme="dark"] .caps-shape__byte {
   background: color-mix(in srgb, var(--sw) 12%, var(--color-background-primary));
 }
 
-body[data-theme="dark"] .caps-bytes__seg:not(.caps-bytes__seg--gate):not(.caps-bytes__seg--c1):not(.caps-bytes__seg--c2):not(.caps-bytes__seg--c3):not(.caps-bytes__seg--c4) .caps-bytes__cells {
+body[data-theme="dark"] .caps-bytes__seg:not(.caps-bytes__seg--gate):not(.caps-bytes__seg--c1):not(.caps-bytes__seg--c2):not(.caps-bytes__seg--c3):not(.caps-bytes__seg--c4):not(.caps-bytes__seg--garbage) .caps-bytes__cells {
   background: color-mix(in srgb, var(--fam) 18%, var(--color-background-secondary));
 }
 

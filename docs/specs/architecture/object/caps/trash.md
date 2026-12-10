@@ -64,6 +64,133 @@ short  long
 The trash is part of the object's size, not payload. Whoever walks the band
 steps over it: the next object starts where the trash ends.
 
+## How a trash object is built
+
+The trash is not stored in the object. The object ends where its caps say it
+ends, padded to a multiple of 8, and the trash starts right there. All the
+object holds is the length.
+
+An object that has only a type, and 8 bytes of trash behind it:
+
+```{raw} html
+<div class="caps-bytes">
+  <div class="caps-bytes__group caps-bytes__group--object" data-label="the object: 8 bytes">
+    <div class="caps-bytes__seg caps-bytes__seg--gate">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>05</b><i>0000 0101</i></span>
+      </div>
+      <div class="caps-bytes__cap">gate</div>
+    </div>
+    <div class="caps-bytes__seg caps-bytes__seg--c1">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>11</b><i>0001 0001</i></span>
+      </div>
+      <div class="caps-bytes__cap">caps 1</div>
+    </div>
+    <div class="caps-bytes__seg fam--type">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>05</b><i>id 5</i></span>
+      </div>
+      <div class="caps-bytes__cap">type</div>
+    </div>
+    <div class="caps-bytes__seg fam--trash">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>08</b><i>8 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">trash length</div>
+    </div>
+    <div class="caps-bytes__seg caps-bytes__seg--pad">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>00</b><i>×4</i></span>
+      </div>
+      <div class="caps-bytes__cap">pad to 8</div>
+    </div>
+  </div>
+  <div class="caps-bytes__group caps-bytes__group--trash" data-label="its trash: 8 bytes">
+    <div class="caps-bytes__seg caps-bytes__seg--garbage">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>xx</b></span>
+        <span class="caps-bytes__cell"><b>xx</b></span>
+        <span class="caps-bytes__cell"><b>xx</b></span>
+        <span class="caps-bytes__cell"><b>xx</b></span>
+        <span class="caps-bytes__cell"><b>xx</b></span>
+        <span class="caps-bytes__cell"><b>xx</b></span>
+        <span class="caps-bytes__cell"><b>xx</b></span>
+        <span class="caps-bytes__cell"><b>xx</b></span>
+      </div>
+      <div class="caps-bytes__cap">garbage, never read</div>
+    </div>
+  </div>
+</div>
+```
+
+1. Gate `05`: caps byte 1 exists.
+2. Caps 1 `11` is bit 0 and bit 4: `type.short` and `trash.short`.
+3. `05` is the type id, `08` the trash length: 8 bytes follow the object.
+4. The prefix is 4 bytes, padded to 8. That is the whole object. The 8 bytes
+   of trash start at byte 8, and whatever they hold is of no interest to
+   anybody.
+
+The size of the object with its trash is 8 + 8 = 16 bytes. The next object
+starts there.
+
+### The trash object
+
+A hole is an object that is nothing but trash. Caps 1 has only a trash bit:
+no type, no payload. The length is all it says, and the rest of its room is
+the trash.
+
+A hole of 48 bytes:
+
+```{raw} html
+<div class="caps-bytes">
+  <div class="caps-bytes__group caps-bytes__group--object" data-label="the object: 8 bytes">
+    <div class="caps-bytes__seg caps-bytes__seg--gate">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>05</b><i>0000 0101</i></span>
+      </div>
+      <div class="caps-bytes__cap">gate</div>
+    </div>
+    <div class="caps-bytes__seg caps-bytes__seg--c1">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>10</b><i>0001 0000</i></span>
+      </div>
+      <div class="caps-bytes__cap">caps 1</div>
+    </div>
+    <div class="caps-bytes__seg fam--trash">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>28</b><i>40 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">trash length</div>
+    </div>
+    <div class="caps-bytes__seg caps-bytes__seg--pad">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>00</b><i>×5</i></span>
+      </div>
+      <div class="caps-bytes__cap">pad to 8</div>
+    </div>
+  </div>
+  <div class="caps-bytes__group caps-bytes__group--trash" data-label="its trash: 40 bytes">
+    <div class="caps-bytes__seg caps-bytes__seg--garbage">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell caps-bytes__cell--wide"><b>xx …</b><i>40 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">garbage, never read</div>
+    </div>
+  </div>
+</div>
+```
+
+1. Gate `05` and caps 1 `10`: bit 4 only, `trash.short`.
+2. `28` is 40, the trash length.
+3. The object is 3 bytes of prefix, padded to 8. The trash is the other 40.
+   Together they are the 48 bytes of the hole, and the walk steps over all of
+   them at once.
+
+A new object that fits is made into the hole: it overwrites these bytes with
+its own object, and whatever of the room is left over becomes a smaller hole
+or, if it is too small for one, trash on the new object.
+
 ## Trash on an object
 
 Objects stand back to back. When room opens up behind an object that is too
@@ -72,57 +199,53 @@ smallest hole is 16 bytes (a chosen minimum) and the room is 8:
 
 ```{raw} html
 <div class="caps-band">
-  <div class="caps-band__block caps-band__block--a" style="flex-grow: 24">
+  <div class="caps-band__block caps-band__block--a" style="flex-grow: 8">
     <div class="caps-band__name">A</div>
-    <div class="caps-band__size">24 bytes</div>
+    <div class="caps-band__size">8 bytes</div>
     <div class="caps-band__at">at 0</div>
   </div>
   <div class="caps-band__block caps-band__block--trash" style="flex-grow: 8">
     <div class="caps-band__name">trash</div>
     <div class="caps-band__size">8</div>
-    <div class="caps-band__at">at 24</div>
+    <div class="caps-band__at">at 8</div>
   </div>
   <div class="caps-band__block caps-band__block--b" style="flex-grow: 40">
     <div class="caps-band__name">B</div>
     <div class="caps-band__size">40 bytes</div>
-    <div class="caps-band__at">at 32</div>
+    <div class="caps-band__at">at 16</div>
   </div>
 </div>
 ```
 
-`A` has `trash.short` set and a trash length of 8. A walk that has read A's
-size of 24 adds the trash and lands on 32, the start of `B`. Without the
-length it would land on 24 and read garbage as an object.
+`A` is the object from above. A walk that has read A's size of 8 adds its
+trash length and lands on 16, the start of `B`. Without the length it would
+land on 8 and read garbage as an object.
 
-## A hole
+## Trash as a hole
 
-A larger gap is a hole: an object with trash and no payload. Its room is its
-trash, and it is an object like any other, so the walk steps over it by its
-size.
+A gap that is big enough becomes a hole, the trash object from above, and
+the walk steps over it by its size like over any other object.
 
 ```{raw} html
 <div class="caps-band">
-  <div class="caps-band__block caps-band__block--a" style="flex-grow: 24">
+  <div class="caps-band__block caps-band__block--a" style="flex-grow: 8">
     <div class="caps-band__name">A</div>
-    <div class="caps-band__size">24 bytes</div>
+    <div class="caps-band__size">8 bytes</div>
     <div class="caps-band__at">at 0</div>
   </div>
   <div class="caps-band__block caps-band__block--hole" style="flex-grow: 48">
     <div class="caps-band__name">hole</div>
     <div class="caps-band__size">48 bytes, trash only</div>
-    <div class="caps-band__at">at 24</div>
+    <div class="caps-band__at">at 8</div>
   </div>
   <div class="caps-band__block caps-band__block--b" style="flex-grow: 40">
     <div class="caps-band__name">B</div>
     <div class="caps-band__size">40 bytes</div>
-    <div class="caps-band__at">at 72</div>
+    <div class="caps-band__at">at 56</div>
   </div>
 </div>
 ```
 
-Caps 1 of the hole has `trash.short` or `trash.long` and no payload bit. A
-new object that fits is made into the hole.
-
 Shrinking a trash length and sliding the neighbours down clears trash over
 time: sliding `B` down by 8 and setting `A`'s trash length to 0 turns the
-first band into 24 + 40 bytes with no waste.
+first band into 8 + 40 bytes with no waste.
