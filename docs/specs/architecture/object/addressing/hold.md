@@ -33,7 +33,12 @@
           <div class="caps-lane__field">next</div>
         </div>
       </div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__fam caps-lane__fam--magic caps-lane__fam--span1">
+        <div class="caps-lane__fam-name">magic</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">value</div>
+        </div>
+      </div>
       <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
         <div class="caps-lane__fam-name">acl</div>
         <div class="caps-lane__fam-fields">
@@ -53,8 +58,8 @@ bit 0   head    word: the id of the first child; 0 when there is none
 bit 1   count   word: how many children the ring holds
 ```
 
-The {doc}`ring` follows on bits 2–4. Bit 5 is free (must be 0), and
-{doc}`../caps/acl` sits on bits 6–7.
+The {doc}`ring` follows on bits 2–4. {doc}`../caps/magic` sits on bit 5 and
+{doc}`../caps/acl` on bits 6–7.
 
 The holder knows two things about its children: where to start, and how many
 there are. The children themselves know the rest ({doc}`ring`). Together they

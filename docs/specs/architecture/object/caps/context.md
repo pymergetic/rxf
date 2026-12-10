@@ -1,4 +1,4 @@
-# Meta
+# Context
 
 ```{raw} html
 <div class="caps-lane caps-lane--focus">
@@ -39,11 +39,11 @@
           <div class="caps-lane__field">long</div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--meta caps-lane__fam--focus caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">meta</div>
+      <div class="caps-lane__fam caps-lane__fam--context caps-lane__fam--focus caps-lane__fam--span2">
+        <div class="caps-lane__fam-name">context</div>
         <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">magic</div>
-          <div class="caps-lane__field">context</div>
+          <div class="caps-lane__field">short</div>
+          <div class="caps-lane__field">long</div>
         </div>
       </div>
     </div>
@@ -51,62 +51,39 @@
 </div>
 ```
 
-Bits 6–7 of caps byte 1:
+Bits 6–7 of caps byte 1, a pair like {doc}`type`, {doc}`payload` and
+{doc}`trash`:
 
 ```
-bit 6   magic     one word
-bit 7   context   a count byte in the prefix, then that many words
+short  long
+  0      0     no context
+  1      0     short: a 1-byte count in the prefix, then that many words
+  0      1     long: an 8-byte count in the prefix, then that many words
+  1      1     undefined (refused)
 ```
-
-## Magic
-
-`magic` is a stamp. The root carries it, and opening a band checks it: a band
-whose root does not show the stamp is not an arena. The stamp is the word
-`rxf0bj!`, little endian:
-
-```{raw} html
-<div class="caps-bytes">
-  <div class="caps-bytes__seg fam--meta">
-    <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>72</b><i>r</i></span>
-      <span class="caps-bytes__cell"><b>78</b><i>x</i></span>
-      <span class="caps-bytes__cell"><b>66</b><i>f</i></span>
-      <span class="caps-bytes__cell"><b>30</b><i>0</i></span>
-      <span class="caps-bytes__cell"><b>62</b><i>b</i></span>
-      <span class="caps-bytes__cell"><b>6A</b><i>j</i></span>
-      <span class="caps-bytes__cell"><b>21</b><i>!</i></span>
-      <span class="caps-bytes__cell"><b>00</b></span>
-    </div>
-    <div class="caps-bytes__cap">meta.magic of the root, 8 bytes</div>
-  </div>
-</div>
-```
-
-`open` reads the root, loads this word and compares. Equal: the band is an
-arena. Different: it is refused.
-
-## Context
 
 `context` is the object's own list of words. It holds what belongs to one
-kind of object and has no caps bit of its own: the bases of a type, the
-equipment and build of a border, the world of the root. The caps bits are for
-fields that many kinds of objects share, like an id or a ring link; the
-context is for what only this kind needs.
+kind of object: the bases of a type, the equipment and build of a border, the
+world of the root. The word bits of the caps are for fields that many kinds of
+objects share, like an id or a ring link; the context is for what only this
+kind needs, and one pair of bits switches the whole list.
 
 It is the third way an object keeps data, next to its words and its payload:
 
 | | words | context | payload |
 |---|---|---|---|
-| switched by | one caps bit per word | one bit for the whole list | `payload.short` or `payload.long` |
-| counted in | words, one per set bit | words, the count is 1 byte | bytes, the length is 1 or 8 bytes |
-| largest | 8 bytes per bit | 255 words, 2040 bytes | 255 bytes short, an 8-byte length long |
+| switched by | one caps bit per word | `context.short` or `context.long` for the whole list | `payload.short` or `payload.long` |
+| counted in | words, one per set bit | words, the count is 1 or 8 bytes | bytes, the length is 1 or 8 bytes |
+| largest | 8 bytes per bit | 255 words, 2040 bytes short; an 8-byte count long | 255 bytes short, an 8-byte length long |
 | what it means is said by | the caps bit | the fields of the type | the type |
 
-With the bit clear there is no count byte and no word. With the bit set, the
-object has the count in its prefix, one byte, and behind its own words as many
-words of 8 bytes as the count says: 1 + 8 × count bytes in all.
+With both bits clear there is no count and no word. With `context.short` set,
+the object has the count in its prefix, one byte, and behind its own words as
+many words of 8 bytes as the count says: 1 + 8 × count bytes in all. With
+`context.long` set the count takes 8 bytes, little endian: 8 + 8 × count bytes
+in all.
 
-### What the words mean
+## What the words mean
 
 The object does not label its context words. It keeps the values, in order,
 and nothing else. The meaning comes from its type: a type has **fields**, and
@@ -135,15 +112,15 @@ described by two fields of `border`, `equipment` and `build`, both numbers:
         <span class="caps-obj__field">type</span>
         <span class="caps-obj__value"><span class="caps-id caps-id--b">7</span></span>
       </div>
-      <div class="caps-obj__row fam--meta">
+      <div class="caps-obj__row fam--context">
         <span class="caps-obj__field">context count</span>
         <span class="caps-obj__value">2</span>
       </div>
-      <div class="caps-obj__row fam--meta">
+      <div class="caps-obj__row fam--context">
         <span class="caps-obj__field">context 0</span>
         <span class="caps-obj__value">a number</span>
       </div>
-      <div class="caps-obj__row fam--meta">
+      <div class="caps-obj__row fam--context">
         <span class="caps-obj__field">context 1</span>
         <span class="caps-obj__value">a number</span>
       </div>
@@ -178,15 +155,15 @@ described by two fields of `border`, `equipment` and `build`, both numbers:
         <span class="caps-obj__field">ring.parent</span>
         <span class="caps-obj__value"><span class="caps-id caps-id--b">7</span></span>
       </div>
-      <div class="caps-obj__row fam--meta">
+      <div class="caps-obj__row fam--context">
         <span class="caps-obj__field">kind</span>
         <span class="caps-obj__value">0 number</span>
       </div>
-      <div class="caps-obj__row fam--meta">
+      <div class="caps-obj__row fam--context">
         <span class="caps-obj__field">position</span>
         <span class="caps-obj__value">0</span>
       </div>
-      <div class="caps-obj__row fam--meta">
+      <div class="caps-obj__row fam--context">
         <span class="caps-obj__field">run</span>
         <span class="caps-obj__value">one word</span>
       </div>
@@ -203,15 +180,15 @@ described by two fields of `border`, `equipment` and `build`, both numbers:
         <span class="caps-obj__field">ring.parent</span>
         <span class="caps-obj__value"><span class="caps-id caps-id--b">7</span></span>
       </div>
-      <div class="caps-obj__row fam--meta">
+      <div class="caps-obj__row fam--context">
         <span class="caps-obj__field">kind</span>
         <span class="caps-obj__value">0 number</span>
       </div>
-      <div class="caps-obj__row fam--meta">
+      <div class="caps-obj__row fam--context">
         <span class="caps-obj__field">position</span>
         <span class="caps-obj__value">1</span>
       </div>
-      <div class="caps-obj__row fam--meta">
+      <div class="caps-obj__row fam--context">
         <span class="caps-obj__field">run</span>
         <span class="caps-obj__value">one word</span>
       </div>
@@ -235,18 +212,18 @@ The root keeps its world the same way. Its context words, `limit`,
 `frontier`, `mint` and the rest, are described by the fields of the type
 `root`: numbers, and one id, `free_ids`.
 
-### A list with a run
+## A list with a run
 
 The bases of a type are a list: as many ids as there are bases. This is what
 `run` is for. The type `module` (id 5) keeps its bases in its context:
 
 ```{raw} html
 <div class="caps-bytes">
-  <div class="caps-bytes__seg fam--meta">
+  <div class="caps-bytes__seg fam--context">
     <div class="caps-bytes__cells">
       <span class="caps-bytes__cell"><b>02</b><i>2 words</i></span>
     </div>
-    <div class="caps-bytes__cap">context count (prefix)</div>
+    <div class="caps-bytes__cap">context count (prefix, <code>context.short</code>)</div>
   </div>
   <div class="caps-bytes__seg caps-bytes__seg--pad">
     <div class="caps-bytes__cells">
@@ -254,13 +231,13 @@ The bases of a type are a list: as many ids as there are bases. This is what
     </div>
     <div class="caps-bytes__cap">words</div>
   </div>
-  <div class="caps-bytes__seg fam--meta">
+  <div class="caps-bytes__seg fam--context">
     <div class="caps-bytes__cells">
       <span class="caps-bytes__cell caps-bytes__cell--word"><b>1</b><i>8 bytes</i></span>
     </div>
     <div class="caps-bytes__cap">context word 0: the number of bases</div>
   </div>
-  <div class="caps-bytes__seg fam--meta">
+  <div class="caps-bytes__seg fam--context">
     <div class="caps-bytes__cells">
       <span class="caps-bytes__cell caps-bytes__cell--word"><b><span class="caps-id caps-id--c">4</span></b><i>8 bytes</i></span>
     </div>
@@ -284,15 +261,15 @@ The bases of a type are a list: as many ids as there are bases. This is what
         <span class="caps-obj__field">ring.parent</span>
         <span class="caps-obj__value"><span class="caps-id caps-id--c">4</span></span>
       </div>
-      <div class="caps-obj__row fam--meta">
+      <div class="caps-obj__row fam--context">
         <span class="caps-obj__field">kind</span>
         <span class="caps-obj__value">0 number</span>
       </div>
-      <div class="caps-obj__row fam--meta">
+      <div class="caps-obj__row fam--context">
         <span class="caps-obj__field">position</span>
         <span class="caps-obj__value">0</span>
       </div>
-      <div class="caps-obj__row fam--meta">
+      <div class="caps-obj__row fam--context">
         <span class="caps-obj__field">run</span>
         <span class="caps-obj__value">one word</span>
       </div>
@@ -309,15 +286,15 @@ The bases of a type are a list: as many ids as there are bases. This is what
         <span class="caps-obj__field">ring.parent</span>
         <span class="caps-obj__value"><span class="caps-id caps-id--c">4</span></span>
       </div>
-      <div class="caps-obj__row fam--meta">
+      <div class="caps-obj__row fam--context">
         <span class="caps-obj__field">kind</span>
         <span class="caps-obj__value">1 id</span>
       </div>
-      <div class="caps-obj__row fam--meta">
+      <div class="caps-obj__row fam--context">
         <span class="caps-obj__field">position</span>
         <span class="caps-obj__value">1</span>
       </div>
-      <div class="caps-obj__row fam--meta">
+      <div class="caps-obj__row fam--context">
         <span class="caps-obj__field">run</span>
         <span class="caps-obj__value">0, counted by word 0</span>
       </div>
@@ -334,7 +311,7 @@ The bases of a type are a list: as many ids as there are bases. This is what
 There are two counts here: the context count in the prefix, 2, is the number
 of words; `count` is a word inside the context, 1, the number of bases.
 
-### What the arena does with them
+## What the arena does with them
 
 A context word that a field says is an id is a reference like any other. The
 object `type` (4) cannot be released as long as `module` holds 4 in its
@@ -343,10 +320,66 @@ describes is only a number to the arena: whoever put an id there takes it
 away first. A reader that knows the fields can call the words by name: the
 equipment of `original`, not its context word 0.
 
-### The limit
+## The long form
 
-The count is one byte, so a context holds at most 255 words, which is 2040
-bytes (2041 with the count). The count sits in the prefix, so a reader that
-does not know the type can still step over the context: its size is the count
-times 8. Data that does not fit, more than 255 words or bytes rather than
-words, is payload.
+A 1-byte count reaches 255 words, which is 2040 bytes (2041 with the count). A
+larger context sets `context.long` instead, and its count takes 8 bytes,
+little endian. A border-like object of type 7 with a context of 300 words:
+
+```{raw} html
+<div class="caps-bytes">
+  <div class="caps-bytes__seg caps-bytes__seg--gate">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>05</b><i>0000 0101</i></span>
+    </div>
+    <div class="caps-bytes__cap">gate</div>
+  </div>
+  <div class="caps-bytes__seg caps-bytes__seg--c1">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>81</b><i>1000 0001</i></span>
+    </div>
+    <div class="caps-bytes__cap">caps 1</div>
+  </div>
+  <div class="caps-bytes__seg fam--type">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>07</b><i>id 7</i></span>
+    </div>
+    <div class="caps-bytes__cap">type</div>
+  </div>
+  <div class="caps-bytes__seg fam--context">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>2C</b><i>low</i></span>
+      <span class="caps-bytes__cell"><b>01</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b><i>high</i></span>
+    </div>
+    <div class="caps-bytes__cap">context count = 300</div>
+  </div>
+  <div class="caps-bytes__seg caps-bytes__seg--pad">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>00</b><i>×5</i></span>
+    </div>
+    <div class="caps-bytes__cap">pad to 16</div>
+  </div>
+  <div class="caps-bytes__seg fam--context">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell caps-bytes__cell--wide"><b>…</b><i>300 words, 2400 bytes</i></span>
+    </div>
+    <div class="caps-bytes__cap">context words</div>
+  </div>
+</div>
+```
+
+1. Gate `05`: caps byte 1 exists and no other.
+2. Caps 1 `81` is bit 0 and bit 7: `type.short` and `context.long`.
+3. `07` is the type id. The count follows it, 8 bytes: 300 words.
+4. The prefix is 3 + 8 = 11 bytes, padded to 16. The 300 words follow, so the
+   object is 16 + 2400 = 2416 bytes.
+
+The count sits in the prefix in both forms, so a reader that does not know the
+type can still step over the context: its size is the count times 8. A
+context holds words. Bytes that are no words are payload.

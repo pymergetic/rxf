@@ -33,7 +33,12 @@
           <div class="caps-lane__field">next</div>
         </div>
       </div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__fam caps-lane__fam--magic caps-lane__fam--span1">
+        <div class="caps-lane__fam-name">magic</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">value</div>
+        </div>
+      </div>
       <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--focus caps-lane__fam--span2">
         <div class="caps-lane__fam-name">acl</div>
         <div class="caps-lane__fam-fields">
@@ -46,8 +51,8 @@
 </div>
 ```
 
-Bits 6–7 of caps byte 4, right of the {doc}`../addressing/ring`, with one free
-bit between them:
+Bits 6–7 of caps byte 4, right of the {doc}`../addressing/ring`, with
+{doc}`magic` between them:
 
 ```
 bit 6   allow    word: who may read or write the object

@@ -92,11 +92,11 @@ is one family of fields.
           <div class="caps-lane__field">long</div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--meta caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">meta</div>
+      <div class="caps-lane__fam caps-lane__fam--context caps-lane__fam--span2">
+        <div class="caps-lane__fam-name">context</div>
         <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">magic</div>
-          <div class="caps-lane__field">context</div>
+          <div class="caps-lane__field">short</div>
+          <div class="caps-lane__field">long</div>
         </div>
       </div>
     </div>
@@ -160,7 +160,12 @@ is one family of fields.
           <div class="caps-lane__field">next</div>
         </div>
       </div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__fam caps-lane__fam--magic caps-lane__fam--span1">
+        <div class="caps-lane__fam-name">magic</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">value</div>
+        </div>
+      </div>
       <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
         <div class="caps-lane__fam-name">acl</div>
         <div class="caps-lane__fam-fields">
@@ -258,7 +263,7 @@ weight, and an object without one stands at the open end of the band.
       <div class="caps-shape__byte caps-shape__byte--1">
         <span class="caps-shape__byte-label">caps 1</span>
         <span class="caps-shape__tag caps-shape__tag--type">type</span>
-        <span class="caps-shape__tag caps-shape__tag--meta">meta</span>
+        <span class="caps-shape__tag caps-shape__tag--context">context</span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
@@ -284,7 +289,7 @@ weight, and an object without one stands at the open end of the band.
       <div class="caps-shape__byte caps-shape__byte--1">
         <span class="caps-shape__byte-label">caps 1</span>
         <span class="caps-shape__tag caps-shape__tag--type">type</span>
-        <span class="caps-shape__tag caps-shape__tag--meta">meta</span>
+        <span class="caps-shape__tag caps-shape__tag--context">context</span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
@@ -308,7 +313,7 @@ weight, and an object without one stands at the open end of the band.
       <div class="caps-shape__byte caps-shape__byte--1">
         <span class="caps-shape__byte-label">caps 1</span>
         <span class="caps-shape__tag caps-shape__tag--type">type</span>
-        <span class="caps-shape__tag caps-shape__tag--meta">meta</span>
+        <span class="caps-shape__tag caps-shape__tag--context">context</span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
@@ -332,7 +337,7 @@ weight, and an object without one stands at the open end of the band.
       <div class="caps-shape__byte caps-shape__byte--1">
         <span class="caps-shape__byte-label">caps 1</span>
         <span class="caps-shape__tag caps-shape__tag--type">type</span>
-        <span class="caps-shape__tag caps-shape__tag--meta">meta</span>
+        <span class="caps-shape__tag caps-shape__tag--context">context</span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
@@ -345,6 +350,7 @@ weight, and an object without one stands at the open end of the band.
       <div class="caps-shape__byte caps-shape__byte--4">
         <span class="caps-shape__byte-label">caps 4</span>
         <span class="caps-shape__tag caps-shape__tag--hold">hold</span>
+        <span class="caps-shape__tag caps-shape__tag--magic">magic</span>
       </div>
       <span class="caps-shape__note">alloc: weight, span, prev, next</span>
     </div>

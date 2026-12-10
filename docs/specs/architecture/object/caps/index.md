@@ -9,8 +9,8 @@ The {doc}`../header` says which caps bytes exist. This section says what the
 bits inside them switch:
 
 - {doc}`groups` — which fields share a byte, and the shapes that use them
-- {doc}`type`, {doc}`payload`, {doc}`trash`, {doc}`meta` — caps byte 1
-- {doc}`acl` — caps byte 4, next to the tree words
+- {doc}`type`, {doc}`payload`, {doc}`trash`, {doc}`context` — caps byte 1
+- {doc}`magic`, {doc}`acl` — caps byte 4, behind the tree words
 - {doc}`version` — caps byte 3
 - {doc}`bit-map` — every bit, and what it adds
 
@@ -87,7 +87,8 @@ groups
 type
 payload
 trash
-meta
+context
+magic
 acl
 version
 bit-map

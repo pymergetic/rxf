@@ -12,8 +12,8 @@ Every bit of caps 1 to 5 and what it adds. A word is 8 bytes; *prefix*,
 | 1 | 3 | <span class="caps-tag fam--payload">payload.long</span> | 8-byte length, then that many payload bytes | prefix, end |
 | 1 | 4 | <span class="caps-tag fam--trash">trash.short</span> | 1-byte length, then that many trash bytes | prefix, end |
 | 1 | 5 | <span class="caps-tag fam--trash">trash.long</span> | 8-byte length, then that many trash bytes | prefix, end |
-| 1 | 6 | <span class="caps-tag fam--meta">meta.magic</span> | a word | words |
-| 1 | 7 | <span class="caps-tag fam--meta">meta.context</span> | 1-byte count, then that many words | prefix, context |
+| 1 | 6 | <span class="caps-tag fam--context">context.short</span> | 1-byte count, then that many words | prefix, context |
+| 1 | 7 | <span class="caps-tag fam--context">context.long</span> | 8-byte count, then that many words | prefix, context |
 | 2 | 0 | <span class="caps-tag fam--alloc">alloc.weight</span> | 1 byte, the weight class | prefix |
 | 2 | 1 | <span class="caps-tag fam--alloc">alloc.span</span> | a word | words |
 | 2 | 2 | <span class="caps-tag fam--alloc">alloc.prev</span> | a word | words |
@@ -33,7 +33,7 @@ Every bit of caps 1 to 5 and what it adds. A word is 8 bytes; *prefix*,
 | 4 | 2 | <span class="caps-tag fam--ring">ring.parent</span> | a word | words |
 | 4 | 3 | <span class="caps-tag fam--ring">ring.prev</span> | a word | words |
 | 4 | 4 | <span class="caps-tag fam--ring">ring.next</span> | a word | words |
-| 4 | 5 | free | | |
+| 4 | 5 | <span class="caps-tag fam--magic">magic.value</span> | a word | words |
 | 4 | 6 | <span class="caps-tag fam--acl">acl.allow</span> | a word | words |
 | 4 | 7 | <span class="caps-tag fam--acl">acl.deny</span> | a word | words |
 | 5 | 0–7 | free | | |

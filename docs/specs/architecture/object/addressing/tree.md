@@ -33,7 +33,12 @@
           <div class="caps-lane__field">next</div>
         </div>
       </div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__fam caps-lane__fam--magic caps-lane__fam--span1">
+        <div class="caps-lane__fam-name">magic</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">value</div>
+        </div>
+      </div>
       <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
         <div class="caps-lane__fam-name">acl</div>
         <div class="caps-lane__fam-fields">
@@ -56,8 +61,8 @@ bit 3   ring.prev     word: the id of the previous sibling
 bit 4   ring.next     word: the id of the next sibling
 ```
 
-Bit 5 is free. Bits 6–7 are the {doc}`../caps/acl` words, which are no part of
-the tree.
+Bit 5 is {doc}`../caps/magic` and bits 6–7 are the {doc}`../caps/acl` words.
+Neither is part of the tree.
 
 The tree is the third way to address an object: where it hangs, and what
 hangs under it. Two families of words make it, one from each side. The

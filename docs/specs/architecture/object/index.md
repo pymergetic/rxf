@@ -20,7 +20,7 @@ field.
 | header | gate, extension, caps bytes, extension caps bytes ({doc}`header`) | — |
 | small fields | type, payload length, trash length, name length, context count, weight; 1 or 8 bytes each | their caps bits |
 | words | 8 bytes for every set word bit | the word bits |
-| context | as many words as the context count says | `meta.context` |
+| context | as many words as the context count says | `context.short` / `context.long` |
 | payload | as many bytes as the payload length says | `payload.short` / `payload.long` |
 | name | as many bytes as the name length says | `identity.name_len` |
 | trash | as many bytes as the trash length says | `trash.short` / `trash.long` |

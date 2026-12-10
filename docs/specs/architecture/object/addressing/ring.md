@@ -33,7 +33,12 @@
           <div class="caps-lane__field">next</div>
         </div>
       </div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__fam caps-lane__fam--magic caps-lane__fam--span1">
+        <div class="caps-lane__fam-name">magic</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">value</div>
+        </div>
+      </div>
       <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
         <div class="caps-lane__fam-name">acl</div>
         <div class="caps-lane__fam-fields">
@@ -54,8 +59,8 @@ bit 3   prev      word: the id of the previous sibling
 bit 4   next      word: the id of the next sibling
 ```
 
-{doc}`hold` sits in front of it, on bits 0–1. Bit 5 is free (must be 0), and
-{doc}`../caps/acl` sits on bits 6–7.
+{doc}`hold` sits in front of it, on bits 0–1. {doc}`../caps/magic` sits behind it on bit 5 and
+{doc}`../caps/acl` on bits 6–7.
 
 The children of a holder form a circle. Every link is an id
 ({doc}`identity`), never a position, so objects can move in the band without

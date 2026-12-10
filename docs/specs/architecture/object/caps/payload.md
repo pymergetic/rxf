@@ -39,11 +39,11 @@
           <div class="caps-lane__field">long</div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--meta caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">meta</div>
+      <div class="caps-lane__fam caps-lane__fam--context caps-lane__fam--span2">
+        <div class="caps-lane__fam-name">context</div>
         <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">magic</div>
-          <div class="caps-lane__field">context</div>
+          <div class="caps-lane__field">short</div>
+          <div class="caps-lane__field">long</div>
         </div>
       </div>
     </div>

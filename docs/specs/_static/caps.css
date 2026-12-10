@@ -17,7 +17,8 @@
   --caps-fam-type: #3b82f6;
   --caps-fam-payload: #06b6d4;
   --caps-fam-trash: #78716c;
-  --caps-fam-meta: #94a3b8;
+  --caps-fam-context: #94a3b8;
+  --caps-fam-magic: #84cc16;
   --caps-fam-alloc: #22c55e;
   --caps-fam-acl: #ef4444;
   --caps-fam-identity: #14b8a6;
@@ -1007,7 +1008,8 @@
 .caps-lane__fam--type, .caps-shape__tag--type, .fam--type { --fam: var(--caps-fam-type); }
 .caps-lane__fam--payload, .caps-shape__tag--payload, .fam--payload { --fam: var(--caps-fam-payload); }
 .caps-lane__fam--trash, .caps-shape__tag--trash, .fam--trash { --fam: var(--caps-fam-trash); }
-.caps-lane__fam--meta, .caps-shape__tag--meta, .fam--meta { --fam: var(--caps-fam-meta); }
+.caps-lane__fam--context, .caps-shape__tag--context, .fam--context { --fam: var(--caps-fam-context); }
+.caps-lane__fam--magic, .caps-shape__tag--magic, .fam--magic { --fam: var(--caps-fam-magic); }
 .caps-lane__fam--alloc, .caps-shape__tag--alloc, .fam--alloc { --fam: var(--caps-fam-alloc); }
 .caps-lane__fam--acl, .caps-shape__tag--acl, .fam--acl { --fam: var(--caps-fam-acl); }
 .caps-lane__fam--identity, .caps-shape__tag--identity, .fam--identity { --fam: var(--caps-fam-identity); }
