@@ -18,9 +18,10 @@
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--focus caps-lane__fam--span4">
+      <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--focus caps-lane__fam--span5">
         <div class="caps-lane__fam-name">alloc</div>
         <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">size</div>
           <div class="caps-lane__field">count</div>
           <div class="caps-lane__field">prev</div>
           <div class="caps-lane__field">next</div>
@@ -35,26 +36,27 @@
         </div>
       </div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
     </div>
   </div>
 </div>
 ```
 
-Bits 0–5 of caps byte 4: where an object stands in the band, how the band is
+Bits 0–6 of caps byte 4: where an object stands in the band, how the band is
 ordered, and how big the arena is.
 
 ```
-bit 0   count     word: how many id/address pairs the object holds
-bit 1   prev      word: position of the alloc object before it in the ring
-bit 2   next      word: position of the alloc object after it in the ring
-bit 3   reserve   word: the free room wanted in front of a border
-bit 4   offset    word: the physical address of the first byte of the arena
-bit 5   size      word: the size of the arena in bytes
+bit 0   size      word: how many id/address pairs the object has room for
+bit 1   count     word: how many id/address pairs it holds
+bit 2   prev      word: position of the alloc object before it in the ring
+bit 3   next      word: position of the alloc object after it in the ring
+bit 4   reserve   word: the free room wanted in front of a border
+bit 5   offset    word: the physical address of the first byte of the arena
+bit 6   size      word: the size of the arena in bytes
 ```
 
-Bits 6–7 are free (must be 0). `reserve` belongs to the borders. `offset` and
-`size`, the `arena` words, belong to the root alone.
+Bit 7 is free (must be 0). `reserve` belongs to the borders. `offset` and
+`size` of the `arena` belong to the root alone; the `size` of the `alloc`
+words is a different word, the room of one table.
 
 A **position** is a number of bytes from the start of the band. It is not an
 id: an id ({doc}`identity`) stays the same when an object moves, a position
@@ -63,9 +65,9 @@ is rewritten. Position is the first of the three ways an object is addressed
 
 ## Alloc objects
 
-An object with `count` is an **alloc object**: a table from ids to positions.
-Its payload holds `count` pairs of 16 bytes, an id and then the position of
-the object that has it. `prev` and `next` close the alloc objects into a ring,
+An object with `size` and `count` is an **alloc object**: a table from ids to
+positions. Its payload has room for `size` pairs of 16 bytes, an id and then
+the position of the object that has it, and `count` of them are in use. `prev` and `next` close the alloc objects into a ring,
 by position, as the ids are closed in the circle of {doc}`identity`. The root
 is the first one: its `prev` is the last alloc object, and the `next` of the
 last is the root. With the root alone, both point to the root itself.
@@ -79,28 +81,28 @@ after it. The picture is not to scale:
 <div class="caps-band">
   <div class="caps-band__block" style="flex-grow: 150">
     <div class="caps-band__name">root</div>
-    <div class="caps-band__size">id 0, 8296 bytes</div>
+    <div class="caps-band__size">id 0, 8304 bytes</div>
     <div class="caps-band__at">at 0</div>
   </div>
   <div class="caps-band__block caps-band__block--a" style="flex-grow: 90">
     <div class="caps-band__name">pymergetic</div>
     <div class="caps-band__size">id 1, 96 bytes</div>
-    <div class="caps-band__at">at 8296</div>
+    <div class="caps-band__at">at 8304</div>
   </div>
   <div class="caps-band__block caps-band__block--b" style="flex-grow: 80">
     <div class="caps-band__name">rxf</div>
     <div class="caps-band__size">id 2, 88 bytes</div>
-    <div class="caps-band__at">at 8392</div>
+    <div class="caps-band__at">at 8400</div>
   </div>
   <div class="caps-band__block caps-band__block--d" style="flex-grow: 110">
     <div class="caps-band__name">509 objects</div>
     <div class="caps-band__size">ids 3 to 511, 32576 bytes</div>
-    <div class="caps-band__at">at 8480</div>
+    <div class="caps-band__at">at 8488</div>
   </div>
   <div class="caps-band__block caps-band__block--c" style="flex-grow: 170">
     <div class="caps-band__name">alloc object</div>
-    <div class="caps-band__size">id 512, 16448 bytes</div>
-    <div class="caps-band__at">at 41056</div>
+    <div class="caps-band__size">id 512, 16456 bytes</div>
+    <div class="caps-band__at">at 41064</div>
   </div>
 </div>
 <div class="caps-objs">
@@ -112,16 +114,20 @@ after it. The picture is not to scale:
     </div>
     <div class="caps-obj__rows">
       <div class="caps-obj__row fam--alloc">
+        <span class="caps-obj__field">alloc.size</span>
+        <span class="caps-obj__value">512</span>
+      </div>
+      <div class="caps-obj__row fam--alloc">
         <span class="caps-obj__field">alloc.count</span>
         <span class="caps-obj__value">512</span>
       </div>
       <div class="caps-obj__row fam--alloc">
         <span class="caps-obj__field">alloc.prev</span>
-        <span class="caps-obj__value"><span class="caps-pos caps-pos--c">41056</span></span>
+        <span class="caps-obj__value"><span class="caps-pos caps-pos--c">41064</span></span>
       </div>
       <div class="caps-obj__row fam--alloc">
         <span class="caps-obj__field">alloc.next</span>
-        <span class="caps-obj__value"><span class="caps-pos caps-pos--c">41056</span></span>
+        <span class="caps-obj__value"><span class="caps-pos caps-pos--c">41064</span></span>
       </div>
       <div class="caps-obj__row fam--arena">
         <span class="caps-obj__field">arena.offset</span>
@@ -131,29 +137,25 @@ after it. The picture is not to scale:
         <span class="caps-obj__field">arena.size</span>
         <span class="caps-obj__value">0x10000000</span>
       </div>
-      <div class="caps-obj__row fam--payload">
-        <span class="caps-obj__field">payload</span>
-        <span class="caps-obj__value">8192 bytes, room for 512 pairs</span>
-      </div>
-      <div class="caps-obj__row fam--payload">
+      <div class="caps-obj__row fam--alloc">
         <span class="caps-obj__field">pair 0</span>
         <span class="caps-obj__value"><span class="caps-id">0</span> at <span class="caps-pos">0</span></span>
       </div>
-      <div class="caps-obj__row fam--payload">
+      <div class="caps-obj__row fam--alloc">
         <span class="caps-obj__field">pair 1</span>
-        <span class="caps-obj__value"><span class="caps-id caps-id--a">1</span> at <span class="caps-pos caps-pos--a">8296</span></span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--a">1</span> at <span class="caps-pos caps-pos--a">8304</span></span>
       </div>
-      <div class="caps-obj__row fam--payload">
+      <div class="caps-obj__row fam--alloc">
         <span class="caps-obj__field">pair 2</span>
-        <span class="caps-obj__value"><span class="caps-id caps-id--b">2</span> at <span class="caps-pos caps-pos--b">8392</span></span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--b">2</span> at <span class="caps-pos caps-pos--b">8400</span></span>
       </div>
-      <div class="caps-obj__row fam--payload">
+      <div class="caps-obj__row fam--alloc">
         <span class="caps-obj__field">pairs 3 to 510</span>
         <span class="caps-obj__value">…</span>
       </div>
-      <div class="caps-obj__row fam--payload">
+      <div class="caps-obj__row fam--alloc">
         <span class="caps-obj__field">pair 511</span>
-        <span class="caps-obj__value"><span class="caps-id caps-id--d">511</span> at <span class="caps-pos caps-pos--d">40992</span></span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--d">511</span> at <span class="caps-pos caps-pos--d">41000</span></span>
       </div>
     </div>
   </div>
@@ -163,6 +165,10 @@ after it. The picture is not to scale:
       <span class="caps-obj__name">alloc object</span>
     </div>
     <div class="caps-obj__rows">
+      <div class="caps-obj__row fam--alloc">
+        <span class="caps-obj__field">alloc.size</span>
+        <span class="caps-obj__value">1024</span>
+      </div>
       <div class="caps-obj__row fam--alloc">
         <span class="caps-obj__field">alloc.count</span>
         <span class="caps-obj__value">1</span>
@@ -175,39 +181,34 @@ after it. The picture is not to scale:
         <span class="caps-obj__field">alloc.next</span>
         <span class="caps-obj__value"><span class="caps-pos">0</span></span>
       </div>
-      <div class="caps-obj__row fam--payload">
-        <span class="caps-obj__field">payload</span>
-        <span class="caps-obj__value">16384 bytes, room for 1024 pairs</span>
-      </div>
-      <div class="caps-obj__row fam--payload">
+      <div class="caps-obj__row fam--alloc">
         <span class="caps-obj__field">pair 0</span>
-        <span class="caps-obj__value"><span class="caps-id caps-id--c">512</span> at <span class="caps-pos caps-pos--c">41056</span></span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--c">512</span> at <span class="caps-pos caps-pos--c">41064</span></span>
       </div>
     </div>
   </div>
 </div>
 ```
 
-1. `count` is 512, and the root's payload of 8192 bytes has room for exactly 512
-   pairs: the root is full. A pair is the id and the position: the object `2`
-   stands at 8392, and the object `511`, the last one in the root, at 40992.
-2. The root is the first alloc object. Its `next` is the position 41056, where
-   the second one stands, and its `prev` is 41056 too: the second one is also
+1. `size` is 512, the room of the root, and `count` is 512 too: the root is full. A pair is the id and the position: the object `2`
+   stands at 8400, and the object `511`, the last one in the root, at 41000.
+2. The root is the first alloc object. Its `next` is the position 41064, where
+   the second one stands, and its `prev` is 41064 too: the second one is also
    the last, so the ring closes on it.
-3. The second one, id 512, has `count` 1: it has room for 1024 pairs, twice
-   as many as the root, and uses one, its own. Its `prev` is 0, the position
+3. The second one, id 512, has `size` 1024, twice as many as the root, and
+   `count` 1: it uses one pair, its own. Its `prev` is 0, the position
    of the root, and its `next` is 0 as well: after the last comes the root
    again.
 4. `arena.offset` is 0x40000000: the first byte of the arena, the byte where
    the root begins, lies at this physical address. `arena.size` is 0x10000000:
    the arena is 256 MiB. A position is counted from the first byte, so the
-   object at position 8296 lies at the physical address 0x40002068.
-5. The sizes add up. A payload of 8192 bytes needs `payload.long`, so the
-   prefix of the root is the gate, four caps bytes, the type and an 8-byte
-   length: 14 bytes, padded to 16. With 11 words of 8 bytes (three of
-   identity, two of hold, one of magic, three of alloc, two of arena) and the
-   payload that makes 16 + 88 + 8192 = 8296. The alloc object `512` is 16 +
-   6 × 8 + 16384 = 16448: six words, three of identity and three of alloc.
+   object at position 8304 lies at the physical address 0x40002070.
+5. The sizes add up. The payload is 16 × `size`, 8192 bytes, and needs
+   `payload.long`, so the prefix of the root is the gate, four caps bytes, the type and an 8-byte
+   length: 14 bytes, padded to 16. With 12 words of 8 bytes (three of
+   identity, two of hold, one of magic, four of alloc, two of arena) and the
+   payload that makes 16 + 96 + 8192 = 8304. The alloc object `512` is 16 +
+   7 × 8 + 16384 = 16456: seven words, three of identity and four of alloc.
 
 ### Finding an id
 
@@ -225,14 +226,14 @@ after another, instead of walking the whole band:
       <td><span class="caps-pos">0</span>, the root</td>
       <td>id 511</td>
       <td><span class="caps-verdict caps-verdict--again">no</span></td>
-      <td>go to <code>next</code>, <span class="caps-pos caps-pos--c">41056</span></td>
+      <td>go to <code>next</code>, <span class="caps-pos caps-pos--c">41064</span></td>
     </tr>
     <tr>
       <td>2</td>
-      <td><span class="caps-pos caps-pos--c">41056</span></td>
+      <td><span class="caps-pos caps-pos--c">41064</span></td>
       <td>id 512</td>
       <td><span class="caps-verdict caps-verdict--ok">yes</span></td>
-      <td>found: the object stands at 41056</td>
+      <td>found: the object stands at 41064</td>
     </tr>
   </tbody>
 </table>
@@ -267,8 +268,8 @@ have room, and a later insert uses it.
 
 ### How the tables grow
 
-An alloc object never grows. Its room is its payload, `payload length / 16`
-pairs, and `count` says how many of them are in use. When the last table is
+An alloc object never grows. Its room is `size` pairs, a payload of
+16 × `size` bytes, and `count` says how many of them are in use. When the last table is
 full, a new alloc object is made behind it, as the last of the ring, and its
 own pair is the first in it. The first table has 512 pairs and every one
 after it has twice as many, up to 2^20 pairs, 16 MiB; from there on every new

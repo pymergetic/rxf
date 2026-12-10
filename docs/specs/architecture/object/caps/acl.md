@@ -146,7 +146,7 @@ stay where they are:
   </div>
   <div class="caps-bytes__seg caps-bytes__seg--c4">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>01</b><i>0000 0001</i></span>
+      <span class="caps-bytes__cell"><b>02</b><i>0000 0010</i></span>
     </div>
     <div class="caps-bytes__cap">caps 4</div>
   </div>
@@ -184,5 +184,5 @@ stay where they are:
 ```
 
 Gate `35` names caps 1, caps 3 and caps 4. Caps 3 `03` is bit 0 and bit 1,
-`acl.allow` and `acl.deny`. Caps 4 `01` is bit 0, `alloc.count`. The object is
+`acl.allow` and `acl.deny`. Caps 4 `02` is bit 1, `alloc.count`. The object is
 32 bytes.

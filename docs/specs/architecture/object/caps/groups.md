@@ -160,9 +160,10 @@ is one family of fields.
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--span4">
+      <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--span5">
         <div class="caps-lane__fam-name">alloc</div>
         <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">size</div>
           <div class="caps-lane__field">count</div>
           <div class="caps-lane__field">prev</div>
           <div class="caps-lane__field">next</div>
@@ -176,7 +177,6 @@ is one family of fields.
           <div class="caps-lane__field">size</div>
         </div>
       </div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
     </div>
   </div>
@@ -344,7 +344,7 @@ stands in the section between two borders.
         <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
         <span class="caps-shape__tag caps-shape__tag--arena">arena</span>
       </div>
-      <span class="caps-shape__note">alloc: count, prev, next</span>
+      <span class="caps-shape__note">alloc: size, count, prev, next</span>
     </div>
   </div>
 
@@ -364,7 +364,7 @@ stands in the section between two borders.
         <span class="caps-shape__byte-label">caps 4</span>
         <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
       </div>
-      <span class="caps-shape__note">alloc: count, prev, next</span>
+      <span class="caps-shape__note">alloc: size, count, prev, next</span>
     </div>
   </div>
 
