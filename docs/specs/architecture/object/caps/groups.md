@@ -190,7 +190,10 @@ is one family of fields.
 
 Typical objects turn only some caps bytes on. Each shape lists the bytes it
 needs and, inside each byte, the families it uses. Family colours match the
-lanes above; the left edge of a byte block marks which caps byte it is.
+lanes above; the left edge of a byte block marks which caps byte it is. A
+dashed tag is optional. Where `alloc` appears, the note names the words of it
+that the shape carries: the weight puts an object into the section of that
+weight, and an object without one stands at the open end of the band.
 
 ```{raw} html
 <div class="caps-shapes">
@@ -202,6 +205,11 @@ lanes above; the left edge of a byte block marks which caps byte it is.
         <span class="caps-shape__tag caps-shape__tag--type">type</span>
         <span class="caps-shape__tag caps-shape__tag--payload">payload</span>
       </div>
+      <div class="caps-shape__byte caps-shape__byte--2">
+        <span class="caps-shape__byte-label">caps 2</span>
+        <span class="caps-shape__tag caps-shape__tag--alloc caps-shape__tag--opt">alloc</span>
+      </div>
+      <span class="caps-shape__note">alloc: weight</span>
     </div>
   </div>
 
@@ -213,6 +221,10 @@ lanes above; the left edge of a byte block marks which caps byte it is.
         <span class="caps-shape__tag caps-shape__tag--type">type</span>
         <span class="caps-shape__tag caps-shape__tag--payload">payload</span>
       </div>
+      <div class="caps-shape__byte caps-shape__byte--2">
+        <span class="caps-shape__byte-label">caps 2</span>
+        <span class="caps-shape__tag caps-shape__tag--alloc caps-shape__tag--opt">alloc</span>
+      </div>
       <div class="caps-shape__byte caps-shape__byte--3">
         <span class="caps-shape__byte-label">caps 3</span>
         <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
@@ -221,6 +233,7 @@ lanes above; the left edge of a byte block marks which caps byte it is.
         <span class="caps-shape__byte-label">caps 4</span>
         <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
       </div>
+      <span class="caps-shape__note">alloc: weight</span>
     </div>
   </div>
 
@@ -230,6 +243,10 @@ lanes above; the left edge of a byte block marks which caps byte it is.
       <div class="caps-shape__byte caps-shape__byte--1">
         <span class="caps-shape__byte-label">caps 1</span>
         <span class="caps-shape__tag caps-shape__tag--type">type</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--2">
+        <span class="caps-shape__byte-label">caps 2</span>
+        <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--3">
         <span class="caps-shape__byte-label">caps 3</span>
@@ -241,6 +258,81 @@ lanes above; the left edge of a byte block marks which caps byte it is.
         <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
         <span class="caps-shape__tag caps-shape__tag--hold">hold</span>
       </div>
+      <span class="caps-shape__note">alloc: weight</span>
+    </div>
+  </div>
+
+  <div class="caps-shape">
+    <div class="caps-shape__name">type</div>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--meta">meta</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--2">
+        <span class="caps-shape__byte-label">caps 2</span>
+        <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--3">
+        <span class="caps-shape__byte-label">caps 3</span>
+        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
+        <span class="caps-shape__tag caps-shape__tag--version caps-shape__tag--opt">version</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--4">
+        <span class="caps-shape__byte-label">caps 4</span>
+        <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
+        <span class="caps-shape__tag caps-shape__tag--hold caps-shape__tag--opt">hold</span>
+      </div>
+      <span class="caps-shape__note">alloc: weight</span>
+    </div>
+  </div>
+
+  <div class="caps-shape">
+    <div class="caps-shape__name">field</div>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--meta">meta</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--2">
+        <span class="caps-shape__byte-label">caps 2</span>
+        <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--3">
+        <span class="caps-shape__byte-label">caps 3</span>
+        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--4">
+        <span class="caps-shape__byte-label">caps 4</span>
+        <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
+      </div>
+      <span class="caps-shape__note">alloc: weight</span>
+    </div>
+  </div>
+
+  <div class="caps-shape">
+    <div class="caps-shape__name">border</div>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--meta">meta</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--2">
+        <span class="caps-shape__byte-label">caps 2</span>
+        <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--3">
+        <span class="caps-shape__byte-label">caps 3</span>
+        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--4">
+        <span class="caps-shape__byte-label">caps 4</span>
+        <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
+      </div>
+      <span class="caps-shape__note">alloc: weight, prev, next, reserve</span>
     </div>
   </div>
 
@@ -264,6 +356,7 @@ lanes above; the left edge of a byte block marks which caps byte it is.
         <span class="caps-shape__byte-label">caps 4</span>
         <span class="caps-shape__tag caps-shape__tag--hold">hold</span>
       </div>
+      <span class="caps-shape__note">alloc: weight, span, prev, next</span>
     </div>
   </div>
 

@@ -342,6 +342,19 @@
   white-space: nowrap;
 }
 
+/* an optional tag: the object may or may not have it */
+.caps-shape__tag--opt {
+  border-style: dashed;
+}
+
+/* what a shape carries of a family, in words */
+.caps-shape__note {
+  align-self: center;
+  margin-left: auto;
+  color: var(--color-foreground-muted);
+  font-size: 0.72rem;
+}
+
 /* ---- object ids, cards and references ------------------------------------ */
 
 .caps-id {
