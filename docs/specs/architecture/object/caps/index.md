@@ -10,7 +10,7 @@ bits inside them switch:
 
 - {doc}`groups` — which fields share a byte, and the shapes that use them
 - {doc}`type`, {doc}`payload`, {doc}`trash`, {doc}`context` — caps byte 1
-- {doc}`magic`, {doc}`acl` — caps byte 3, behind the tree words
+- {doc}`acl`, {doc}`magic` — caps byte 3, in front of and behind the tree words
 - {doc}`version` — caps byte 2
 - {doc}`bit-map` — every bit, and what it adds
 

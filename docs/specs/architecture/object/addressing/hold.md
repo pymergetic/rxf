@@ -18,6 +18,13 @@
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
     <div class="caps-lane__bits">
+      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
+        <div class="caps-lane__fam-name">acl</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">allow</div>
+          <div class="caps-lane__field">deny</div>
+        </div>
+      </div>
       <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--focus caps-lane__fam--span2">
         <div class="caps-lane__fam-name">hold</div>
         <div class="caps-lane__fam-fields">
@@ -39,27 +46,20 @@
           <div class="caps-lane__field">value</div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">acl</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">allow</div>
-          <div class="caps-lane__field">deny</div>
-        </div>
-      </div>
     </div>
   </div>
 </div>
 ```
 
-Bits 0–1 of caps byte 3, the holder's side of the {doc}`ring`:
+Bits 2–3 of caps byte 3, the holder's side of the {doc}`ring`:
 
 ```
-bit 0   head    word: the id of the first child; 0 when there is none
-bit 1   count   word: how many children the ring holds
+bit 2   head    word: the id of the first child; 0 when there is none
+bit 3   count   word: how many children the ring holds
 ```
 
-The {doc}`ring` follows on bits 2–4. {doc}`../caps/magic` sits on bit 5 and
-{doc}`../caps/acl` on bits 6–7.
+{doc}`../caps/acl` sits in front of it, on bits 0–1. The {doc}`ring` follows on
+bits 4–6, and {doc}`../caps/magic` on bit 7.
 
 The holder knows two things about its children: where to start, and how many
 there are. The children themselves know the rest ({doc}`ring`). Together they

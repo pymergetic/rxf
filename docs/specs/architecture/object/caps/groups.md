@@ -127,6 +127,13 @@ is one family of fields.
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
     <div class="caps-lane__bits">
+      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
+        <div class="caps-lane__fam-name">acl</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">allow</div>
+          <div class="caps-lane__field">deny</div>
+        </div>
+      </div>
       <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--span2">
         <div class="caps-lane__fam-name">hold</div>
         <div class="caps-lane__fam-fields">
@@ -146,13 +153,6 @@ is one family of fields.
         <div class="caps-lane__fam-name">magic</div>
         <div class="caps-lane__fam-fields">
           <div class="caps-lane__field">value</div>
-        </div>
-      </div>
-      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">acl</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">allow</div>
-          <div class="caps-lane__field">deny</div>
         </div>
       </div>
     </div>

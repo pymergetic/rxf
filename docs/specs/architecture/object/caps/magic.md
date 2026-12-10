@@ -18,6 +18,13 @@
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
     <div class="caps-lane__bits">
+      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
+        <div class="caps-lane__fam-name">acl</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">allow</div>
+          <div class="caps-lane__field">deny</div>
+        </div>
+      </div>
       <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--span2">
         <div class="caps-lane__fam-name">hold</div>
         <div class="caps-lane__fam-fields">
@@ -39,22 +46,15 @@
           <div class="caps-lane__field">value</div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">acl</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">allow</div>
-          <div class="caps-lane__field">deny</div>
-        </div>
-      </div>
     </div>
   </div>
 </div>
 ```
 
-Bit 5 of caps byte 3, between the {doc}`../addressing/ring` and {doc}`acl`:
+Bit 7 of caps byte 3, behind the {doc}`../addressing/ring`:
 
 ```
-bit 5   value    word: the stamp
+bit 7   value    word: the stamp
 ```
 
 `magic` is a stamp. The root carries it, and opening a band checks it: a band
@@ -102,7 +102,7 @@ An object with a short type, the stamp and the two acl words:
   </div>
   <div class="caps-bytes__seg caps-bytes__seg--c3">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>E0</b><i>1110 0000</i></span>
+      <span class="caps-bytes__cell"><b>83</b><i>1000 0011</i></span>
     </div>
     <div class="caps-bytes__cap">caps 3</div>
   </div>
@@ -118,21 +118,21 @@ An object with a short type, the stamp and the two acl words:
     </div>
     <div class="caps-bytes__cap">pad to 8</div>
   </div>
-  <div class="caps-bytes__seg fam--magic">
+  <div class="caps-bytes__seg fam--acl">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell caps-bytes__cell--word"><b>magic</b><i>8 bytes</i></span>
+      <span class="caps-bytes__cell caps-bytes__cell--word"><b>allow</b><i>8 bytes</i></span>
     </div>
     <div class="caps-bytes__cap">at 8</div>
   </div>
   <div class="caps-bytes__seg fam--acl">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell caps-bytes__cell--word"><b>allow</b><i>8 bytes</i></span>
+      <span class="caps-bytes__cell caps-bytes__cell--word"><b>deny</b><i>8 bytes</i></span>
     </div>
     <div class="caps-bytes__cap">at 16</div>
   </div>
-  <div class="caps-bytes__seg fam--acl">
+  <div class="caps-bytes__seg fam--magic">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell caps-bytes__cell--word"><b>deny</b><i>8 bytes</i></span>
+      <span class="caps-bytes__cell caps-bytes__cell--word"><b>magic</b><i>8 bytes</i></span>
     </div>
     <div class="caps-bytes__cap">at 24</div>
   </div>
@@ -140,7 +140,8 @@ An object with a short type, the stamp and the two acl words:
 ```
 
 1. Gate `15`: bit 2 and bit 4 name caps 1 and caps 3.
-2. Caps 3 `E0` is bits 5, 6 and 7: `magic.value`, `acl.allow` and `acl.deny`.
+2. Caps 3 `83` is bit 0, bit 1 and bit 7: `acl.allow`, `acl.deny` and
+   `magic.value`.
 3. The prefix is 4 bytes, padded to 8, so the words start at 8. Bit order puts
-   `magic` before `allow` and `deny`: the stamp at 8, `allow` at 16, `deny`
-   at 24. The object is 32 bytes.
+   `allow` and `deny` before `magic`: `allow` at 8, `deny` at 16, the stamp at
+   24. The object is 32 bytes.

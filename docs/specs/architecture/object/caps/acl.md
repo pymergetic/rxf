@@ -18,6 +18,13 @@
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
     <div class="caps-lane__bits">
+      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--focus caps-lane__fam--span2">
+        <div class="caps-lane__fam-name">acl</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">allow</div>
+          <div class="caps-lane__field">deny</div>
+        </div>
+      </div>
       <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--span2">
         <div class="caps-lane__fam-name">hold</div>
         <div class="caps-lane__fam-fields">
@@ -39,24 +46,17 @@
           <div class="caps-lane__field">value</div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--focus caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">acl</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">allow</div>
-          <div class="caps-lane__field">deny</div>
-        </div>
-      </div>
     </div>
   </div>
 </div>
 ```
 
-Bits 6–7 of caps byte 3, right of the {doc}`../addressing/ring`, with
-{doc}`magic` between them:
+Bits 0–1 of caps byte 3, in front of the {doc}`../addressing/hold` and the
+{doc}`../addressing/ring`:
 
 ```
-bit 6   allow    word: who may read or write the object
-bit 7   deny     word: who is refused, and why
+bit 0   allow    word: who may read or write the object
+bit 1   deny     word: who is refused, and why
 ```
 
 The format fixes the two places, not what the numbers mean: a mask, an owner
@@ -83,7 +83,7 @@ An object with a short type and the two acl words:
   </div>
   <div class="caps-bytes__seg caps-bytes__seg--c3">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>C0</b><i>1100 0000</i></span>
+      <span class="caps-bytes__cell"><b>03</b><i>0000 0011</i></span>
     </div>
     <div class="caps-bytes__cap">caps 3</div>
   </div>
@@ -115,7 +115,7 @@ An object with a short type and the two acl words:
 ```
 
 1. Gate `15`: bit 2 and bit 4 name caps 1 and caps 3.
-2. Caps 3 `C0` is bit 6 and bit 7: `acl.allow` and `acl.deny`.
+2. Caps 3 `03` is bit 0 and bit 1: `acl.allow` and `acl.deny`.
 3. The prefix is 4 bytes, padded to 8, so the words start at 8: `allow` at 8,
    `deny` at 16. The object is 24 bytes.
 
@@ -140,7 +140,7 @@ stay where they are:
   </div>
   <div class="caps-bytes__seg caps-bytes__seg--c3">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>C0</b><i>1100 0000</i></span>
+      <span class="caps-bytes__cell"><b>03</b><i>0000 0011</i></span>
     </div>
     <div class="caps-bytes__cap">caps 3</div>
   </div>
@@ -183,6 +183,6 @@ stay where they are:
 </div>
 ```
 
-Gate `35` names caps 1, caps 3 and caps 4. Caps 3 `C0` is bit 6 and bit 7,
+Gate `35` names caps 1, caps 3 and caps 4. Caps 3 `03` is bit 0 and bit 1,
 `acl.allow` and `acl.deny`. Caps 4 `01` is bit 0, `alloc.span`. The object is
 32 bytes.

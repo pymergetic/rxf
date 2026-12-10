@@ -18,6 +18,13 @@
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
     <div class="caps-lane__bits">
+      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
+        <div class="caps-lane__fam-name">acl</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">allow</div>
+          <div class="caps-lane__field">deny</div>
+        </div>
+      </div>
       <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--span2">
         <div class="caps-lane__fam-name">hold</div>
         <div class="caps-lane__fam-fields">
@@ -39,28 +46,21 @@
           <div class="caps-lane__field">value</div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">acl</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">allow</div>
-          <div class="caps-lane__field">deny</div>
-        </div>
-      </div>
     </div>
   </div>
 </div>
 ```
 
-Bits 2–4 of caps byte 3, the child's side of the tree:
+Bits 4–6 of caps byte 3, the child's side of the tree:
 
 ```
-bit 2   parent    word: the id of the holder
-bit 3   prev      word: the id of the previous sibling
-bit 4   next      word: the id of the next sibling
+bit 4   parent    word: the id of the holder
+bit 5   prev      word: the id of the previous sibling
+bit 6   next      word: the id of the next sibling
 ```
 
-{doc}`hold` sits in front of it, on bits 0–1. {doc}`../caps/magic` sits behind it on bit 5 and
-{doc}`../caps/acl` on bits 6–7.
+{doc}`hold` sits in front of it, on bits 2–3, and {doc}`../caps/acl` in front of that, on bits 0–1.
+{doc}`../caps/magic` sits behind it on bit 7.
 
 The children of a holder form a circle. Every link is an id
 ({doc}`identity`), never a position, so objects can move in the band without

@@ -18,6 +18,13 @@
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
     <div class="caps-lane__bits">
+      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
+        <div class="caps-lane__fam-name">acl</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">allow</div>
+          <div class="caps-lane__field">deny</div>
+        </div>
+      </div>
       <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--focus caps-lane__fam--span2">
         <div class="caps-lane__fam-name">hold</div>
         <div class="caps-lane__fam-fields">
@@ -39,29 +46,22 @@
           <div class="caps-lane__field">value</div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">acl</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">allow</div>
-          <div class="caps-lane__field">deny</div>
-        </div>
-      </div>
     </div>
   </div>
 </div>
 ```
 
-The tree words are the first five bits of caps byte 3:
+The tree words are bits 2 to 6 of caps byte 3:
 
 ```
-bit 0   hold.head     word: the id of the first child
-bit 1   hold.count    word: how many children
-bit 2   ring.parent   word: the id of the holder
-bit 3   ring.prev     word: the id of the previous sibling
-bit 4   ring.next     word: the id of the next sibling
+bit 2   hold.head     word: the id of the first child
+bit 3   hold.count    word: how many children
+bit 4   ring.parent   word: the id of the holder
+bit 5   ring.prev     word: the id of the previous sibling
+bit 6   ring.next     word: the id of the next sibling
 ```
 
-Bit 5 is {doc}`../caps/magic` and bits 6–7 are the {doc}`../caps/acl` words.
+Bits 0–1 are the {doc}`../caps/acl` words and bit 7 is {doc}`../caps/magic`.
 Neither is part of the tree.
 
 The tree is the third way to address an object: where it hangs, and what
@@ -94,12 +94,12 @@ inside the tree has both. A leaf holds nothing, so it has only the ring bits.
 
 | role | in the tree above | caps 3 | words |
 |---|---|---|---|
-| root | `0` | `03` | <span class="caps-tag fam--hold">head</span> <span class="caps-tag fam--hold">count</span> |
-| holder | `7`, `8` | `1F` | <span class="caps-tag fam--hold">head</span> <span class="caps-tag fam--hold">count</span> <span class="caps-tag fam--ring">parent</span> <span class="caps-tag fam--ring">prev</span> <span class="caps-tag fam--ring">next</span> |
-| leaf | `9`, `12`, `20`, `21` | `1C` | <span class="caps-tag fam--ring">parent</span> <span class="caps-tag fam--ring">prev</span> <span class="caps-tag fam--ring">next</span> |
+| root | `0` | `0C` | <span class="caps-tag fam--hold">head</span> <span class="caps-tag fam--hold">count</span> |
+| holder | `7`, `8` | `7C` | <span class="caps-tag fam--hold">head</span> <span class="caps-tag fam--hold">count</span> <span class="caps-tag fam--ring">parent</span> <span class="caps-tag fam--ring">prev</span> <span class="caps-tag fam--ring">next</span> |
+| leaf | `9`, `12`, `20`, `21` | `70` | <span class="caps-tag fam--ring">parent</span> <span class="caps-tag fam--ring">prev</span> <span class="caps-tag fam--ring">next</span> |
 
 The holder `8` from the tree, as bytes. Gate `11` has bit 0 and bit 4, which
-names caps byte 3. Caps 3 `1F` has bits 0 to 4. The five words follow the
+names caps byte 3. Caps 3 `7C` has bits 2 to 6. The five words follow the
 prefix in bit order, hold first and ring behind it, so the place of each is
 fixed by which bits are set:
 
@@ -114,7 +114,7 @@ fixed by which bits are set:
     </div>
     <div class="caps-bytes__seg caps-bytes__seg--c3">
       <div class="caps-bytes__cells">
-        <span class="caps-bytes__cell"><b>1F</b><i>0001 1111</i></span>
+        <span class="caps-bytes__cell"><b>7C</b><i>0111 1100</i></span>
       </div>
       <div class="caps-bytes__cap">caps 3</div>
     </div>
@@ -160,7 +160,7 @@ fixed by which bits are set:
 </div>
 ```
 
-The object is 48 bytes. The leaf `21` has only the ring bits, caps 3 `1C`: the
+The object is 48 bytes. The leaf `21` has only the ring bits, caps 3 `70`: the
 same three words, and no head and count in front of them.
 
 ```{raw} html
@@ -174,7 +174,7 @@ same three words, and no head and count in front of them.
     </div>
     <div class="caps-bytes__seg caps-bytes__seg--c3">
       <div class="caps-bytes__cells">
-        <span class="caps-bytes__cell"><b>1C</b><i>0001 1100</i></span>
+        <span class="caps-bytes__cell"><b>70</b><i>0111 0000</i></span>
       </div>
       <div class="caps-bytes__cap">caps 3</div>
     </div>
@@ -208,7 +208,7 @@ same three words, and no head and count in front of them.
 </div>
 ```
 
-And the root, with only the hold bits, caps 3 `03`:
+And the root, with only the hold bits, caps 3 `0C`:
 
 ```{raw} html
 <div class="caps-bytes">
@@ -221,7 +221,7 @@ And the root, with only the hold bits, caps 3 `03`:
     </div>
     <div class="caps-bytes__seg caps-bytes__seg--c3">
       <div class="caps-bytes__cells">
-        <span class="caps-bytes__cell"><b>03</b><i>0000 0011</i></span>
+        <span class="caps-bytes__cell"><b>0C</b><i>0000 1100</i></span>
       </div>
       <div class="caps-bytes__cap">caps 3</div>
     </div>
@@ -257,9 +257,9 @@ holder the version word.
 
 Everything in the tree is reached with three moves, and each reads one word:
 
-- **up** by `ring.parent` (bit 2): to the holder the object hangs under
-- **sideways** by `ring.next` (bit 4): to the next sibling, round the ring
-- **down** by `hold.head` (bit 0): to the first child of a holder
+- **up** by `ring.parent` (bit 4): to the holder the object hangs under
+- **sideways** by `ring.next` (bit 6): to the next sibling, round the ring
+- **down** by `hold.head` (bit 2): to the first child of a holder
 
 The {doc}`hold` page walks the whole tree with them. A walk needs no list of
 all objects and no depth counter.
