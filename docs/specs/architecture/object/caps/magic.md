@@ -16,7 +16,7 @@
     </div>
   </div>
   <div class="caps-lane__row">
-    <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
+    <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--span2">
         <div class="caps-lane__fam-name">hold</div>
@@ -51,7 +51,7 @@
 </div>
 ```
 
-Bit 5 of caps byte 4, between the {doc}`../addressing/ring` and {doc}`acl`:
+Bit 5 of caps byte 3, between the {doc}`../addressing/ring` and {doc}`acl`:
 
 ```
 bit 5   value    word: the stamp
@@ -90,7 +90,7 @@ An object with a short type, the stamp and the two acl words:
 <div class="caps-bytes">
   <div class="caps-bytes__seg caps-bytes__seg--gate">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>25</b><i>0010 0101</i></span>
+      <span class="caps-bytes__cell"><b>15</b><i>0001 0101</i></span>
     </div>
     <div class="caps-bytes__cap">gate</div>
   </div>
@@ -100,11 +100,11 @@ An object with a short type, the stamp and the two acl words:
     </div>
     <div class="caps-bytes__cap">caps 1</div>
   </div>
-  <div class="caps-bytes__seg caps-bytes__seg--c4">
+  <div class="caps-bytes__seg caps-bytes__seg--c3">
     <div class="caps-bytes__cells">
       <span class="caps-bytes__cell"><b>E0</b><i>1110 0000</i></span>
     </div>
-    <div class="caps-bytes__cap">caps 4</div>
+    <div class="caps-bytes__cap">caps 3</div>
   </div>
   <div class="caps-bytes__seg fam--type">
     <div class="caps-bytes__cells">
@@ -139,8 +139,8 @@ An object with a short type, the stamp and the two acl words:
 </div>
 ```
 
-1. Gate `25`: bit 2 and bit 5 name caps 1 and caps 4.
-2. Caps 4 `E0` is bits 5, 6 and 7: `magic.value`, `acl.allow` and `acl.deny`.
+1. Gate `15`: bit 2 and bit 4 name caps 1 and caps 3.
+2. Caps 3 `E0` is bits 5, 6 and 7: `magic.value`, `acl.allow` and `acl.deny`.
 3. The prefix is 4 bytes, padded to 8, so the words start at 8. Bit order puts
    `magic` before `allow` and `deny`: the stamp at 8, `allow` at 16, `deny`
    at 24. The object is 32 bytes.

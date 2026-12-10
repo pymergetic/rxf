@@ -16,7 +16,7 @@
     </div>
   </div>
   <div class="caps-lane__row">
-    <div class="caps-lane__label caps-lane__label--c2">caps 2</div>
+    <div class="caps-lane__label caps-lane__label--c5">caps 5</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--focus caps-lane__fam--span5">
         <div class="caps-lane__fam-name">alloc</div>
@@ -36,7 +36,7 @@
 </div>
 ```
 
-Bits 0–4 of caps byte 2: where an object stands in the band, and how the band
+Bits 0–4 of caps byte 5: where an object stands in the band, and how the band
 is ordered.
 
 ```

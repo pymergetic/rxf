@@ -104,24 +104,6 @@ is one family of fields.
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c2">caps 2</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--span5">
-        <div class="caps-lane__fam-name">alloc</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">weight</div>
-          <div class="caps-lane__field">span</div>
-          <div class="caps-lane__field">prev</div>
-          <div class="caps-lane__field">next</div>
-          <div class="caps-lane__field">reserve</div>
-        </div>
-      </div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
-    </div>
-  </div>
-  <div class="caps-lane__row">
-    <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
-    <div class="caps-lane__bits">
       <div class="caps-lane__fam caps-lane__fam--identity caps-lane__fam--span4">
         <div class="caps-lane__fam-name">identity</div>
         <div class="caps-lane__fam-fields">
@@ -143,7 +125,7 @@ is one family of fields.
     </div>
   </div>
   <div class="caps-lane__row">
-    <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
+    <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--span2">
         <div class="caps-lane__fam-name">hold</div>
@@ -176,13 +158,31 @@ is one family of fields.
     </div>
   </div>
   <div class="caps-lane__row">
-    <div class="caps-lane__label caps-lane__label--c5">caps 5</div>
+    <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+    </div>
+  </div>
+  <div class="caps-lane__row">
+    <div class="caps-lane__label caps-lane__label--c5">caps 5</div>
+    <div class="caps-lane__bits">
+      <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--span5">
+        <div class="caps-lane__fam-name">alloc</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">weight</div>
+          <div class="caps-lane__field">span</div>
+          <div class="caps-lane__field">prev</div>
+          <div class="caps-lane__field">next</div>
+          <div class="caps-lane__field">reserve</div>
+        </div>
+      </div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
@@ -221,12 +221,12 @@ weight, and an object without one stands at the open end of the band.
         <span class="caps-shape__tag caps-shape__tag--type">type</span>
         <span class="caps-shape__tag caps-shape__tag--payload">payload</span>
       </div>
-      <div class="caps-shape__byte caps-shape__byte--3">
-        <span class="caps-shape__byte-label">caps 3</span>
+      <div class="caps-shape__byte caps-shape__byte--2">
+        <span class="caps-shape__byte-label">caps 2</span>
         <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
       </div>
-      <div class="caps-shape__byte caps-shape__byte--4">
-        <span class="caps-shape__byte-label">caps 4</span>
+      <div class="caps-shape__byte caps-shape__byte--3">
+        <span class="caps-shape__byte-label">caps 3</span>
         <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
       </div>
     </div>
@@ -241,17 +241,17 @@ weight, and an object without one stands at the open end of the band.
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
-        <span class="caps-shape__tag caps-shape__tag--alloc caps-shape__tag--opt">alloc</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--3">
-        <span class="caps-shape__byte-label">caps 3</span>
         <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
         <span class="caps-shape__tag caps-shape__tag--version">version</span>
       </div>
-      <div class="caps-shape__byte caps-shape__byte--4">
-        <span class="caps-shape__byte-label">caps 4</span>
+      <div class="caps-shape__byte caps-shape__byte--3">
+        <span class="caps-shape__byte-label">caps 3</span>
         <span class="caps-shape__tag caps-shape__tag--hold">hold</span>
         <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--5">
+        <span class="caps-shape__byte-label">caps 5</span>
+        <span class="caps-shape__tag caps-shape__tag--alloc caps-shape__tag--opt">alloc</span>
       </div>
       <span class="caps-shape__note">alloc: weight</span>
     </div>
@@ -267,17 +267,17 @@ weight, and an object without one stands at the open end of the band.
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
-        <span class="caps-shape__tag caps-shape__tag--alloc caps-shape__tag--opt">alloc</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--3">
-        <span class="caps-shape__byte-label">caps 3</span>
         <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
         <span class="caps-shape__tag caps-shape__tag--version caps-shape__tag--opt">version</span>
       </div>
-      <div class="caps-shape__byte caps-shape__byte--4">
-        <span class="caps-shape__byte-label">caps 4</span>
+      <div class="caps-shape__byte caps-shape__byte--3">
+        <span class="caps-shape__byte-label">caps 3</span>
         <span class="caps-shape__tag caps-shape__tag--hold caps-shape__tag--opt">hold</span>
         <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--5">
+        <span class="caps-shape__byte-label">caps 5</span>
+        <span class="caps-shape__tag caps-shape__tag--alloc caps-shape__tag--opt">alloc</span>
       </div>
       <span class="caps-shape__note">alloc: weight</span>
     </div>
@@ -293,15 +293,15 @@ weight, and an object without one stands at the open end of the band.
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
-        <span class="caps-shape__tag caps-shape__tag--alloc caps-shape__tag--opt">alloc</span>
+        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--3">
         <span class="caps-shape__byte-label">caps 3</span>
-        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--4">
-        <span class="caps-shape__byte-label">caps 4</span>
         <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--5">
+        <span class="caps-shape__byte-label">caps 5</span>
+        <span class="caps-shape__tag caps-shape__tag--alloc caps-shape__tag--opt">alloc</span>
       </div>
       <span class="caps-shape__note">alloc: weight</span>
     </div>
@@ -317,15 +317,15 @@ weight, and an object without one stands at the open end of the band.
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
-        <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
+        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--3">
         <span class="caps-shape__byte-label">caps 3</span>
-        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--4">
-        <span class="caps-shape__byte-label">caps 4</span>
         <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--5">
+        <span class="caps-shape__byte-label">caps 5</span>
+        <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
       </div>
       <span class="caps-shape__note">alloc: weight, prev, next, reserve</span>
     </div>
@@ -341,16 +341,16 @@ weight, and an object without one stands at the open end of the band.
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
-        <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
+        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--3">
         <span class="caps-shape__byte-label">caps 3</span>
-        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--4">
-        <span class="caps-shape__byte-label">caps 4</span>
         <span class="caps-shape__tag caps-shape__tag--hold">hold</span>
         <span class="caps-shape__tag caps-shape__tag--magic">magic</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--5">
+        <span class="caps-shape__byte-label">caps 5</span>
+        <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
       </div>
       <span class="caps-shape__note">alloc: weight, span, prev, next</span>
     </div>

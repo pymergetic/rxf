@@ -16,7 +16,7 @@
     </div>
   </div>
   <div class="caps-lane__row">
-    <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
+    <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--focus caps-lane__fam--span2">
         <div class="caps-lane__fam-name">hold</div>
@@ -51,7 +51,7 @@
 </div>
 ```
 
-Bits 0–1 of caps byte 4, the holder's side of the {doc}`ring`:
+Bits 0–1 of caps byte 3, the holder's side of the {doc}`ring`:
 
 ```
 bit 0   head    word: the id of the first child; 0 when there is none

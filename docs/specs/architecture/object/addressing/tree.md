@@ -16,7 +16,7 @@
     </div>
   </div>
   <div class="caps-lane__row">
-    <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
+    <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--focus caps-lane__fam--span2">
         <div class="caps-lane__fam-name">hold</div>
@@ -51,7 +51,7 @@
 </div>
 ```
 
-The tree words are the first five bits of caps byte 4:
+The tree words are the first five bits of caps byte 3:
 
 ```
 bit 0   hold.head     word: the id of the first child
@@ -88,18 +88,18 @@ a badge, the way up.
 
 ## The words in the bytes
 
-What an object has of the tree depends on its role, and caps byte 4 says it.
+What an object has of the tree depends on its role, and caps byte 3 says it.
 The root has no parent and no siblings, so it has only the hold bits. A holder
 inside the tree has both. A leaf holds nothing, so it has only the ring bits.
 
-| role | in the tree above | caps 4 | words |
+| role | in the tree above | caps 3 | words |
 |---|---|---|---|
 | root | `0` | `03` | <span class="caps-tag fam--hold">head</span> <span class="caps-tag fam--hold">count</span> |
 | holder | `7`, `8` | `1F` | <span class="caps-tag fam--hold">head</span> <span class="caps-tag fam--hold">count</span> <span class="caps-tag fam--ring">parent</span> <span class="caps-tag fam--ring">prev</span> <span class="caps-tag fam--ring">next</span> |
 | leaf | `9`, `12`, `20`, `21` | `1C` | <span class="caps-tag fam--ring">parent</span> <span class="caps-tag fam--ring">prev</span> <span class="caps-tag fam--ring">next</span> |
 
-The holder `8` from the tree, as bytes. Gate `21` has bit 0 and bit 5, which
-names caps byte 4. Caps 4 `1F` has bits 0 to 4. The five words follow the
+The holder `8` from the tree, as bytes. Gate `11` has bit 0 and bit 4, which
+names caps byte 3. Caps 3 `1F` has bits 0 to 4. The five words follow the
 prefix in bit order, hold first and ring behind it, so the place of each is
 fixed by which bits are set:
 
@@ -108,15 +108,15 @@ fixed by which bits are set:
   <div class="caps-bytes__group caps-bytes__group--object" data-label="prefix: 8 bytes">
     <div class="caps-bytes__seg caps-bytes__seg--gate">
       <div class="caps-bytes__cells">
-        <span class="caps-bytes__cell"><b>21</b><i>0010 0001</i></span>
+        <span class="caps-bytes__cell"><b>11</b><i>0001 0001</i></span>
       </div>
       <div class="caps-bytes__cap">gate</div>
     </div>
-    <div class="caps-bytes__seg caps-bytes__seg--c4">
+    <div class="caps-bytes__seg caps-bytes__seg--c3">
       <div class="caps-bytes__cells">
         <span class="caps-bytes__cell"><b>1F</b><i>0001 1111</i></span>
       </div>
-      <div class="caps-bytes__cap">caps 4</div>
+      <div class="caps-bytes__cap">caps 3</div>
     </div>
     <div class="caps-bytes__seg caps-bytes__seg--pad">
       <div class="caps-bytes__cells">
@@ -160,7 +160,7 @@ fixed by which bits are set:
 </div>
 ```
 
-The object is 48 bytes. The leaf `21` has only the ring bits, caps 4 `1C`: the
+The object is 48 bytes. The leaf `21` has only the ring bits, caps 3 `1C`: the
 same three words, and no head and count in front of them.
 
 ```{raw} html
@@ -168,15 +168,15 @@ same three words, and no head and count in front of them.
   <div class="caps-bytes__group caps-bytes__group--object" data-label="prefix: 8 bytes">
     <div class="caps-bytes__seg caps-bytes__seg--gate">
       <div class="caps-bytes__cells">
-        <span class="caps-bytes__cell"><b>21</b><i>0010 0001</i></span>
+        <span class="caps-bytes__cell"><b>11</b><i>0001 0001</i></span>
       </div>
       <div class="caps-bytes__cap">gate</div>
     </div>
-    <div class="caps-bytes__seg caps-bytes__seg--c4">
+    <div class="caps-bytes__seg caps-bytes__seg--c3">
       <div class="caps-bytes__cells">
         <span class="caps-bytes__cell"><b>1C</b><i>0001 1100</i></span>
       </div>
-      <div class="caps-bytes__cap">caps 4</div>
+      <div class="caps-bytes__cap">caps 3</div>
     </div>
     <div class="caps-bytes__seg caps-bytes__seg--pad">
       <div class="caps-bytes__cells">
@@ -208,22 +208,22 @@ same three words, and no head and count in front of them.
 </div>
 ```
 
-And the root, with only the hold bits, caps 4 `03`:
+And the root, with only the hold bits, caps 3 `03`:
 
 ```{raw} html
 <div class="caps-bytes">
   <div class="caps-bytes__group caps-bytes__group--object" data-label="prefix: 8 bytes">
     <div class="caps-bytes__seg caps-bytes__seg--gate">
       <div class="caps-bytes__cells">
-        <span class="caps-bytes__cell"><b>21</b><i>0010 0001</i></span>
+        <span class="caps-bytes__cell"><b>11</b><i>0001 0001</i></span>
       </div>
       <div class="caps-bytes__cap">gate</div>
     </div>
-    <div class="caps-bytes__seg caps-bytes__seg--c4">
+    <div class="caps-bytes__seg caps-bytes__seg--c3">
       <div class="caps-bytes__cells">
         <span class="caps-bytes__cell"><b>03</b><i>0000 0011</i></span>
       </div>
-      <div class="caps-bytes__cap">caps 4</div>
+      <div class="caps-bytes__cap">caps 3</div>
     </div>
     <div class="caps-bytes__seg caps-bytes__seg--pad">
       <div class="caps-bytes__cells">
@@ -250,7 +250,7 @@ And the root, with only the hold bits, caps 4 `03`:
 ```
 
 These objects carry nothing but the tree words, to keep the bytes readable. A
-real object has more caps bytes next to caps 4: an id, a type, and for a
+real object has more caps bytes next to caps 3: an id, a type, and for a
 holder the version word.
 
 ## Three moves

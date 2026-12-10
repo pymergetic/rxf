@@ -10,8 +10,8 @@ bits inside them switch:
 
 - {doc}`groups` — which fields share a byte, and the shapes that use them
 - {doc}`type`, {doc}`payload`, {doc}`trash`, {doc}`context` — caps byte 1
-- {doc}`magic`, {doc}`acl` — caps byte 4, behind the tree words
-- {doc}`version` — caps byte 3
+- {doc}`magic`, {doc}`acl` — caps byte 3, behind the tree words
+- {doc}`version` — caps byte 2
 - {doc}`bit-map` — every bit, and what it adds
 
 The other four families, `alloc`, `identity`, `ring` and `hold`, say where an
@@ -43,15 +43,16 @@ Caps byte 1 with a short type and a short payload:
 [ gate ][ caps1 ][ type, payload length ][ payload bytes … ]
 ```
 
-Caps bytes 1 and 2, with four alloc fields:
+Caps bytes 1 and 5, with four alloc fields. A caps byte that is not named
+is skipped, so caps 5 follows caps 1 directly:
 
 ```
-0D   05   0F
-│    │    └─ caps 2 = 0000 1111   alloc.weight, span, prev, next
+45   05   0F
+│    │    └─ caps 5 = 0000 1111   alloc.weight, span, prev, next
 │    └─ caps 1 = 0000 0101        type.short + payload.short
-└─ gate  = 0000 1101              bits 2, 3: caps bytes 1 and 2
+└─ gate  = 0100 0101              bits 2, 6: caps bytes 1 and 5
 
-[ gate ][ caps1 ][ caps2 ][ small fields ][ words … ]
+[ gate ][ caps1 ][ caps5 ][ small fields ][ words … ]
 ```
 
 Caps byte 1 and, through the extension, caps byte 6:

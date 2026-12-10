@@ -16,7 +16,7 @@
     </div>
   </div>
   <div class="caps-lane__row">
-    <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
+    <div class="caps-lane__label caps-lane__label--c2">caps 2</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__fam caps-lane__fam--identity caps-lane__fam--span4">
         <div class="caps-lane__fam-name">identity</div>
@@ -41,7 +41,7 @@
 </div>
 ```
 
-Bits 4–7 of caps byte 3:
+Bits 4–7 of caps byte 2:
 
 ```
 bit 4   current   word

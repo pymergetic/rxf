@@ -16,7 +16,7 @@
     </div>
   </div>
   <div class="caps-lane__row">
-    <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
+    <div class="caps-lane__label caps-lane__label--c2">caps 2</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__fam caps-lane__fam--identity caps-lane__fam--focus caps-lane__fam--span4">
         <div class="caps-lane__fam-name">identity</div>
@@ -41,7 +41,7 @@
 </div>
 ```
 
-Bits 0–3 of caps byte 3:
+Bits 0–3 of caps byte 2:
 
 ```
 bit 0   me         word: the id of this object
@@ -203,15 +203,15 @@ An object that has only the name `rxf`:
 <div class="caps-bytes">
   <div class="caps-bytes__seg caps-bytes__seg--gate">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>11</b><i>0001 0001</i></span>
+      <span class="caps-bytes__cell"><b>09</b><i>0000 1001</i></span>
     </div>
     <div class="caps-bytes__cap">gate</div>
   </div>
-  <div class="caps-bytes__seg caps-bytes__seg--c3">
+  <div class="caps-bytes__seg caps-bytes__seg--c2">
     <div class="caps-bytes__cells">
       <span class="caps-bytes__cell"><b>08</b><i>0000 1000</i></span>
     </div>
-    <div class="caps-bytes__cap">caps 3</div>
+    <div class="caps-bytes__cap">caps 2</div>
   </div>
   <div class="caps-bytes__seg fam--identity">
     <div class="caps-bytes__cells">
@@ -236,7 +236,7 @@ An object that has only the name `rxf`:
 </div>
 ```
 
-Gate `11`: bit 4 is set, so caps byte 3 exists and no other. Caps 3 `08` is
+Gate `09`: bit 3 is set, so caps byte 2 exists and no other. Caps 2 `08` is
 bit 3, `name_len`. The length byte `03` is in the prefix, the three name bytes
 stand behind it.
 

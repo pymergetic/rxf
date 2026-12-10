@@ -16,7 +16,7 @@
     </div>
   </div>
   <div class="caps-lane__row">
-    <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
+    <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--span2">
         <div class="caps-lane__fam-name">hold</div>
@@ -51,7 +51,7 @@
 </div>
 ```
 
-Bits 2–4 of caps byte 4, the child's side of the tree:
+Bits 2–4 of caps byte 3, the child's side of the tree:
 
 ```
 bit 2   parent    word: the id of the holder
