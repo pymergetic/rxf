@@ -1,36 +1,38 @@
 # Object
 
-An object is a run of bytes that says what it is before any reader knows its
-kind. There is no per-type struct in the band and no parallel schema beside
-it: byte 0 is the gate, the gate names the caps bytes (and an optional
-extension of that map), and each caps bit switches a field. One layout law
-turns those bits into places — prefix, words, context, payload, name, then
-optional trash — so C, C++, and Python read the same arithmetic.
+An object is a run of bytes that says what it is before a reader knows its
+kind. There is no struct per type and no schema beside the band: byte 0 says
+which caps bytes exist, and every set caps bit switches one field on. From
+those bits alone a reader finds the size of the object and the place of each
+field.
 
-Two pages split that cleanly. The header is the map of the form: which caps
-bytes exist, the lock, whether more caps bytes follow, and whether trash or
-extension caps hang off the end. The caps page is the meaning of the bits
-inside those bytes — type, payload, trash, meta, alloc, acl, identity,
-version, ring, hold, and the rest — including how a hole is just an object
-with trash and no payload, and how a gap too small for a hole becomes trash
-on its neighbour instead.
+## Parts
 
-What exists so far under object:
+```
+┌────────┬──────────────┬───────┬─────────┬─────────┬──────┬───────┐
+│ header │ small fields │ words │ context │ payload │ name │ trash │
+└────────┴──────────────┴───────┴─────────┴─────────┴──────┴───────┘
+ └──────── prefix ───────┘
+```
 
-- {doc}`header` — gate and extension: how far the form goes
-- {doc}`caps/index` — the bits that switch fields on
-  - {doc}`caps/groups` — which bits share a byte, and the shapes
-  - {doc}`caps/type` — type.short / type.long
-  - {doc}`caps/payload` — payload.short / payload.long
-  - {doc}`caps/trash` — trash.short / trash.long
-  - {doc}`caps/meta` — magic and context
-  - {doc}`caps/alloc` — weight, span, neighbours, reserve
-  - {doc}`caps/acl` — allow and deny
-  - {doc}`caps/identity` — id circle and name length
-  - {doc}`caps/version` — ring version words
-  - {doc}`caps/ring` — parent, prev, next
-  - {doc}`caps/hold` — head and count of children
-  - {doc}`caps/bit-map` — every bit of bytes 1–5
+| part | what it is | switched by |
+|---|---|---|
+| header | gate, extension, caps bytes, extension caps bytes ({doc}`header`) | — |
+| small fields | type, payload length, trash length, name length, context count, weight; 1 or 8 bytes each | their caps bits |
+| words | 8 bytes for every set word bit | the word bits |
+| context | as many words as the context count says | `meta.context` |
+| payload | as many bytes as the payload length says | `payload.short` / `payload.long` |
+| name | as many bytes as the name length says | `identity.name_len` |
+| trash | as many bytes as the trash length says | `trash.short` / `trash.long` |
+
+Header and small fields together are the prefix. When words follow, the
+prefix is padded to a multiple of 8, so the words lie on 8-byte boundaries.
+
+The place of a word is the end of the padded prefix plus 8 bytes for every
+set word bit before it, in bit order: caps byte 1 first, lowest bit first. A
+clear bit, or a caps byte that does not exist, adds nothing.
+
+Which bit switches which field is the {doc}`caps/index`.
 
 ```{toctree}
 :hidden:

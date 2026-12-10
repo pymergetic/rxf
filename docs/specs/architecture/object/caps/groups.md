@@ -1,8 +1,8 @@
 # Groups
 
-Bits that belong together share one caps byte, so a whole group can stay
-off at no cost. The five bytes below are the **gate caps** — named by gate
-bits 2–6. Each cell is one bit; a wide cell spans several bits of one field.
+Bits that belong together share one caps byte, so a whole group can stay off
+at no cost. The five bytes below are caps 1 to 5, the ones the gate names.
+Each small cell is one bit; a block is one family of fields.
 
 ## Gate caps
 
@@ -128,8 +128,8 @@ bits 2–6. Each cell is one bit; a wide cell spans several bits of one field.
 
 ## Shapes
 
-Typical objects only turn some caps bytes on. Each shape lists the bytes it
-needs and, inside each byte, which families it uses. Family colours match the
+Typical objects turn only some caps bytes on. Each shape lists the bytes it
+needs and, inside each byte, the families it uses. Family colours match the
 lanes above; the left edge of a byte block marks which caps byte it is.
 
 ```{raw} html
@@ -146,18 +146,7 @@ lanes above; the left edge of a byte block marks which caps byte it is.
   </div>
 
   <div class="caps-shape">
-    <div class="caps-shape__name">string</div>
-    <div class="caps-shape__map">
-      <div class="caps-shape__byte caps-shape__byte--1">
-        <span class="caps-shape__byte-label">caps 1</span>
-        <span class="caps-shape__tag caps-shape__tag--type">type</span>
-        <span class="caps-shape__tag caps-shape__tag--payload">payload</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="caps-shape">
-    <div class="caps-shape__name">list</div>
+    <div class="caps-shape__name">list element</div>
     <div class="caps-shape__map">
       <div class="caps-shape__byte caps-shape__byte--1">
         <span class="caps-shape__byte-label">caps 1</span>
@@ -185,6 +174,7 @@ lanes above; the left edge of a byte block marks which caps byte it is.
       <div class="caps-shape__byte caps-shape__byte--3">
         <span class="caps-shape__byte-label">caps 3</span>
         <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
+        <span class="caps-shape__tag caps-shape__tag--version">version</span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--4">
         <span class="caps-shape__byte-label">caps 4</span>
@@ -229,14 +219,10 @@ lanes above; the left edge of a byte block marks which caps byte it is.
 </div>
 ```
 
-A gap smaller than the smallest hole is trash on the previous object, not a
-hole of its own.
-
 ## Extension caps
 
 ```{raw} html
 <div class="caps-placeholder">
-  Named by the gate extension (caps 6 and up). No groups assigned yet —
-  placeholder until something needs a bit past the gate caps.
+  Caps 6 and up, named by the gate extension. No family sits in them yet.
 </div>
 ```

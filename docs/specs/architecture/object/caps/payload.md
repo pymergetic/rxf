@@ -10,8 +10,8 @@ bit 3   long     payload length in the prefix is 8 bytes
 ```
 short  long
   0      0     no payload
-  1      0     short length, then that many payload bytes at the end
-  0      1     long length, then that many payload bytes at the end
+  1      0     1-byte length, then that many payload bytes at the end
+  0      1     8-byte length, then that many payload bytes at the end
   1      1     undefined (refused)
 ```
 

@@ -15,4 +15,5 @@ short  long
   1      1     undefined (refused)
 ```
 
-Exactly one of them may be set, or neither. The value is little endian.
+Exactly one of them may be set, or neither. The value is the id of the
+object's type, little endian.

@@ -1,12 +1,12 @@
 # ACL
 
-Bits 6–7 of caps byte 2:
+Bits 6–7 of caps byte 2, behind {doc}`alloc`:
 
 ```
-bit 6   allow    word: who may read or write this object
+bit 6   allow    word: who may read or write the object
 bit 7   deny     word: who is refused, and why
 ```
 
-The pair is the foothold for access, not the policy itself. How `allow` and
-`deny` are read — a bitmask, an owner id, a capability table — is the
-carrier's. The object only keeps the two words.
+The format fixes the two places, not what the numbers mean: a mask, an owner
+id and a capability table all fit. An object that does not need access
+control carries neither word.

@@ -3,15 +3,21 @@
 Bits 0–3 of caps byte 3:
 
 ```
-bit 0   me         word: this object's id
-bit 1   prev       word: id of the previous object in the mint circle
-bit 2   next       word: id of the next object in the mint circle
+bit 0   me         word: the id of this object
+bit 1   prev       word: the id before it in the circle
+bit 2   next       word: the id after it in the circle
 bit 3   name_len   one byte in the prefix; that many name bytes at the end
 ```
 
-`me` / `prev` / `next` are a circle over ids, not places. Walk the circle to
-meet every live id in mint order; the root closes it. Places in the band are
-a different chain ({doc}`alloc`).
+An id is a number, not a place. Which object has an id is read from `me`
+while walking the band.
 
-`name_len` of 0 means no name and costs nothing. A name has no dot inside —
-paths join names with dots between objects.
+`prev` and `next` close a circle through the objects, in the order they were
+made, oldest first. The root closes it: the root's `next` is the oldest
+object, its `prev` the newest, and the newest object's `next` is the root.
+
+The name is part of the object, not an object of its own. No name costs
+nothing. A name has no dot: a path is names joined by dots. It is at most 255
+bytes, because its length is one byte.
+
+Shares the byte with {doc}`version`.
