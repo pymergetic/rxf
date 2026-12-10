@@ -1,15 +1,75 @@
 # Groups
 
 Bits that belong together share one caps byte, so a whole group can stay off
-at no cost. The five bytes below are caps 1 to 5, the ones the gate names.
-Each small cell is one bit; a block is one family of fields.
+at no cost. The top row is the gate. Its switches are no caps bytes: they
+decide which caps bytes exist, and each carries the colour of the byte it
+turns on. Below the gate are caps 1 to 5. Each small cell is one bit; a block
+is one family of fields.
 
 ## Gate caps
 
 ```{raw} html
 <div class="caps-lane">
+  <div class="caps-lane__row caps-lane__row--head">
+    <div class="caps-lane__label">bit</div>
+    <div class="caps-lane__bits">
+      <div class="caps-lane__index">0</div>
+      <div class="caps-lane__index">1</div>
+      <div class="caps-lane__index">2</div>
+      <div class="caps-lane__index">3</div>
+      <div class="caps-lane__index">4</div>
+      <div class="caps-lane__index">5</div>
+      <div class="caps-lane__index">6</div>
+      <div class="caps-lane__index">7</div>
+    </div>
+  </div>
   <div class="caps-lane__row">
-    <div class="caps-lane__label">caps 1</div>
+    <div class="caps-lane__label caps-lane__label--gate">gate</div>
+    <div class="caps-lane__bits">
+      <div class="caps-switch">
+        <span class="caps-switch__name">anchor</span>
+        <span class="caps-switch__track"></span>
+        <span class="caps-switch__note">always 1</span>
+      </div>
+      <div class="caps-switch">
+        <span class="caps-switch__name">lock</span>
+        <span class="caps-switch__track"></span>
+        <span class="caps-switch__note">locked</span>
+      </div>
+      <div class="caps-switch caps-switch--c1">
+        <span class="caps-switch__name">caps 1</span>
+        <span class="caps-switch__track"></span>
+        <span class="caps-switch__note">exists</span>
+      </div>
+      <div class="caps-switch caps-switch--c2">
+        <span class="caps-switch__name">caps 2</span>
+        <span class="caps-switch__track"></span>
+        <span class="caps-switch__note">exists</span>
+      </div>
+      <div class="caps-switch caps-switch--c3">
+        <span class="caps-switch__name">caps 3</span>
+        <span class="caps-switch__track"></span>
+        <span class="caps-switch__note">exists</span>
+      </div>
+      <div class="caps-switch caps-switch--c4">
+        <span class="caps-switch__name">caps 4</span>
+        <span class="caps-switch__track"></span>
+        <span class="caps-switch__note">exists</span>
+      </div>
+      <div class="caps-switch caps-switch--c5">
+        <span class="caps-switch__name">caps 5</span>
+        <span class="caps-switch__track"></span>
+        <span class="caps-switch__note">exists</span>
+      </div>
+      <div class="caps-switch">
+        <span class="caps-switch__name">ext</span>
+        <span class="caps-switch__track"></span>
+        <span class="caps-switch__note">follows</span>
+      </div>
+    </div>
+  </div>
+  <div class="caps-lane__row">
+    <div class="caps-lane__label caps-lane__label--c1">caps 1</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__fam caps-lane__fam--type caps-lane__fam--span2">
         <div class="caps-lane__fam-name">type</div>
@@ -42,7 +102,7 @@ Each small cell is one bit; a block is one family of fields.
     </div>
   </div>
   <div class="caps-lane__row">
-    <div class="caps-lane__label">caps 2</div>
+    <div class="caps-lane__label caps-lane__label--c2">caps 2</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--span5">
         <div class="caps-lane__fam-name">alloc</div>
@@ -65,7 +125,7 @@ Each small cell is one bit; a block is one family of fields.
     </div>
   </div>
   <div class="caps-lane__row">
-    <div class="caps-lane__label">caps 3</div>
+    <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__fam caps-lane__fam--identity caps-lane__fam--span4">
         <div class="caps-lane__fam-name">identity</div>
@@ -88,7 +148,7 @@ Each small cell is one bit; a block is one family of fields.
     </div>
   </div>
   <div class="caps-lane__row">
-    <div class="caps-lane__label">caps 4</div>
+    <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__fam caps-lane__fam--ring caps-lane__fam--span3">
         <div class="caps-lane__fam-name">ring</div>
@@ -111,7 +171,7 @@ Each small cell is one bit; a block is one family of fields.
     </div>
   </div>
   <div class="caps-lane__row">
-    <div class="caps-lane__label">caps 5</div>
+    <div class="caps-lane__label caps-lane__label--c5">caps 5</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
@@ -221,8 +281,71 @@ lanes above; the left edge of a byte block marks which caps byte it is.
 
 ## Extension caps
 
+The first extension byte switches caps 6 to 10; byte k switches caps 5k+1 to
+5k+5. Its bits 0 and 1 are always 0.
+
 ```{raw} html
+<div class="caps-lane">
+  <div class="caps-lane__row caps-lane__row--head">
+    <div class="caps-lane__label">bit</div>
+    <div class="caps-lane__bits">
+      <div class="caps-lane__index">0</div>
+      <div class="caps-lane__index">1</div>
+      <div class="caps-lane__index">2</div>
+      <div class="caps-lane__index">3</div>
+      <div class="caps-lane__index">4</div>
+      <div class="caps-lane__index">5</div>
+      <div class="caps-lane__index">6</div>
+      <div class="caps-lane__index">7</div>
+    </div>
+  </div>
+  <div class="caps-lane__row">
+    <div class="caps-lane__label caps-lane__label--gate">ext 1</div>
+    <div class="caps-lane__bits">
+      <div class="caps-switch caps-switch--off">
+        <span class="caps-switch__name">0</span>
+        <span class="caps-switch__track"></span>
+        <span class="caps-switch__note">not a gate</span>
+      </div>
+      <div class="caps-switch caps-switch--off">
+        <span class="caps-switch__name">0</span>
+        <span class="caps-switch__track"></span>
+        <span class="caps-switch__note">reserved</span>
+      </div>
+      <div class="caps-switch caps-switch--cx caps-switch--dashed">
+        <span class="caps-switch__name">caps 6</span>
+        <span class="caps-switch__track"></span>
+        <span class="caps-switch__note">exists</span>
+      </div>
+      <div class="caps-switch caps-switch--cx caps-switch--dashed">
+        <span class="caps-switch__name">caps 7</span>
+        <span class="caps-switch__track"></span>
+        <span class="caps-switch__note">exists</span>
+      </div>
+      <div class="caps-switch caps-switch--cx caps-switch--dashed">
+        <span class="caps-switch__name">caps 8</span>
+        <span class="caps-switch__track"></span>
+        <span class="caps-switch__note">exists</span>
+      </div>
+      <div class="caps-switch caps-switch--cx caps-switch--dashed">
+        <span class="caps-switch__name">caps 9</span>
+        <span class="caps-switch__track"></span>
+        <span class="caps-switch__note">exists</span>
+      </div>
+      <div class="caps-switch caps-switch--cx caps-switch--dashed">
+        <span class="caps-switch__name">caps 10</span>
+        <span class="caps-switch__track"></span>
+        <span class="caps-switch__note">exists</span>
+      </div>
+      <div class="caps-switch">
+        <span class="caps-switch__name">more</span>
+        <span class="caps-switch__track"></span>
+        <span class="caps-switch__note">next ext byte</span>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="caps-placeholder">
-  Caps 6 and up, named by the gate extension. No family sits in them yet.
+  Caps 6 and up: no family sits in them yet.
 </div>
 ```
