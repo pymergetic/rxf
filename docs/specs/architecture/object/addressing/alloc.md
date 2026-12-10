@@ -215,13 +215,23 @@ that problem. When an object moves, its pair is rewritten.
 
 ### The pairs are sorted
 
-The pairs of an alloc object are sorted by id, the smallest first. A reader
-that looks for an id compares it with the first and the last pair of a
-table: only when it lies between them is the table searched, by halving, and
-a table of 1024 pairs costs 10 steps. A fresh id is larger than every other,
-so its pair is added at the end of the last table. When an object is released,
-its pair is removed and the pairs behind it move down by one place; an id
-that is used again is inserted at its place in the same way.
+The pairs are sorted by id, the smallest first, over all alloc objects
+together: from the root on, every id of a table is smaller than every id of
+the table after it. A reader that looks for an id walks the ring from the root
+and stops at the first table whose last pair is not smaller than the id. Only
+there it searches, by halving: a table of 1024 pairs costs 10 steps.
+
+Ids are made in rising order, so a fresh id is larger than every other and its
+pair is added at the end of the last table. Ids are used again only after the
+counter has overflowed, but it must be possible, and then an id lands in the
+middle. Its pair is inserted at its place: the pairs behind it in that table
+move up by one place. When the table is full, its last pair moves to the front
+of the next table, and so on, until a table has room; when even the last table
+is full, a new alloc object is made for the pair that is left over.
+
+When an object is released, its pair is removed and the pairs behind it in the
+table move down by one place. The next table does not fill the gap: a table may
+have room, and a later insert uses it.
 
 ### How the tables grow
 
