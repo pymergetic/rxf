@@ -160,14 +160,13 @@ is one family of fields.
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--span5">
+      <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--span4">
         <div class="caps-lane__fam-name">alloc</div>
         <div class="caps-lane__fam-fields">
           <div class="caps-lane__field">size</div>
           <div class="caps-lane__field">count</div>
           <div class="caps-lane__field">prev</div>
           <div class="caps-lane__field">next</div>
-          <div class="caps-lane__field">reserve</div>
         </div>
       </div>
       <div class="caps-lane__fam caps-lane__fam--arena caps-lane__fam--span2">
@@ -175,6 +174,12 @@ is one family of fields.
         <div class="caps-lane__fam-fields">
           <div class="caps-lane__field">offset</div>
           <div class="caps-lane__field">size</div>
+        </div>
+      </div>
+      <div class="caps-lane__fam caps-lane__fam--border caps-lane__fam--span1">
+        <div class="caps-lane__fam-name">border</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">reserve</div>
         </div>
       </div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
@@ -201,8 +206,9 @@ is one family of fields.
 Typical objects turn only some caps bytes on. Each shape lists the bytes it
 needs and, inside each byte, the families it uses. Family colours match the
 lanes above; the left edge of a byte block marks which caps byte it is. A
-dashed tag is optional. The root, the alloc objects and the borders carry `alloc`, and the
-note names the words of it that they have; only the root carries `arena`. Every other object has none: it
+dashed tag is optional. The root and the alloc objects carry `alloc`, and the note names the
+words of it that they have; only the root carries `arena`, and only the
+borders carry `border`. Every other object has none: it
 stands in the section between two borders.
 
 ```{raw} html
@@ -315,9 +321,8 @@ stands in the section between two borders.
       </div>
       <div class="caps-shape__byte caps-shape__byte--4">
         <span class="caps-shape__byte-label">caps 4</span>
-        <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
+        <span class="caps-shape__tag caps-shape__tag--border">border</span>
       </div>
-      <span class="caps-shape__note">alloc: reserve</span>
     </div>
   </div>
 

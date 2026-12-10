@@ -34,9 +34,9 @@ Every bit of caps 1 to 5 and what it adds. A word is 8 bytes; *prefix*,
 | 4 | 1 | <span class="caps-tag fam--alloc">alloc.count</span> | a word | words |
 | 4 | 2 | <span class="caps-tag fam--alloc">alloc.prev</span> | a word | words |
 | 4 | 3 | <span class="caps-tag fam--alloc">alloc.next</span> | a word | words |
-| 4 | 4 | <span class="caps-tag fam--alloc">alloc.reserve</span> | a word | words |
-| 4 | 5 | <span class="caps-tag fam--arena">arena.offset</span> | a word | words |
-| 4 | 6 | <span class="caps-tag fam--arena">arena.size</span> | a word | words |
+| 4 | 4 | <span class="caps-tag fam--arena">arena.offset</span> | a word | words |
+| 4 | 5 | <span class="caps-tag fam--arena">arena.size</span> | a word | words |
+| 4 | 6 | <span class="caps-tag fam--border">border.reserve</span> | a word | words |
 | 4 | 7 | free | | |
 | 5 | 0–7 | free | | |
 

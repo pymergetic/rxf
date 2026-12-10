@@ -18,14 +18,13 @@
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--focus caps-lane__fam--span5">
+      <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--focus caps-lane__fam--span4">
         <div class="caps-lane__fam-name">alloc</div>
         <div class="caps-lane__fam-fields">
           <div class="caps-lane__field">size</div>
           <div class="caps-lane__field">count</div>
           <div class="caps-lane__field">prev</div>
           <div class="caps-lane__field">next</div>
-          <div class="caps-lane__field">reserve</div>
         </div>
       </div>
       <div class="caps-lane__fam caps-lane__fam--arena caps-lane__fam--span2">
@@ -33,6 +32,12 @@
         <div class="caps-lane__fam-fields">
           <div class="caps-lane__field">offset</div>
           <div class="caps-lane__field">size</div>
+        </div>
+      </div>
+      <div class="caps-lane__fam caps-lane__fam--border caps-lane__fam--span1">
+        <div class="caps-lane__fam-name">border</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">reserve</div>
         </div>
       </div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
@@ -49,14 +54,15 @@ bit 0   size      word: how many id/address pairs the object has room for
 bit 1   count     word: how many id/address pairs it holds
 bit 2   prev      word: position of the alloc object before it in the ring
 bit 3   next      word: position of the alloc object after it in the ring
-bit 4   reserve   word: the free room wanted in front of a border
-bit 5   offset    word: the physical address of the first byte of the arena
-bit 6   size      word: the size of the arena in bytes
+bit 4   offset    word: the physical address of the first byte of the arena
+bit 5   size      word: the size of the arena in bytes
+bit 6   reserve   word: the free room wanted in front of a border
 ```
 
-Bit 7 is free (must be 0). `reserve` belongs to the borders. `offset` and
-`size` of the `arena` belong to the root alone; the `size` of the `alloc`
-words is a different word, the room of one table.
+Bit 7 is free (must be 0). The first four are the `alloc` words. `offset` and
+`size` of the `arena` belong to the root alone; the `size` of the `alloc` words
+is a different word, the room of one table. `reserve` is the one word of the
+`border` family and belongs to the borders.
 
 A **position** is a number of bytes from the start of the band. It is not an
 id: an id ({doc}`identity`) stays the same when an object moves, a position
@@ -337,8 +343,8 @@ there, and follows from the positions.
       <span class="caps-obj__note">ends the section X, Y</span>
     </div>
     <div class="caps-obj__rows">
-      <div class="caps-obj__row fam--alloc">
-        <span class="caps-obj__field">alloc.reserve</span>
+      <div class="caps-obj__row fam--border">
+        <span class="caps-obj__field">border.reserve</span>
         <span class="caps-obj__value">35</span>
       </div>
     </div>
