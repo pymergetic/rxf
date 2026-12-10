@@ -234,10 +234,176 @@ or, if it is too small for one, trash on the new object.
 | what it is | a live object with waste behind it | room, with no content |
 | what happens to the trash | cleared by shrinking its length and sliding the neighbours | the room is given to a new object |
 
+## Giving up bytes without moving anything
+
+A neighbour never has to move because an object gave up bytes. Two moves keep
+everything in place, and both only rewrite the first bytes of the object.
+
+### Payload becomes trash
+
+`payload.short` and `payload.long` have the same widths as `trash.short` and
+`trash.long`, and in the prefix the length field of one stands where the
+length field of the other would. So when the payload goes from an object that has no trash, clear the payload
+bit, set the trash bit of the same width, and write the new length into the
+same byte. The payload bytes stay where they are; they are trash now.
+
+An object with a 20-byte payload, and the same object after it gave the
+payload up:
+
+```{raw} html
+<div class="caps-bytes">
+  <div class="caps-bytes__group caps-bytes__group--object" data-label="before: 24 bytes">
+    <div class="caps-bytes__seg caps-bytes__seg--gate">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>05</b></span>
+      </div>
+      <div class="caps-bytes__cap">gate</div>
+    </div>
+    <div class="caps-bytes__seg caps-bytes__seg--c1">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>05</b><i>0000 0101</i></span>
+      </div>
+      <div class="caps-bytes__cap">caps 1</div>
+    </div>
+    <div class="caps-bytes__seg fam--type">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>17</b><i>id 23</i></span>
+      </div>
+      <div class="caps-bytes__cap">type</div>
+    </div>
+    <div class="caps-bytes__seg fam--payload">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>14</b><i>20 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">payload length</div>
+    </div>
+    <div class="caps-bytes__seg fam--payload">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell caps-bytes__cell--wide"><b>…</b><i>20 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">payload</div>
+    </div>
+  </div>
+</div>
+
+<div class="caps-bytes">
+  <div class="caps-bytes__group caps-bytes__group--object" data-label="after: the object, 8 bytes">
+    <div class="caps-bytes__seg caps-bytes__seg--gate">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>05</b></span>
+      </div>
+      <div class="caps-bytes__cap">gate</div>
+    </div>
+    <div class="caps-bytes__seg caps-bytes__seg--c1">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>11</b><i>0001 0001</i></span>
+      </div>
+      <div class="caps-bytes__cap">caps 1</div>
+    </div>
+    <div class="caps-bytes__seg fam--type">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>17</b><i>id 23</i></span>
+      </div>
+      <div class="caps-bytes__cap">type</div>
+    </div>
+    <div class="caps-bytes__seg fam--trash">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>10</b><i>16 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">trash length</div>
+    </div>
+    <div class="caps-bytes__seg caps-bytes__seg--pad">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>00</b><i>×4</i></span>
+      </div>
+      <div class="caps-bytes__cap">pad to 8</div>
+    </div>
+  </div>
+  <div class="caps-bytes__group caps-bytes__group--trash" data-label="its trash: 16 bytes">
+    <div class="caps-bytes__seg caps-bytes__seg--garbage">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell caps-bytes__cell--wide"><b>xx …</b><i>16 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">the old payload, never read</div>
+    </div>
+  </div>
+</div>
+```
+
+1. Caps 1 goes from `05` to `11`: bit 2 (`payload.short`) is cleared, bit 4
+   (`trash.short`) is set. The gate stays, and so does the type.
+2. The length byte stays at byte 3 and now means trash: 20 becomes 16. The
+   trash starts at the end of the padded object, byte 8, so its length is the
+   old size, 24, minus 8.
+3. The object is 8 bytes and its trash 16: still 24 together, so the next
+   object starts where it started before. Nothing was copied.
+
+This needs the payload to be the last part of the object, because the trash
+starts right behind the object. The order of the parts puts the name behind the
+payload ({doc}`../index`); an object with a name cannot give up its payload this
+way.
+
+### An object becomes a hole
+
+A deleted object is turned into the trash object from above, in place: write
+gate `05`, caps 1 `10` and the trash length over its first bytes, and clear
+the padding behind them. The hole is as big as the object was, and the walk
+steps over it as before. The old fields behind the new prefix are trash.
+
+The object above, deleted:
+
+```{raw} html
+<div class="caps-bytes">
+  <div class="caps-bytes__group caps-bytes__group--object" data-label="the hole: 8 bytes">
+    <div class="caps-bytes__seg caps-bytes__seg--gate">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>05</b></span>
+      </div>
+      <div class="caps-bytes__cap">gate</div>
+    </div>
+    <div class="caps-bytes__seg caps-bytes__seg--c1">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>10</b><i>0001 0000</i></span>
+      </div>
+      <div class="caps-bytes__cap">caps 1</div>
+    </div>
+    <div class="caps-bytes__seg fam--trash">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>10</b><i>16 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">trash length</div>
+    </div>
+    <div class="caps-bytes__seg caps-bytes__seg--pad">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>00</b><i>×5</i></span>
+      </div>
+      <div class="caps-bytes__cap">pad to 8</div>
+    </div>
+  </div>
+  <div class="caps-bytes__group caps-bytes__group--trash" data-label="its trash: 16 bytes">
+    <div class="caps-bytes__seg caps-bytes__seg--garbage">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell caps-bytes__cell--wide"><b>xx …</b><i>16 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">the old fields and payload, never read</div>
+    </div>
+  </div>
+</div>
+```
+
+The trash length is the old size minus the 8 bytes of the hole: 24 − 8 = 16. A
+size above 263 does not fit a 1-byte length; the hole then uses `trash.long`,
+its prefix is 10 bytes, padded to 16, and the trash is the old size minus 16.
+
+An object is unlinked from its ring and holder before its bytes are turned
+into a hole; this page is about the bytes only.
+
 ## Trash on an object
 
 Objects stand back to back. When room opens up behind an object that is too
-small to be a hole of its own, the object takes it as trash. Here the
+small to be a hole of its own, the object takes it as trash. This is the last
+resort: a trash bit the object did not have before adds a length byte to its
+prefix, and that can push the words behind it. The two moves above do not. Here the
 smallest hole is 16 bytes (a chosen minimum) and the room is 8:
 
 ```{raw} html
