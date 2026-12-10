@@ -1,5 +1,57 @@
 # Tree
 
+```{raw} html
+<div class="caps-lane caps-lane--focus">
+  <div class="caps-lane__row caps-lane__row--head">
+    <div class="caps-lane__label">bit</div>
+    <div class="caps-lane__bits">
+      <div class="caps-lane__index">0</div>
+      <div class="caps-lane__index">1</div>
+      <div class="caps-lane__index">2</div>
+      <div class="caps-lane__index">3</div>
+      <div class="caps-lane__index">4</div>
+      <div class="caps-lane__index">5</div>
+      <div class="caps-lane__index">6</div>
+      <div class="caps-lane__index">7</div>
+    </div>
+  </div>
+  <div class="caps-lane__row">
+    <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
+    <div class="caps-lane__bits">
+      <div class="caps-lane__fam caps-lane__fam--ring caps-lane__fam--focus caps-lane__fam--span3">
+        <div class="caps-lane__fam-name">ring</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">parent</div>
+          <div class="caps-lane__field">prev</div>
+          <div class="caps-lane__field">next</div>
+        </div>
+      </div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--focus caps-lane__fam--span2">
+        <div class="caps-lane__fam-name">hold</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">head</div>
+          <div class="caps-lane__field">count</div>
+        </div>
+      </div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+    </div>
+  </div>
+</div>
+```
+
+The tree words are the whole of caps byte 4:
+
+```
+bit 0   ring.parent   word: the id of the holder
+bit 1   ring.prev     word: the id of the previous sibling
+bit 2   ring.next     word: the id of the next sibling
+bit 3   free
+bit 4   hold.head     word: the id of the first child
+bit 5   hold.count    word: how many children
+```
+
 The tree is the third way to address an object: where it hangs, and what
 hangs under it. Two families of words make it, one from each side. The
 {doc}`ring` is the child's side: `parent`, `prev`, `next`. The {doc}`hold` is
@@ -22,13 +74,180 @@ Each row of cards is one ring, closed by the dashed tag. The purple lines are
 the holders' `head`, the way down into a ring. Every card names its parent in
 a badge, the way up.
 
+## The words in the bytes
+
+What an object has of the tree depends on its role, and caps byte 4 says it.
+The root has no parent and no siblings, so it has only the hold bits. A holder
+inside the tree has both. A leaf holds nothing, so it has only the ring bits.
+
+| role | in the tree above | caps 4 | words |
+|---|---|---|---|
+| root | `0` | `30` | <span class="caps-tag fam--hold">head</span> <span class="caps-tag fam--hold">count</span> |
+| holder | `7`, `8` | `37` | <span class="caps-tag fam--ring">parent</span> <span class="caps-tag fam--ring">prev</span> <span class="caps-tag fam--ring">next</span> <span class="caps-tag fam--hold">head</span> <span class="caps-tag fam--hold">count</span> |
+| leaf | `9`, `12`, `20`, `21` | `07` | <span class="caps-tag fam--ring">parent</span> <span class="caps-tag fam--ring">prev</span> <span class="caps-tag fam--ring">next</span> |
+
+The holder `8` from the tree, as bytes. Gate `21` has bit 0 and bit 5, which
+names caps byte 4. Caps 4 `37` has bits 0, 1, 2, 4 and 5. The five words
+follow the prefix in bit order, so the place of each is fixed by which bits
+are set:
+
+```{raw} html
+<div class="caps-bytes">
+  <div class="caps-bytes__group caps-bytes__group--object" data-label="prefix: 8 bytes">
+    <div class="caps-bytes__seg caps-bytes__seg--gate">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>21</b><i>0010 0001</i></span>
+      </div>
+      <div class="caps-bytes__cap">gate</div>
+    </div>
+    <div class="caps-bytes__seg caps-bytes__seg--c4">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>37</b><i>0011 0111</i></span>
+      </div>
+      <div class="caps-bytes__cap">caps 4</div>
+    </div>
+    <div class="caps-bytes__seg caps-bytes__seg--pad">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>00</b><i>×6</i></span>
+      </div>
+      <div class="caps-bytes__cap">pad to 8</div>
+    </div>
+  </div>
+  <div class="caps-bytes__group" data-label="words: 40 bytes">
+    <div class="caps-bytes__seg fam--ring">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell caps-bytes__cell--w4"><b><span class="caps-id caps-id--a">7</span></b><i>8 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">parent, at 8</div>
+    </div>
+    <div class="caps-bytes__seg fam--ring">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell caps-bytes__cell--w4"><b><span class="caps-id caps-id--d">12</span></b><i>8 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">prev, at 16</div>
+    </div>
+    <div class="caps-bytes__seg fam--ring">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell caps-bytes__cell--w4"><b><span class="caps-id caps-id--c">9</span></b><i>8 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">next, at 24</div>
+    </div>
+    <div class="caps-bytes__seg fam--hold">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell caps-bytes__cell--w4"><b><span class="caps-id caps-id--e">20</span></b><i>8 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">head, at 32</div>
+    </div>
+    <div class="caps-bytes__seg fam--hold">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell caps-bytes__cell--w4"><b>2</b><i>8 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">count, at 40</div>
+    </div>
+  </div>
+</div>
+```
+
+The object is 48 bytes. The leaf `21` has only the ring bits, caps 4 `07`: the
+same three words, and no head and count behind them.
+
+```{raw} html
+<div class="caps-bytes">
+  <div class="caps-bytes__group caps-bytes__group--object" data-label="prefix: 8 bytes">
+    <div class="caps-bytes__seg caps-bytes__seg--gate">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>21</b><i>0010 0001</i></span>
+      </div>
+      <div class="caps-bytes__cap">gate</div>
+    </div>
+    <div class="caps-bytes__seg caps-bytes__seg--c4">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>07</b><i>0000 0111</i></span>
+      </div>
+      <div class="caps-bytes__cap">caps 4</div>
+    </div>
+    <div class="caps-bytes__seg caps-bytes__seg--pad">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>00</b><i>×6</i></span>
+      </div>
+      <div class="caps-bytes__cap">pad to 8</div>
+    </div>
+  </div>
+  <div class="caps-bytes__group" data-label="words: 24 bytes">
+    <div class="caps-bytes__seg fam--ring">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell caps-bytes__cell--w4"><b><span class="caps-id caps-id--b">8</span></b><i>8 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">parent, at 8</div>
+    </div>
+    <div class="caps-bytes__seg fam--ring">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell caps-bytes__cell--w4"><b><span class="caps-id caps-id--e">20</span></b><i>8 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">prev, at 16</div>
+    </div>
+    <div class="caps-bytes__seg fam--ring">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell caps-bytes__cell--w4"><b><span class="caps-id caps-id--e">20</span></b><i>8 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">next, at 24</div>
+    </div>
+  </div>
+</div>
+```
+
+And the root, with only the hold bits, caps 4 `30`:
+
+```{raw} html
+<div class="caps-bytes">
+  <div class="caps-bytes__group caps-bytes__group--object" data-label="prefix: 8 bytes">
+    <div class="caps-bytes__seg caps-bytes__seg--gate">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>21</b><i>0010 0001</i></span>
+      </div>
+      <div class="caps-bytes__cap">gate</div>
+    </div>
+    <div class="caps-bytes__seg caps-bytes__seg--c4">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>30</b><i>0011 0000</i></span>
+      </div>
+      <div class="caps-bytes__cap">caps 4</div>
+    </div>
+    <div class="caps-bytes__seg caps-bytes__seg--pad">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>00</b><i>×6</i></span>
+      </div>
+      <div class="caps-bytes__cap">pad to 8</div>
+    </div>
+  </div>
+  <div class="caps-bytes__group" data-label="words: 16 bytes">
+    <div class="caps-bytes__seg fam--hold">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell caps-bytes__cell--w4"><b><span class="caps-id caps-id--a">7</span></b><i>8 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">head, at 8</div>
+    </div>
+    <div class="caps-bytes__seg fam--hold">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell caps-bytes__cell--w4"><b>1</b><i>8 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">count, at 16</div>
+    </div>
+  </div>
+</div>
+```
+
+These objects carry nothing but the tree words, to keep the bytes readable. A
+real object has more caps bytes next to caps 4: an id, a type, and for a
+holder the version word.
+
 ## Three moves
 
 Everything in the tree is reached with three moves, and each reads one word:
 
-- **up** by `ring.parent`: to the holder the object hangs under
-- **sideways** by `ring.next`: to the next sibling, round the ring
-- **down** by `hold.head`: to the first child of a holder
+- **up** by `ring.parent` (bit 0): to the holder the object hangs under
+- **sideways** by `ring.next` (bit 2): to the next sibling, round the ring
+- **down** by `hold.head` (bit 4): to the first child of a holder
 
 The {doc}`hold` page walks the whole tree with them. A walk needs no list of
 all objects and no depth counter.

@@ -548,6 +548,10 @@
   min-width: 9rem;
 }
 
+.caps-bytes__cell--w4 {
+  min-width: 4.4rem;
+}
+
 .caps-bytes__cap {
   text-align: center;
   font-size: 0.66rem;
