@@ -205,11 +205,6 @@ weight, and an object without one stands at the open end of the band.
         <span class="caps-shape__tag caps-shape__tag--type">type</span>
         <span class="caps-shape__tag caps-shape__tag--payload">payload</span>
       </div>
-      <div class="caps-shape__byte caps-shape__byte--2">
-        <span class="caps-shape__byte-label">caps 2</span>
-        <span class="caps-shape__tag caps-shape__tag--alloc caps-shape__tag--opt">alloc</span>
-      </div>
-      <span class="caps-shape__note">alloc: weight</span>
     </div>
   </div>
 
@@ -221,10 +216,6 @@ weight, and an object without one stands at the open end of the band.
         <span class="caps-shape__tag caps-shape__tag--type">type</span>
         <span class="caps-shape__tag caps-shape__tag--payload">payload</span>
       </div>
-      <div class="caps-shape__byte caps-shape__byte--2">
-        <span class="caps-shape__byte-label">caps 2</span>
-        <span class="caps-shape__tag caps-shape__tag--alloc caps-shape__tag--opt">alloc</span>
-      </div>
       <div class="caps-shape__byte caps-shape__byte--3">
         <span class="caps-shape__byte-label">caps 3</span>
         <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
@@ -233,7 +224,6 @@ weight, and an object without one stands at the open end of the band.
         <span class="caps-shape__byte-label">caps 4</span>
         <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
       </div>
-      <span class="caps-shape__note">alloc: weight</span>
     </div>
   </div>
 
@@ -246,7 +236,7 @@ weight, and an object without one stands at the open end of the band.
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
-        <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
+        <span class="caps-shape__tag caps-shape__tag--alloc caps-shape__tag--opt">alloc</span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--3">
         <span class="caps-shape__byte-label">caps 3</span>
@@ -272,7 +262,7 @@ weight, and an object without one stands at the open end of the band.
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
-        <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
+        <span class="caps-shape__tag caps-shape__tag--alloc caps-shape__tag--opt">alloc</span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--3">
         <span class="caps-shape__byte-label">caps 3</span>
@@ -298,7 +288,7 @@ weight, and an object without one stands at the open end of the band.
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
-        <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
+        <span class="caps-shape__tag caps-shape__tag--alloc caps-shape__tag--opt">alloc</span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--3">
         <span class="caps-shape__byte-label">caps 3</span>
