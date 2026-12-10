@@ -3,7 +3,9 @@
 # Prefer the package venv when present (``pip install -e '.[docs]'``).
 VENV_SPHINX := $(abspath ../../.venv/bin/sphinx-build)
 SPHINXBUILD ?= $(if $(wildcard $(VENV_SPHINX)),$(VENV_SPHINX),sphinx-build)
-SPHINXOPTS  ?= -W --keep-going
+# -E -a: full env + rewrite every page. Incremental Sphinx leaves stale
+# sidebars on untouched pages when the toctree changes (menu jumps).
+SPHINXOPTS  ?= -W --keep-going -E -a
 SOURCEDIR   = .
 BUILDDIR    = _build
 

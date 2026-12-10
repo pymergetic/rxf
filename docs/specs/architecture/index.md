@@ -19,12 +19,13 @@ What exists so far is the object layer:
     - {doc}`object/caps/type` — type.short / type.long
     - {doc}`object/caps/payload` — payload.short / payload.long
     - {doc}`object/caps/trash` — trash.short / trash.long
-    - {doc}`object/caps/hold` — head and count of children
-    - {doc}`object/caps/identity` — id circle and name length
-    - {doc}`object/caps/ring` — parent, prev, next
-    - {doc}`object/caps/alloc` — weight, span, magic, context
-    - {doc}`object/caps/version` — ring version words
+    - {doc}`object/caps/meta` — magic and context
+    - {doc}`object/caps/alloc` — weight, span, neighbours, reserve
     - {doc}`object/caps/acl` — allow and deny
+    - {doc}`object/caps/identity` — id circle and name length
+    - {doc}`object/caps/version` — ring version words
+    - {doc}`object/caps/ring` — parent, prev, next
+    - {doc}`object/caps/hold` — head and count of children
     - {doc}`object/caps/bit-map` — every bit of bytes 1–5
 
 ```{toctree}

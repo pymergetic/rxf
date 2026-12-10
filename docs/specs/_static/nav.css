@@ -1,8 +1,24 @@
-/* Keep every sidebar branch open; Furo otherwise collapses non-ancestors. */
-.sidebar-tree li input.toctree-checkbox ~ ul {
+/* Keep the whole sidebar tree open and stable on every page.
+ * Furo otherwise unchecks non-ancestor branches and the menu jumps. */
+
+.sidebar-tree ul ul {
   display: block !important;
 }
 
-.sidebar-tree li input.toctree-checkbox ~ label .icon svg {
-  transform: rotate(90deg);
+.sidebar-tree .toctree-checkbox ~ ul {
+  display: block !important;
+}
+
+/* Expanders are useless once everything stays open — hide them. */
+.sidebar-tree label {
+  display: none !important;
+}
+
+.sidebar-tree li.has-children > .reference {
+  padding-right: var(--sidebar-item-spacing-horizontal) !important;
+}
+
+/* No smooth sidebar scrolling — it reads as the menu jumping. */
+.sidebar-scroll {
+  scroll-behavior: auto !important;
 }

@@ -81,11 +81,14 @@ bytes:  05   05
            05      05       …
 ```
 
-### Caps bytes 1 and 2 (list / module shape)
+### Caps bytes 1 and 2 (type + alloc)
+
+List / module shapes also need caps 3–4 (identity / version / ring / hold);
+see {doc}`groups`. This sample is only the first two caps bytes:
 
 ```
 bytes:  0D   05   0F
-        │    │    └─ caps byte 2
+        │    │    └─ caps byte 2   alloc (+ optional acl)
         │    └─ caps byte 1   type.short + payload
         └─ gate = 0000 1101   bits 0, 2, 3 → caps 1 then caps 2
 ```
@@ -142,6 +145,7 @@ Under caps:
 - {doc}`type` — type.short / type.long
 - {doc}`payload` — payload.short / payload.long
 - {doc}`trash` — trash.short / trash.long; holes are trash without payload
+- {doc}`meta` — magic and context
 - {doc}`alloc` — weight, span, neighbours, reserve
 - {doc}`acl` — allow and deny
 - {doc}`identity` — id circle and name length
@@ -150,18 +154,3 @@ Under caps:
 - {doc}`hold` — head and count of children
 - {doc}`bit-map` — every bit of bytes 1–5
 
-```{toctree}
-:hidden:
-
-groups
-type
-payload
-trash
-alloc
-acl
-identity
-version
-ring
-hold
-bit-map
-```

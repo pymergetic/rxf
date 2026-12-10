@@ -8,7 +8,7 @@ and are not the live tree.
 
 | What | Where |
 |---|---|
-| The live specs (Sphinx) | [`specs/`](specs/index.md) — today only [the object header](specs/architecture/object/header.md) |
+| The live specs (Sphinx) | [`specs/`](specs/index.md) — [object header](specs/architecture/object/header.md) and [caps map](specs/architecture/object/caps/index.md) |
 | Parked drafts (not agreed, not built) | [`specs/proposed/`](specs/proposed/README.md) |
 | The log of what was decided and why | [`night-decisions.md`](night-decisions.md) |
 | The code | `src/pymergetic/rxf/` |

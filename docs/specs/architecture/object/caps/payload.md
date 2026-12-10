@@ -15,5 +15,4 @@ short  long
   1      1     undefined (refused)
 ```
 
-Exactly one of them may be set, or neither. There is no separate caps byte
-for the length width anymore.
+Exactly one of them may be set, or neither.

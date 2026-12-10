@@ -1,6 +1,6 @@
 # Type
 
-Bits 0–1 of caps byte 1 — two fields, not one code:
+Bits 0–1 of caps byte 1 — two fields:
 
 ```
 bit 0   short    type id is 1 byte in the prefix

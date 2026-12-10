@@ -10,10 +10,10 @@ optional trash — so C, C++, and Python read the same arithmetic.
 Two pages split that cleanly. The header is the map of the form: which caps
 bytes exist, the lock, whether more caps bytes follow, and whether trash or
 extension caps hang off the end. The caps page is the meaning of the bits
-inside those bytes — type, payload, trash, alloc, acl, identity, version,
-ring, hold, and the rest — including how a hole is just an object with trash
-and no payload, and how a gap too small for a hole becomes trash on its
-neighbour instead.
+inside those bytes — type, payload, trash, meta, alloc, acl, identity,
+version, ring, hold, and the rest — including how a hole is just an object
+with trash and no payload, and how a gap too small for a hole becomes trash
+on its neighbour instead.
 
 What exists so far under object:
 
@@ -23,6 +23,7 @@ What exists so far under object:
   - {doc}`caps/type` — type.short / type.long
   - {doc}`caps/payload` — payload.short / payload.long
   - {doc}`caps/trash` — trash.short / trash.long
+  - {doc}`caps/meta` — magic and context
   - {doc}`caps/alloc` — weight, span, neighbours, reserve
   - {doc}`caps/acl` — allow and deny
   - {doc}`caps/identity` — id circle and name length
@@ -36,4 +37,16 @@ What exists so far under object:
 
 header
 caps/index
+caps/groups
+caps/type
+caps/payload
+caps/trash
+caps/meta
+caps/alloc
+caps/acl
+caps/identity
+caps/version
+caps/ring
+caps/hold
+caps/bit-map
 ```

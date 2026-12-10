@@ -1,10 +1,12 @@
 # Bit map
 
+Every named bit of the five gate caps bytes:
+
 ```
 byte 1   bit 0  type.short          bit 4  trash.short
          bit 1  type.long           bit 5  trash.long
-         bit 2  payload.short       bit 6  magic
-         bit 3  payload.long        bit 7  context
+         bit 2  payload.short       bit 6  meta.magic
+         bit 3  payload.long        bit 7  meta.context
 
          type / payload / trash: neither → off; exactly one → short (1 byte)
          or long (8 bytes) in the prefix; both → undefined (refused)
@@ -24,8 +26,8 @@ byte 4   bit 0  ring.parent         bit 4  hold.head
          bit 2  ring.next           bit 6  free
          bit 3  free                bit 7  free
 
-byte 5   (unused — all free; must be 0 if the byte is present)
+byte 5   all free — must be 0 if the byte is present
 ```
 
-A free bit must be 0. Caps bytes past 5 (from the gate extension) have no
-names yet — size is known, meaning is not.
+A free bit must be 0. Caps bytes past 5 (gate extension) have size only;
+their bits are not named here.

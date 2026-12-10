@@ -126,54 +126,105 @@ bits 2–6. Each cell is one bit; a wide cell spans several bits of one field.
 </div>
 ```
 
-Shapes:
+## Shapes
+
+Typical objects only turn some caps bytes on. Each shape lists the bytes it
+needs and, inside each byte, which families it uses. Family colours match the
+lanes above; the left edge of a byte block marks which caps byte it is.
 
 ```{raw} html
 <div class="caps-shapes">
   <div class="caps-shape">
     <div class="caps-shape__name">value</div>
-    <div class="caps-shape__chips"><span class="caps-shape__chip">caps 1</span></div>
-    <div class="caps-shape__note">type, payload</div>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--payload">payload</span>
+      </div>
+    </div>
   </div>
+
   <div class="caps-shape">
     <div class="caps-shape__name">string</div>
-    <div class="caps-shape__chips">
-      <span class="caps-shape__chip">caps 1</span>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--payload">payload</span>
+      </div>
     </div>
-    <div class="caps-shape__note">type, payload (length on caps 1)</div>
   </div>
+
   <div class="caps-shape">
     <div class="caps-shape__name">list</div>
-    <div class="caps-shape__chips">
-      <span class="caps-shape__chip">caps 1</span>
-      <span class="caps-shape__chip">caps 3</span>
-      <span class="caps-shape__chip">caps 4</span>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--payload">payload</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--3">
+        <span class="caps-shape__byte-label">caps 3</span>
+        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--4">
+        <span class="caps-shape__byte-label">caps 4</span>
+        <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
+      </div>
     </div>
-    <div class="caps-shape__note">type, payload, identity, ring</div>
   </div>
+
   <div class="caps-shape">
     <div class="caps-shape__name">module</div>
-    <div class="caps-shape__chips">
-      <span class="caps-shape__chip">caps 1</span>
-      <span class="caps-shape__chip">caps 3</span>
-      <span class="caps-shape__chip">caps 4</span>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--3">
+        <span class="caps-shape__byte-label">caps 3</span>
+        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--4">
+        <span class="caps-shape__byte-label">caps 4</span>
+        <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
+        <span class="caps-shape__tag caps-shape__tag--hold">hold</span>
+      </div>
     </div>
-    <div class="caps-shape__note">type, hold, identity, ring</div>
   </div>
+
   <div class="caps-shape">
     <div class="caps-shape__name">root</div>
-    <div class="caps-shape__chips">
-      <span class="caps-shape__chip">caps 1</span>
-      <span class="caps-shape__chip">caps 2</span>
-      <span class="caps-shape__chip">caps 3</span>
-      <span class="caps-shape__chip">caps 4</span>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--meta">meta</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--2">
+        <span class="caps-shape__byte-label">caps 2</span>
+        <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--3">
+        <span class="caps-shape__byte-label">caps 3</span>
+        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--4">
+        <span class="caps-shape__byte-label">caps 4</span>
+        <span class="caps-shape__tag caps-shape__tag--hold">hold</span>
+      </div>
     </div>
-    <div class="caps-shape__note">type, meta, alloc, hold, identity</div>
   </div>
+
   <div class="caps-shape">
     <div class="caps-shape__name">hole</div>
-    <div class="caps-shape__chips"><span class="caps-shape__chip">caps 1</span></div>
-    <div class="caps-shape__note">trash, no payload</div>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--trash">trash</span>
+      </div>
+    </div>
   </div>
 </div>
 ```
