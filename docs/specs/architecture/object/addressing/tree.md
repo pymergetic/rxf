@@ -34,14 +34,19 @@
         </div>
       </div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
+        <div class="caps-lane__fam-name">acl</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">allow</div>
+          <div class="caps-lane__field">deny</div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
 ```
 
-The tree words are the whole of caps byte 4:
+The tree words are the first five bits of caps byte 4:
 
 ```
 bit 0   hold.head     word: the id of the first child
@@ -49,8 +54,10 @@ bit 1   hold.count    word: how many children
 bit 2   ring.parent   word: the id of the holder
 bit 3   ring.prev     word: the id of the previous sibling
 bit 4   ring.next     word: the id of the next sibling
-bits 5–7   free
 ```
+
+Bit 5 is free. Bits 6–7 are the {doc}`../caps/acl` words, which are no part of
+the tree.
 
 The tree is the third way to address an object: where it hangs, and what
 hangs under it. Two families of words make it, one from each side. The

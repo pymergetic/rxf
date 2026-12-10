@@ -19,9 +19,7 @@ Every bit of caps 1 to 5 and what it adds. A word is 8 bytes; *prefix*,
 | 2 | 2 | <span class="caps-tag fam--alloc">alloc.prev</span> | a word | words |
 | 2 | 3 | <span class="caps-tag fam--alloc">alloc.next</span> | a word | words |
 | 2 | 4 | <span class="caps-tag fam--alloc">alloc.reserve</span> | a word | words |
-| 2 | 5 | free | | |
-| 2 | 6 | <span class="caps-tag fam--acl">acl.allow</span> | a word | words |
-| 2 | 7 | <span class="caps-tag fam--acl">acl.deny</span> | a word | words |
+| 2 | 5–7 | free | | |
 | 3 | 0 | <span class="caps-tag fam--identity">identity.me</span> | a word | words |
 | 3 | 1 | <span class="caps-tag fam--identity">identity.prev</span> | a word | words |
 | 3 | 2 | <span class="caps-tag fam--identity">identity.next</span> | a word | words |
@@ -35,7 +33,9 @@ Every bit of caps 1 to 5 and what it adds. A word is 8 bytes; *prefix*,
 | 4 | 2 | <span class="caps-tag fam--ring">ring.parent</span> | a word | words |
 | 4 | 3 | <span class="caps-tag fam--ring">ring.prev</span> | a word | words |
 | 4 | 4 | <span class="caps-tag fam--ring">ring.next</span> | a word | words |
-| 4 | 5–7 | free | | |
+| 4 | 5 | free | | |
+| 4 | 6 | <span class="caps-tag fam--acl">acl.allow</span> | a word | words |
+| 4 | 7 | <span class="caps-tag fam--acl">acl.deny</span> | a word | words |
 | 5 | 0–7 | free | | |
 
 `short` and `long` bits come in pairs: neither set means the field is off,
