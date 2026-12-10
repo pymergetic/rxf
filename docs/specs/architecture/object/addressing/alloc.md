@@ -78,10 +78,13 @@ by position, as the ids are closed in the circle of {doc}`identity`. The root
 is the first one: its `prev` is the last alloc object, and the `next` of the
 last is the root. With the root alone, both point to the root itself.
 
-The smallest table has 512 pairs. The root is the first table, and it holds
-the pairs of the ids 0 to 511. The next id, 512, does not fit: it is the alloc
-object that is made then, and it holds its own pair and the pairs of the ids
-after it. The picture is not to scale:
+The smallest table has 512 pairs. The root is the first table. In the
+picture, as it is normally, no object was ever released: the root holds the
+pairs of the ids 0 to 511, and the next id, 512, does not fit. The alloc
+object that is made then holds its own pair and the pairs of the ids after it.
+Once objects are released, the tables look different: a pair is gone and the
+table has room, an id is used again, and the ids of a table need not run on
+without a gap. The picture is not to scale:
 
 ```{raw} html
 <div class="caps-band">
