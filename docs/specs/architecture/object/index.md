@@ -18,7 +18,7 @@ field.
 | part | what it is | switched by |
 |---|---|---|
 | header | gate, extension, caps bytes, extension caps bytes ({doc}`header`) | — |
-| small fields | type, payload length, trash length, name length, context count, weight; 1 or 8 bytes each | their caps bits |
+| small fields | type, payload length, trash length, name length, context count; 1 or 8 bytes each | their caps bits |
 | words | 8 bytes for every set word bit | the word bits |
 | context | as many words as the context count says | `context.short` / `context.long` |
 | payload | as many bytes as the payload length says | `payload.short` / `payload.long` |

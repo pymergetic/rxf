@@ -86,8 +86,8 @@ up among the children of the object before it.
   id.
 - **Asking what a holder holds, or who holds an object**: the tree words, the
   holder's `hold` and the child's `ring`.
-- **Placing an object in the band, or moving it**: positions and weights, the
-  `alloc` words.
+- **Placing an object in the band, or moving it**: positions, the borders and
+  the `alloc` words.
 
 ```{toctree}
 :hidden:

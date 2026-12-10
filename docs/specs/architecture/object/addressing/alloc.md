@@ -18,10 +18,9 @@
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--focus caps-lane__fam--span5">
+      <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--focus caps-lane__fam--span4">
         <div class="caps-lane__fam-name">alloc</div>
         <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">weight</div>
           <div class="caps-lane__field">span</div>
           <div class="caps-lane__field">prev</div>
           <div class="caps-lane__field">next</div>
@@ -31,23 +30,24 @@
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
     </div>
   </div>
 </div>
 ```
 
-Bits 0–4 of caps byte 4: where an object stands in the band, and how the band
+Bits 0–3 of caps byte 4: where an object stands in the band, and how the band
 is ordered.
 
 ```
-bit 0   weight    one byte in the prefix: the weight class, 0 to 255
-bit 1   span      word: the size of the object in bytes
-bit 2   prev      word: position of the object before it
-bit 3   next      word: position of the object after it
-bit 4   reserve   word: the free room wanted in front of a border
+bit 0   span      word: the size of the object in bytes
+bit 1   prev      word: position of the object before it
+bit 2   next      word: position of the object after it
+bit 3   reserve   word: the free room wanted in front of a border
 ```
 
-Bits 5–7 are free (must be 0).
+Bits 4–7 are free (must be 0). Only the root and the borders carry these
+words; every other object has none.
 
 A **position** is a number of bytes from the start of the band. It is not an
 id: an id ({doc}`identity`) stays the same when an object moves, a position
@@ -113,9 +113,10 @@ that problem.
 
 ## A border and its reserve
 
-The band is sorted by weight. A **border** is an object that ends a section,
-and the part of the band between two borders is a section. A high weight is
-never the child of a lower one.
+The band is sorted by weight. A **border** is an object that ends a section
+and holds the weight of it: the part of the band between two borders is a
+section, and every object in it has the weight of its border. An object of a
+heavy section is never the child of an object of a lighter one.
 
 Free room in front of a border lets its section grow without allocating
 again and again. Two things are told apart: the **reserve** is the wanted

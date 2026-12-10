@@ -160,16 +160,16 @@ is one family of fields.
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--span5">
+      <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--span4">
         <div class="caps-lane__fam-name">alloc</div>
         <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">weight</div>
           <div class="caps-lane__field">span</div>
           <div class="caps-lane__field">prev</div>
           <div class="caps-lane__field">next</div>
           <div class="caps-lane__field">reserve</div>
         </div>
       </div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
@@ -196,9 +196,9 @@ is one family of fields.
 Typical objects turn only some caps bytes on. Each shape lists the bytes it
 needs and, inside each byte, the families it uses. Family colours match the
 lanes above; the left edge of a byte block marks which caps byte it is. A
-dashed tag is optional. Where `alloc` appears, the note names the words of it
-that the shape carries: the weight puts an object into the section of that
-weight, and an object without one stands at the open end of the band.
+dashed tag is optional. Only the root and the borders carry `alloc`, and the
+note names the words of it that they have. Every other object has none: it
+stands in the section between two borders.
 
 ```{raw} html
 <div class="caps-shapes">
@@ -249,11 +249,6 @@ weight, and an object without one stands at the open end of the band.
         <span class="caps-shape__tag caps-shape__tag--hold">hold</span>
         <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
       </div>
-      <div class="caps-shape__byte caps-shape__byte--4">
-        <span class="caps-shape__byte-label">caps 4</span>
-        <span class="caps-shape__tag caps-shape__tag--alloc caps-shape__tag--opt">alloc</span>
-      </div>
-      <span class="caps-shape__note">alloc: weight</span>
     </div>
   </div>
 
@@ -275,11 +270,6 @@ weight, and an object without one stands at the open end of the band.
         <span class="caps-shape__tag caps-shape__tag--hold caps-shape__tag--opt">hold</span>
         <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
       </div>
-      <div class="caps-shape__byte caps-shape__byte--4">
-        <span class="caps-shape__byte-label">caps 4</span>
-        <span class="caps-shape__tag caps-shape__tag--alloc caps-shape__tag--opt">alloc</span>
-      </div>
-      <span class="caps-shape__note">alloc: weight</span>
     </div>
   </div>
 
@@ -299,11 +289,6 @@ weight, and an object without one stands at the open end of the band.
         <span class="caps-shape__byte-label">caps 3</span>
         <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
       </div>
-      <div class="caps-shape__byte caps-shape__byte--4">
-        <span class="caps-shape__byte-label">caps 4</span>
-        <span class="caps-shape__tag caps-shape__tag--alloc caps-shape__tag--opt">alloc</span>
-      </div>
-      <span class="caps-shape__note">alloc: weight</span>
     </div>
   </div>
 
@@ -327,7 +312,7 @@ weight, and an object without one stands at the open end of the band.
         <span class="caps-shape__byte-label">caps 4</span>
         <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
       </div>
-      <span class="caps-shape__note">alloc: weight, prev, next, reserve</span>
+      <span class="caps-shape__note">alloc: prev, next, reserve</span>
     </div>
   </div>
 
@@ -352,7 +337,7 @@ weight, and an object without one stands at the open end of the band.
         <span class="caps-shape__byte-label">caps 4</span>
         <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
       </div>
-      <span class="caps-shape__note">alloc: weight, span, prev, next</span>
+      <span class="caps-shape__note">alloc: span, prev, next</span>
     </div>
   </div>
 
