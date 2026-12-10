@@ -61,8 +61,25 @@ short  long
   1      1     undefined (refused)
 ```
 
-The trash is part of the object's size, not payload. Whoever walks the band
-steps over it: the next object starts where the trash ends.
+The trash is not payload and not part of what the object says, but the walk
+of the band counts it: the next object starts where the trash ends.
+
+## Payload and trash
+
+Both are bytes counted by a length in the prefix, and they are easy to mix up.
+They are different things:
+
+| | payload | trash |
+|---|---|---|
+| bits | `payload.short` / `payload.long` | `trash.short` / `trash.long` |
+| the bytes are | the object's data | waste behind the object |
+| they stand | at the end of the object, inside it | right after the object |
+| read by | whoever reads the object | nobody |
+| part of the object's own size | yes | no |
+
+The object's own size is what its caps give: prefix, words, context, payload,
+name, padded to a multiple of 8. A walk of the band adds the trash and lands
+on the next object.
 
 ## How a trash object is built
 
@@ -70,7 +87,10 @@ The trash is not stored in the object. The object ends where its caps say it
 ends, padded to a multiple of 8, and the trash starts right there. All the
 object holds is the length.
 
-An object that has only a type, and 8 bytes of trash behind it:
+### An object with payload and trash
+
+The string `rxf` with 8 bytes of trash behind it. The prefix holds three small
+fields, here in the order of their bits: type, payload length, trash length.
 
 ```{raw} html
 <div class="caps-bytes">
@@ -83,15 +103,21 @@ An object that has only a type, and 8 bytes of trash behind it:
     </div>
     <div class="caps-bytes__seg caps-bytes__seg--c1">
       <div class="caps-bytes__cells">
-        <span class="caps-bytes__cell"><b>11</b><i>0001 0001</i></span>
+        <span class="caps-bytes__cell"><b>15</b><i>0001 0101</i></span>
       </div>
       <div class="caps-bytes__cap">caps 1</div>
     </div>
     <div class="caps-bytes__seg fam--type">
       <div class="caps-bytes__cells">
-        <span class="caps-bytes__cell"><b>05</b><i>id 5</i></span>
+        <span class="caps-bytes__cell"><b>17</b><i>id 23</i></span>
       </div>
       <div class="caps-bytes__cap">type</div>
+    </div>
+    <div class="caps-bytes__seg fam--payload">
+      <div class="caps-bytes__cells">
+        <span class="caps-bytes__cell"><b>03</b><i>3 bytes</i></span>
+      </div>
+      <div class="caps-bytes__cap">payload length</div>
     </div>
     <div class="caps-bytes__seg fam--trash">
       <div class="caps-bytes__cells">
@@ -99,11 +125,13 @@ An object that has only a type, and 8 bytes of trash behind it:
       </div>
       <div class="caps-bytes__cap">trash length</div>
     </div>
-    <div class="caps-bytes__seg caps-bytes__seg--pad">
+    <div class="caps-bytes__seg fam--payload">
       <div class="caps-bytes__cells">
-        <span class="caps-bytes__cell"><b>00</b><i>×4</i></span>
+        <span class="caps-bytes__cell"><b>72</b><i>r</i></span>
+        <span class="caps-bytes__cell"><b>78</b><i>x</i></span>
+        <span class="caps-bytes__cell"><b>66</b><i>f</i></span>
       </div>
-      <div class="caps-bytes__cap">pad to 8</div>
+      <div class="caps-bytes__cap">payload</div>
     </div>
   </div>
   <div class="caps-bytes__group caps-bytes__group--trash" data-label="its trash: 8 bytes">
@@ -125,14 +153,17 @@ An object that has only a type, and 8 bytes of trash behind it:
 ```
 
 1. Gate `05`: caps byte 1 exists.
-2. Caps 1 `11` is bit 0 and bit 4: `type.short` and `trash.short`.
-3. `05` is the type id, `08` the trash length: 8 bytes follow the object.
-4. The prefix is 4 bytes, padded to 8. That is the whole object. The 8 bytes
-   of trash start at byte 8, and whatever they hold is of no interest to
-   anybody.
+2. Caps 1 `15` is bit 0, bit 2 and bit 4: `type.short`, `payload.short` and
+   `trash.short`.
+3. `17` is the type id, 23, the object `string`. `03` is the payload length
+   and `08` the trash length. With the gate and caps 1 they are the prefix,
+   5 bytes.
+4. The payload `rxf` follows the prefix: 3 bytes, the content of the object.
+   Prefix and payload are 8 bytes. That is the whole object, and it needs no
+   padding.
+5. The trash starts at byte 8: 8 bytes that nobody reads.
 
-The size of the object with its trash is 8 + 8 = 16 bytes. The next object
-starts there.
+The object is 8 bytes, with its trash 16. The next object starts there.
 
 ### The trash object
 
@@ -190,6 +221,18 @@ A hole of 48 bytes:
 A new object that fits is made into the hole: it overwrites these bytes with
 its own object, and whatever of the room is left over becomes a smaller hole
 or, if it is too small for one, trash on the new object.
+
+### Side by side
+
+| | object with payload and trash | trash object (hole) |
+|---|---|---|
+| caps 1 | type, payload, trash: `15` | trash only: `10` |
+| prefix | gate, caps, type, payload length, trash length: 5 bytes | gate, caps, trash length: 3 bytes |
+| payload | `rxf`, the content, inside the object | none |
+| the object itself | 8 bytes: prefix and payload | 8 bytes: the prefix, padded |
+| trash | 8 bytes of waste behind it | 40 bytes: all the room it has |
+| what it is | a live object with waste behind it | room, with no content |
+| what happens to the trash | cleared by shrinking its length and sliding the neighbours | the room is given to a new object |
 
 ## Trash on an object
 
