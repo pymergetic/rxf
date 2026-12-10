@@ -213,6 +213,13 @@ A position is only good until something moves. Whoever holds one across a
 write holds a number that may now point into another object; ids do not have
 that problem. When an object moves, its pair is rewritten.
 
+### Where an alloc object stands
+
+An alloc object is an object like the others: it stands in one section, and
+the rule of the sections holds for it. It is made in a section whose weight
+fits its parent, never in a heavier one. There is no section of its own for
+the alloc objects.
+
 ## A border and its reserve
 
 The band is sorted by weight. A **border** is an object that ends a section
