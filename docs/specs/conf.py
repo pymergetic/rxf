@@ -32,6 +32,9 @@ exclude_patterns = [
     "proposed/**",
 ]
 
+# Plain code blocks are diagrams and tables, not Python.
+highlight_language = "none"
+
 html_theme = "furo"
 html_title = "RXF"
 html_static_path = ["_static"]

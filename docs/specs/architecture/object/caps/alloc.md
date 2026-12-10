@@ -1,7 +1,48 @@
 # Alloc
 
-Bits 0–4 of caps byte 2 — where an object stands in the band, and how the
-band is ordered:
+```{raw} html
+<div class="caps-lane caps-lane--focus">
+  <div class="caps-lane__row caps-lane__row--head">
+    <div class="caps-lane__label">bit</div>
+    <div class="caps-lane__bits">
+      <div class="caps-lane__index">0</div>
+      <div class="caps-lane__index">1</div>
+      <div class="caps-lane__index">2</div>
+      <div class="caps-lane__index">3</div>
+      <div class="caps-lane__index">4</div>
+      <div class="caps-lane__index">5</div>
+      <div class="caps-lane__index">6</div>
+      <div class="caps-lane__index">7</div>
+    </div>
+  </div>
+  <div class="caps-lane__row">
+    <div class="caps-lane__label caps-lane__label--c2">caps 2</div>
+    <div class="caps-lane__bits">
+      <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--focus caps-lane__fam--span5">
+        <div class="caps-lane__fam-name">alloc</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">weight</div>
+          <div class="caps-lane__field">span</div>
+          <div class="caps-lane__field">prev</div>
+          <div class="caps-lane__field">next</div>
+          <div class="caps-lane__field">reserve</div>
+        </div>
+      </div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
+        <div class="caps-lane__fam-name">acl</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">allow</div>
+          <div class="caps-lane__field">deny</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+Bits 0–4 of caps byte 2: where an object stands in the band, and how the band
+is ordered.
 
 ```
 bit 0   weight    one byte in the prefix: the weight class, 0 to 255
@@ -13,15 +54,125 @@ bit 4   reserve   word: the free room wanted in front of a border
 
 Bit 5 is free (must be 0). {doc}`acl` sits on bits 6–7.
 
-Positions are bytes from the start of the band. They are not ids: an id
-({doc}`identity`, {doc}`ring`) stays the same when an object moves.
+A **position** is a number of bytes from the start of the band. It is not an
+id: an id ({doc}`identity`) stays the same when an object moves, a position
+is rewritten.
 
-The band is sorted by weight. A border is an object that ends a section; the
-part of the band between two borders is a section. A high weight is never the
-child of a lower one.
+## Positions
 
-`reserve` is carried by the border: the free room wanted in front of it, in
-percent of the used size of the section, so that the section can grow without
-allocating again and again. The border's `prev` points to the last object of
-its section; the free room is the border's position minus the end of that
-object.
+Three objects, back to back. The root carries the alloc words:
+
+```{raw} html
+<div class="caps-band">
+  <div class="caps-band__block" style="flex-grow: 128">
+    <div class="caps-band__name">root</div>
+    <div class="caps-band__size">id 0, 128 bytes</div>
+    <div class="caps-band__at">at 0</div>
+  </div>
+  <div class="caps-band__block caps-band__block--a" style="flex-grow: 96">
+    <div class="caps-band__name">pymergetic</div>
+    <div class="caps-band__size">id 1, 96 bytes</div>
+    <div class="caps-band__at">at 128</div>
+  </div>
+  <div class="caps-band__block caps-band__block--b" style="flex-grow: 88">
+    <div class="caps-band__name">rxf</div>
+    <div class="caps-band__size">id 2, 88 bytes</div>
+    <div class="caps-band__at">at 224</div>
+  </div>
+</div>
+<div class="caps-objs">
+  <div class="caps-obj">
+    <div class="caps-obj__head">
+      <span class="caps-id">0</span>
+      <span class="caps-obj__name">root</span>
+    </div>
+    <div class="caps-obj__rows">
+      <div class="caps-obj__row fam--alloc">
+        <span class="caps-obj__field">alloc.span</span>
+        <span class="caps-obj__value">128</span>
+      </div>
+      <div class="caps-obj__row fam--alloc">
+        <span class="caps-obj__field">alloc.prev</span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--none">0</span></span>
+      </div>
+      <div class="caps-obj__row fam--alloc">
+        <span class="caps-obj__field">alloc.next</span>
+        <span class="caps-obj__value"><span class="caps-pos caps-pos--a">128</span></span>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+1. `span` is 128: the root is 128 bytes long, so the next object begins 128
+   bytes after the root begins.
+2. `prev` is 0: nothing stands before the root.
+3. `next` is the position 128: where `pymergetic` begins. A reader that
+   wants it jumps there; it does not have to walk. The badge has the colour
+   of the block it points at.
+
+A position is only good until something moves. Whoever holds one across a
+write holds a number that may now point into another object; ids do not have
+that problem.
+
+## A border and its reserve
+
+The band is sorted by weight. A **border** is an object that ends a section,
+and the part of the band between two borders is a section. A high weight is
+never the child of a lower one.
+
+Free room in front of a border lets its section grow without allocating
+again and again. Two things are told apart: the **reserve** is the wanted
+size of that room, a word on the border; the **room** is what is actually
+there, and follows from the positions.
+
+```{raw} html
+<div class="caps-band">
+  <div class="caps-band__block caps-band__block--c" style="flex-grow: 80">
+    <div class="caps-band__name">X</div>
+    <div class="caps-band__size">80 bytes</div>
+    <div class="caps-band__at">at 400</div>
+  </div>
+  <div class="caps-band__block caps-band__block--d" style="flex-grow: 72">
+    <div class="caps-band__name">Y</div>
+    <div class="caps-band__size">72 bytes</div>
+    <div class="caps-band__at">at 480</div>
+  </div>
+  <div class="caps-band__block caps-band__block--room" style="flex-grow: 56">
+    <div class="caps-band__name">room</div>
+    <div class="caps-band__size">56 bytes</div>
+    <div class="caps-band__at">at 552</div>
+  </div>
+  <div class="caps-band__block caps-band__block--e" style="flex-grow: 104">
+    <div class="caps-band__name">border</div>
+    <div class="caps-band__size">104 bytes</div>
+    <div class="caps-band__at">at 608</div>
+  </div>
+</div>
+<div class="caps-objs">
+  <div class="caps-obj caps-obj--e">
+    <div class="caps-obj__head">
+      <span class="caps-obj__name">border</span>
+      <span class="caps-obj__note">ends the section X, Y</span>
+    </div>
+    <div class="caps-obj__rows">
+      <div class="caps-obj__row fam--alloc">
+        <span class="caps-obj__field">alloc.prev</span>
+        <span class="caps-obj__value"><span class="caps-pos caps-pos--d">480</span></span>
+      </div>
+      <div class="caps-obj__row fam--alloc">
+        <span class="caps-obj__field">alloc.reserve</span>
+        <span class="caps-obj__value">35</span>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+1. The border's `prev` is the position of the last object of its section:
+   `Y`, at 480.
+2. `Y` ends at 480 + 72 = 552. The border stands at 608. The room between is
+   608 − 552 = 56 bytes.
+3. `reserve` is 35: the room is wanted to be 35 percent of the used size of
+   the section, 80 + 72 = 152 bytes, so about 53. The word is the intention.
+   The 56 bytes that are there are the fact.

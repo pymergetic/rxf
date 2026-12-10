@@ -27,6 +27,8 @@ field.
 
 Header and small fields together are the prefix. When words follow, the
 prefix is padded to a multiple of 8, so the words lie on 8-byte boundaries.
+An object starts on an 8-byte boundary and its size is a multiple of 8:
+whatever the parts do not fill is padding at the end.
 
 The place of a word is the end of the padded prefix plus 8 bytes for every
 set word bit before it, in bit order: caps byte 1 first, lowest bit first. A

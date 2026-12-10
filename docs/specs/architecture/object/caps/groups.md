@@ -78,7 +78,7 @@ is one family of fields.
           <div class="caps-lane__field">long</div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--length caps-lane__fam--span2">
+      <div class="caps-lane__fam caps-lane__fam--payload caps-lane__fam--span2">
         <div class="caps-lane__fam-name">payload</div>
         <div class="caps-lane__fam-fields">
           <div class="caps-lane__field">short</div>

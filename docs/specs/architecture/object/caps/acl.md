@@ -1,5 +1,46 @@
 # ACL
 
+```{raw} html
+<div class="caps-lane caps-lane--focus">
+  <div class="caps-lane__row caps-lane__row--head">
+    <div class="caps-lane__label">bit</div>
+    <div class="caps-lane__bits">
+      <div class="caps-lane__index">0</div>
+      <div class="caps-lane__index">1</div>
+      <div class="caps-lane__index">2</div>
+      <div class="caps-lane__index">3</div>
+      <div class="caps-lane__index">4</div>
+      <div class="caps-lane__index">5</div>
+      <div class="caps-lane__index">6</div>
+      <div class="caps-lane__index">7</div>
+    </div>
+  </div>
+  <div class="caps-lane__row">
+    <div class="caps-lane__label caps-lane__label--c2">caps 2</div>
+    <div class="caps-lane__bits">
+      <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--span5">
+        <div class="caps-lane__fam-name">alloc</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">weight</div>
+          <div class="caps-lane__field">span</div>
+          <div class="caps-lane__field">prev</div>
+          <div class="caps-lane__field">next</div>
+          <div class="caps-lane__field">reserve</div>
+        </div>
+      </div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--focus caps-lane__fam--span2">
+        <div class="caps-lane__fam-name">acl</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">allow</div>
+          <div class="caps-lane__field">deny</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
 Bits 6–7 of caps byte 2, behind {doc}`alloc`:
 
 ```
@@ -10,3 +51,92 @@ bit 7   deny     word: who is refused, and why
 The format fixes the two places, not what the numbers mean: a mask, an owner
 id and a capability table all fit. An object that does not need access
 control carries neither word.
+
+## Where the words land
+
+An object with a short type and the two acl words:
+
+```{raw} html
+<div class="caps-bytes">
+  <div class="caps-bytes__seg caps-bytes__seg--gate">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>0D</b><i>0000 1101</i></span>
+    </div>
+    <div class="caps-bytes__cap">gate</div>
+  </div>
+  <div class="caps-bytes__seg caps-bytes__seg--c1">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>01</b><i>0000 0001</i></span>
+    </div>
+    <div class="caps-bytes__cap">caps 1</div>
+  </div>
+  <div class="caps-bytes__seg caps-bytes__seg--c2">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>C0</b><i>1100 0000</i></span>
+    </div>
+    <div class="caps-bytes__cap">caps 2</div>
+  </div>
+  <div class="caps-bytes__seg fam--type">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>05</b><i>id 5</i></span>
+    </div>
+    <div class="caps-bytes__cap">type</div>
+  </div>
+  <div class="caps-bytes__seg caps-bytes__seg--pad">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>00</b><i>×4</i></span>
+    </div>
+    <div class="caps-bytes__cap">pad to 8</div>
+  </div>
+  <div class="caps-bytes__seg fam--acl">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell caps-bytes__cell--word"><b>allow</b><i>8 bytes</i></span>
+    </div>
+    <div class="caps-bytes__cap">at 8</div>
+  </div>
+  <div class="caps-bytes__seg fam--acl">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell caps-bytes__cell--word"><b>deny</b><i>8 bytes</i></span>
+    </div>
+    <div class="caps-bytes__cap">at 16</div>
+  </div>
+</div>
+```
+
+1. Gate `0D`: caps 1 and caps 2 exist.
+2. Caps 2 `C0` is bit 6 and bit 7: `acl.allow` and `acl.deny`.
+3. The prefix is 4 bytes, padded to 8, so the words start at 8: `allow` at 8,
+   `deny` at 16. The object is 24 bytes.
+
+The place of a word is the end of the padded prefix plus 8 bytes for every
+set word bit before it ({doc}`../index`). Set `alloc.span` as well, caps 2
+`C2`, and `span` comes first, so both acl words move down by 8:
+
+```{raw} html
+<div class="caps-bytes">
+  <div class="caps-bytes__seg caps-bytes__seg--c2">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>C2</b><i>1100 0010</i></span>
+    </div>
+    <div class="caps-bytes__cap">caps 2</div>
+  </div>
+  <div class="caps-bytes__seg fam--alloc">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell caps-bytes__cell--word"><b>span</b><i>8 bytes</i></span>
+    </div>
+    <div class="caps-bytes__cap">at 8</div>
+  </div>
+  <div class="caps-bytes__seg fam--acl">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell caps-bytes__cell--word"><b>allow</b><i>8 bytes</i></span>
+    </div>
+    <div class="caps-bytes__cap">at 16</div>
+  </div>
+  <div class="caps-bytes__seg fam--acl">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell caps-bytes__cell--word"><b>deny</b><i>8 bytes</i></span>
+    </div>
+    <div class="caps-bytes__cap">at 24</div>
+  </div>
+</div>
+```
