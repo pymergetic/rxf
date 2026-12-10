@@ -30,6 +30,7 @@
   --caps-id-c: #65a30d;
   --caps-id-d: #0284c7;
   --caps-id-e: #e11d48;
+  --caps-id-f: #7c3aed;
   --caps-id-z: #71717a;
 
   --caps-mono: var(--font-stack--monospace, ui-monospace, monospace);
@@ -364,6 +365,7 @@
 .caps-id--c { --hue: var(--caps-id-c); }
 .caps-id--d { --hue: var(--caps-id-d); }
 .caps-id--e { --hue: var(--caps-id-e); }
+.caps-id--f { --hue: var(--caps-id-f); }
 
 /* an empty reference: 0, no object */
 .caps-id--none {
@@ -426,6 +428,7 @@
 .caps-obj--c { --hue: var(--caps-id-c); }
 .caps-obj--d { --hue: var(--caps-id-d); }
 .caps-obj--e { --hue: var(--caps-id-e); }
+.caps-obj--f { --hue: var(--caps-id-f); }
 
 .caps-obj__head {
   display: flex;
@@ -663,6 +666,148 @@
   background: transparent;
 }
 
+/* ---- a tree made of rings -------------------------------------------------
+ * Down is the holder's head (purple), sideways is the ring's next (amber),
+ * and every card names its parent in a badge. A row of children is one ring:
+ * the last child's next leads back to the first (the dashed tag). */
+
+.caps-tree {
+  margin: 1rem 0 1.2rem;
+  padding-bottom: 0.4rem;
+  overflow-x: auto;
+}
+
+.caps-tree__node {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* a card and the edge that leaves it: the edge grows until the next sibling,
+ * so it still starts at the card when the card's own subtree is wide */
+.caps-tree__card {
+  display: flex;
+  align-items: flex-start;
+  align-self: stretch;
+}
+
+.caps-tree .caps-obj {
+  flex: none;
+  width: 6.5rem;
+  min-width: 0;
+  max-width: none;
+  font-size: 0.68rem;
+}
+
+.caps-tree .caps-obj__head {
+  gap: 0.3rem;
+  padding: 0.25rem 0.4rem;
+}
+
+.caps-tree .caps-obj__rows {
+  padding: 0.25rem;
+}
+
+.caps-tree .caps-obj__row {
+  padding: 0.1rem 0.3rem;
+}
+
+.caps-tree .caps-obj__field {
+  font-size: 0.62rem;
+}
+
+.caps-tree .caps-id {
+  min-width: 1.3rem;
+  padding: 0 0.35rem;
+  font-size: 0.66rem;
+}
+
+.caps-tree__kids {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+  margin-top: 1.4rem;
+}
+
+/* the hold edge: from the holder down to the first child of its ring */
+.caps-tree__kids::before {
+  content: "";
+  position: absolute;
+  left: 1.1rem;
+  top: -1.4rem;
+  width: 3px;
+  height: 1.4rem;
+  border-radius: 2px;
+  background: var(--caps-fam-hold);
+}
+
+.caps-tree__kids::after {
+  content: attr(data-head);
+  position: absolute;
+  left: 1.6rem;
+  top: -1.25rem;
+  color: var(--caps-fam-hold);
+  font-size: 0.62rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* the ring edge from a child to its next sibling */
+.caps-tree__edge {
+  position: relative;
+  flex: 1 1 auto;
+  align-self: flex-start;
+  min-width: 1.6rem;
+  height: 2px;
+  margin-top: 0.9rem;
+  background: var(--caps-fam-ring);
+}
+
+.caps-tree__edge::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: -1px;
+  border-left: 7px solid var(--caps-fam-ring);
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+}
+
+/* the last child's next: back to the first, the ring is closed */
+.caps-tree__wrap {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.2rem;
+  margin-top: 0.35rem;
+  margin-left: 0.3rem;
+  padding: 0.1rem 0.3rem;
+  border: 1px dashed var(--caps-fam-ring);
+  border-radius: 0.3rem;
+  color: var(--caps-fam-ring);
+  font-size: 0.62rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* which of the two kinds of words a tree is about: the other steps back */
+.caps-tree--ring .caps-tree__kids::before,
+.caps-tree--ring .caps-tree__kids::after,
+.caps-tree--ring .caps-obj__row.fam--hold {
+  opacity: 0.4;
+}
+
+.caps-tree--hold .caps-tree__edge,
+.caps-tree--hold .caps-tree__wrap,
+.caps-tree--hold .caps-obj__row.fam--ring {
+  opacity: 0.4;
+}
+
+.caps-tree--hold .caps-tree__kids::before {
+  width: 4px;
+}
+
 /* ---- numbered reading of a sample ---------------------------------------- */
 
 .caps-steps {
@@ -692,6 +837,10 @@
   border-left: 1px solid var(--color-background-border);
   border-radius: 0.4rem 0 0 0.4rem;
   font-weight: 700;
+}
+
+.caps-steps td:nth-child(2) {
+  white-space: nowrap;
 }
 
 .caps-steps td:last-child {

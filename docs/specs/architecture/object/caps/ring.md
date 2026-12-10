@@ -179,6 +179,45 @@ moment:
 </div>
 ```
 
+## From rings to a tree
+
+Nothing in the band stores a tree. Two rules make one: every object names one
+parent in `ring.parent`, and the objects that name the same parent form one
+ring.
+
+Take the ring of three from above and let `8` be a holder too: its children
+`20` and `21` form a ring of their own and name `8` as their parent. The
+holder `7` hangs under the root, `0`.
+
+```{raw} html
+<div class="caps-tree caps-tree--ring">
+```
+
+```{raw} html
+:file: _tree.html
+```
+
+```{raw} html
+</div>
+```
+
+Every row of cards is one ring. The amber arrow is a `next` link from one
+child to the next, and the dashed tag is the last child's `next`, which leads
+back to the first: the ring is closed. The purple lines are the holders'
+`head` ({doc}`hold`); they are only the way down from a holder into its ring.
+Everything else is in the cards:
+
+- **Up.** The parent of `21` is `8`, the parent of `8` is `7`, and the parent
+  of `7` is `0`. Three reads give the path from any object to the root.
+- **Sideways.** Siblings are the objects that name the same parent: `8`, `9`
+  and `12` name `7`, and `20` and `21` name `8`. Following `next` from `9`
+  visits `12`, then `8`, then `9` again, and never leaves the children of `7`.
+- **Rings do not mix.** `20` and `21` are in another circle than `8`, `9` and
+  `12`. The only ways from one circle to another are `parent` (up) and `head`
+  (down).
+- **Leaves.** `9`, `12`, `20` and `21` are named as a parent by nobody, and
+  they carry no hold words.
+
 ## Taking a child out
 
 Child `9` leaves the ring above. Its neighbours close over the gap, and its

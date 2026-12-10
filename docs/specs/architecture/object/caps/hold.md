@@ -105,6 +105,108 @@ The holder `7` with the ring of three from {doc}`ring`:
 
 An empty holder has `head` 0 and `count` 0, and a walk does not start.
 
+## Down the tree
+
+A holder keeps one id of its children: the first. That is enough to reach
+everything below it. The first child's `next` leads to the second, and so on
+round the ring; and a child that is a holder itself has its own `head`, one
+level further down. This is the tree from {doc}`ring`, now with the weight on
+the purple lines:
+
+```{raw} html
+<div class="caps-tree caps-tree--hold">
+```
+
+```{raw} html
+:file: _tree.html
+```
+
+```{raw} html
+</div>
+```
+
+Each purple line is one `head` word, and each row of cards is the ring it
+leads into. `count` says how many children that ring has: 1 under the root, 3
+under `7`, 2 under `8`. The leaves `9`, `12`, `20` and `21` hold nothing and
+carry no hold words.
+
+Walking the whole tree takes three moves and nothing else: **down** by
+`head`, **sideways** by `next` until the ring is back at its first child, and
+**up** by `parent`. The walk below visits every object once:
+
+```{raw} html
+<table class="caps-steps">
+  <thead>
+    <tr><th>step</th><th>at</th><th>reads</th><th>then</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td><span class="caps-id">0</span> root</td>
+      <td><code>hold.head</code> = <span class="caps-id caps-id--a">7</span></td>
+      <td>down to 7</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td><span class="caps-id caps-id--a">7</span></td>
+      <td><code>hold.head</code> = <span class="caps-id caps-id--b">8</span></td>
+      <td>down to 8</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td><span class="caps-id caps-id--b">8</span></td>
+      <td><code>hold.head</code> = <span class="caps-id caps-id--e">20</span></td>
+      <td>down to 20</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td><span class="caps-id caps-id--e">20</span></td>
+      <td>no hold words, a leaf. <code>ring.next</code> = <span class="caps-id caps-id--f">21</span></td>
+      <td>sideways to 21</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td><span class="caps-id caps-id--f">21</span></td>
+      <td>a leaf. <code>ring.next</code> = <span class="caps-id caps-id--e">20</span>, the head of this ring</td>
+      <td>ring done, 2 children as <code>count</code> says. Up: <code>ring.parent</code> = <span class="caps-id caps-id--b">8</span></td>
+    </tr>
+    <tr>
+      <td>6</td>
+      <td><span class="caps-id caps-id--b">8</span></td>
+      <td><code>ring.next</code> = <span class="caps-id caps-id--c">9</span></td>
+      <td>sideways to 9</td>
+    </tr>
+    <tr>
+      <td>7</td>
+      <td><span class="caps-id caps-id--c">9</span></td>
+      <td>a leaf. <code>ring.next</code> = <span class="caps-id caps-id--d">12</span></td>
+      <td>sideways to 12</td>
+    </tr>
+    <tr>
+      <td>8</td>
+      <td><span class="caps-id caps-id--d">12</span></td>
+      <td>a leaf. <code>ring.next</code> = <span class="caps-id caps-id--b">8</span>, the head of this ring</td>
+      <td>ring done, 3 children. Up: <code>ring.parent</code> = <span class="caps-id caps-id--a">7</span></td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td><span class="caps-id caps-id--a">7</span></td>
+      <td><code>ring.next</code> = <span class="caps-id caps-id--a">7</span>, the head of the root's ring</td>
+      <td>ring done, 1 child. Up: <code>ring.parent</code> = <span class="caps-id">0</span></td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td><span class="caps-id">0</span> root</td>
+      <td>the root has no ring words</td>
+      <td>back at the top: the walk is over</td>
+    </tr>
+  </tbody>
+</table>
+```
+
+The walk needs no list of all objects and no depth counter. Where it is in
+the tree is in the words it reads.
+
 ## How the head moves
 
 `head` is always the first child of the ring. A new child hangs last, or in
