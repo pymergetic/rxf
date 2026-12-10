@@ -87,11 +87,158 @@ arena. Different: it is refused.
 
 ## Context
 
-`context` is a list of words that belong to the object but have no bit of
-their own. The count is one byte in the prefix, so a context holds at most 255
-words, and the words stand behind the object's own words.
+`context` is the object's own list of words. It holds what belongs to one
+kind of object and has no caps bit of its own: the bases of a type, the
+equipment and build of a border, the world of the root. The caps bits are for
+fields that many kinds of objects share, like an id or a ring link; the
+context is for what only this kind needs.
 
-The type `module` (id 5) keeps its bases there:
+It is the third way an object keeps data, next to its words and its payload:
+
+| | words | context | payload |
+|---|---|---|---|
+| switched by | one caps bit per word | one bit for the whole list | `payload.short` or `payload.long` |
+| counted in | words, one per set bit | words, the count is 1 byte | bytes, the length is 1 or 8 bytes |
+| largest | 8 bytes per bit | 255 words, 2040 bytes | 255 bytes short, an 8-byte length long |
+| what it means is said by | the caps bit | the fields of the type | the type |
+
+With the bit clear there is no count byte and no word. With the bit set, the
+object has the count in its prefix, one byte, and behind its own words as many
+words of 8 bytes as the count says: 1 + 8 × count bytes in all.
+
+### What the words mean
+
+The object does not label its context words. It keeps the values, in order,
+and nothing else. The meaning comes from its type: a type has **fields**, and
+a field is an object, a child of the type, that says "context word N of my
+instances is a number" or "is an id". A field keeps these facts in its own
+context, three words:
+
+- `kind`: 0 for a number, 1 for the id of an object
+- `position`: the index of the context word it describes
+- `run`: all ones for a single word, or the index of the context word that
+  says how many words, from the position on, the field describes
+
+A border is an object of the type `border` (id 7). Its two context words are
+described by two fields of `border`, `equipment` and `build`, both numbers:
+
+```{raw} html
+<div class="caps-objs">
+  <div class="caps-obj caps-obj--a">
+    <div class="caps-obj__head">
+      <span class="caps-id caps-id--a">36</span>
+      <span class="caps-obj__name">original</span>
+      <span class="caps-obj__note">a border</span>
+    </div>
+    <div class="caps-obj__rows">
+      <div class="caps-obj__row fam--type">
+        <span class="caps-obj__field">type</span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--b">7</span></span>
+      </div>
+      <div class="caps-obj__row fam--meta">
+        <span class="caps-obj__field">context count</span>
+        <span class="caps-obj__value">2</span>
+      </div>
+      <div class="caps-obj__row fam--meta">
+        <span class="caps-obj__field">context 0</span>
+        <span class="caps-obj__value">a number</span>
+      </div>
+      <div class="caps-obj__row fam--meta">
+        <span class="caps-obj__field">context 1</span>
+        <span class="caps-obj__value">a number</span>
+      </div>
+    </div>
+  </div>
+  <div class="caps-objs__arrow">→</div>
+  <div class="caps-obj caps-obj--b">
+    <div class="caps-obj__head">
+      <span class="caps-id caps-id--b">7</span>
+      <span class="caps-obj__name">border</span>
+      <span class="caps-obj__note">a type</span>
+    </div>
+    <div class="caps-obj__rows">
+      <div class="caps-obj__row fam--hold">
+        <span class="caps-obj__field">hold.head</span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--c">50</span></span>
+      </div>
+      <div class="caps-obj__row fam--hold">
+        <span class="caps-obj__field">hold.count</span>
+        <span class="caps-obj__value">2</span>
+      </div>
+    </div>
+  </div>
+  <div class="caps-obj caps-obj--c">
+    <div class="caps-obj__head">
+      <span class="caps-id caps-id--c">50</span>
+      <span class="caps-obj__name">equipment</span>
+      <span class="caps-obj__note">a field</span>
+    </div>
+    <div class="caps-obj__rows">
+      <div class="caps-obj__row fam--ring">
+        <span class="caps-obj__field">ring.parent</span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--b">7</span></span>
+      </div>
+      <div class="caps-obj__row fam--meta">
+        <span class="caps-obj__field">kind</span>
+        <span class="caps-obj__value">0 number</span>
+      </div>
+      <div class="caps-obj__row fam--meta">
+        <span class="caps-obj__field">position</span>
+        <span class="caps-obj__value">0</span>
+      </div>
+      <div class="caps-obj__row fam--meta">
+        <span class="caps-obj__field">run</span>
+        <span class="caps-obj__value">one word</span>
+      </div>
+    </div>
+  </div>
+  <div class="caps-obj caps-obj--d">
+    <div class="caps-obj__head">
+      <span class="caps-id caps-id--d">51</span>
+      <span class="caps-obj__name">build</span>
+      <span class="caps-obj__note">a field</span>
+    </div>
+    <div class="caps-obj__rows">
+      <div class="caps-obj__row fam--ring">
+        <span class="caps-obj__field">ring.parent</span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--b">7</span></span>
+      </div>
+      <div class="caps-obj__row fam--meta">
+        <span class="caps-obj__field">kind</span>
+        <span class="caps-obj__value">0 number</span>
+      </div>
+      <div class="caps-obj__row fam--meta">
+        <span class="caps-obj__field">position</span>
+        <span class="caps-obj__value">1</span>
+      </div>
+      <div class="caps-obj__row fam--meta">
+        <span class="caps-obj__field">run</span>
+        <span class="caps-obj__value">one word</span>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+1. `original` has the type `border`, so its context words are read with the
+   fields of `border`: the children of object 7.
+2. The field with position 0 is `equipment`: context word 0 is a number, the
+   equipment. The field with position 1 is `build`: context word 1 is the
+   build.
+3. `original` stores only the count 2 and the two numbers. What they are and
+   what kind of values they are stands in the fields of `border`, once for
+   every border.
+
+The fields keep their own facts in a context as well: `kind`, `position` and
+`run` are three context words, described by the fields of the type `field`.
+The root keeps its world the same way. Its context words, `limit`,
+`frontier`, `mint` and the rest, are described by the fields of the type
+`root`: numbers, and one id, `free_ids`.
+
+### A list with a run
+
+The bases of a type are a list: as many ids as there are bases. This is what
+`run` is for. The type `module` (id 5) keeps its bases in its context:
 
 ```{raw} html
 <div class="caps-bytes">
@@ -122,9 +269,84 @@ The type `module` (id 5) keeps its bases there:
 </div>
 ```
 
-How does a reader know that word 0 is a number and word 1 an id? The context
-has no labels of its own. The type of the object says it: `module` has type 4,
-the object `type`, and the fields of `type` are `count` (a number, word 0) and
-`bases` (ids, from word 1 on, as many as word 0 says). The root keeps its
-world the same way: its context words are described by the fields of its
-type, most of them numbers, and one of them, `free_ids`, an id.
+`module` has the type 4, the object `type`, and `type` has two fields:
+
+```{raw} html
+<div class="caps-objs">
+  <div class="caps-obj caps-obj--e">
+    <div class="caps-obj__head">
+      <span class="caps-id caps-id--e">52</span>
+      <span class="caps-obj__name">count</span>
+      <span class="caps-obj__note">a field of type</span>
+    </div>
+    <div class="caps-obj__rows">
+      <div class="caps-obj__row fam--ring">
+        <span class="caps-obj__field">ring.parent</span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--c">4</span></span>
+      </div>
+      <div class="caps-obj__row fam--meta">
+        <span class="caps-obj__field">kind</span>
+        <span class="caps-obj__value">0 number</span>
+      </div>
+      <div class="caps-obj__row fam--meta">
+        <span class="caps-obj__field">position</span>
+        <span class="caps-obj__value">0</span>
+      </div>
+      <div class="caps-obj__row fam--meta">
+        <span class="caps-obj__field">run</span>
+        <span class="caps-obj__value">one word</span>
+      </div>
+    </div>
+  </div>
+  <div class="caps-obj caps-obj--f">
+    <div class="caps-obj__head">
+      <span class="caps-id caps-id--f">53</span>
+      <span class="caps-obj__name">bases</span>
+      <span class="caps-obj__note">a field of type</span>
+    </div>
+    <div class="caps-obj__rows">
+      <div class="caps-obj__row fam--ring">
+        <span class="caps-obj__field">ring.parent</span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--c">4</span></span>
+      </div>
+      <div class="caps-obj__row fam--meta">
+        <span class="caps-obj__field">kind</span>
+        <span class="caps-obj__value">1 id</span>
+      </div>
+      <div class="caps-obj__row fam--meta">
+        <span class="caps-obj__field">position</span>
+        <span class="caps-obj__value">1</span>
+      </div>
+      <div class="caps-obj__row fam--meta">
+        <span class="caps-obj__field">run</span>
+        <span class="caps-obj__value">0, counted by word 0</span>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+1. `count` has position 0: context word 0 is a number. It is 1.
+2. `bases` has position 1 and run 0: from word 1 on, as many words as word 0
+   says, and each is an id. Word 0 is 1, so it is one word: word 1, the id 4.
+3. So `module` has one base, the object `type`.
+
+There are two counts here: the context count in the prefix, 2, is the number
+of words; `count` is a word inside the context, 1, the number of bases.
+
+### What the arena does with them
+
+A context word that a field says is an id is a reference like any other. The
+object `type` (4) cannot be released as long as `module` holds 4 in its
+context: no object is left pointing at nothing. A context word that no field
+describes is only a number to the arena: whoever put an id there takes it
+away first. A reader that knows the fields can call the words by name: the
+equipment of `original`, not its context word 0.
+
+### The limit
+
+The count is one byte, so a context holds at most 255 words, which is 2040
+bytes (2041 with the count). The count sits in the prefix, so a reader that
+does not know the type can still step over the context: its size is the count
+times 8. Data that does not fit, more than 255 words or bytes rather than
+words, is payload.
