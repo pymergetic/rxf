@@ -57,8 +57,8 @@ Bits 6–7 of caps byte 1, a pair like {doc}`type`, {doc}`payload` and
 ```
 short  long
   0      0     no context
-  1      0     short: a 1-byte count in the prefix, then that many words
-  0      1     long: an 8-byte count in the prefix, then that many words
+  1      0     short: a 1-byte size in the prefix, then that many words
+  0      1     long: an 8-byte size in the prefix, then that many words
   1      1     undefined (refused)
 ```
 
@@ -74,16 +74,16 @@ It is the third way an object keeps data, next to its words and its payload:
 |---|---|---|---|
 | what it holds | one field of 8 bytes for each set bit, shared by many kinds of objects | a list of 8-byte words that belong to one kind of object | bytes of any shape |
 | switched by | one caps bit for each word | `context.short` or `context.long`, for the whole list | `payload.short` or `payload.long`, for the whole run of bytes |
-| how many | one for each set bit | `count`, 1 or 8 bytes in the prefix | `length`, 1 or 8 bytes in the prefix |
-| size | 8 bytes each | 8 bytes × `count` | `length` bytes |
+| the number | one for each set bit | `size`, 1 or 8 bytes wide in the prefix: the number of words | `length`, 1 or 8 bytes wide in the prefix: the number of bytes |
+| the bytes | 8 each | 8 × `size` | `length` |
 | where it stands | behind the prefix, in bit order | behind the words | behind the context |
 | the meaning comes from | the bit: the format names the field | the fields of the type | the type |
 
-With both bits clear there is no count and no word. With `context.short` set,
-the object has the count in its prefix, one byte, and behind its own words as
-many words of 8 bytes as the count says: 1 + 8 × count bytes in all. With
-`context.long` set the count takes 8 bytes, little endian: 8 + 8 × count bytes
-in all.
+With both bits clear there is no size and no word. With `context.short` set,
+the object has the size in its prefix, one byte, and behind its own words as
+many words of 8 bytes as the size says: 1 + 8 × size bytes in all. With
+`context.long` set the size takes 8 bytes, little endian: 8 + 8 × size bytes
+in all. The size is only the number of words; the bytes are 8 times it.
 
 ## What the words mean
 
@@ -115,7 +115,7 @@ described by two fields of `border`, `equipment` and `build`, both numbers:
         <span class="caps-obj__value"><span class="caps-id caps-id--b">7</span></span>
       </div>
       <div class="caps-obj__row fam--context">
-        <span class="caps-obj__field">context count</span>
+        <span class="caps-obj__field">context size</span>
         <span class="caps-obj__value">2</span>
       </div>
       <div class="caps-obj__row fam--context">
@@ -204,7 +204,7 @@ described by two fields of `border`, `equipment` and `build`, both numbers:
 2. The field with position 0 is `equipment`: context word 0 is a number, the
    equipment. The field with position 1 is `build`: context word 1 is the
    build.
-3. `original` stores only the count 2 and the two numbers. What they are and
+3. `original` stores only the size 2 and the two numbers. What they are and
    what kind of values they are stands in the fields of `border`, once for
    every border.
 
@@ -225,7 +225,7 @@ The bases of a type are a list: as many ids as there are bases. This is what
     <div class="caps-bytes__cells">
       <span class="caps-bytes__cell"><b>02</b><i>2 words</i></span>
     </div>
-    <div class="caps-bytes__cap">context count (prefix, <code>context.short</code>)</div>
+    <div class="caps-bytes__cap">context size (prefix, <code>context.short</code>)</div>
   </div>
   <div class="caps-bytes__seg caps-bytes__seg--pad">
     <div class="caps-bytes__cells">
@@ -310,7 +310,7 @@ The bases of a type are a list: as many ids as there are bases. This is what
    says, and each is an id. Word 0 is 1, so it is one word: word 1, the id 4.
 3. So `module` has one base, the object `type`.
 
-There are two counts here: the context count in the prefix, 2, is the number
+There are two numbers here: the context size in the prefix, 2, is the number
 of words; `count` is a word inside the context, 1, the number of bases.
 
 ## What the arena does with them
@@ -324,8 +324,8 @@ equipment of `original`, not its context word 0.
 
 ## The long form
 
-A 1-byte count reaches 255 words, which is 2040 bytes (2041 with the count). A
-larger context sets `context.long` instead, and its count takes 8 bytes,
+A 1-byte size reaches 255 words, which is 2040 bytes (2041 with the size). A
+larger context sets `context.long` instead, and its size takes 8 bytes,
 little endian. A border-like object of type 7 with a context of 300 words:
 
 ```{raw} html
@@ -359,7 +359,7 @@ little endian. A border-like object of type 7 with a context of 300 words:
       <span class="caps-bytes__cell"><b>00</b></span>
       <span class="caps-bytes__cell"><b>00</b><i>high</i></span>
     </div>
-    <div class="caps-bytes__cap">context count = 300</div>
+    <div class="caps-bytes__cap">context size = 300</div>
   </div>
   <div class="caps-bytes__seg caps-bytes__seg--pad">
     <div class="caps-bytes__cells">
@@ -378,10 +378,10 @@ little endian. A border-like object of type 7 with a context of 300 words:
 
 1. Gate `05`: caps byte 1 exists and no other.
 2. Caps 1 `81` is bit 0 and bit 7: `type.short` and `context.long`.
-3. `07` is the type id. The count follows it, 8 bytes: 300 words.
+3. `07` is the type id. The size follows it, 8 bytes: 300 words.
 4. The prefix is 3 + 8 = 11 bytes, padded to 16. The 300 words follow, so the
    object is 16 + 2400 = 2416 bytes.
 
-The count sits in the prefix in both forms, so a reader that does not know the
-type can still step over the context: its size is the count times 8. A
+The size sits in the prefix in both forms, so a reader that does not know the
+type can still step over the context: it is 8 × size bytes long. A
 context holds words. Bytes that are no words are payload.

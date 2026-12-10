@@ -12,8 +12,8 @@ Every bit of caps 1 to 5 and what it adds. A word is 8 bytes; *prefix*,
 | 1 | 3 | <span class="caps-tag fam--payload">payload.long</span> | 8-byte length, then that many payload bytes | prefix, end |
 | 1 | 4 | <span class="caps-tag fam--trash">trash.short</span> | 1-byte length, then that many trash bytes | prefix, end |
 | 1 | 5 | <span class="caps-tag fam--trash">trash.long</span> | 8-byte length, then that many trash bytes | prefix, end |
-| 1 | 6 | <span class="caps-tag fam--context">context.short</span> | 1-byte count, then that many words | prefix, context |
-| 1 | 7 | <span class="caps-tag fam--context">context.long</span> | 8-byte count, then that many words | prefix, context |
+| 1 | 6 | <span class="caps-tag fam--context">context.short</span> | 1-byte size, then that many words | prefix, context |
+| 1 | 7 | <span class="caps-tag fam--context">context.long</span> | 8-byte size, then that many words | prefix, context |
 | 2 | 0 | <span class="caps-tag fam--identity">identity.me</span> | a word | words |
 | 2 | 1 | <span class="caps-tag fam--identity">identity.prev</span> | a word | words |
 | 2 | 2 | <span class="caps-tag fam--identity">identity.next</span> | a word | words |
