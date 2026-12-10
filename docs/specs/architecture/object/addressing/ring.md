@@ -18,6 +18,13 @@
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
     <div class="caps-lane__bits">
+      <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--span2">
+        <div class="caps-lane__fam-name">hold</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">head</div>
+          <div class="caps-lane__field">count</div>
+        </div>
+      </div>
       <div class="caps-lane__fam caps-lane__fam--ring caps-lane__fam--focus caps-lane__fam--span3">
         <div class="caps-lane__fam-name">ring</div>
         <div class="caps-lane__fam-fields">
@@ -27,13 +34,6 @@
         </div>
       </div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
-      <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">hold</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">head</div>
-          <div class="caps-lane__field">count</div>
-        </div>
-      </div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
     </div>
@@ -41,15 +41,15 @@
 </div>
 ```
 
-Bits 0–2 of caps byte 4, the child's side of the tree:
+Bits 2–4 of caps byte 4, the child's side of the tree:
 
 ```
-bit 0   parent    word: the id of the holder
-bit 1   prev      word: the id of the previous sibling
-bit 2   next      word: the id of the next sibling
+bit 2   parent    word: the id of the holder
+bit 3   prev      word: the id of the previous sibling
+bit 4   next      word: the id of the next sibling
 ```
 
-Bit 3 is free (must be 0). {doc}`hold` sits on bits 4–5.
+{doc}`hold` sits in front of it, on bits 0–1. Bits 5–7 are free (must be 0).
 
 The children of a holder form a circle. Every link is an id
 ({doc}`identity`), never a position, so objects can move in the band without

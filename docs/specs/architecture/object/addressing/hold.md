@@ -18,6 +18,13 @@
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
     <div class="caps-lane__bits">
+      <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--focus caps-lane__fam--span2">
+        <div class="caps-lane__fam-name">hold</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">head</div>
+          <div class="caps-lane__field">count</div>
+        </div>
+      </div>
       <div class="caps-lane__fam caps-lane__fam--ring caps-lane__fam--span3">
         <div class="caps-lane__fam-name">ring</div>
         <div class="caps-lane__fam-fields">
@@ -27,13 +34,6 @@
         </div>
       </div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
-      <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--focus caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">hold</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">head</div>
-          <div class="caps-lane__field">count</div>
-        </div>
-      </div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
     </div>
@@ -41,14 +41,14 @@
 </div>
 ```
 
-Bits 4–5 of caps byte 4, the holder's side of the {doc}`ring`:
+Bits 0–1 of caps byte 4, the holder's side of the {doc}`ring`:
 
 ```
-bit 4   head    word: the id of the first child; 0 when there is none
-bit 5   count   word: how many children the ring holds
+bit 0   head    word: the id of the first child; 0 when there is none
+bit 1   count   word: how many children the ring holds
 ```
 
-Bit 3 is free between {doc}`ring` and this pair; bits 6–7 are free (must be 0).
+The {doc}`ring` follows on bits 2–4. Bits 5–7 are free (must be 0).
 
 The holder knows two things about its children: where to start, and how many
 there are. The children themselves know the rest ({doc}`ring`). Together they

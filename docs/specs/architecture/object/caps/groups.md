@@ -150,6 +150,13 @@ is one family of fields.
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
     <div class="caps-lane__bits">
+      <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--span2">
+        <div class="caps-lane__fam-name">hold</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">head</div>
+          <div class="caps-lane__field">count</div>
+        </div>
+      </div>
       <div class="caps-lane__fam caps-lane__fam--ring caps-lane__fam--span3">
         <div class="caps-lane__fam-name">ring</div>
         <div class="caps-lane__fam-fields">
@@ -159,13 +166,6 @@ is one family of fields.
         </div>
       </div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
-      <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">hold</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">head</div>
-          <div class="caps-lane__field">count</div>
-        </div>
-      </div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
     </div>
@@ -255,8 +255,8 @@ weight, and an object without one stands at the open end of the band.
       </div>
       <div class="caps-shape__byte caps-shape__byte--4">
         <span class="caps-shape__byte-label">caps 4</span>
-        <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
         <span class="caps-shape__tag caps-shape__tag--hold">hold</span>
+        <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
       </div>
       <span class="caps-shape__note">alloc: weight</span>
     </div>
@@ -281,8 +281,8 @@ weight, and an object without one stands at the open end of the band.
       </div>
       <div class="caps-shape__byte caps-shape__byte--4">
         <span class="caps-shape__byte-label">caps 4</span>
-        <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
         <span class="caps-shape__tag caps-shape__tag--hold caps-shape__tag--opt">hold</span>
+        <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
       </div>
       <span class="caps-shape__note">alloc: weight</span>
     </div>
