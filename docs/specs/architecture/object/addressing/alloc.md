@@ -49,8 +49,8 @@ bit 0   span      word: the size of the object in bytes
 bit 1   prev      word: position of the object before it
 bit 2   next      word: position of the object after it
 bit 3   reserve   word: the free room wanted in front of a border
-bit 4   offset    word: where the used part of the band ends; the next object stands here
-bit 5   size      word: the size of the band in bytes
+bit 4   offset    word: the physical address of the first byte of the arena
+bit 5   size      word: the size of the arena in bytes
 ```
 
 Bits 6–7 are free (must be 0). Only the root and the borders carry the first
@@ -105,7 +105,7 @@ Three objects, back to back. The root carries the alloc words:
       </div>
       <div class="caps-obj__row fam--arena">
         <span class="caps-obj__field">arena.offset</span>
-        <span class="caps-obj__value"><span class="caps-pos">312</span></span>
+        <span class="caps-obj__value">0x40000000</span>
       </div>
       <div class="caps-obj__row fam--arena">
         <span class="caps-obj__field">arena.size</span>
@@ -122,9 +122,10 @@ Three objects, back to back. The root carries the alloc words:
 3. `next` is the position 128: where `pymergetic` begins. A reader that
    wants it jumps there; it does not have to walk. The badge has the colour
    of the block it points at.
-4. `arena.offset` is 312: the three objects end at 224 + 88, and the next
-   object stands there. `arena.size` is 4096: the band has room for 4096 − 312
-   bytes more.
+4. `arena.offset` is 0x40000000: the first byte of the arena, the byte where
+   the root begins, lies at this physical address. `arena.size` is 4096: the
+   arena is 4096 bytes. A position is counted from the first byte, so the
+   object at position 128 lies at the physical address 0x40000080.
 
 A position is only good until something moves. Whoever holds one across a
 write holds a number that may now point into another object; ids do not have
