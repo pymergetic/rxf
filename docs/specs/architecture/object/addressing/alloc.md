@@ -46,8 +46,8 @@ ordered, and how big the arena is.
 
 ```
 bit 0   count     word: how many id/address pairs the object holds
-bit 1   prev      word: position of the alloc object before it
-bit 2   next      word: position of the alloc object after it
+bit 1   prev      word: position of the alloc object before it in the ring
+bit 2   next      word: position of the alloc object after it in the ring
 bit 3   reserve   word: the free room wanted in front of a border
 bit 4   offset    word: the physical address of the first byte of the arena
 bit 5   size      word: the size of the arena in bytes
@@ -65,9 +65,10 @@ is rewritten. Position is the first of the three ways an object is addressed
 
 An object with `count` is an **alloc object**: a table from ids to positions.
 Its payload holds `count` pairs of 16 bytes, an id and then the position of
-the object that has it. `prev` and `next` link the alloc objects into a chain,
-by position. The root is the first one. The first has no `prev` and the last
-has no `next`: a word that is not there says that there is none.
+the object that has it. `prev` and `next` close the alloc objects into a ring,
+by position, as the ids are closed in the circle of {doc}`identity`. The root
+is the first one: its `prev` is the last alloc object, and the `next` of the
+last is the root. With the root alone, both point to the root itself.
 
 Four objects, back to back. The root and a second alloc object, `3`, hold the
 pairs:
@@ -106,6 +107,10 @@ pairs:
       <div class="caps-obj__row fam--alloc">
         <span class="caps-obj__field">alloc.count</span>
         <span class="caps-obj__value">3</span>
+      </div>
+      <div class="caps-obj__row fam--alloc">
+        <span class="caps-obj__field">alloc.prev</span>
+        <span class="caps-obj__value"><span class="caps-pos caps-pos--c">312</span></span>
       </div>
       <div class="caps-obj__row fam--alloc">
         <span class="caps-obj__field">alloc.next</span>
@@ -147,6 +152,10 @@ pairs:
         <span class="caps-obj__field">alloc.prev</span>
         <span class="caps-obj__value"><span class="caps-pos">0</span></span>
       </div>
+      <div class="caps-obj__row fam--alloc">
+        <span class="caps-obj__field">alloc.next</span>
+        <span class="caps-obj__value"><span class="caps-pos">0</span></span>
+      </div>
       <div class="caps-obj__row fam--payload">
         <span class="caps-obj__field">pair 0</span>
         <span class="caps-obj__value"><span class="caps-id caps-id--c">3</span> at <span class="caps-pos caps-pos--c">312</span></span>
@@ -158,10 +167,11 @@ pairs:
 
 1. `count` is 3: the root's payload is 3 pairs, 48 bytes. A pair is the id and
    the position: the object `2` stands at 224.
-2. The root has `next` and no `prev`: it is the first alloc object. `next`
-   is the position 312, where the second one stands.
-3. The second one, id 3, has `count` 1 and `prev` 0, the position of the root.
-   It has no `next`: it is the last.
+2. The root is the first alloc object. Its `next` is the position 312, where
+   the second one stands, and its `prev` is 312 too: the second one is also
+   the last, so the ring closes on it.
+3. The second one, id 3, has `count` 1. Its `prev` is 0, the position of the
+   root, and its `next` is 0 as well: after the last comes the root again.
 4. `arena.offset` is 0x40000000: the first byte of the arena, the byte where
    the root begins, lies at this physical address. `arena.size` is 4096: the
    arena is 4096 bytes. A position is counted from the first byte, so the
@@ -195,6 +205,9 @@ after another, instead of walking the whole band:
   </tbody>
 </table>
 ```
+
+A reader that comes back to the root has read every pair: an id that is in no
+pair is not in the band.
 
 A position is only good until something moves. Whoever holds one across a
 write holds a number that may now point into another object; ids do not have

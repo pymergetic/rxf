@@ -344,7 +344,7 @@ stands in the section between two borders.
         <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
         <span class="caps-shape__tag caps-shape__tag--arena">arena</span>
       </div>
-      <span class="caps-shape__note">alloc: count, next</span>
+      <span class="caps-shape__note">alloc: count, prev, next</span>
     </div>
   </div>
 
