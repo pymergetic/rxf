@@ -19,6 +19,7 @@
   --caps-fam-trash: #78716c;
   --caps-fam-context: #94a3b8;
   --caps-fam-magic: #84cc16;
+  --caps-fam-arena: #10b981;
   --caps-fam-alloc: #22c55e;
   --caps-fam-acl: #ef4444;
   --caps-fam-identity: #14b8a6;
@@ -1012,6 +1013,7 @@
 .caps-lane__fam--trash, .caps-shape__tag--trash, .fam--trash { --fam: var(--caps-fam-trash); }
 .caps-lane__fam--context, .caps-shape__tag--context, .fam--context { --fam: var(--caps-fam-context); }
 .caps-lane__fam--magic, .caps-shape__tag--magic, .fam--magic { --fam: var(--caps-fam-magic); }
+.caps-lane__fam--arena, .caps-shape__tag--arena, .fam--arena { --fam: var(--caps-fam-arena); }
 .caps-lane__fam--alloc, .caps-shape__tag--alloc, .fam--alloc { --fam: var(--caps-fam-alloc); }
 .caps-lane__fam--acl, .caps-shape__tag--acl, .fam--acl { --fam: var(--caps-fam-acl); }
 .caps-lane__fam--identity, .caps-shape__tag--identity, .fam--identity { --fam: var(--caps-fam-identity); }

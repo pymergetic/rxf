@@ -169,8 +169,13 @@ is one family of fields.
           <div class="caps-lane__field">reserve</div>
         </div>
       </div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__fam caps-lane__fam--arena caps-lane__fam--span2">
+        <div class="caps-lane__fam-name">arena</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">offset</div>
+          <div class="caps-lane__field">size</div>
+        </div>
+      </div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
     </div>
@@ -197,7 +202,7 @@ Typical objects turn only some caps bytes on. Each shape lists the bytes it
 needs and, inside each byte, the families it uses. Family colours match the
 lanes above; the left edge of a byte block marks which caps byte it is. A
 dashed tag is optional. Only the root and the borders carry `alloc`, and the
-note names the words of it that they have. Every other object has none: it
+note names the words of it that they have; only the root carries `arena`. Every other object has none: it
 stands in the section between two borders.
 
 ```{raw} html
@@ -336,6 +341,7 @@ stands in the section between two borders.
       <div class="caps-shape__byte caps-shape__byte--4">
         <span class="caps-shape__byte-label">caps 4</span>
         <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
+        <span class="caps-shape__tag caps-shape__tag--arena">arena</span>
       </div>
       <span class="caps-shape__note">alloc: span, prev, next</span>
     </div>

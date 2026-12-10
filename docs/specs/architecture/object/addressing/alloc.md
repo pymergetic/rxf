@@ -27,8 +27,13 @@
           <div class="caps-lane__field">reserve</div>
         </div>
       </div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__fam caps-lane__fam--arena caps-lane__fam--span2">
+        <div class="caps-lane__fam-name">arena</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">offset</div>
+          <div class="caps-lane__field">size</div>
+        </div>
+      </div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
     </div>
@@ -36,18 +41,21 @@
 </div>
 ```
 
-Bits 0–3 of caps byte 4: where an object stands in the band, and how the band
-is ordered.
+Bits 0–5 of caps byte 4: where an object stands in the band, how the band is
+ordered, and how big the band is.
 
 ```
 bit 0   span      word: the size of the object in bytes
 bit 1   prev      word: position of the object before it
 bit 2   next      word: position of the object after it
 bit 3   reserve   word: the free room wanted in front of a border
+bit 4   offset    word: where the used part of the band ends; the next object stands here
+bit 5   size      word: the size of the band in bytes
 ```
 
-Bits 4–7 are free (must be 0). Only the root and the borders carry these
-words; every other object has none.
+Bits 6–7 are free (must be 0). Only the root and the borders carry the first
+four words; every other object has none. The last two, the `arena` words,
+belong to the root alone.
 
 A **position** is a number of bytes from the start of the band. It is not an
 id: an id ({doc}`identity`) stays the same when an object moves, a position
@@ -95,6 +103,14 @@ Three objects, back to back. The root carries the alloc words:
         <span class="caps-obj__field">alloc.next</span>
         <span class="caps-obj__value"><span class="caps-pos caps-pos--a">128</span></span>
       </div>
+      <div class="caps-obj__row fam--arena">
+        <span class="caps-obj__field">arena.offset</span>
+        <span class="caps-obj__value"><span class="caps-pos">312</span></span>
+      </div>
+      <div class="caps-obj__row fam--arena">
+        <span class="caps-obj__field">arena.size</span>
+        <span class="caps-obj__value">4096</span>
+      </div>
     </div>
   </div>
 </div>
@@ -106,6 +122,9 @@ Three objects, back to back. The root carries the alloc words:
 3. `next` is the position 128: where `pymergetic` begins. A reader that
    wants it jumps there; it does not have to walk. The badge has the colour
    of the block it points at.
+4. `arena.offset` is 312: the three objects end at 224 + 88, and the next
+   object stands there. `arena.size` is 4096: the band has room for 4096 − 312
+   bytes more.
 
 A position is only good until something moves. Whoever holds one across a
 write holds a number that may now point into another object; ids do not have
