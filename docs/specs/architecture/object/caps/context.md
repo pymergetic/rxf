@@ -72,10 +72,12 @@ It is the third way an object keeps data, next to its words and its payload:
 
 | | words | context | payload |
 |---|---|---|---|
-| switched by | one caps bit per word | `context.short` or `context.long` for the whole list | `payload.short` or `payload.long` |
-| counted in | words, one per set bit | words, the count is 1 or 8 bytes | bytes, the length is 1 or 8 bytes |
-| largest | 8 bytes per bit | 255 words, 2040 bytes short; an 8-byte count long | 255 bytes short, an 8-byte length long |
-| what it means is said by | the caps bit | the fields of the type | the type |
+| what it holds | one field of 8 bytes for each set bit, shared by many kinds of objects | a list of 8-byte words that belong to one kind of object | bytes of any shape |
+| switched by | one caps bit for each word | `context.short` or `context.long`, for the whole list | `payload.short` or `payload.long`, for the whole run of bytes |
+| how many | one for each set bit | `count`, 1 or 8 bytes in the prefix | `length`, 1 or 8 bytes in the prefix |
+| size | 8 bytes each | 8 bytes × `count` | `length` bytes |
+| where it stands | behind the prefix, in bit order | behind the words | behind the context |
+| the meaning comes from | the bit: the format names the field | the fields of the type | the type |
 
 With both bits clear there is no count and no word. With `context.short` set,
 the object has the count in its prefix, one byte, and behind its own words as
