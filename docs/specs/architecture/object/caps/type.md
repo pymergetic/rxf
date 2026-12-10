@@ -62,7 +62,7 @@ short  long
 ```
 
 The value is the id of the object's type, little endian. It is a reference:
-it names another object by its id ({doc}`identity` shows how an id is
+it names another object by its id ({doc}`../addressing/identity` shows how an id is
 found).
 
 ## A chain of types

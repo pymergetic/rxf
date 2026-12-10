@@ -52,7 +52,8 @@ bit 3   name_len   one byte in the prefix; that many name bytes at the end
 
 An id is a number, not a place. Every reference in an object is an id: the
 type, a ring link, the head of a hold, an id in a context. This page says
-what an id is and how a reference is followed.
+what an id is and how a reference is followed. The id is the second of the
+three ways an object is addressed ({doc}`index`).
 
 ## Finding an id
 
@@ -239,4 +240,4 @@ Gate `11`: bit 4 is set, so caps byte 3 exists and no other. Caps 3 `08` is
 bit 3, `name_len`. The length byte `03` is in the prefix, the three name bytes
 stand behind it.
 
-Shares the byte with {doc}`version`.
+Shares the byte with {doc}`../caps/version`.

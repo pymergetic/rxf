@@ -41,7 +41,7 @@
 </div>
 ```
 
-Bits 6–7 of caps byte 2, behind {doc}`alloc`:
+Bits 6–7 of caps byte 2, behind {doc}`../addressing/alloc`:
 
 ```
 bit 6   allow    word: who may read or write the object

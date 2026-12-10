@@ -11,7 +11,10 @@ BUILDDIR    = _build
 
 .PHONY: html latexpdf linkcheck clean serve
 
+# The old html is removed first: a page that moved or went away would
+# otherwise stay in the build and keep answering at its old address.
 html:
+	rm -rf "$(BUILDDIR)/html" "$(BUILDDIR)/doctrees"
 	$(SPHINXBUILD) -M html "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS)
 
 latexpdf:

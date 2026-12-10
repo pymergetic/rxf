@@ -52,11 +52,12 @@ bit 3   next      word: position of the object after it
 bit 4   reserve   word: the free room wanted in front of a border
 ```
 
-Bit 5 is free (must be 0). {doc}`acl` sits on bits 6–7.
+Bit 5 is free (must be 0). {doc}`../caps/acl` sits on bits 6–7.
 
 A **position** is a number of bytes from the start of the band. It is not an
 id: an id ({doc}`identity`) stays the same when an object moves, a position
-is rewritten.
+is rewritten. Position is the first of the three ways an object is addressed
+({doc}`index`).
 
 ## Positions
 

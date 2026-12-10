@@ -858,6 +858,42 @@
   width: 4px;
 }
 
+/* ---- a reference passed from one addressing system to the next ----------- */
+
+.caps-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1rem 0 1.2rem;
+}
+
+.caps-chain__step {
+  --fam: var(--color-foreground-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  padding: 0.4rem 0.7rem 0.5rem;
+  border-radius: 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--fam) 45%, var(--color-background-border));
+  background: color-mix(in srgb, var(--fam) 10%, var(--color-background-secondary));
+}
+
+.caps-chain__cap {
+  color: var(--fam);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.caps-chain__arrow {
+  color: var(--color-foreground-muted);
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
 /* ---- numbered reading of a sample ---------------------------------------- */
 
 .caps-steps {

@@ -34,23 +34,14 @@ The place of a word is the end of the padded prefix plus 8 bytes for every
 set word bit before it, in bit order: caps byte 1 first, lowest bit first. A
 clear bit, or a caps byte that does not exist, adds nothing.
 
-Which bit switches which field is the {doc}`caps/index`.
+Which bit switches which field is the {doc}`caps/index`. Four of the families
+do not hold data but address objects: where one stands, which one it is, and
+where it hangs. They are {doc}`addressing/index`.
 
 ```{toctree}
 :hidden:
 
 header
 caps/index
-caps/groups
-caps/type
-caps/payload
-caps/trash
-caps/meta
-caps/alloc
-caps/acl
-caps/identity
-caps/version
-caps/ring
-caps/hold
-caps/bit-map
+addressing/index
 ```

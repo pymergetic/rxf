@@ -10,10 +10,13 @@ bits inside them switch:
 
 - {doc}`groups` — which fields share a byte, and the shapes that use them
 - {doc}`type`, {doc}`payload`, {doc}`trash`, {doc}`meta` — caps byte 1
-- {doc}`alloc`, {doc}`acl` — caps byte 2
-- {doc}`identity`, {doc}`version` — caps byte 3
-- {doc}`ring`, {doc}`hold` — caps byte 4
+- {doc}`acl` — caps byte 2
+- {doc}`version` — caps byte 3
 - {doc}`bit-map` — every bit, and what it adds
+
+The other four families, `alloc`, `identity`, `ring` and `hold`, say where an
+object stands, which one it is, and where it hangs. They address objects, and
+have their own section: {doc}`../addressing/index`.
 
 Some fields come as a pair of bits, `short` and `long`: the field is 1 byte
 or 8 bytes wide in the prefix. Neither bit set means the field is off; both
@@ -75,4 +78,17 @@ Locked, caps bytes 1 and 2, and an extension for caps 6 and 7:
 │    │    └─ caps 1
 │    └─ extension = 0000 1100      bits 2, 3: caps bytes 6 and 7
 └─ gate  = 1000 1111               extension, caps 2, caps 1, lock, anchor
+```
+
+```{toctree}
+:hidden:
+
+groups
+type
+payload
+trash
+meta
+acl
+version
+bit-map
 ```

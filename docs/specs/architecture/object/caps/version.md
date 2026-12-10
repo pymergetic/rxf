@@ -118,4 +118,4 @@ because its version is the epoch of the whole structure.
 The other three words are the places for undo, history and redo: the version
 to fall back to, the one before the change, the one to move forward to.
 
-Shares the byte with {doc}`identity`.
+Shares the byte with {doc}`../addressing/identity`.

@@ -53,7 +53,8 @@ Bit 3 is free (must be 0). {doc}`hold` sits on bits 4–5.
 
 The children of a holder form a circle. Every link is an id
 ({doc}`identity`), never a position, so objects can move in the band without
-touching the ring.
+touching the ring. Ring and hold together are the third way an object is
+addressed, the {doc}`tree`.
 
 ## A ring of three
 

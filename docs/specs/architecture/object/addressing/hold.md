@@ -51,7 +51,8 @@ bit 5   count   word: how many children the ring holds
 Bit 3 is free between {doc}`ring` and this pair; bits 6–7 are free (must be 0).
 
 The holder knows two things about its children: where to start, and how many
-there are. The children themselves know the rest ({doc}`ring`).
+there are. The children themselves know the rest ({doc}`ring`). Together they
+make the {doc}`tree`.
 
 ## Walking the children
 
