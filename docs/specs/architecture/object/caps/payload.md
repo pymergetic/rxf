@@ -118,6 +118,151 @@ The string `rxf`, with a short type and a short payload:
 5. The object has no words, so the payload follows the prefix directly. The
    object is padded to a multiple of 8.
 
+## Flags and numbers
+
+The payload is plain bytes. What they mean is the type's business, the length
+only says how many there are. Three values, with the same caps byte and a
+different type, length and bytes. Numbers are stored little endian.
+
+The flag `true`, of type `bool` (id 21):
+
+```{raw} html
+<div class="caps-bytes">
+  <div class="caps-bytes__seg caps-bytes__seg--gate">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>05</b><i>0000 0101</i></span>
+    </div>
+    <div class="caps-bytes__cap">gate</div>
+  </div>
+  <div class="caps-bytes__seg caps-bytes__seg--c1">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>05</b><i>0000 0101</i></span>
+    </div>
+    <div class="caps-bytes__cap">caps 1</div>
+  </div>
+  <div class="caps-bytes__seg fam--type">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>15</b><i>id 21</i></span>
+    </div>
+    <div class="caps-bytes__cap">type: bool</div>
+  </div>
+  <div class="caps-bytes__seg fam--payload">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>01</b><i>1 byte</i></span>
+    </div>
+    <div class="caps-bytes__cap">payload length</div>
+  </div>
+  <div class="caps-bytes__seg fam--payload">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>01</b><i>true</i></span>
+    </div>
+    <div class="caps-bytes__cap">payload</div>
+  </div>
+  <div class="caps-bytes__seg caps-bytes__seg--pad">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>00</b><i>×3</i></span>
+    </div>
+    <div class="caps-bytes__cap">pad to 8</div>
+  </div>
+</div>
+```
+
+The number `1000`, of type `u32` (id 11). It is 0x03E8, so the low byte comes
+first:
+
+```{raw} html
+<div class="caps-bytes">
+  <div class="caps-bytes__seg caps-bytes__seg--gate">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>05</b><i>0000 0101</i></span>
+    </div>
+    <div class="caps-bytes__cap">gate</div>
+  </div>
+  <div class="caps-bytes__seg caps-bytes__seg--c1">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>05</b><i>0000 0101</i></span>
+    </div>
+    <div class="caps-bytes__cap">caps 1</div>
+  </div>
+  <div class="caps-bytes__seg fam--type">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>0B</b><i>id 11</i></span>
+    </div>
+    <div class="caps-bytes__cap">type: u32</div>
+  </div>
+  <div class="caps-bytes__seg fam--payload">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>04</b><i>4 bytes</i></span>
+    </div>
+    <div class="caps-bytes__cap">payload length</div>
+  </div>
+  <div class="caps-bytes__seg fam--payload">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>E8</b><i>low</i></span>
+      <span class="caps-bytes__cell"><b>03</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b><i>high</i></span>
+    </div>
+    <div class="caps-bytes__cap">payload: 1000</div>
+  </div>
+</div>
+```
+
+The number `1`, of type `u64` (id 12), takes 8 bytes:
+
+```{raw} html
+<div class="caps-bytes">
+  <div class="caps-bytes__seg caps-bytes__seg--gate">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>05</b><i>0000 0101</i></span>
+    </div>
+    <div class="caps-bytes__cap">gate</div>
+  </div>
+  <div class="caps-bytes__seg caps-bytes__seg--c1">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>05</b><i>0000 0101</i></span>
+    </div>
+    <div class="caps-bytes__cap">caps 1</div>
+  </div>
+  <div class="caps-bytes__seg fam--type">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>0C</b><i>id 12</i></span>
+    </div>
+    <div class="caps-bytes__cap">type: u64</div>
+  </div>
+  <div class="caps-bytes__seg fam--payload">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>08</b><i>8 bytes</i></span>
+    </div>
+    <div class="caps-bytes__cap">payload length</div>
+  </div>
+  <div class="caps-bytes__seg fam--payload">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>01</b><i>low</i></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b><i>high</i></span>
+    </div>
+    <div class="caps-bytes__cap">payload: 1</div>
+  </div>
+  <div class="caps-bytes__seg caps-bytes__seg--pad">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>00</b><i>×4</i></span>
+    </div>
+    <div class="caps-bytes__cap">pad to 16</div>
+  </div>
+</div>
+```
+
+Gate and caps are `05 05` in all three, and so in the string above: a short
+type and a short payload. Only three things change: the type id, the length,
+and the bytes. The length tells a reader how many bytes to take, whatever the
+type is; the type tells what they are.
+
 ## The long form
 
 A 1-byte length counts up to 255 bytes. A longer payload sets `payload.long`
