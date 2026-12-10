@@ -48,7 +48,7 @@ is skipped, so caps 4 follows caps 1 directly:
 
 ```
 25   05   07
-│    │    └─ caps 4 = 0000 0111   alloc.span, prev, next
+│    │    └─ caps 4 = 0000 0111   alloc.count, prev, next
 │    └─ caps 1 = 0000 0101        type.short + payload.short
 └─ gate  = 0010 0101              bits 2, 5: caps bytes 1 and 4
 

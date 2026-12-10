@@ -114,6 +114,10 @@ Following the reference `2` in this band:
 An object's size comes from its own caps, so the walk needs nothing but the
 band. An id that no object shows in `me` is not in the band.
 
+The walk is the slow way. The pairs in the {doc}`alloc` objects give the
+position of an id at once, and the walk is how they are checked and made
+again.
+
 ## The circle
 
 `prev` and `next` close a circle through the objects, in the order they were

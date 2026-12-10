@@ -121,7 +121,7 @@ An object with a short type and the two acl words:
 
 The place of a word is the end of the padded prefix plus 8 bytes for every
 set word bit before it, caps byte by caps byte ({doc}`../index`). Add
-`alloc.span`, which lives in caps 4, and `span` comes last, so both acl words
+`alloc.count`, which lives in caps 4, and `count` comes last, so both acl words
 stay where they are:
 
 ```{raw} html
@@ -176,7 +176,7 @@ stay where they are:
   </div>
   <div class="caps-bytes__seg fam--alloc">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell caps-bytes__cell--word"><b>span</b><i>8 bytes</i></span>
+      <span class="caps-bytes__cell caps-bytes__cell--word"><b>count</b><i>8 bytes</i></span>
     </div>
     <div class="caps-bytes__cap">at 24</div>
   </div>
@@ -184,5 +184,5 @@ stay where they are:
 ```
 
 Gate `35` names caps 1, caps 3 and caps 4. Caps 3 `03` is bit 0 and bit 1,
-`acl.allow` and `acl.deny`. Caps 4 `01` is bit 0, `alloc.span`. The object is
+`acl.allow` and `acl.deny`. Caps 4 `01` is bit 0, `alloc.count`. The object is
 32 bytes.

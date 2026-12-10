@@ -21,7 +21,7 @@
       <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--focus caps-lane__fam--span4">
         <div class="caps-lane__fam-name">alloc</div>
         <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">span</div>
+          <div class="caps-lane__field">count</div>
           <div class="caps-lane__field">prev</div>
           <div class="caps-lane__field">next</div>
           <div class="caps-lane__field">reserve</div>
@@ -42,29 +42,35 @@
 ```
 
 Bits 0–5 of caps byte 4: where an object stands in the band, how the band is
-ordered, and how big the band is.
+ordered, and how big the arena is.
 
 ```
-bit 0   span      word: the size of the object in bytes
-bit 1   prev      word: position of the object before it
-bit 2   next      word: position of the object after it
+bit 0   count     word: how many id/address pairs the object holds
+bit 1   prev      word: position of the alloc object before it
+bit 2   next      word: position of the alloc object after it
 bit 3   reserve   word: the free room wanted in front of a border
 bit 4   offset    word: the physical address of the first byte of the arena
 bit 5   size      word: the size of the arena in bytes
 ```
 
-Bits 6–7 are free (must be 0). Only the root and the borders carry the first
-four words; every other object has none. The last two, the `arena` words,
-belong to the root alone.
+Bits 6–7 are free (must be 0). `reserve` belongs to the borders. `offset` and
+`size`, the `arena` words, belong to the root alone.
 
 A **position** is a number of bytes from the start of the band. It is not an
 id: an id ({doc}`identity`) stays the same when an object moves, a position
 is rewritten. Position is the first of the three ways an object is addressed
 ({doc}`index`).
 
-## Positions
+## Alloc objects
 
-Three objects, back to back. The root carries the alloc words:
+An object with `count` is an **alloc object**: a table from ids to positions.
+Its payload holds `count` pairs of 16 bytes, an id and then the position of
+the object that has it. `prev` and `next` link the alloc objects into a chain,
+by position. The root is the first one. The first has no `prev` and the last
+has no `next`: a word that is not there says that there is none.
+
+Four objects, back to back. The root and a second alloc object, `3`, hold the
+pairs:
 
 ```{raw} html
 <div class="caps-band">
@@ -83,25 +89,27 @@ Three objects, back to back. The root carries the alloc words:
     <div class="caps-band__size">id 2, 88 bytes</div>
     <div class="caps-band__at">at 224</div>
   </div>
+  <div class="caps-band__block caps-band__block--c" style="flex-grow: 64">
+    <div class="caps-band__name">alloc object</div>
+    <div class="caps-band__size">id 3, 64 bytes</div>
+    <div class="caps-band__at">at 312</div>
+  </div>
 </div>
 <div class="caps-objs">
   <div class="caps-obj">
     <div class="caps-obj__head">
       <span class="caps-id">0</span>
       <span class="caps-obj__name">root</span>
+      <span class="caps-obj__note">the first alloc object</span>
     </div>
     <div class="caps-obj__rows">
       <div class="caps-obj__row fam--alloc">
-        <span class="caps-obj__field">alloc.span</span>
-        <span class="caps-obj__value">128</span>
-      </div>
-      <div class="caps-obj__row fam--alloc">
-        <span class="caps-obj__field">alloc.prev</span>
-        <span class="caps-obj__value"><span class="caps-id caps-id--none">0</span></span>
+        <span class="caps-obj__field">alloc.count</span>
+        <span class="caps-obj__value">3</span>
       </div>
       <div class="caps-obj__row fam--alloc">
         <span class="caps-obj__field">alloc.next</span>
-        <span class="caps-obj__value"><span class="caps-pos caps-pos--a">128</span></span>
+        <span class="caps-obj__value"><span class="caps-pos caps-pos--c">312</span></span>
       </div>
       <div class="caps-obj__row fam--arena">
         <span class="caps-obj__field">arena.offset</span>
@@ -111,25 +119,86 @@ Three objects, back to back. The root carries the alloc words:
         <span class="caps-obj__field">arena.size</span>
         <span class="caps-obj__value">4096</span>
       </div>
+      <div class="caps-obj__row fam--payload">
+        <span class="caps-obj__field">pair 0</span>
+        <span class="caps-obj__value"><span class="caps-id">0</span> at <span class="caps-pos">0</span></span>
+      </div>
+      <div class="caps-obj__row fam--payload">
+        <span class="caps-obj__field">pair 1</span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--a">1</span> at <span class="caps-pos caps-pos--a">128</span></span>
+      </div>
+      <div class="caps-obj__row fam--payload">
+        <span class="caps-obj__field">pair 2</span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--b">2</span> at <span class="caps-pos caps-pos--b">224</span></span>
+      </div>
+    </div>
+  </div>
+  <div class="caps-obj caps-obj--c">
+    <div class="caps-obj__head">
+      <span class="caps-id caps-id--c">3</span>
+      <span class="caps-obj__name">alloc object</span>
+    </div>
+    <div class="caps-obj__rows">
+      <div class="caps-obj__row fam--alloc">
+        <span class="caps-obj__field">alloc.count</span>
+        <span class="caps-obj__value">1</span>
+      </div>
+      <div class="caps-obj__row fam--alloc">
+        <span class="caps-obj__field">alloc.prev</span>
+        <span class="caps-obj__value"><span class="caps-pos">0</span></span>
+      </div>
+      <div class="caps-obj__row fam--payload">
+        <span class="caps-obj__field">pair 0</span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--c">3</span> at <span class="caps-pos caps-pos--c">312</span></span>
+      </div>
     </div>
   </div>
 </div>
 ```
 
-1. `span` is 128: the root is 128 bytes long, so the next object begins 128
-   bytes after the root begins.
-2. `prev` is 0: nothing stands before the root.
-3. `next` is the position 128: where `pymergetic` begins. A reader that
-   wants it jumps there; it does not have to walk. The badge has the colour
-   of the block it points at.
+1. `count` is 3: the root's payload is 3 pairs, 48 bytes. A pair is the id and
+   the position: the object `2` stands at 224.
+2. The root has `next` and no `prev`: it is the first alloc object. `next`
+   is the position 312, where the second one stands.
+3. The second one, id 3, has `count` 1 and `prev` 0, the position of the root.
+   It has no `next`: it is the last.
 4. `arena.offset` is 0x40000000: the first byte of the arena, the byte where
    the root begins, lies at this physical address. `arena.size` is 4096: the
    arena is 4096 bytes. A position is counted from the first byte, so the
    object at position 128 lies at the physical address 0x40000080.
 
+### Finding an id
+
+To find the object `3`, a reader reads the pairs of the alloc objects, one
+after another, instead of walking the whole band:
+
+```{raw} html
+<table class="caps-steps">
+  <thead>
+    <tr><th>step</th><th>reads at</th><th>pairs hold</th><th>is 3 there?</th><th>then</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td><span class="caps-pos">0</span>, the root</td>
+      <td>ids 0, 1, 2</td>
+      <td><span class="caps-verdict caps-verdict--again">no</span></td>
+      <td>go to <code>next</code>, <span class="caps-pos caps-pos--c">312</span></td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td><span class="caps-pos caps-pos--c">312</span></td>
+      <td>id 3</td>
+      <td><span class="caps-verdict caps-verdict--ok">yes</span></td>
+      <td>found: the object stands at 312</td>
+    </tr>
+  </tbody>
+</table>
+```
+
 A position is only good until something moves. Whoever holds one across a
 write holds a number that may now point into another object; ids do not have
-that problem.
+that problem. When an object moves, its pair is rewritten.
 
 ## A border and its reserve
 
@@ -174,10 +243,6 @@ there, and follows from the positions.
     </div>
     <div class="caps-obj__rows">
       <div class="caps-obj__row fam--alloc">
-        <span class="caps-obj__field">alloc.prev</span>
-        <span class="caps-obj__value"><span class="caps-pos caps-pos--d">480</span></span>
-      </div>
-      <div class="caps-obj__row fam--alloc">
         <span class="caps-obj__field">alloc.reserve</span>
         <span class="caps-obj__value">35</span>
       </div>
@@ -186,8 +251,7 @@ there, and follows from the positions.
 </div>
 ```
 
-1. The border's `prev` is the position of the last object of its section:
-   `Y`, at 480.
+1. The last object of the section is `Y`, at 480.
 2. `Y` ends at 480 + 72 = 552. The border stands at 608. The room between is
    608 − 552 = 56 bytes.
 3. `reserve` is 35: the room is wanted to be 35 percent of the used size of

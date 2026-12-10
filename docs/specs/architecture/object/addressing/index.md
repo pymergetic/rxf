@@ -9,7 +9,7 @@ and each answers a different question.
 | the question | where does the object stand in the band? | which object is it? | where does it hang, and what hangs under it? |
 | the value | bytes from the start of the band | a number | ids: the parent, the siblings, the first child |
 | when the object moves | rewritten | stays the same | stays the same, it is made of ids |
-| to follow it | jump to the byte | walk the band and read `me` | up by `parent`, down by `head`, sideways by `next` |
+| to follow it | jump to the byte | find its pair in the alloc objects | up by `parent`, down by `head`, sideways by `next` |
 | used for | the order and size of the band: sections, borders, reserve, compaction | every reference between objects: the type, ring links, hold heads, ids in a context | structure and names: containment, dotted paths, what a holder owns |
 
 The three pages below say how each one works: {doc}`alloc`, {doc}`identity`
@@ -56,8 +56,8 @@ Resolving `pymergetic.rxf` in the band of {doc}`alloc` and {doc}`identity`:
     <tr>
       <td>2</td>
       <td><span class="caps-tag fam--identity">id</span></td>
-      <td>Walk the band from byte 0 and read <code>identity.me</code>: 0, then
-        1, then 2.</td>
+      <td>Look the id up in the pairs of the alloc objects: the root holds
+        the pair for 2.</td>
       <td>found at <span class="caps-pos caps-pos--b">224</span></td>
     </tr>
     <tr>

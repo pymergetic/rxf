@@ -163,7 +163,7 @@ is one family of fields.
       <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--span4">
         <div class="caps-lane__fam-name">alloc</div>
         <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">span</div>
+          <div class="caps-lane__field">count</div>
           <div class="caps-lane__field">prev</div>
           <div class="caps-lane__field">next</div>
           <div class="caps-lane__field">reserve</div>
@@ -201,7 +201,7 @@ is one family of fields.
 Typical objects turn only some caps bytes on. Each shape lists the bytes it
 needs and, inside each byte, the families it uses. Family colours match the
 lanes above; the left edge of a byte block marks which caps byte it is. A
-dashed tag is optional. Only the root and the borders carry `alloc`, and the
+dashed tag is optional. The root, the alloc objects and the borders carry `alloc`, and the
 note names the words of it that they have; only the root carries `arena`. Every other object has none: it
 stands in the section between two borders.
 
@@ -317,7 +317,7 @@ stands in the section between two borders.
         <span class="caps-shape__byte-label">caps 4</span>
         <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
       </div>
-      <span class="caps-shape__note">alloc: prev, next, reserve</span>
+      <span class="caps-shape__note">alloc: reserve</span>
     </div>
   </div>
 
@@ -328,6 +328,7 @@ stands in the section between two borders.
         <span class="caps-shape__byte-label">caps 1</span>
         <span class="caps-shape__tag caps-shape__tag--type">type</span>
         <span class="caps-shape__tag caps-shape__tag--context">context</span>
+        <span class="caps-shape__tag caps-shape__tag--payload">payload</span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
@@ -343,7 +344,27 @@ stands in the section between two borders.
         <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
         <span class="caps-shape__tag caps-shape__tag--arena">arena</span>
       </div>
-      <span class="caps-shape__note">alloc: span, prev, next</span>
+      <span class="caps-shape__note">alloc: count, next</span>
+    </div>
+  </div>
+
+  <div class="caps-shape">
+    <div class="caps-shape__name">alloc object</div>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--payload">payload</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--2">
+        <span class="caps-shape__byte-label">caps 2</span>
+        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--4">
+        <span class="caps-shape__byte-label">caps 4</span>
+        <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
+      </div>
+      <span class="caps-shape__note">alloc: count, prev, next</span>
     </div>
   </div>
 
