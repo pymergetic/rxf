@@ -137,23 +137,23 @@ after it. The picture is not to scale:
         <span class="caps-obj__field">arena.size</span>
         <span class="caps-obj__value">0x10000000</span>
       </div>
-      <div class="caps-obj__row fam--alloc">
+      <div class="caps-obj__row fam--payload">
         <span class="caps-obj__field">pair 0</span>
         <span class="caps-obj__value"><span class="caps-id">0</span> at <span class="caps-pos">0</span></span>
       </div>
-      <div class="caps-obj__row fam--alloc">
+      <div class="caps-obj__row fam--payload">
         <span class="caps-obj__field">pair 1</span>
         <span class="caps-obj__value"><span class="caps-id caps-id--a">1</span> at <span class="caps-pos caps-pos--a">8304</span></span>
       </div>
-      <div class="caps-obj__row fam--alloc">
+      <div class="caps-obj__row fam--payload">
         <span class="caps-obj__field">pair 2</span>
         <span class="caps-obj__value"><span class="caps-id caps-id--b">2</span> at <span class="caps-pos caps-pos--b">8400</span></span>
       </div>
-      <div class="caps-obj__row fam--alloc">
+      <div class="caps-obj__row fam--payload">
         <span class="caps-obj__field">pairs 3 to 510</span>
         <span class="caps-obj__value">…</span>
       </div>
-      <div class="caps-obj__row fam--alloc">
+      <div class="caps-obj__row fam--payload">
         <span class="caps-obj__field">pair 511</span>
         <span class="caps-obj__value"><span class="caps-id caps-id--d">511</span> at <span class="caps-pos caps-pos--d">41000</span></span>
       </div>
@@ -181,7 +181,7 @@ after it. The picture is not to scale:
         <span class="caps-obj__field">alloc.next</span>
         <span class="caps-obj__value"><span class="caps-pos">0</span></span>
       </div>
-      <div class="caps-obj__row fam--alloc">
+      <div class="caps-obj__row fam--payload">
         <span class="caps-obj__field">pair 0</span>
         <span class="caps-obj__value"><span class="caps-id caps-id--c">512</span> at <span class="caps-pos caps-pos--c">41064</span></span>
       </div>
