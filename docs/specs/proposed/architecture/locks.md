@@ -59,10 +59,11 @@ Read from `make_core`. The first and the third part touch nothing that anybody e
 
 3. The root has one word, `next`, the id that comes next. **Giving an id is one atomic add on `next`**, with no lock,
    no register and no look at the index. The id 0 is the root and is never given.
-4. An id is **not meant to be given again.** The counter only goes forward and the register is gone, so the id of a
-   released object stays unused until `next` has turned round. That is a consequence of counting, and no promise: after
-   the turn (rule 5) an old id may name a new object, and nothing may rely on it not doing so. Within the life of a
-   band it does not happen: with a thousand million ids a second the counter takes more than five hundred years.
+4. **The rule is only to count forward.** There is no register of free ids and no intent to hand an old id out again:
+   `next` only goes up. A released object's id therefore stays unused for a long time — with a thousand million ids a
+   second, more than five hundred years before a 64-bit `next` turns round. That quiet stretch is a **consequence** of
+   counting, not a guarantee anybody may lean on. After the turn (rule 5) an old id can name a new object; that is
+   inevitable, not a design goal.
 5. When `next` does turn round (it is a 64-bit word, and it goes on at 1), every id it gives is first looked up, and a
    used one is skipped. This is the only time an id is asked about before it is given; it is slow and it does not
    matter.
@@ -93,11 +94,13 @@ Read from `make_core`. The first and the third part touch nothing that anybody e
 12. **A hole is taken whole or left with at least the smallest hole.** No gap is left that is too small to be a hole,
     so there is no dust and no migration. A hole that does not fit this is passed over.
 13. **A release makes a hole of the object where it stands.** It leaves the ring and the circle, its type becomes
-    `hole`, the words it no longer needs and the rest of its payload become zeros, and it keeps its `identity.me`. It is
-    the corpse of the object and the hole in one: the same id and the same place. For every door but the allocation, an
-    id that names a hole is `missing`. When a hole is taken whole, the object that stands there is a **new** object
-    with a **new** id, and the id of the corpse ends at that moment; a hole that is cut keeps its id. So a release
-    gives no id and takes none, and an id is never handed from the corpse to a new object.
+    `hole`, the words it no longer needs and the rest of its payload become zeros, and it keeps its `identity.me`.
+    Draft reading: that is the **corpse** of the object and the hole in one — same id, same place — not a second
+    object invented for the free room. For every door but the allocation, an id that names a hole is `missing`. When a
+    hole is taken whole, the object that stands there is a **new** object with a **new** id, and the id of the corpse
+    ends at that moment; a hole that is cut keeps its id. So a release gives no id and takes none, and an id is not
+    handed from the corpse to a new object. The other reading (release mints a fresh hole id) is open below; both fit
+    the picture in a way.
     - **Joining holes goes to the right only.** A hole takes the hole that stands directly behind it (that one's id
       dies). A release does it for its own right neighbour; the left neighbour takes the new hole later, when it is
       next looked at, or in a sweep. The law "two holes never touch" becomes "two holes may touch for a while".
@@ -143,10 +146,10 @@ Read from `make_core`. The first and the third part touch nothing that anybody e
 
 The footprint of a write is small, and most of the time of a `make` is the part that touches nothing shared. What the
 writers met most were the id (a register that grows) and the room (a walk over the band under a lock). Counting the id
-takes the first away without a lock, and an old id names a new object only after the counter has turned round, far
-beyond the life of a band. Holes that are objects make every byte of the band an object, so that making room is the same act as making
-anything else: one swap on a length. What is left is a ring of a holder, the end of the circle, and the rare
-exclusive door.
+takes the first away without a lock. Counting forward is the whole rule; that an old id stays quiet for ages, and that
+it can name a new object after the turn, both follow from that and are not sold as a promise. Holes that are objects
+make every byte of the band an object, so that making room is the same act as making anything else: one swap on a
+length. What is left is a ring of a holder, the end of the circle, and the rare exclusive door.
 
 The price is more rules for the doors, a hash table instead of a table, one more kind of object that the viewer, the
 analyst and the tests have to know, and a harder proof. It is paid once, in the doors.
@@ -182,10 +185,11 @@ Nothing below exists yet.
   walk and the analyst read.
 - **Whether a sweep** that joins the holes to the left runs by itself, at a release, or only when asked.
 - **The id that turns round:** skip the used ones (rule 5) or refuse (`no_space`).
-- **The corpse and the hole.** Rule 13 takes the hole to be the corpse of the released object (same id, same place),
-  and a new object that is cut from it to be another object with a new id. The other view, that a release makes a
-  new thing with a new id, costs one more id for each release and gives a clean `missing` at once instead of an id that
-  names a hole. Both are right in a way; which one the format says is open.
+- **The corpse and the hole.** Rule 13's draft reading: the hole is the corpse of the released object (same id, same
+  place), and a new object cut from it is another object with a new id — a cadaver that still occupies the room, not
+  yet "another object". The other view, that a release already makes a new thing with a new id, costs one more id for
+  each release and gives a clean `missing` at once instead of an id that names a hole. Both are right in a way; which
+  one the format says is open.
 - **A status for a dead id:** `missing` for an id that names a hole (proposed), or a status of its own (`dead`) that
   says that the object did live.
 - **Whether the epoch** that stays for the whole band is also split.

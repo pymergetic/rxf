@@ -1,6 +1,6 @@
 """The format of an object, written down a second time, from the documentation.
 
-docs/specs/architecture/arena-bytes.md says what each bit adds and how the
+docs/specs/proposed/architecture/arena-bytes.md says what each bit adds and how the
 whole is laid out. This module follows that page and nothing else: it shares no
 code with the C core, so when the core and this model agree on the bytes of a
 random object, two readings of one specification have met.

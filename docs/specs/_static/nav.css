@@ -1,0 +1,8 @@
+/* Keep every sidebar branch open; Furo otherwise collapses non-ancestors. */
+.sidebar-tree li input.toctree-checkbox ~ ul {
+  display: block !important;
+}
+
+.sidebar-tree li input.toctree-checkbox ~ label .icon svg {
+  transform: rotate(90deg);
+}

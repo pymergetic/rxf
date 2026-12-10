@@ -1,50 +1,34 @@
-# The architecture
+# Architecture
 
-```{admonition} Status: draft
-The layer map as it stands. The core is rebuilt small on the new format
-(see {doc}`arena-bytes`).
-```
+RXF keeps its whole state in one band of bytes. Nothing important lives
+beside that band: ids, names, free room, and code are objects in it, and a
+reader that understands the object format can walk the band from the start
+and know what every stretch of bytes is for.
 
-## Problem
+The format is built small on purpose. First an object must describe itself —
+where it ends, what fields it carries, whether room after it is trash or a
+real hole. Only then do arena laws, sections by weight, and the doors that
+`make` and `release` make sense. This tree follows that order.
 
-The design has layers that must not grow into each other: the memory, the
-arena that opens it, the objects that live in it, the identity above them.
-The map fixes what each layer may know.
+What exists so far is the object layer:
 
-## Decision
+- {doc}`object/index` — what an object is in the band
+  - {doc}`object/header` — gate and extension: how far the form goes
+  - {doc}`object/caps/index` — the bits that switch fields on
+    - {doc}`object/caps/groups` — which bits share a byte, and the shapes
+    - {doc}`object/caps/type` — type.short / type.long
+    - {doc}`object/caps/payload` — payload.short / payload.long
+    - {doc}`object/caps/trash` — trash.short / trash.long
+    - {doc}`object/caps/hold` — head and count of children
+    - {doc}`object/caps/identity` — id circle and name length
+    - {doc}`object/caps/ring` — parent, prev, next
+    - {doc}`object/caps/alloc` — weight, span, magic, context
+    - {doc}`object/caps/version` — ring version words
+    - {doc}`object/caps/acl` — allow and deny
+    - {doc}`object/caps/bit-map` — every bit of bytes 1–5
 
 ```{toctree}
 :hidden:
 
 object/index
-module-layout
-arena-bytes
-locks
-code
-viewer
 ```
-
-- The **arena** is plain space: no header, nothing lives in it. The root at
-  its byte 0 carries what the arena knows about itself (the capacity, the fill
-  marker, the mint), and positions are bytes from arena byte 0.
-- The **object** is bytes that describe themselves: the gate byte masks the
-  caps bytes, the caps bits switch the fields, one reader for every kind.
-- The **identity** is logical: the id names an object, the resolution walks
-  the band, the id is never part of the allocation.
-- The **names** are the paths of the folders ({doc}`module-layout`): python, C and C++ spell the same module the same way.
-- The **format** is the byte band ({doc}`arena-bytes`), a design of which the
-  caps bytes are code. The word grid it grew out of is history
-  (`attic/docs/specs/architecture/arena-words.md`).
-
-## Reason
-
-A layer that knows the layer below leaks into it: the allocator that lays an
-identity block is an allocator that cannot be replaced, tested, or reasoned
-about as memory. The separation is what keeps each layer small and provable.
-
-## Proof
-
-The tests of the rebuilt core are listed on {doc}`arena-bytes` ("Proof"):
-the caps bytes, the layout law against a second reading of it, the arena and
-its laws, the snippets as flat machine code, and the sanitizers. What the
-first build had beyond that lies in `attic/tests/` until its code comes back.

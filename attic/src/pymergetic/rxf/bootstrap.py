@@ -2,7 +2,7 @@
 
 An arena is plain space. This script places the root, then the modules and the
 types of the minimal start, then sets the mint to the first late id and places
-the image and its borders (docs/specs/architecture/arena-bytes.md, "Bootstrap
+the image and its borders (docs/specs/proposed/architecture/arena-bytes.md, "Bootstrap
 objects"). The script is the first description of a fill: every object is one
 `make`, and the id each one gets is checked against the id the model gives it,
 so a change of the order cannot go unnoticed.

@@ -1,7 +1,7 @@
 /* The layout of an object: where everything lies, from the caps alone.
  *
  * An object says what it has in its caps bytes, and the law of
- * docs/specs/architecture/arena-bytes.md ("The size of an object") turns that
+ * docs/specs/proposed/architecture/arena-bytes.md ("The size of an object") turns that
  * into places:
  *
  *   prefix    byte 0, the caps bytes, the type (1, 2, 4 or 8 bytes), the name

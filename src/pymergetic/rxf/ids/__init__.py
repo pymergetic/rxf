@@ -1,7 +1,7 @@
 """The ids of the objects that exist from the start: `ids.TYPES`, `ids.IMAGE`, `ids.U8`, ...
 
 The python face of ids/__init__.h: one number for every name of the C header, in the order the objects are made
-(docs/specs/architecture/arena-bytes.md, "Bootstrap objects"). The module is the C module `pymergetic.rxf.core.ids`.
+(docs/specs/proposed/architecture/arena-bytes.md, "Bootstrap objects"). The module is the C module `pymergetic.rxf.core.ids`.
 """
 
 from __future__ import annotations

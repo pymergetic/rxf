@@ -399,7 +399,7 @@ is no word of the grid any more: it has no bit in `words_mask` and no place in `
 ### Proposed: the page `code.md` (draft, nothing agreed)
 
 After the old stories and the intrinsics draft were set aside, the owner asked for one spec built only on the objects,
-the caps and the band. `docs/specs/architecture/code.md` proposes, in 15 rules: dotted paths and how they resolve,
+the caps and the band. `docs/specs/proposed/architecture/code.md` proposes, in 15 rules: dotted paths and how they resolve,
 how an id is kept (a world word `tree` that counts releases and moves; the one format change it asks for), the
 contract of an intrinsic (position independent, no state, parallel, data from outside, a read valid while the
 structure holds still, a bounded stack), calls (outside callers resolve, find the code and call; an intrinsic is a leaf
@@ -414,7 +414,7 @@ intrinsics are listed as open on purpose.
 ### Proposed: the page `locks.md` (draft, nothing agreed)
 
 The owner called the lock of the root a bottleneck and asked to secure only the environment of a write.
-`docs/specs/architecture/locks.md` reads the footprint of a `make` from the code (check, room, fill, publish), proposes
+`docs/specs/proposed/architecture/locks.md` reads the footprint of a `make` from the code (check, room, fill, publish), proposes
 one small lock for each shared thing (the ring of a holder, the allocation, the ids; the index of the ids is one atomic
 word) so that fill happens outside any lock, splits the epoch for readers (`moves`, `tree`, the version of a holder),
 asks for whole-word stores, and proposes an index of the holes (the index of the ids cannot hold them: a hole has no
@@ -422,16 +422,21 @@ id). Open on purpose: where the locks stand, how a reserved room shows in the ba
 
 ### Rewritten on 2026-11-25: `locks.md` with counted ids and holes that are objects (draft, nothing agreed)
 
-Three ideas of the owner, written down as rules: (1) an id is **counted** (`next`, one atomic add) and never given
-again, so the register of the free ids goes with its border and its module, and an old id is never another object;
-the index of the ids becomes a hash table and stays an accelerator. (2) **Holes are objects** with `identity.me`, the
-whole band is covered (the room behind the frontier is the last hole), room is made by cutting a piece from the back of
-a hole with one compare-and-swap on its length, a hole is taken whole or left with at least the smallest hole, and holes
-are joined to the right only. (3) The locks are the footprint: the ring of a holder, the circle (open), an object; the
-rare exclusive door moves live objects. One change to the earlier thought: a hole does **not** keep the id of the
-object it was, because that would give an id again. See the open list at the end of the page.
-- **Made precise (2026-11-25):** "an old id never names a new object" is no promise: after the counter has turned round
-  it does not hold. Counting forward is the rule, and not giving an id again within the life of a band is a consequence,
-  not an intention. A hole is taken to be the corpse of the released object (same id, same place), and a new object cut
-  from it is another object with a new id.
+Three ideas of the owner, written down as rules: (1) an id is **counted** (`next`, one atomic add) — the rule is only
+to count forward, the register of free ids goes, the index becomes a hash table and stays an accelerator; that an old
+id stays unused for ages is a consequence of counting, and that it can name a new object after the 2^64 turn is
+inevitable, not a promise. (2) **Holes are objects** with `identity.me`, the whole band is covered (the room behind
+the frontier is the last hole), room is made by cutting a piece from the back of a hole with one compare-and-swap on
+its length, a hole is taken whole or left with at least the smallest hole, and holes are joined to the right only.
+(3) The locks are the footprint: the ring of a holder, the circle (open), an object; the rare exclusive door moves
+live objects. Draft reading of a release: the object becomes a hole **corpse** (same id, same place); the other
+reading (a fresh hole id) is open — both fit in a way. See the open list at the end of the page.
+
+### 2026-11-25: live specs restarted from the object header
+
+The architecture pages, glossary, and the drafts above were moved to `docs/specs/proposed/` (parked, not agreed,
+excluded from the Sphinx build). The live tree starts again at
+`docs/specs/architecture/object/header.md`, empty, with pages added in short sections on request. Sphinx uses Furo
+(`pip install -e '.[docs]'`, `make -C docs/specs html` / `latexpdf` / `serve`). Code comments that pointed at
+`arena-bytes.md` now point at the proposed path until that page is rewritten.
 

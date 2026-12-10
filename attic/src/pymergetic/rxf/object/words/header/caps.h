@@ -1,5 +1,5 @@
 /* The caps map of the byte band: which caps byte, which bit, what it switches.
- * (docs/specs/architecture/arena-bytes.md is the design, this file is its one
+ * (docs/specs/proposed/architecture/arena-bytes.md is the design, this file is its one
  * source in code.)
  *
  * An object starts with its caps. Byte 0 is the gate: bit 0 is the anchor

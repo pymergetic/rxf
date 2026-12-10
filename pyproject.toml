@@ -28,6 +28,7 @@ dependencies = ["fire>=0.7"]
 test = ["pytest>=8", "pytest-xdist>=3.6", "fastapi>=0.110", "unicorn>=2.1"]
 server = ["fastapi>=0.110", "uvicorn[standard]>=0.27", "jinja2>=3", "python-multipart>=0.0.20"]
 viewer = ["PySide6>=6.7"]
+docs = ["sphinx>=8", "myst-parser>=4", "furo>=2024"]
 
 [project.scripts]
 rxf = "pymergetic.rxftk.cli:main"

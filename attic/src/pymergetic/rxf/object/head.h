@@ -3,7 +3,7 @@
  * Reading the prefix (byte 0, the caps bytes, the type, the lengths) gives
  * everything the rest follows from: which words there are, where the context,
  * the payload and the name stand, and how big the whole object is. The size
- * laws of docs/specs/architecture/arena-bytes.md live here and only here:
+ * laws of docs/specs/proposed/architecture/arena-bytes.md live here and only here:
  *
  *   prefix   byte 0, the caps bytes the gate names, the type, the lengths
  *            (name, context, payload), padded to 8 when words follow

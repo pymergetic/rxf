@@ -1,6 +1,6 @@
 """What the bits of the gate, of a caps byte and of an extension byte switch on (no Qt: the viewer shows the text).
 
-The tables are "Every bit" of `docs/specs/architecture/arena-bytes.md`, bit by bit. A bit says what it adds to the
+The tables are "Every bit" of `docs/specs/proposed/architecture/arena-bytes.md`, bit by bit. A bit says what it adds to the
 object when it is set; a free bit must be 0, a reader refuses an object that sets one.
 """
 

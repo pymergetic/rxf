@@ -20,8 +20,7 @@ Every document states, in this order:
 ## The language
 
 - Specs are written in English, like every other artifact of the tree.
-- The words of the domain live in {doc}`glossary` once; a spec cites a term
-  with `{term}` and never redefines it.
+- A term is defined once; a page cites it and does not redefine it.
 - A spec decides; it does not narrate. No "we discussed", no "at first we
   thought" — that belongs in a story (`attic/docs/ideas/` holds the old ones).
 

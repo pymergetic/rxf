@@ -1,16 +1,26 @@
-# The spec build: html (the pages), linkcheck (the references), all strict.
+# Spec build: html (live), latexpdf (print), linkcheck. Strict.
 
-SPHINXBUILD  = sphinx-build
-SOURCEDIR    = .
-BUILDDIR     = _build
+# Prefer the package venv when present (``pip install -e '.[docs]'``).
+VENV_SPHINX := $(abspath ../../.venv/bin/sphinx-build)
+SPHINXBUILD ?= $(if $(wildcard $(VENV_SPHINX)),$(VENV_SPHINX),sphinx-build)
+SPHINXOPTS  ?= -W --keep-going
+SOURCEDIR   = .
+BUILDDIR    = _build
 
-.PHONY: html linkcheck clean
+.PHONY: html latexpdf linkcheck clean serve
 
 html:
-	$(SPHINXBUILD) -M html "$(SOURCEDIR)" "$(BUILDDIR)"
+	$(SPHINXBUILD) -M html "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS)
+
+latexpdf:
+	$(SPHINXBUILD) -M latexpdf "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS)
 
 linkcheck:
-	$(SPHINXBUILD) -M linkcheck "$(SOURCEDIR)" "$(BUILDDIR)"
+	$(SPHINXBUILD) -M linkcheck "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS)
+
+serve: html
+	@echo "open http://127.0.0.1:8000"
+	python -m http.server 8000 --directory "$(BUILDDIR)/html"
 
 clean:
 	rm -rf "$(BUILDDIR)"

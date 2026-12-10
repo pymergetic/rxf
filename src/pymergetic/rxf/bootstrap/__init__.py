@@ -1,7 +1,7 @@
 """The fill of an arena: the objects that exist from the start, and the first step behind them.
 
 An arena is made with its root. `fill` places the modules and the base types
-(docs/specs/architecture/arena-bytes.md, "Bootstrap objects"); `fill_image` is the
+(docs/specs/proposed/architecture/arena-bytes.md, "Bootstrap objects"); `fill_image` is the
 first step behind the bootstrap: it places the image and its borders, which take the
 next ids; `fill_schema` is the second, the fields of the base types. The tables are data:
 every row is one `make`, and the id each one gets is checked against the id the row
