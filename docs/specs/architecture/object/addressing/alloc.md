@@ -70,30 +70,32 @@ by position, as the ids are closed in the circle of {doc}`identity`. The root
 is the first one: its `prev` is the last alloc object, and the `next` of the
 last is the root. With the root alone, both point to the root itself.
 
-Four objects, back to back. The root and a second alloc object, `3`, hold the
-pairs:
+Four objects, back to back. The tables are tiny here, so that the whole band
+fits in the picture; a real first table has 512 pairs (see below). The root
+holds the pairs of the first three ids and is full. The pair of the next id
+stands in a second alloc object, `3`, which has room for twice as many:
 
 ```{raw} html
 <div class="caps-band">
-  <div class="caps-band__block" style="flex-grow: 128">
+  <div class="caps-band__block" style="flex-grow: 144">
     <div class="caps-band__name">root</div>
-    <div class="caps-band__size">id 0, 128 bytes</div>
+    <div class="caps-band__size">id 0, 144 bytes</div>
     <div class="caps-band__at">at 0</div>
   </div>
   <div class="caps-band__block caps-band__block--a" style="flex-grow: 96">
     <div class="caps-band__name">pymergetic</div>
     <div class="caps-band__size">id 1, 96 bytes</div>
-    <div class="caps-band__at">at 128</div>
+    <div class="caps-band__at">at 144</div>
   </div>
   <div class="caps-band__block caps-band__block--b" style="flex-grow: 88">
     <div class="caps-band__name">rxf</div>
     <div class="caps-band__size">id 2, 88 bytes</div>
-    <div class="caps-band__at">at 224</div>
+    <div class="caps-band__at">at 240</div>
   </div>
-  <div class="caps-band__block caps-band__block--c" style="flex-grow: 64">
+  <div class="caps-band__block caps-band__block--c" style="flex-grow: 152">
     <div class="caps-band__name">alloc object</div>
-    <div class="caps-band__size">id 3, 64 bytes</div>
-    <div class="caps-band__at">at 312</div>
+    <div class="caps-band__size">id 3, 152 bytes</div>
+    <div class="caps-band__at">at 328</div>
   </div>
 </div>
 <div class="caps-objs">
@@ -110,11 +112,11 @@ pairs:
       </div>
       <div class="caps-obj__row fam--alloc">
         <span class="caps-obj__field">alloc.prev</span>
-        <span class="caps-obj__value"><span class="caps-pos caps-pos--c">312</span></span>
+        <span class="caps-obj__value"><span class="caps-pos caps-pos--c">328</span></span>
       </div>
       <div class="caps-obj__row fam--alloc">
         <span class="caps-obj__field">alloc.next</span>
-        <span class="caps-obj__value"><span class="caps-pos caps-pos--c">312</span></span>
+        <span class="caps-obj__value"><span class="caps-pos caps-pos--c">328</span></span>
       </div>
       <div class="caps-obj__row fam--arena">
         <span class="caps-obj__field">arena.offset</span>
@@ -125,16 +127,20 @@ pairs:
         <span class="caps-obj__value">0x10000000</span>
       </div>
       <div class="caps-obj__row fam--payload">
+        <span class="caps-obj__field">payload</span>
+        <span class="caps-obj__value">48 bytes, room for 3 pairs</span>
+      </div>
+      <div class="caps-obj__row fam--payload">
         <span class="caps-obj__field">pair 0</span>
         <span class="caps-obj__value"><span class="caps-id">0</span> at <span class="caps-pos">0</span></span>
       </div>
       <div class="caps-obj__row fam--payload">
         <span class="caps-obj__field">pair 1</span>
-        <span class="caps-obj__value"><span class="caps-id caps-id--a">1</span> at <span class="caps-pos caps-pos--a">128</span></span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--a">1</span> at <span class="caps-pos caps-pos--a">144</span></span>
       </div>
       <div class="caps-obj__row fam--payload">
         <span class="caps-obj__field">pair 2</span>
-        <span class="caps-obj__value"><span class="caps-id caps-id--b">2</span> at <span class="caps-pos caps-pos--b">224</span></span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--b">2</span> at <span class="caps-pos caps-pos--b">240</span></span>
       </div>
     </div>
   </div>
@@ -157,25 +163,35 @@ pairs:
         <span class="caps-obj__value"><span class="caps-pos">0</span></span>
       </div>
       <div class="caps-obj__row fam--payload">
+        <span class="caps-obj__field">payload</span>
+        <span class="caps-obj__value">96 bytes, room for 6 pairs</span>
+      </div>
+      <div class="caps-obj__row fam--payload">
         <span class="caps-obj__field">pair 0</span>
-        <span class="caps-obj__value"><span class="caps-id caps-id--c">3</span> at <span class="caps-pos caps-pos--c">312</span></span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--c">3</span> at <span class="caps-pos caps-pos--c">328</span></span>
       </div>
     </div>
   </div>
 </div>
 ```
 
-1. `count` is 3: the root's payload is 3 pairs, 48 bytes. A pair is the id and
-   the position: the object `2` stands at 224.
-2. The root is the first alloc object. Its `next` is the position 312, where
-   the second one stands, and its `prev` is 312 too: the second one is also
+1. `count` is 3, and the root's payload of 48 bytes has room for exactly 3
+   pairs: the root is full. A pair is the id and the position: the object
+   `2` stands at 240.
+2. The root is the first alloc object. Its `next` is the position 328, where
+   the second one stands, and its `prev` is 328 too: the second one is also
    the last, so the ring closes on it.
-3. The second one, id 3, has `count` 1. Its `prev` is 0, the position of the
+3. The second one, id 3, has `count` 1: it has room for 6 pairs and uses one,
+   the pair of the id that did not fit into the root. Its `prev` is 0, the position of the
    root, and its `next` is 0 as well: after the last comes the root again.
 4. `arena.offset` is 0x40000000: the first byte of the arena, the byte where
    the root begins, lies at this physical address. `arena.size` is 0x10000000: the
    arena is 256 MiB. A position is counted from the first byte, so the
-   object at position 128 lies at the physical address 0x40000080.
+   object at position 144 lies at the physical address 0x40000090.
+5. The sizes add up. The root is 8 bytes of prefix, 11 words of 8 bytes (three of
+   identity, two of hold, one of magic, three of alloc, two of arena) and 48
+   bytes of payload: 144. The alloc object `3` is 8 + 6 × 8 + 96 = 152: six
+   words (three of identity, three of alloc) and the payload.
 
 ### Finding an id
 
@@ -193,14 +209,14 @@ after another, instead of walking the whole band:
       <td><span class="caps-pos">0</span>, the root</td>
       <td>ids 0, 1, 2</td>
       <td><span class="caps-verdict caps-verdict--again">no</span></td>
-      <td>go to <code>next</code>, <span class="caps-pos caps-pos--c">312</span></td>
+      <td>go to <code>next</code>, <span class="caps-pos caps-pos--c">328</span></td>
     </tr>
     <tr>
       <td>2</td>
-      <td><span class="caps-pos caps-pos--c">312</span></td>
+      <td><span class="caps-pos caps-pos--c">328</span></td>
       <td>id 3</td>
       <td><span class="caps-verdict caps-verdict--ok">yes</span></td>
-      <td>found: the object stands at 312</td>
+      <td>found: the object stands at 328</td>
     </tr>
   </tbody>
 </table>
