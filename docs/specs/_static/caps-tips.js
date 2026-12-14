@@ -88,7 +88,7 @@
       },
     },
     alloc: {
-      gives: "Arena addressing group on caps 2: identity + place (alloc[arena].*).",
+      gives: "Arena addressing group on caps 2: identity + index (alloc[arena].*).",
       use: "Who the object is, and where ids stand in the band.",
       who: "Id-circle members; root and further alloc objects for the tables.",
     },
@@ -260,28 +260,28 @@
         },
       },
     },
-    place: {
-      gives: "alloc.place — table from ids to absolute band offsets, linked in a ring.",
+    index: {
+      gives: "alloc.index — table from ids to absolute band offsets, linked in a ring.",
       use: "Find where an id stands; grow the table as ids are minted.",
       who: "Root (first table) and further alloc objects.",
       fields: {
         size: {
-          gives: "alloc.place.size — how many id/offset pairs the table has room for.",
+          gives: "alloc.index.size — how many id/offset pairs the table has room for.",
           use: "Capacity of this alloc object.",
           who: "Alloc objects (including the root).",
         },
         count: {
-          gives: "alloc.place.count — how many pairs are in use.",
+          gives: "alloc.index.count — how many pairs are in use.",
           use: "Know how full the table is.",
           who: "Alloc objects (including the root).",
         },
         prev: {
-          gives: "alloc.place.prev — band offset of the previous alloc object in the ring.",
+          gives: "alloc.index.prev — band offset of the previous alloc object in the ring.",
           use: "Walk the alloc-object ring backwards.",
           who: "Alloc objects (including the root).",
         },
         next: {
-          gives: "alloc.place.next — band offset of the next alloc object in the ring.",
+          gives: "alloc.index.next — band offset of the next alloc object in the ring.",
           use: "Walk the alloc-object ring forwards.",
           who: "Alloc objects (including the root).",
         },
@@ -357,7 +357,7 @@
     },
     "caps 2": {
       gives: "Turns on caps byte 2.",
-      use: "alloc[arena] (identity + place) becomes available.",
+      use: "alloc[arena] (identity + index) becomes available.",
       who: "Objects in the id circle; root and alloc objects for the tables.",
     },
     "caps 3": {
@@ -463,7 +463,7 @@
       return null;
     }
     for (const c of node.classList) {
-      const m = /(?:^|--)((?:type|reserve|payload|trash|identity|version|hub|rev|bind|acl|bag|item|link|magic|place|alloc|border|world|band|tree|body|header))$/.exec(
+      const m = /(?:^|--)((?:type|reserve|payload|trash|identity|version|hub|rev|bind|acl|bag|item|link|magic|index|alloc|border|world|band|tree|body|header))$/.exec(
         c,
       );
       if (m) {
@@ -477,7 +477,7 @@
   const famTitle = (fam, field) => {
     const treeEnds = fam === "bag" || fam === "item" || fam === "link";
     const bodyEnds = fam === "payload" || fam === "trash";
-    const allocEnds = fam === "identity" || fam === "place";
+    const allocEnds = fam === "identity" || fam === "index";
     const bandEnds = fam === "border" || fam === "world";
     const versionEnds = fam === "hub" || fam === "rev" || fam === "bind";
     if (treeEnds && field) {

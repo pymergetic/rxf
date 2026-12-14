@@ -30,8 +30,8 @@
             <div class="caps-lane__field">name_len</div>
           </div>
         </div>
-        <div class="caps-lane__fam caps-lane__fam--place caps-lane__fam--span4">
-          <div class="caps-lane__fam-name">place</div>
+        <div class="caps-lane__fam caps-lane__fam--index caps-lane__fam--span4">
+          <div class="caps-lane__fam-name">index</div>
           <div class="caps-lane__fam-fields">
             <div class="caps-lane__field">size</div>
             <div class="caps-lane__field">count</div>
@@ -47,7 +47,7 @@
 ```
 
 Bits 0–3 of caps byte 2 — `identity`, one end of `alloc[arena]` (with
-{doc}`place`):
+{doc}`id-index`):
 
 ```
 bit 0   me         word: the id of this object
@@ -120,7 +120,7 @@ Following the reference `2` in this band:
 An object's size comes from its own caps, so the walk needs nothing but the
 band. An id that no object shows in `me` is not in the band.
 
-The walk is the slow way. The pairs in the {doc}`place` objects give the
+The walk is the slow way. The pairs in the {doc}`id-index` objects give the
 offset of an id at once, and the walk is how they are checked and made
 again.
 
@@ -250,4 +250,4 @@ Gate `09`: bit 3 is set, so caps byte 2 exists and no other. Caps 2 `08` is
 bit 3, `name_len`. The length byte `03` is in the prefix, the three name bytes
 stand behind it.
 
-Shares caps byte 2 with {doc}`place` under `alloc[arena]`.
+Shares caps byte 2 with {doc}`id-index` under `alloc[arena]`.

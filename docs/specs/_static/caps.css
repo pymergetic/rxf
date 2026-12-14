@@ -21,8 +21,8 @@
   --caps-fam-magic: #84cc16;
   --caps-fam-border: #0ea5e9;
   --caps-fam-world: #eab308;
-  --caps-fam-place: #22c55e;
-  --caps-fam-alloc: var(--caps-fam-place); /* alias: group colour */
+  --caps-fam-index: #22c55e;
+  --caps-fam-alloc: var(--caps-fam-index); /* alias: alloc[arena] group colour */
   --caps-fam-acl: #ef4444;
   --caps-fam-identity: #14b8a6;
   --caps-fam-version: #ec4899;
@@ -178,7 +178,7 @@
 .caps-lane__group--tree { --grp: var(--caps-fam-bag); }
 .caps-lane__group--body { --grp: var(--caps-fam-payload); }
 .caps-lane__group--header { --grp: var(--caps-fam-type); }
-.caps-lane__group--alloc { --grp: var(--caps-fam-place); }
+.caps-lane__group--alloc { --grp: var(--caps-fam-index); }
 .caps-lane__group--band { --grp: var(--caps-fam-world); }
 .caps-lane__group--version { --grp: var(--caps-fam-hub); }
 .caps-lane__group-name {
@@ -1163,7 +1163,7 @@ body[data-theme="dark"] .caps-tip {
 .caps-lane__fam--magic, .caps-shape__tag--magic, .fam--magic { --fam: var(--caps-fam-magic); }
 .caps-lane__fam--border, .caps-shape__tag--border, .fam--border { --fam: var(--caps-fam-border); }
 .caps-lane__fam--world, .caps-shape__tag--world, .fam--world { --fam: var(--caps-fam-world); }
-.caps-lane__fam--place, .caps-shape__tag--place, .fam--place { --fam: var(--caps-fam-place); }
+.caps-lane__fam--index, .caps-shape__tag--index, .fam--index { --fam: var(--caps-fam-index); }
 .caps-lane__fam--acl, .caps-shape__tag--acl, .fam--acl { --fam: var(--caps-fam-acl); }
 .caps-lane__fam--identity, .caps-shape__tag--identity, .fam--identity { --fam: var(--caps-fam-identity); }
 .caps-lane__fam--version, .caps-shape__tag--version, .fam--version { --fam: var(--caps-fam-version); }

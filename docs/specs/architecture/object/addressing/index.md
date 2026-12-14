@@ -3,16 +3,16 @@
 An object can be pointed at in three ways. Each has its own family of words,
 and each answers a different question.
 
-| | <span class="caps-tag fam--place">offset</span> | <span class="caps-tag fam--identity">id</span> | <span class="caps-tag fam--item">tree</span> |
+| | <span class="caps-tag fam--index">offset</span> | <span class="caps-tag fam--identity">id</span> | <span class="caps-tag fam--item">tree</span> |
 |---|---|---|---|
-| words | <span class="caps-tag fam--place">place</span> | <span class="caps-tag fam--identity">identity</span> | <span class="caps-tag fam--bag">tree.bag</span> <span class="caps-tag fam--item">tree.item</span> <span class="caps-tag fam--link">tree.link</span> |
+| words | <span class="caps-tag fam--index">index</span> | <span class="caps-tag fam--identity">identity</span> | <span class="caps-tag fam--bag">tree.bag</span> <span class="caps-tag fam--item">tree.item</span> <span class="caps-tag fam--link">tree.link</span> |
 | the question | where does the object stand in the band? | which object is it? | where does it hang, and what hangs under it? |
 | the value | absolute bytes from the start of the band (not a delta) | a number | ids: the parent, the siblings, the first child |
 | when the object moves | rewritten | stays the same | stays the same, it is made of ids |
 | to follow it | jump to the byte | find its pair in the alloc objects | up by `parent`, down by `head`, sideways by `next` |
 | used for | the order and size of the band: sections, borders, reserve, compaction | every reference between objects: the type, bag heads, item links, ids in tables | structure and names: containment, dotted paths, what a bag owns |
 
-Offset and id share the group `alloc[arena]` on caps 2 ({doc}`place`,
+Offset and id share the group `alloc[arena]` on caps 2 ({doc}`id-index`,
 {doc}`identity`). The tree is {doc}`tree`, made of {doc}`bag`, {doc}`item` and
 {doc}`link`.
 
@@ -22,7 +22,7 @@ The three systems hand a reference on to each other. A dotted path names an
 object by where it hangs. The tree turns the path into an id. The id turns
 into an offset. The offset is where the bytes are.
 
-Resolving `pymergetic.rxf` in the band of {doc}`place` and {doc}`identity`:
+Resolving `pymergetic.rxf` in the band of {doc}`id-index` and {doc}`identity`:
 
 ```{raw} html
 <div class="caps-chain">
@@ -36,7 +36,7 @@ Resolving `pymergetic.rxf` in the band of {doc}`place` and {doc}`identity`:
     <span class="caps-id caps-id--b">2</span>
   </div>
   <span class="caps-chain__arrow">→</span>
-  <div class="caps-chain__step fam--place">
+  <div class="caps-chain__step fam--index">
     <span class="caps-chain__cap">offset</span>
     <span class="caps-offset caps-offset--b">224</span>
   </div>
@@ -63,7 +63,7 @@ Resolving `pymergetic.rxf` in the band of {doc}`place` and {doc}`identity`:
     </tr>
     <tr>
       <td>3</td>
-      <td><span class="caps-tag fam--place">offset</span></td>
+      <td><span class="caps-tag fam--index">offset</span></td>
       <td>Read the object that stands at offset 224: its caps, its words, its
         payload.</td>
       <td>the object</td>
@@ -88,12 +88,12 @@ up among the children of the object before it.
 - **Asking what a bag holds, or who holds an object**: the tree words — the
   bag's `bag`, the child's `item` ring, and `tree.link.parent` back up.
 - **Placing an object in the band, or moving it**: offsets, the borders and
-  the `place` words.
+  the `index` words.
 
 ```{toctree}
 :hidden:
 
-place
+id-index
 identity
 tree
 ```

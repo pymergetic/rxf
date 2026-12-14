@@ -126,8 +126,8 @@ is one family of fields.
             <div class="caps-lane__field">name_len</div>
           </div>
         </div>
-        <div class="caps-lane__fam caps-lane__fam--place caps-lane__fam--span4">
-          <div class="caps-lane__fam-name">place</div>
+        <div class="caps-lane__fam caps-lane__fam--index caps-lane__fam--span4">
+          <div class="caps-lane__fam-name">index</div>
           <div class="caps-lane__fam-fields">
             <div class="caps-lane__field">size</div>
             <div class="caps-lane__field">count</div>
@@ -405,7 +405,7 @@ extension). Caps 7–10 stay free for now.
 Typical objects turn only some caps bytes on. Each shape lists the bytes it
 needs and, inside each byte, the families it uses. Family colours match the
 lanes above; the left edge of a byte block marks which caps byte it is. A
-dashed tag is optional. The root and the alloc objects carry `place`, and the note names the
+dashed tag is optional. The root and the alloc objects carry `index`, and the note names the
 words of it that they have. Caps 6 is special: only the root carries full `band[world]` (`world`) and
 usually `magic`; the root is a border too and carries `border` with the
 highest weight. Other borders carry `border` on caps 6 as well. `magic`
@@ -551,7 +551,7 @@ on caps 1–5 and never pay the extension.
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
         <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
-        <span class="caps-shape__tag caps-shape__tag--place">place</span>
+        <span class="caps-shape__tag caps-shape__tag--index">index</span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--3">
         <span class="caps-shape__byte-label">caps 3</span>
@@ -563,7 +563,7 @@ on caps 1–5 and never pay the extension.
         <span class="caps-shape__tag caps-shape__tag--world">world</span>
         <span class="caps-shape__tag caps-shape__tag--magic">magic</span>
       </div>
-      <span class="caps-shape__note">place: size, count, prev, next · caps 6: band[world] + magic</span>
+      <span class="caps-shape__note">index: size, count, prev, next · caps 6: band[world] + magic</span>
     </div>
   </div>
 
@@ -578,9 +578,9 @@ on caps 1–5 and never pay the extension.
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
         <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
-        <span class="caps-shape__tag caps-shape__tag--place">place</span>
+        <span class="caps-shape__tag caps-shape__tag--index">index</span>
       </div>
-      <span class="caps-shape__note">place: size, count, prev, next</span>
+      <span class="caps-shape__note">index: size, count, prev, next</span>
     </div>
   </div>
 

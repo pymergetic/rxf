@@ -1,4 +1,4 @@
-# Place
+# Index
 
 ```{raw} html
 <div class="caps-lane caps-lane--focus">
@@ -30,8 +30,8 @@
             <div class="caps-lane__field">name_len</div>
           </div>
         </div>
-        <div class="caps-lane__fam caps-lane__fam--place caps-lane__fam--focus caps-lane__fam--span4">
-          <div class="caps-lane__fam-name">place</div>
+        <div class="caps-lane__fam caps-lane__fam--index caps-lane__fam--focus caps-lane__fam--span4">
+          <div class="caps-lane__fam-name">index</div>
           <div class="caps-lane__fam-fields">
             <div class="caps-lane__field">size</div>
             <div class="caps-lane__field">count</div>
@@ -46,7 +46,7 @@
 </div>
 ```
 
-Bits 4–7 of caps byte 2 — `place`, one end of `alloc[arena]` (with
+Bits 4–7 of caps byte 2 — `index`, one end of `alloc[arena]` (with
 {doc}`identity`): the id→offset tables. Caps 6 holds `band[world]`
 (`border`, `world`) and standalone `magic`. Version lives on caps 4.
 
@@ -57,7 +57,7 @@ bit 6   prev      word: absolute offset of the alloc object before it in the rin
 bit 7   next      word: absolute offset of the alloc object after it in the ring
 ```
 
-The four are the `place` words. The `size` of the `place` words is the room of
+The four are the `index` words. The `size` of the `index` words is the room of
 one table, not the band. `border`, `world` and `magic` are on
 {doc}`../caps/groups` caps 6. The root is a border: it carries `border` there,
 and its weight is the highest of every border in the band.
@@ -124,20 +124,20 @@ without a gap. The picture is not to scale:
       <span class="caps-obj__note">first alloc object, heaviest border</span>
     </div>
     <div class="caps-obj__rows">
-      <div class="caps-obj__row fam--place">
-        <span class="caps-obj__field">place.size</span>
+      <div class="caps-obj__row fam--index">
+        <span class="caps-obj__field">index.size</span>
         <span class="caps-obj__value">512</span>
       </div>
-      <div class="caps-obj__row fam--place">
-        <span class="caps-obj__field">place.count</span>
+      <div class="caps-obj__row fam--index">
+        <span class="caps-obj__field">index.count</span>
         <span class="caps-obj__value">512</span>
       </div>
-      <div class="caps-obj__row fam--place">
-        <span class="caps-obj__field">place.prev</span>
+      <div class="caps-obj__row fam--index">
+        <span class="caps-obj__field">index.prev</span>
         <span class="caps-obj__value"><span class="caps-offset caps-offset--c">41104</span></span>
       </div>
-      <div class="caps-obj__row fam--place">
-        <span class="caps-obj__field">place.next</span>
+      <div class="caps-obj__row fam--index">
+        <span class="caps-obj__field">index.next</span>
         <span class="caps-obj__value"><span class="caps-offset caps-offset--c">41104</span></span>
       </div>
       <div class="caps-obj__row fam--border">
@@ -200,20 +200,20 @@ without a gap. The picture is not to scale:
       <span class="caps-obj__name">alloc object</span>
     </div>
     <div class="caps-obj__rows">
-      <div class="caps-obj__row fam--place">
-        <span class="caps-obj__field">place.size</span>
+      <div class="caps-obj__row fam--index">
+        <span class="caps-obj__field">index.size</span>
         <span class="caps-obj__value">1024</span>
       </div>
-      <div class="caps-obj__row fam--place">
-        <span class="caps-obj__field">place.count</span>
+      <div class="caps-obj__row fam--index">
+        <span class="caps-obj__field">index.count</span>
         <span class="caps-obj__value">1</span>
       </div>
-      <div class="caps-obj__row fam--place">
-        <span class="caps-obj__field">place.prev</span>
+      <div class="caps-obj__row fam--index">
+        <span class="caps-obj__field">index.prev</span>
         <span class="caps-obj__value"><span class="caps-offset">0</span></span>
       </div>
-      <div class="caps-obj__row fam--place">
-        <span class="caps-obj__field">place.next</span>
+      <div class="caps-obj__row fam--index">
+        <span class="caps-obj__field">index.next</span>
         <span class="caps-obj__value"><span class="caps-offset">0</span></span>
       </div>
       <div class="caps-obj__row fam--payload">
@@ -245,7 +245,7 @@ without a gap. The picture is not to scale:
    identity, four of alloc, two of bag, two of border, five of
    world, one of magic) and the payload that makes 16 + 136 + 8192 = 8344.
    The alloc object `512` is 16 + 7 × 8 + 16384 = 16456: seven words, three of
-   identity and four of place.
+   identity and four of index.
 
 ### Finding an id
 

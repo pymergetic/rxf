@@ -18,10 +18,10 @@ Every bit of caps 1 to 5 and what it adds. A word is 8 bytes; *prefix*,
 | 2 | 1 | <span class="caps-tag fam--identity">alloc.identity.prev</span> | a word | words |
 | 2 | 2 | <span class="caps-tag fam--identity">alloc.identity.next</span> | a word | words |
 | 2 | 3 | <span class="caps-tag fam--identity">alloc.identity.name_len</span> | 1-byte length, then that many name bytes | prefix, end |
-| 2 | 4 | <span class="caps-tag fam--place">alloc.place.size</span> | a word | words |
-| 2 | 5 | <span class="caps-tag fam--place">alloc.place.count</span> | a word | words |
-| 2 | 6 | <span class="caps-tag fam--place">alloc.place.prev</span> | a word | words |
-| 2 | 7 | <span class="caps-tag fam--place">alloc.place.next</span> | a word | words |
+| 2 | 4 | <span class="caps-tag fam--index">alloc.index.size</span> | a word | words |
+| 2 | 5 | <span class="caps-tag fam--index">alloc.index.count</span> | a word | words |
+| 2 | 6 | <span class="caps-tag fam--index">alloc.index.prev</span> | a word | words |
+| 2 | 7 | <span class="caps-tag fam--index">alloc.index.next</span> | a word | words |
 | 3 | 0 | <span class="caps-tag fam--acl">acl.allow</span> | a word | words |
 | 3 | 1 | <span class="caps-tag fam--acl">acl.deny</span> | a word | words |
 | 3 | 2 | <span class="caps-tag fam--bag">tree.bag.head</span> | a word | words |

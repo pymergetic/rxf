@@ -19,7 +19,7 @@ bits inside them switch:
 
 The other families say where an object stands, which one it is, and where it
 hangs. Caps byte 2 holds the group `alloc[arena]` — ends `alloc.identity`,
-`alloc.place`. Caps byte 3 holds `acl` and the group `tree[module]` — ends
+`alloc.index`. Caps byte 3 holds `acl` and the group `tree[module]` — ends
 `tree.bag`, `tree.item`, `tree.link`. Caps byte 4 holds `version[face]` —
 ends `version.hub`, `version.rev`, `version.bind`. Caps byte 1 holds two
 reusable groups: `header[object]` (type + reserve) and `body[object]` (live
@@ -56,7 +56,7 @@ clear in this sample):
 
 ```
 0D   11   F0
-│    │    └─ caps 2 = 1111 0000   place.size, count, prev, next
+│    │    └─ caps 2 = 1111 0000   index.size, count, prev, next
 │    └─ caps 1 = 0001 0001        type.face + body.payload.short
 └─ gate  = 0000 1101              bits 2, 3: caps bytes 1 and 2
 
