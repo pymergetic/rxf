@@ -11,6 +11,7 @@ An object is self-describing bytes. The live specification is under
 | Module naming rule | [`specs/architecture/module-layout.md`](specs/architecture/module-layout.md) |
 | The code | `src/pymergetic/rxf/` |
 | The proof in code | `tests/test_rxf_*.py`, `tests/rxf_c/`, `tests/rxf_model.py` |
+| Extension build | `python tools/build_ext.py` (`bind/`) |
 
 The running C core still implements an older caps map (hold / ring / context).
 That law is encoded in `layout.h` / `viewer/caps.py` / `tests/rxf_model.py` until
