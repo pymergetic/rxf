@@ -379,8 +379,9 @@
 
 .caps-shape__map {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
 }
 
 .caps-shape__byte {
@@ -463,8 +464,6 @@
 
 /* what a shape carries of a family, in words */
 .caps-shape__note {
-  align-self: center;
-  margin-left: auto;
   color: var(--color-foreground-muted);
   font-size: 0.72rem;
 }
