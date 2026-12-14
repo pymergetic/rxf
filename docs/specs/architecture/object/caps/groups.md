@@ -427,7 +427,7 @@ on caps 1–5 and never pay the extension.
     <div class="caps-shape__map">
       <div class="caps-shape__byte caps-shape__byte--1">
         <span class="caps-shape__byte-label">caps 1</span>
-        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--type">header.type</span>
         <span class="caps-shape__tag caps-shape__tag--payload">body.payload</span>
       </div>
     </div>
@@ -438,7 +438,7 @@ on caps 1–5 and never pay the extension.
     <div class="caps-shape__map">
       <div class="caps-shape__byte caps-shape__byte--1">
         <span class="caps-shape__byte-label">caps 1</span>
-        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--type">header.type</span>
         <span class="caps-shape__tag caps-shape__tag--payload">body.payload</span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
@@ -458,7 +458,7 @@ on caps 1–5 and never pay the extension.
     <div class="caps-shape__map">
       <div class="caps-shape__byte caps-shape__byte--1">
         <span class="caps-shape__byte-label">caps 1</span>
-        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--type">header.type</span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
@@ -483,8 +483,8 @@ on caps 1–5 and never pay the extension.
     <div class="caps-shape__map">
       <div class="caps-shape__byte caps-shape__byte--1">
         <span class="caps-shape__byte-label">caps 1</span>
-        <span class="caps-shape__tag caps-shape__tag--type">type</span>
-        <span class="caps-shape__tag caps-shape__tag--reserve caps-shape__tag--opt">reserve</span>
+        <span class="caps-shape__tag caps-shape__tag--type">header.type</span>
+        <span class="caps-shape__tag caps-shape__tag--reserve caps-shape__tag--opt">header.reserve</span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
@@ -509,8 +509,8 @@ on caps 1–5 and never pay the extension.
     <div class="caps-shape__map">
       <div class="caps-shape__byte caps-shape__byte--1">
         <span class="caps-shape__byte-label">caps 1</span>
-        <span class="caps-shape__tag caps-shape__tag--type">type</span>
-        <span class="caps-shape__tag caps-shape__tag--reserve caps-shape__tag--opt">reserve</span>
+        <span class="caps-shape__tag caps-shape__tag--type">header.type</span>
+        <span class="caps-shape__tag caps-shape__tag--reserve caps-shape__tag--opt">header.reserve</span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
@@ -529,7 +529,7 @@ on caps 1–5 and never pay the extension.
     <div class="caps-shape__map">
       <div class="caps-shape__byte caps-shape__byte--1">
         <span class="caps-shape__byte-label">caps 1</span>
-        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--type">header.type</span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
@@ -552,7 +552,7 @@ on caps 1–5 and never pay the extension.
     <div class="caps-shape__map">
       <div class="caps-shape__byte caps-shape__byte--1">
         <span class="caps-shape__byte-label">caps 1</span>
-        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--type">header.type</span>
         <span class="caps-shape__claim" title="payload is the id→offset pairs; no second use on this object">
           <span class="caps-shape__tag caps-shape__tag--payload">body.payload</span>
           <span class="caps-shape__claim-arrow">←</span>
@@ -582,7 +582,7 @@ on caps 1–5 and never pay the extension.
     <div class="caps-shape__map">
       <div class="caps-shape__byte caps-shape__byte--1">
         <span class="caps-shape__byte-label">caps 1</span>
-        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--type">header.type</span>
         <span class="caps-shape__claim" title="payload is the id→offset pairs; no second use on this object">
           <span class="caps-shape__tag caps-shape__tag--payload">body.payload</span>
           <span class="caps-shape__claim-arrow">←</span>
