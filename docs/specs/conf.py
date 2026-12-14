@@ -1,6 +1,6 @@
 """Sphinx configuration for the RXF specifications.
 
-Live tree only. Drafts under ``proposed/`` are excluded from the build.
+Live tree only (``architecture/``). Old format notes live under ``attic/``.
 """
 
 project = "RXF"
@@ -28,8 +28,6 @@ exclude_patterns = [
     "_build",
     "Thumbs.db",
     ".DS_Store",
-    "proposed",
-    "proposed/**",
 ]
 
 # Plain code blocks are diagrams and tables, not Python.

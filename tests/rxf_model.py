@@ -1,9 +1,11 @@
 """The format of an object, written down a second time, from the documentation.
 
-docs/specs/proposed/architecture/arena-bytes.md says what each bit adds and how the
-whole is laid out. This module follows that page and nothing else: it shares no
-code with the C core, so when the core and this model agree on the bytes of a
-random object, two readings of one specification have met.
+attic/docs/../attic/docs/specs/proposed/architecture/arena-bytes.md (OLD FORMAT the running core
+still implements; live target is docs/specs/architecture/object/) says what each
+bit adds and how the whole is laid out. This module follows that page and
+nothing else: it shares no code with the C core, so when the core and this model
+agree on the bytes of a random object, two readings of one specification have
+met.
 
 A "shape" is what an object is made of:
 

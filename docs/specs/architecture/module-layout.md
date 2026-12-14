@@ -24,7 +24,7 @@ The path is the name. A module is the folder `src/pymergetic/rxf/<path>/`, and e
 
 A file of a folder takes the name of the folder, not of the file: `object/form.h` declares `pymergetic_rxf_object_form_*`
 and its C++ view lives in `pymergetic::rxf::object::form`. A door reads as its path
-(`pymergetic_rxf_arena_make` is `pymergetic.rxf.arena.make`, see the glossary).
+(`pymergetic_rxf_arena_make` is `pymergetic.rxf.arena.make`).
 
 The files of a module have fixed names:
 

@@ -11,4 +11,5 @@ comes first: what one object is.
 :hidden:
 
 object/index
+module-layout
 ```

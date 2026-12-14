@@ -1,12 +1,13 @@
 # The arena, byte by byte
 
-```{admonition} Status: design, built small
-The format of the band. The core is rebuilt on the new format: the caps bytes,
-the layout law, forms and `make`, the arena with its root, the walk, the
-identity circle and the rings, finding by name, moving and releasing objects with
-holes and free ids, the fields of the types, and the fill of the 42 bootstrap objects. The numbers on this
-page (sizes, positions, the end of the band at 7344 bytes) are checked against it
-by tests (see "Proof"). The first format, the word grid, is history:
+```{admonition} OLD FORMAT — running core only
+**Not** the live target. Live architecture is
+`docs/specs/architecture/object/` (`tree.bag` / `body.payload` /
+`version.hub` / Face·Impl / no context).
+
+This page is the bit map the **current** C skeleton still encodes
+(`hold` / `ring` / `context` / `version.back` / type-width nibble). Tests and
+`layout.h` match **this** page until the rewrite. Word-grid history:
 `attic/docs/specs/architecture/arena-words.md`.
 ```
 
@@ -111,7 +112,7 @@ not part of the format:
 
 An arena can live in memory that someone else owns: a buffer, or a file that processes map (`/dev/shm` is
 shared memory on Linux). `Arena.attach` uses the memory where it is, with no copy; `pymergetic.rxf.shared` makes or
-maps the file. Taken during the night run, see `docs/night-decisions.md`, so far not confirmed:
+maps the file. Taken during the night run, see `attic/docs/night-decisions.md`, so far not confirmed:
 
 - `create` zeroes the memory and writes the root; otherwise the memory is opened as it is, by the same check as
   every band that comes from elsewhere (`open`). A root that promises more room than the memory has is refused.
@@ -133,7 +134,7 @@ The functions of the library are also machine code. `object/__impl__.c` wraps si
 freestanding each wrapper is one flat blob: no relocation, no data section, no helper left, at every optimisation
 level, so the bytes run at any address. A step behind the bootstrap puts them into a band as objects
 (`pymergetic.rxf.native`); the bootstrap does not know it. Taken during the night run, see
-`docs/night-decisions.md`, so far not confirmed:
+`attic/docs/night-decisions.md`, so far not confirmed:
 
 ```
 rxf
@@ -162,7 +163,7 @@ rxf
 ### Weights and sections
 
 The band is sorted by weight, and a border ends a section. Taken during the night run, see
-`docs/night-decisions.md`, so far not confirmed:
+`attic/docs/night-decisions.md`, so far not confirmed:
 
 - An object has a weight when it has the cap bit `alloc.weight` and the byte is not 0. The weight is **one byte**
   in the prefix (256 classes, 0 to 255), not a word. The borders stand in the order of falling weight; the first
@@ -1119,7 +1120,7 @@ comes out as flat bytes: no relocation, no data section.
   (a pair of numbers).
 - **Does a schema inherit.** The fields of a type describe its direct instances,
   and the build does not make an instance of a derived type take the fields of its
-  base. That was taken during the night run, see `docs/night-decisions.md`, and is
+  base. That was taken during the night run, see `attic/docs/night-decisions.md`, and is
   not yet confirmed.
 - **The weight, and a compact start.** No id is set aside any more. Decided: the
   band keeps its start compact by the weight of its objects (the band is sorted by

@@ -1,19 +1,19 @@
 # RXF: the documentation
 
-An object is self-describing bytes. The live specification is rewritten from
-the smallest piece up, starting at the object header. Older drafts are parked
-and are not the live tree.
+An object is self-describing bytes. The live specification is under
+`specs/architecture/object/`. Older drafts and the first build live in
+`attic/`.
 
 ## Where things are
 
 | What | Where |
 |---|---|
 | The live specs (Sphinx) | [`specs/`](specs/index.md) — [object header](specs/architecture/object/header.md) and [caps map](specs/architecture/object/caps/index.md) |
-| Parked drafts (not agreed, not built) | [`specs/proposed/`](specs/proposed/README.md) |
-| The log of what was decided and why | [`night-decisions.md`](night-decisions.md) |
+| Module naming rule | [`specs/architecture/module-layout.md`](specs/architecture/module-layout.md) |
+| Old format the C core still implements | [`attic/.../arena-bytes.md`](../attic/docs/specs/proposed/architecture/arena-bytes.md) (not the target model) |
+| Parked drafts / first build | [`attic/`](../attic/README.md) |
 | The code | `src/pymergetic/rxf/` |
 | The proof in code | `tests/test_rxf_*.py`, `tests/rxf_c/`, `tests/rxf_model.py` |
-| The first build | `attic/` (see `attic/README.md`) |
 
 ## Build the docs
 

@@ -12,7 +12,7 @@ The same image can be:
 - inspected as an object tree with fields, references, and who uses what; and
 - digested twice: the image (compacted bytes) and the canonical text.
 
-The direction (see [the operating-system path](docs/17-OPERATING-SYSTEM-PATH.md)) is native
+The direction (see [the operating-system path](attic/docs/ideas/17-OPERATING-SYSTEM-PATH.md)) is native
 Code for several architectures inside the same image, and executable wrappers that keep
 **RXF as the program** — not a stripped binary with a metadata copy next to it.
 
@@ -81,7 +81,7 @@ Every detail opens with an **In the model** card that deep-links into the model 
 ### The model page: the run-cell machine
 
 `/model` documents the run-cell machine inside the tool: six sections, each with its own
-figure, every fact citing its section of [the execution policy](docs/20-EXECUTION-POLICY.md).
+figure, every fact citing its section of [the execution policy](attic/docs/ideas/20-EXECUTION-POLICY.md).
 The pin chips carry real numbers — 41 constants read out of the C and pinned by
 `tests/test_model_doc.py`, so a constant that moves fails the test until the page follows.
 Follow a cell's **In the model** link and its real header words are laid over the anatomy
@@ -212,7 +212,7 @@ Everything the format says about itself is in the `rxf` XML namespace: an edge i
 roles are objects named by path, order among siblings is `rxf:index`, the n-th element of a
 list is `name[n]`, a word is the path of its enumerator and never a bare word, and Types and
 roles are CamelCase, modules and fields snake_case. See
-[deltas and their XML form](docs/15-DELTAS-AND-XML.md).
+[deltas and their XML form](attic/docs/ideas/15-DELTAS-AND-XML.md).
 
 The same named cells read back as the image's **module tree** — `rximport` compiles modules
 into it and MicroPython reads it back: one storage, no filesystem, no second copy. A module
@@ -281,15 +281,15 @@ type(run).__name__                             # 'Function' — the class of its
 run.implementations                            #   a declared relation: 6 faces
 run.semantic_digest                            #   a payload leaf read at its offset
 
-run.rename("entry")                            # call: the edit verbs (docs/27)
+run.rename("entry")                            # call: the edit verbs (attic/docs/ideas/27-EDITING.md)
 run.put("semantic_version", 2)                 #   a property assignment is put — one
                                                #   mutation, one delta, width from the field
 ```
 
 Open, import, inspect, call: every mounted object carries the edit set — one mutation,
-one delta ([docs/27](docs/27-EDITING.md)). One image at a time. The MicroPython guest
+one delta ([docs/27](attic/docs/ideas/27-EDITING.md)). One image at a time. The MicroPython guest
 needs no finder at all — it boots into this same object world
-([the self-description](docs/16-SELF-DESCRIPTION.md) makes the faces).
+([the self-description](attic/docs/ideas/16-SELF-DESCRIPTION.md) makes the faces).
 
 ### The command line
 
@@ -345,7 +345,7 @@ RXF is a new version: a C++ core on one arena, with Python as orchestration (nan
 - a compiler leaf for every program (machine code on three machines), and the in-image
   composer (`native/compose`) writing program words byte-identical to the host composer
   (`tools/native/compose.py`) for all 58 programs of the corpus (53 graphs, 5 expressions);
-- the **execution policy** ([20](docs/20-EXECUTION-POLICY.md)): suspension is a data
+- the **execution policy** ([20](attic/docs/ideas/20-EXECUTION-POLICY.md)): suspension is a data
   property, proven by the host SMP harness (`tests/host/`);
 - the dispatch and out-cell flips (`mp_obj_is_true`, `mp_obj_get_int_maybe` — the last two
   MicroPython refusals) lowering as slot dispatch and an out-cell;
@@ -364,9 +364,9 @@ RXF is a new version: a C++ core on one arena, with Python as orchestration (nan
 - the build (CMake, scikit-build-core, nanobind 3, platform wheels through cibuildwheel).
 
 **Under construction.** The last rung of the **self-editing path**
-([19](docs/19-SELF-EDITING-PATH.md)): the compiler written as a semantic graph and
+([19](attic/docs/ideas/19-SELF-EDITING-PATH.md)): the compiler written as a semantic graph and
 the semantic-graph checks and passes
-([05](docs/05-SEMANTIC-AUTHORITY.md), [07](docs/07-SUCCESSOR-AND-ACTIVATION.md)).
+([05](attic/docs/ideas/05-SEMANTIC-AUTHORITY.md), [07](attic/docs/ideas/07-SUCCESSOR-AND-ACTIVATION.md)).
 Everything below it is present — the running image compiles its own front end and
 composer from source, installs the compiler from a delta, and proves the fixpoint on
 x86-64, AArch64, and wasm32.
@@ -377,7 +377,7 @@ firmware images, [`tests/test_boot_qemu.py`](tests/test_boot_qemu.py)) and certi
 [`tests/test_binary_activation.py`](tests/test_binary_activation.py)) are no longer
 designs. What remains before the package leaves `0.x`: resource limits in the trust
 policy (the slot exists, enforcement does not), and measured boot in the firmware
-([what is missing](docs/08-INVENTORY.md), [17](docs/17-OPERATING-SYSTEM-PATH.md)). The
+([what is missing](attic/docs/ideas/08-INVENTORY.md), [17](attic/docs/ideas/17-OPERATING-SYSTEM-PATH.md)). The
 former v5 Python stack's last state is the git tag `legacy-v5-python`.
 
 ## The format
@@ -389,7 +389,7 @@ cells have a 64-byte header, the payload padded to 16 bytes, and 24-byte referen
 role, kind, binding, index); block cells carry the index chunks (4096 slots of 8 bytes) and
 the names. Identities, addresses, offsets, and sizes are 64-bit. The layout is defined once
 as C structs in `src/pymergetic/rxftk/core/ground.h`, with the size and offset of every field
-pinned by static assertions. See [the arena and allocator state](docs/03-ALLOCATOR-STATE.md).
+pinned by static assertions. See [the arena and allocator state](attic/docs/ideas/03-ALLOCATOR-STATE.md).
 
 ### Names and formats
 
@@ -411,7 +411,7 @@ replaces it from a delta; `rxfc.py` is the same compiler on the host.
 
 ### Core invariants
 
-([The operating-system path](docs/17-OPERATING-SYSTEM-PATH.md), [the object model](docs/01-OBJECT-MODEL.md).)
+([The operating-system path](attic/docs/ideas/17-OPERATING-SYSTEM-PATH.md), [the object model](attic/docs/ideas/01-OBJECT-MODEL.md).)
 
 - the identity of an object is its path, unique per parent; handles are image-local `uint64` slots and never appear in a delta;
 - the root, `Type`, and `Field` have the fixed handles 0, 1, and 2; every other object is found by path;
@@ -437,8 +437,8 @@ src/pymergetic/rxftk/
     *.pyi                      generated stubs, one per Python submodule
   console/                     the console on a running image (`rxf console`) and the world seam
   live/                        the live channel: client, front end, and the commands of `rxf live`
-  memory/                      linked AI memories as graph cells (docs/24)
-  net/                         devices, sockets, filters, transports (docs/25)
+  memory/                      linked AI memories as graph cells (attic/docs/ideas/24-EDITING.md)
+  net/                         devices, sockets, filters, transports (attic/docs/ideas/25-EDITING.md)
   server/                      the web app: the inspector, the model page, the editor, the tutor
   world/                       the 3D world view: the demo world, the exporter, and the scene
 ```
@@ -478,29 +478,12 @@ fails the suite until the text follows.
 
 ## Documentation
 
-Read in order:
+**Live (Sphinx):** [`docs/specs/architecture/object/`](docs/specs/architecture/object/index.md)
+— header, caps, body, tree, version, Face/Impl. See [`docs/README.md`](docs/README.md).
 
-1. [Object model](docs/01-OBJECT-MODEL.md)
-2. [Allocator state](docs/03-ALLOCATOR-STATE.md)
-3. [References](docs/04-REFERENCES.md)
-4. [Semantic authority](docs/05-SEMANTIC-AUTHORITY.md)
-5. [Paths and views](docs/06-PATHS-AND-VIEWS.md)
-6. [Successor and activation](docs/07-SUCCESSOR-AND-ACTIVATION.md)
-7. [Current implementation inventory](docs/08-INVENTORY.md)
-8. [Operations and adapters](docs/10-FACE-AND-CHANNELS.md)
-9. [Bootstrap, verification, and trust](docs/11-BOOTSTRAP-AND-QUORUM.md)
-10. [Authoring](docs/12-AUTHORING.md)
-11. [Deltas, their XML form, and the module tree](docs/15-DELTAS-AND-XML.md)
-12. [Self-description](docs/16-SELF-DESCRIPTION.md)
-13. [Path to a self-contained operating system](docs/17-OPERATING-SYSTEM-PATH.md)
-14. [The native snippets: a multi-platform binary](docs/18-NATIVE-SNIPPETS.md)
-15. [The way to a self-editing image](docs/19-SELF-EDITING-PATH.md)
-16. [The execution policy: suspension is a data property](docs/20-EXECUTION-POLICY.md)
-17. [The unified web interface](docs/21-UNIFIED-WEB-INTERFACE.md)
-18. [Documentation and intent](docs/22-DOCUMENTATION-AND-INTENT.md)
-19. [MicroPython on RXF](docs/23-MICROPYTHON-EXPANSION.md)
-20. [Memory: linked AI memories as graph cells](docs/24-MEMORY-SYSTEM.md)
-21. [Network: devices, sockets, and the orchestration layer](docs/25-NETWORK-ORCHESTRATION.md)
+**Running C core still matches (OLD FORMAT):**
+[`attic/docs/specs/proposed/architecture/arena-bytes.md`](attic/docs/specs/proposed/architecture/arena-bytes.md).
 
-These documents specify RXF independently of any runtime provider. The optional Metal
-binding is described separately in [`docs/integrations/metal.md`](docs/integrations/metal.md).
+**Parked stories (attic, not the live tree):**
+[`attic/docs/ideas/`](attic/docs/ideas/) (01–32). Metal binding:
+[`docs/integrations/metal.md`](docs/integrations/metal.md).

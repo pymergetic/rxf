@@ -1,6 +1,6 @@
 """The names of the tree follow the path: python, C and C++ spell a module the same way.
 
-The rule is docs/specs/proposed/architecture/module-layout.md. These tests read the folders of `src/pymergetic/rxf/`, the headers,
+The rule is docs/specs/architecture/module-layout.md. These tests read the folders of `src/pymergetic/rxf/`, the headers,
 the bindings and the extension module, and name what does not follow the rule.
 """
 
