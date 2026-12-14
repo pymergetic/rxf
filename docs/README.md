@@ -1,8 +1,7 @@
 # RXF: the documentation
 
 An object is self-describing bytes. The live specification is under
-`specs/architecture/object/`. Older drafts and the first build live in
-`attic/`.
+`specs/architecture/object/`.
 
 ## Where things are
 
@@ -10,10 +9,12 @@ An object is self-describing bytes. The live specification is under
 |---|---|
 | The live specs (Sphinx) | [`specs/`](specs/index.md) — [object header](specs/architecture/object/header.md) and [caps map](specs/architecture/object/caps/index.md) |
 | Module naming rule | [`specs/architecture/module-layout.md`](specs/architecture/module-layout.md) |
-| Old format the C core still implements | [`attic/.../arena-bytes.md`](../attic/docs/specs/proposed/architecture/arena-bytes.md) (not the target model) |
-| Parked drafts / first build | [`attic/`](../attic/README.md) |
 | The code | `src/pymergetic/rxf/` |
 | The proof in code | `tests/test_rxf_*.py`, `tests/rxf_c/`, `tests/rxf_model.py` |
+
+The running C core still implements an older caps map (hold / ring / context).
+That law is encoded in `layout.h` / `viewer/caps.py` / `tests/rxf_model.py` until
+the rewrite. Live target docs are `architecture/object/` only.
 
 ## Build the docs
 
@@ -38,4 +39,4 @@ python tools/build_ext.py
 ## How a live page is written
 
 English. Short sections on request — not whole documents, not
-problem/decision/reason/proof. That shape is parked with the other drafts.
+problem/decision/reason/proof.

@@ -1,6 +1,6 @@
 """Sphinx configuration for the RXF specifications.
 
-Live tree only (``architecture/``). Old format notes live under ``attic/``.
+Live tree only (``architecture/``).
 """
 
 project = "RXF"

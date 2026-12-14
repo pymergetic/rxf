@@ -30,8 +30,9 @@ typedef uint64_t pymergetic_rxf_ids_id_t; /* an object's identity, one flat spac
  * everything else is made behind it, by steps of its own, and takes the next
  * id that is free. There is no reserved range of ids: the start of the band
  * stays compact by the weight of its objects, not by the numbers of their ids.
- * See attic/docs/specs/proposed/architecture/arena-bytes.md (OLD FORMAT),
- * "Bootstrap objects". Live target: docs/specs/architecture/object/.
+ * OLD FORMAT the running core still implements (see git history for
+ * arena-bytes, "Bootstrap objects"). Live target:
+ * docs/specs/architecture/object/.
  *
  * The payload lengths that types give are not here: they are data, held by the
  * root of the arena (arena/__init__.h). */

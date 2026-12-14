@@ -1,9 +1,9 @@
 /* The layout of an object: where everything lies, from the caps alone.
  *
  * An object says what it has in its caps bytes, and the law of
- * attic/docs/specs/proposed/architecture/arena-bytes.md — OLD FORMAT the running
- * core still implements; live target is docs/specs/architecture/object/
- * ("The size of an object") — turns that into places:
+ * the OLD FORMAT layout law the running core still implements (hold/ring/
+ * context; see git history for arena-bytes). Live target:
+ * docs/specs/architecture/object/. That law turns caps into places:
  *
  *   prefix    byte 0, the caps bytes, the type (1, 2, 4 or 8 bytes), the name
  *             length (1), the context length (1), the payload length (1, 2, 4

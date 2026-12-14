@@ -1,9 +1,8 @@
 """What the bits of the gate, of a caps byte and of an extension byte switch on (no Qt: the viewer shows the text).
 
-The tables are "Every bit" of `attic/docs/specs/proposed/architecture/arena-bytes.md`
-(OLD FORMAT the running core still implements; live target is
-`docs/specs/architecture/object/`), bit by bit. A bit says what it adds to the
-object when it is set; a free bit must be 0, a reader refuses an object that sets one.
+Bit tables for the OLD FORMAT the running core still implements (hold/ring/
+context; live target is `docs/specs/architecture/object/`). A bit says what it
+adds when set; a free bit must be 0, a reader refuses an object that sets one.
 """
 
 from __future__ import annotations

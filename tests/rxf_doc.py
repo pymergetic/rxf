@@ -1,4 +1,4 @@
-"""The numbers of "Bootstrap objects" in attic/docs/specs/proposed/architecture/arena-bytes.md, as the tests hold the core to them."""
+"""Bootstrap-object numbers of the OLD FORMAT, as the tests hold the core to them."""
 
 from __future__ import annotations
 
