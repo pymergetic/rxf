@@ -39,7 +39,7 @@ html_theme = "furo"
 html_title = "RXF"
 html_static_path = ["_static"]
 html_css_files = ["nav.css", "caps.css"]
-html_js_files = ["nav.js"]
+html_js_files = ["nav.js", "caps-tips.js"]
 
 # PDF via ``make latexpdf`` (needs a LaTeX install).
 latex_engine = "xelatex"

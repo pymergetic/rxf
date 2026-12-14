@@ -16,28 +16,28 @@
     </div>
   </div>
   <div class="caps-lane__row">
-    <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
+    <div class="caps-lane__label caps-lane__label--c6">caps 6</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">acl</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">allow</div>
-          <div class="caps-lane__field">deny</div>
+      <div class="caps-lane__group caps-lane__group--band caps-lane__group--span7">
+        <div class="caps-lane__group-name">band[world]</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--border caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">border</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">weight</div>
+            <div class="caps-lane__field">reserve</div>
+          </div>
         </div>
-      </div>
-      <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">hold</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">head</div>
-          <div class="caps-lane__field">count</div>
+        <div class="caps-lane__fam caps-lane__fam--world caps-lane__fam--span5">
+          <div class="caps-lane__fam-name">world</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">offset</div>
+            <div class="caps-lane__field">size</div>
+            <div class="caps-lane__field">mint</div>
+            <div class="caps-lane__field">density</div>
+            <div class="caps-lane__field">end</div>
+          </div>
         </div>
-      </div>
-      <div class="caps-lane__fam caps-lane__fam--ring caps-lane__fam--span3">
-        <div class="caps-lane__fam-name">ring</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">parent</div>
-          <div class="caps-lane__field">prev</div>
-          <div class="caps-lane__field">next</div>
         </div>
       </div>
       <div class="caps-lane__fam caps-lane__fam--magic caps-lane__fam--focus caps-lane__fam--span1">
@@ -51,14 +51,15 @@
 </div>
 ```
 
-Bit 7 of caps byte 3, behind the {doc}`../addressing/ring`:
+Bit 7 of caps byte 6 (first extension), beside `band[world]` (border +
+world). Its own family: usual on the root, reusable on other objects later.
 
 ```
 bit 7   value    word: the stamp
 ```
 
 `magic` is a stamp. The root carries it, and opening a band checks it: a band
-whose root does not show the stamp is not an arena. The stamp is the word
+whose root does not show the stamp is not a valid band. The stamp is the word
 `rxf0bj!`, little endian:
 
 ```{raw} html
@@ -80,17 +81,17 @@ whose root does not show the stamp is not an arena. The stamp is the word
 ```
 
 `open` reads the root, loads this word and compares. Equal: the band is an
-arena. Different: it is refused.
+band. Different: it is refused.
 
 ## Where the word lands
 
-An object with a short type, the stamp and the two acl words:
+An object with type.face and the stamp (caps 6 via the first extension):
 
 ```{raw} html
 <div class="caps-bytes">
   <div class="caps-bytes__seg caps-bytes__seg--gate">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>15</b><i>0001 0101</i></span>
+      <span class="caps-bytes__cell"><b>85</b><i>1000 0101</i></span>
     </div>
     <div class="caps-bytes__cap">gate</div>
   </div>
@@ -100,48 +101,48 @@ An object with a short type, the stamp and the two acl words:
     </div>
     <div class="caps-bytes__cap">caps 1</div>
   </div>
-  <div class="caps-bytes__seg caps-bytes__seg--c3">
+  <div class="caps-bytes__seg caps-bytes__seg--ext">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>83</b><i>1000 0011</i></span>
+      <span class="caps-bytes__cell"><b>04</b><i>0000 0100</i></span>
     </div>
-    <div class="caps-bytes__cap">caps 3</div>
+    <div class="caps-bytes__cap">ext 1</div>
+  </div>
+  <div class="caps-bytes__seg caps-bytes__seg--c6">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>80</b><i>1000 0000</i></span>
+    </div>
+    <div class="caps-bytes__cap">caps 6</div>
   </div>
   <div class="caps-bytes__seg fam--type">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>05</b><i>id 5</i></span>
+      <span class="caps-bytes__cell"><b>05</b><i>low</i></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b><i>high</i></span>
     </div>
-    <div class="caps-bytes__cap">type</div>
+    <div class="caps-bytes__cap">type.face: id 5</div>
   </div>
   <div class="caps-bytes__seg caps-bytes__seg--pad">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>00</b><i>×4</i></span>
+      <span class="caps-bytes__cell"><b>00</b><i>×2</i></span>
     </div>
     <div class="caps-bytes__cap">pad to 8</div>
-  </div>
-  <div class="caps-bytes__seg fam--acl">
-    <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell caps-bytes__cell--word"><b>allow</b><i>8 bytes</i></span>
-    </div>
-    <div class="caps-bytes__cap">at 8</div>
-  </div>
-  <div class="caps-bytes__seg fam--acl">
-    <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell caps-bytes__cell--word"><b>deny</b><i>8 bytes</i></span>
-    </div>
-    <div class="caps-bytes__cap">at 16</div>
   </div>
   <div class="caps-bytes__seg fam--magic">
     <div class="caps-bytes__cells">
       <span class="caps-bytes__cell caps-bytes__cell--word"><b>magic</b><i>8 bytes</i></span>
     </div>
-    <div class="caps-bytes__cap">at 24</div>
+    <div class="caps-bytes__cap">at 8</div>
   </div>
 </div>
 ```
 
-1. Gate `15`: bit 2 and bit 4 name caps 1 and caps 3.
-2. Caps 3 `83` is bit 0, bit 1 and bit 7: `acl.allow`, `acl.deny` and
-   `magic.value`.
-3. The prefix is 4 bytes, padded to 8, so the words start at 8. Bit order puts
-   `allow` and `deny` before `magic`: `allow` at 8, `deny` at 16, the stamp at
-   24. The object is 32 bytes.
+1. Gate `85`: bit 2 and bit 7 name caps 1 and an extension.
+2. Ext 1 `04` is bit 2: caps 6 exists.
+3. Caps 6 `80` is bit 7: `magic.value`.
+4. The prefix is 5 bytes (gate, caps 1, ext, caps 6, type), padded to 8, so
+   the stamp sits at 8. The object is 16 bytes.

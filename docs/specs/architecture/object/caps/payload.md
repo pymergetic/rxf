@@ -18,40 +18,52 @@
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c1">caps 1</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__fam caps-lane__fam--type caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">type</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">short</div>
-          <div class="caps-lane__field">long</div>
+      <div class="caps-lane__group caps-lane__group--header caps-lane__group--span4">
+        <div class="caps-lane__group-name">header[object]</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--type caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">type</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">face</div>
+            <div class="caps-lane__field">impl</div>
+          </div>
+        </div>
+        <div class="caps-lane__fam caps-lane__fam--reserve caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">reserve</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">short</div>
+            <div class="caps-lane__field">long</div>
+          </div>
+        </div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--payload caps-lane__fam--focus caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">payload</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">short</div>
-          <div class="caps-lane__field">long</div>
+      <div class="caps-lane__group caps-lane__group--body caps-lane__group--focus caps-lane__group--span4">
+        <div class="caps-lane__group-name">body[object]</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--payload caps-lane__fam--focus caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">payload</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">short</div>
+            <div class="caps-lane__field">long</div>
+          </div>
+        </div>
+        <div class="caps-lane__fam caps-lane__fam--trash caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">trash</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">short</div>
+            <div class="caps-lane__field">long</div>
+          </div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--trash caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">trash</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">short</div>
-          <div class="caps-lane__field">long</div>
-        </div>
-      </div>
-      <div class="caps-lane__fam caps-lane__fam--context caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">context</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">short</div>
-          <div class="caps-lane__field">long</div>
-        </div>
       </div>
     </div>
   </div>
 </div>
 ```
 
-Bits 2–3 of caps byte 1: two fields, same rule as {doc}`type`.
+Bits 4–5 of caps byte 1 — `body.payload`, one end of `body[object]`.
+Same short/long length rule as {doc}`reserve`. They sit after
+`header[object]`; {doc}`trash` follows as the other body end.
 
 ```
 short  long
@@ -66,7 +78,7 @@ same object.
 
 ## A string
 
-The string `rxf`, with a short type and a short payload:
+The string `rxf`, with type.face and a short payload:
 
 ```{raw} html
 <div class="caps-bytes">
@@ -78,15 +90,22 @@ The string `rxf`, with a short type and a short payload:
   </div>
   <div class="caps-bytes__seg caps-bytes__seg--c1">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>05</b><i>0000 0101</i></span>
+      <span class="caps-bytes__cell"><b>11</b><i>0001 0001</i></span>
     </div>
     <div class="caps-bytes__cap">caps 1</div>
   </div>
   <div class="caps-bytes__seg fam--type">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>17</b><i>id 23</i></span>
+      <span class="caps-bytes__cell"><b>17</b><i>low</i></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b><i>high</i></span>
     </div>
-    <div class="caps-bytes__cap">type</div>
+    <div class="caps-bytes__cap">type.face: id 23</div>
   </div>
   <div class="caps-bytes__seg fam--payload">
     <div class="caps-bytes__cells">
@@ -105,18 +124,19 @@ The string `rxf`, with a short type and a short payload:
   <div class="caps-bytes__seg caps-bytes__seg--pad">
     <div class="caps-bytes__cells">
       <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
     </div>
-    <div class="caps-bytes__cap">pad to 8</div>
+    <div class="caps-bytes__cap">pad to 16</div>
   </div>
 </div>
 ```
 
 1. Gate `05`: bit 2 is set, so caps byte 1 exists and no other.
-2. Caps 1 `05` is bit 0 and bit 2: `type.short` and `payload.short`.
-3. `17` is the type id, 23: the object `string`.
+2. Caps 1 `11` is bit 0 and bit 4: `type.face` and `body.payload.short`.
+3. The next 8 bytes are the Face id, 23: the object `string`.
 4. `03` is the payload length: three payload bytes stand at the end.
-5. The object has no words, so the payload follows the prefix directly. The
-   object is padded to a multiple of 8.
+5. The object has no words, so the payload follows the prefix directly.
+   Prefix and payload are 14 bytes, padded to 16.
 
 ## Flags and numbers
 
@@ -136,15 +156,22 @@ The flag `true`, of type `bool` (id 21):
   </div>
   <div class="caps-bytes__seg caps-bytes__seg--c1">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>05</b><i>0000 0101</i></span>
+      <span class="caps-bytes__cell"><b>11</b><i>0001 0001</i></span>
     </div>
     <div class="caps-bytes__cap">caps 1</div>
   </div>
   <div class="caps-bytes__seg fam--type">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>15</b><i>id 21</i></span>
+      <span class="caps-bytes__cell"><b>15</b><i>low</i></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b><i>high</i></span>
     </div>
-    <div class="caps-bytes__cap">type: bool</div>
+    <div class="caps-bytes__cap">type.face: bool id 21</div>
   </div>
   <div class="caps-bytes__seg fam--payload">
     <div class="caps-bytes__cells">
@@ -160,9 +187,9 @@ The flag `true`, of type `bool` (id 21):
   </div>
   <div class="caps-bytes__seg caps-bytes__seg--pad">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>00</b><i>×3</i></span>
+      <span class="caps-bytes__cell"><b>00</b><i>×4</i></span>
     </div>
-    <div class="caps-bytes__cap">pad to 8</div>
+    <div class="caps-bytes__cap">pad to 16</div>
   </div>
 </div>
 ```
@@ -180,15 +207,22 @@ first:
   </div>
   <div class="caps-bytes__seg caps-bytes__seg--c1">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>05</b><i>0000 0101</i></span>
+      <span class="caps-bytes__cell"><b>11</b><i>0001 0001</i></span>
     </div>
     <div class="caps-bytes__cap">caps 1</div>
   </div>
   <div class="caps-bytes__seg fam--type">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>0B</b><i>id 11</i></span>
+      <span class="caps-bytes__cell"><b>0B</b><i>low</i></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b><i>high</i></span>
     </div>
-    <div class="caps-bytes__cap">type: u32</div>
+    <div class="caps-bytes__cap">type.face: id 11</div>
   </div>
   <div class="caps-bytes__seg fam--payload">
     <div class="caps-bytes__cells">
@@ -205,6 +239,12 @@ first:
     </div>
     <div class="caps-bytes__cap">payload: 1000</div>
   </div>
+  <div class="caps-bytes__seg caps-bytes__seg--pad">
+    <div class="caps-bytes__cells">
+      <span class="caps-bytes__cell"><b>00</b></span>
+    </div>
+    <div class="caps-bytes__cap">pad to 16</div>
+  </div>
 </div>
 ```
 
@@ -220,15 +260,22 @@ The number `1`, of type `u64` (id 12), takes 8 bytes:
   </div>
   <div class="caps-bytes__seg caps-bytes__seg--c1">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>05</b><i>0000 0101</i></span>
+      <span class="caps-bytes__cell"><b>11</b><i>0001 0001</i></span>
     </div>
     <div class="caps-bytes__cap">caps 1</div>
   </div>
   <div class="caps-bytes__seg fam--type">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>0C</b><i>id 12</i></span>
+      <span class="caps-bytes__cell"><b>0C</b><i>low</i></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b><i>high</i></span>
     </div>
-    <div class="caps-bytes__cap">type: u64</div>
+    <div class="caps-bytes__cap">type.face: id 12</div>
   </div>
   <div class="caps-bytes__seg fam--payload">
     <div class="caps-bytes__cells">
@@ -251,21 +298,21 @@ The number `1`, of type `u64` (id 12), takes 8 bytes:
   </div>
   <div class="caps-bytes__seg caps-bytes__seg--pad">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>00</b><i>×4</i></span>
+      <span class="caps-bytes__cell"><b>00</b><i>×5</i></span>
     </div>
-    <div class="caps-bytes__cap">pad to 16</div>
+    <div class="caps-bytes__cap">pad to 24</div>
   </div>
 </div>
 ```
 
-Gate and caps are `05 05` in all three, and so in the string above: a short
-type and a short payload. Only three things change: the type id, the length,
+Gate and caps are `05 11` in all three, and so in the string above:
+`type.face` and a short payload. Only three things change: the type id, the length,
 and the bytes. The length tells a reader how many bytes to take, whatever the
 type is; the type tells what they are.
 
 ## The long form
 
-A 1-byte length counts up to 255 bytes. A longer payload sets `payload.long`
+A 1-byte length counts up to 255 bytes. A longer payload sets `body.payload.long`
 instead, and its length takes 8 bytes, little endian. A payload of 300 bytes:
 
 ```{raw} html
@@ -278,15 +325,22 @@ instead, and its length takes 8 bytes, little endian. A payload of 300 bytes:
   </div>
   <div class="caps-bytes__seg caps-bytes__seg--c1">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>09</b><i>0000 1001</i></span>
+      <span class="caps-bytes__cell"><b>21</b><i>0010 0001</i></span>
     </div>
     <div class="caps-bytes__cap">caps 1</div>
   </div>
   <div class="caps-bytes__seg fam--type">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>17</b><i>id 23</i></span>
+      <span class="caps-bytes__cell"><b>17</b><i>low</i></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b><i>high</i></span>
     </div>
-    <div class="caps-bytes__cap">type</div>
+    <div class="caps-bytes__cap">type.face: id 23</div>
   </div>
   <div class="caps-bytes__seg fam--payload">
     <div class="caps-bytes__cells">
@@ -310,10 +364,11 @@ instead, and its length takes 8 bytes, little endian. A payload of 300 bytes:
   <div class="caps-bytes__seg caps-bytes__seg--pad">
     <div class="caps-bytes__cells">
       <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
     </div>
-    <div class="caps-bytes__cap">pad to 312</div>
+    <div class="caps-bytes__cap">pad to 320</div>
   </div>
 </div>
 ```
 
-Caps 1 is now `09`: bit 0 (`type.short`) and bit 3 (`payload.long`).
+Caps 1 is now `21`: bit 0 (`type.face`) and bit 5 (`body.payload.long`).

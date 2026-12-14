@@ -17,16 +17,21 @@
   --caps-fam-type: #3b82f6;
   --caps-fam-payload: #06b6d4;
   --caps-fam-trash: #78716c;
-  --caps-fam-context: #94a3b8;
+  --caps-fam-reserve: #94a3b8;
   --caps-fam-magic: #84cc16;
-  --caps-fam-arena: #10b981;
   --caps-fam-border: #0ea5e9;
-  --caps-fam-alloc: #22c55e;
+  --caps-fam-world: #eab308;
+  --caps-fam-place: #22c55e;
+  --caps-fam-alloc: var(--caps-fam-place); /* alias: group colour */
   --caps-fam-acl: #ef4444;
   --caps-fam-identity: #14b8a6;
   --caps-fam-version: #ec4899;
-  --caps-fam-ring: #f59e0b;
-  --caps-fam-hold: #a855f7;
+  --caps-fam-hub: #ec4899;
+  --caps-fam-rev: #db2777;
+  --caps-fam-bind: #f472b6;
+  --caps-fam-item: #f59e0b;
+  --caps-fam-bag: #a855f7;
+  --caps-fam-link: #ec4899;
 
   --caps-id-a: #4f46e5;
   --caps-id-b: #ea580c;
@@ -96,7 +101,8 @@
 .caps-lane__label--c2,
 .caps-lane__label--c3,
 .caps-lane__label--c4,
-.caps-lane__label--c5 {
+.caps-lane__label--c5,
+.caps-lane__label--c6 {
   padding-left: 0.45rem;
   border-left: 4px solid var(--sw);
   color: var(--sw);
@@ -109,6 +115,7 @@
 .caps-lane__label--c3 { --sw: var(--caps-byte-3); }
 .caps-lane__label--c4 { --sw: var(--caps-byte-4); }
 .caps-lane__label--c5 { --sw: var(--caps-byte-5); }
+.caps-lane__label--c6 { --sw: var(--caps-byte-ext); }
 
 .caps-lane__row--head .caps-lane__bits {
   min-height: 0;
@@ -147,6 +154,79 @@
 .caps-lane__fam--span3 { grid-column: span 3; }
 .caps-lane__fam--span4 { grid-column: span 4; }
 .caps-lane__fam--span5 { grid-column: span 5; }
+.caps-lane__fam--span6 { grid-column: span 6; }
+.caps-lane__fam--span7 { grid-column: span 7; }
+.caps-lane__fam--span8 { grid-column: span 8; }
+
+/* outer concept group (e.g. tree[module] = bag + item + link) */
+.caps-lane__group {
+  --grp: var(--caps-fam-bag);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 2px;
+  min-width: 0;
+  padding: 3px;
+  border-radius: 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--grp) 50%, var(--color-background-border));
+  background: color-mix(in srgb, var(--grp) 8%, var(--color-background-secondary));
+}
+.caps-lane__group--span4 { grid-column: span 4; }
+.caps-lane__group--span5 { grid-column: span 5; }
+.caps-lane__group--span6 { grid-column: span 6; }
+.caps-lane__group--span7 { grid-column: span 7; }
+.caps-lane__group--span8 { grid-column: span 8; }
+.caps-lane__group--tree { --grp: var(--caps-fam-bag); }
+.caps-lane__group--body { --grp: var(--caps-fam-payload); }
+.caps-lane__group--header { --grp: var(--caps-fam-type); }
+.caps-lane__group--alloc { --grp: var(--caps-fam-place); }
+.caps-lane__group--band { --grp: var(--caps-fam-world); }
+.caps-lane__group--version { --grp: var(--caps-fam-hub); }
+.caps-lane__group-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  padding: 0.1rem 0.2rem;
+  color: var(--grp);
+}
+.caps-lane__group-ends {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.caps-lane__group--tree > .caps-lane__group-ends {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.caps-lane__group--body > .caps-lane__group-ends {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.caps-lane__group--header > .caps-lane__group-ends {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.caps-lane__group--alloc > .caps-lane__group-ends {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.caps-lane__group--band > .caps-lane__group-ends {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.caps-lane__group--version > .caps-lane__group-ends {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.caps-lane__group-ends > .caps-lane__fam--span1 { grid-column: span 1; }
+.caps-lane__group-ends > .caps-lane__fam--span2 { grid-column: span 2; }
+.caps-lane--focus .caps-lane__group:not(.caps-lane__group--focus) {
+  opacity: 0.35;
+  filter: saturate(0.55);
+}
+.caps-lane__group--focus {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--grp) 45%, transparent);
+}
+.caps-lane--focus .caps-lane__group--focus .caps-lane__fam:not(.caps-lane__fam--focus) {
+  opacity: 0.45;
+  filter: saturate(0.65);
+}
 
 .caps-lane__fam-name {
   display: flex;
@@ -171,6 +251,9 @@
 .caps-lane__fam--span3 .caps-lane__fam-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .caps-lane__fam--span4 .caps-lane__fam-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .caps-lane__fam--span5 .caps-lane__fam-fields { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.caps-lane__fam--span6 .caps-lane__fam-fields { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.caps-lane__fam--span7 .caps-lane__fam-fields { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.caps-lane__fam--span8 .caps-lane__fam-fields { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 
 .caps-lane__field {
   display: flex;
@@ -318,6 +401,7 @@
 .caps-shape__byte--3 { --sw: var(--caps-byte-3); }
 .caps-shape__byte--4 { --sw: var(--caps-byte-4); }
 .caps-shape__byte--5 { --sw: var(--caps-byte-5); }
+.caps-shape__byte--6 { --sw: var(--caps-byte-ext); }
 
 .caps-shape__byte-label {
   font-weight: 700;
@@ -391,8 +475,8 @@
   border: 1px dashed var(--color-foreground-muted);
 }
 
-/* a position in the band, not an id */
-.caps-pos {
+/* an offset in the band, not an id */
+.caps-offset {
   --hue: var(--caps-id-z);
   display: inline-flex;
   align-items: center;
@@ -406,11 +490,11 @@
   line-height: 1.35;
 }
 
-.caps-pos--a { --hue: var(--caps-id-a); }
-.caps-pos--b { --hue: var(--caps-id-b); }
-.caps-pos--c { --hue: var(--caps-id-c); }
-.caps-pos--d { --hue: var(--caps-id-d); }
-.caps-pos--e { --hue: var(--caps-id-e); }
+.caps-offset--a { --hue: var(--caps-id-a); }
+.caps-offset--b { --hue: var(--caps-id-b); }
+.caps-offset--c { --hue: var(--caps-id-c); }
+.caps-offset--d { --hue: var(--caps-id-d); }
+.caps-offset--e { --hue: var(--caps-id-e); }
 
 .caps-objs {
   display: flex;
@@ -586,12 +670,16 @@
 .caps-bytes__seg--c3 { --fam: var(--caps-byte-3); }
 .caps-bytes__seg--c4 { --fam: var(--caps-byte-4); }
 .caps-bytes__seg--c5 { --fam: var(--caps-byte-5); }
+.caps-bytes__seg--ext,
+.caps-bytes__seg--c6 { --fam: var(--caps-byte-ext); }
 
 .caps-bytes__seg--gate .caps-bytes__cells,
 .caps-bytes__seg--c1 .caps-bytes__cells,
 .caps-bytes__seg--c2 .caps-bytes__cells,
 .caps-bytes__seg--c3 .caps-bytes__cells,
-.caps-bytes__seg--c4 .caps-bytes__cells {
+.caps-bytes__seg--c4 .caps-bytes__cells,
+.caps-bytes__seg--ext .caps-bytes__cells,
+.caps-bytes__seg--c6 .caps-bytes__cells {
   border-top: 4px solid var(--fam);
   background: var(--color-background-secondary);
 }
@@ -600,7 +688,9 @@
 .caps-bytes__seg--c1 .caps-bytes__cell,
 .caps-bytes__seg--c2 .caps-bytes__cell,
 .caps-bytes__seg--c3 .caps-bytes__cell,
-.caps-bytes__seg--c4 .caps-bytes__cell {
+.caps-bytes__seg--c4 .caps-bytes__cell,
+.caps-bytes__seg--ext .caps-bytes__cell,
+.caps-bytes__seg--c6 .caps-bytes__cell {
   border-color: var(--color-background-border);
   background: var(--color-background-primary);
   color: var(--color-foreground-primary);
@@ -738,8 +828,8 @@
   background: transparent;
 }
 
-/* ---- a tree made of rings -------------------------------------------------
- * Down is the holder's head (purple), sideways is the ring's next (amber),
+/* ---- a tree made of bags/items/links --------------------------------------
+ * Down is the bag's head (purple), sideways is item.next (amber),
  * and every card names its parent in a badge. A row of children is one ring:
  * the last child's next leads back to the first (the dashed tag). */
 
@@ -802,7 +892,7 @@
   margin-top: 1.4rem;
 }
 
-/* the hold edge: from the holder down to the first child of its ring */
+/* the bag edge: from the bag down to the first child of its item ring */
 .caps-tree__kids::before {
   content: "";
   position: absolute;
@@ -811,7 +901,7 @@
   width: 3px;
   height: 1.4rem;
   border-radius: 2px;
-  background: var(--caps-fam-hold);
+  background: var(--caps-fam-bag);
 }
 
 .caps-tree__kids::after {
@@ -819,7 +909,7 @@
   position: absolute;
   left: 1.6rem;
   top: -1.25rem;
-  color: var(--caps-fam-hold);
+  color: var(--caps-fam-bag);
   font-size: 0.62rem;
   font-weight: 700;
   white-space: nowrap;
@@ -833,7 +923,7 @@
   min-width: 1.6rem;
   height: 2px;
   margin-top: 0.9rem;
-  background: var(--caps-fam-ring);
+  background: var(--caps-fam-item);
 }
 
 .caps-tree__edge::after {
@@ -841,7 +931,7 @@
   position: absolute;
   top: -4px;
   right: -1px;
-  border-left: 7px solid var(--caps-fam-ring);
+  border-left: 7px solid var(--caps-fam-item);
   border-top: 5px solid transparent;
   border-bottom: 5px solid transparent;
 }
@@ -855,28 +945,28 @@
   margin-top: 0.35rem;
   margin-left: 0.3rem;
   padding: 0.1rem 0.3rem;
-  border: 1px dashed var(--caps-fam-ring);
+  border: 1px dashed var(--caps-fam-item);
   border-radius: 0.3rem;
-  color: var(--caps-fam-ring);
+  color: var(--caps-fam-item);
   font-size: 0.62rem;
   font-weight: 700;
   white-space: nowrap;
 }
 
 /* which of the two kinds of words a tree is about: the other steps back */
-.caps-tree--ring .caps-tree__kids::before,
-.caps-tree--ring .caps-tree__kids::after,
-.caps-tree--ring .caps-obj__row.fam--hold {
+.caps-tree--item .caps-tree__kids::before,
+.caps-tree--item .caps-tree__kids::after,
+.caps-tree--item .caps-obj__row.fam--bag {
   opacity: 0.4;
 }
 
-.caps-tree--hold .caps-tree__edge,
-.caps-tree--hold .caps-tree__wrap,
-.caps-tree--hold .caps-obj__row.fam--ring {
+.caps-tree--bag .caps-tree__edge,
+.caps-tree--bag .caps-tree__wrap,
+.caps-tree--bag .caps-obj__row.fam--item {
   opacity: 0.4;
 }
 
-.caps-tree--hold .caps-tree__kids::before {
+.caps-tree--bag .caps-tree__kids::before {
   width: 4px;
 }
 
@@ -1007,21 +1097,82 @@
   font-size: 0.9rem;
 }
 
+/* ---- hover tips: gives / use / who -------------------------------------- */
+
+.caps-tippable {
+  cursor: help;
+}
+
+.caps-tip {
+  position: fixed;
+  z-index: 1000;
+  max-width: 22rem;
+  padding: 0.65rem 0.75rem 0.7rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--color-background-border);
+  background: var(--color-background-primary);
+  box-shadow: 0 8px 28px color-mix(in srgb, #000 22%, transparent);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--color-foreground-primary);
+  pointer-events: none;
+}
+
+.caps-tip[hidden] {
+  display: none;
+}
+
+.caps-tip__title {
+  font-weight: 700;
+  font-family: var(--caps-mono);
+  font-size: 0.82rem;
+  margin-bottom: 0.45rem;
+  letter-spacing: 0.01em;
+}
+
+.caps-tip__row {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr;
+  gap: 0.45rem;
+  margin-top: 0.28rem;
+}
+
+.caps-tip__k {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-foreground-muted);
+  padding-top: 0.08rem;
+}
+
+.caps-tip__v {
+  color: var(--color-foreground-secondary);
+}
+
+body[data-theme="dark"] .caps-tip {
+  box-shadow: 0 8px 28px color-mix(in srgb, #000 55%, transparent);
+}
+
 /* ---- family colours: one place, used by every component above ----------- */
 
 .caps-lane__fam--type, .caps-shape__tag--type, .fam--type { --fam: var(--caps-fam-type); }
 .caps-lane__fam--payload, .caps-shape__tag--payload, .fam--payload { --fam: var(--caps-fam-payload); }
 .caps-lane__fam--trash, .caps-shape__tag--trash, .fam--trash { --fam: var(--caps-fam-trash); }
-.caps-lane__fam--context, .caps-shape__tag--context, .fam--context { --fam: var(--caps-fam-context); }
+.caps-lane__fam--reserve, .caps-shape__tag--reserve, .fam--reserve { --fam: var(--caps-fam-reserve); }
 .caps-lane__fam--magic, .caps-shape__tag--magic, .fam--magic { --fam: var(--caps-fam-magic); }
-.caps-lane__fam--arena, .caps-shape__tag--arena, .fam--arena { --fam: var(--caps-fam-arena); }
 .caps-lane__fam--border, .caps-shape__tag--border, .fam--border { --fam: var(--caps-fam-border); }
-.caps-lane__fam--alloc, .caps-shape__tag--alloc, .fam--alloc { --fam: var(--caps-fam-alloc); }
+.caps-lane__fam--world, .caps-shape__tag--world, .fam--world { --fam: var(--caps-fam-world); }
+.caps-lane__fam--place, .caps-shape__tag--place, .fam--place { --fam: var(--caps-fam-place); }
 .caps-lane__fam--acl, .caps-shape__tag--acl, .fam--acl { --fam: var(--caps-fam-acl); }
 .caps-lane__fam--identity, .caps-shape__tag--identity, .fam--identity { --fam: var(--caps-fam-identity); }
 .caps-lane__fam--version, .caps-shape__tag--version, .fam--version { --fam: var(--caps-fam-version); }
-.caps-lane__fam--ring, .caps-shape__tag--ring, .fam--ring { --fam: var(--caps-fam-ring); }
-.caps-lane__fam--hold, .caps-shape__tag--hold, .fam--hold { --fam: var(--caps-fam-hold); }
+.caps-lane__fam--hub, .caps-shape__tag--hub, .fam--hub { --fam: var(--caps-fam-hub); }
+.caps-lane__fam--rev, .caps-shape__tag--rev, .fam--rev { --fam: var(--caps-fam-rev); }
+.caps-lane__fam--bind, .caps-shape__tag--bind, .fam--bind { --fam: var(--caps-fam-bind); }
+.caps-lane__fam--item, .caps-shape__tag--item, .fam--item { --fam: var(--caps-fam-item); }
+.caps-lane__fam--bag, .caps-shape__tag--bag, .fam--bag { --fam: var(--caps-fam-bag); }
+.caps-lane__fam--link, .caps-shape__tag--link, .fam--link { --fam: var(--caps-fam-link); }
 
 /* ---- dark theme: a little more fill so tints stay visible ---------------- */
 

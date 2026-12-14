@@ -57,7 +57,7 @@ is one family of fields.
         <span class="caps-switch__note">exists</span>
       </div>
       <div class="caps-switch caps-switch--c5">
-        <span class="caps-switch__name">caps 4</span>
+        <span class="caps-switch__name">caps 5</span>
         <span class="caps-switch__track"></span>
         <span class="caps-switch__note">exists</span>
       </div>
@@ -71,55 +71,70 @@ is one family of fields.
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c1">caps 1</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__fam caps-lane__fam--type caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">type</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">short</div>
-          <div class="caps-lane__field">long</div>
+      <div class="caps-lane__group caps-lane__group--header caps-lane__group--span4">
+        <div class="caps-lane__group-name">header[object]</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--type caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">type</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">face</div>
+            <div class="caps-lane__field">impl</div>
+          </div>
+        </div>
+        <div class="caps-lane__fam caps-lane__fam--reserve caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">reserve</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">short</div>
+            <div class="caps-lane__field">long</div>
+          </div>
+        </div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--payload caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">payload</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">short</div>
-          <div class="caps-lane__field">long</div>
+      <div class="caps-lane__group caps-lane__group--body caps-lane__group--span4">
+        <div class="caps-lane__group-name">body[object]</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--payload caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">payload</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">short</div>
+            <div class="caps-lane__field">long</div>
+          </div>
+        </div>
+        <div class="caps-lane__fam caps-lane__fam--trash caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">trash</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">short</div>
+            <div class="caps-lane__field">long</div>
+          </div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--trash caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">trash</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">short</div>
-          <div class="caps-lane__field">long</div>
-        </div>
-      </div>
-      <div class="caps-lane__fam caps-lane__fam--context caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">context</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">short</div>
-          <div class="caps-lane__field">long</div>
-        </div>
       </div>
     </div>
   </div>
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c2">caps 2</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__fam caps-lane__fam--identity caps-lane__fam--span4">
-        <div class="caps-lane__fam-name">identity</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">me</div>
-          <div class="caps-lane__field">prev</div>
-          <div class="caps-lane__field">next</div>
-          <div class="caps-lane__field">name_len</div>
+      <div class="caps-lane__group caps-lane__group--alloc caps-lane__group--span8">
+        <div class="caps-lane__group-name">alloc[arena]</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--identity caps-lane__fam--span4">
+          <div class="caps-lane__fam-name">identity</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">me</div>
+            <div class="caps-lane__field">prev</div>
+            <div class="caps-lane__field">next</div>
+            <div class="caps-lane__field">name_len</div>
+          </div>
         </div>
-      </div>
-      <div class="caps-lane__fam caps-lane__fam--version caps-lane__fam--span4">
-        <div class="caps-lane__fam-name">version</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">current</div>
-          <div class="caps-lane__field">back</div>
-          <div class="caps-lane__field">prev</div>
-          <div class="caps-lane__field">next</div>
+        <div class="caps-lane__fam caps-lane__fam--place caps-lane__fam--span4">
+          <div class="caps-lane__fam-name">place</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">size</div>
+            <div class="caps-lane__field">count</div>
+            <div class="caps-lane__field">prev</div>
+            <div class="caps-lane__field">next</div>
+          </div>
+        </div>
         </div>
       </div>
     </div>
@@ -134,59 +149,69 @@ is one family of fields.
           <div class="caps-lane__field">deny</div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">hold</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">head</div>
-          <div class="caps-lane__field">count</div>
+      <div class="caps-lane__group caps-lane__group--tree caps-lane__group--span5">
+        <div class="caps-lane__group-name">tree[module]</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--bag caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">bag</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">head</div>
+            <div class="caps-lane__field">count</div>
+          </div>
+        </div>
+        <div class="caps-lane__fam caps-lane__fam--item caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">item</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">prev</div>
+            <div class="caps-lane__field">next</div>
+          </div>
+        </div>
+        <div class="caps-lane__fam caps-lane__fam--link caps-lane__fam--span1">
+          <div class="caps-lane__fam-name">link</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">parent</div>
+          </div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--ring caps-lane__fam--span3">
-        <div class="caps-lane__fam-name">ring</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">parent</div>
-          <div class="caps-lane__field">prev</div>
-          <div class="caps-lane__field">next</div>
-        </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--magic caps-lane__fam--span1">
-        <div class="caps-lane__fam-name">magic</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">value</div>
-        </div>
-      </div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
     </div>
   </div>
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__fam caps-lane__fam--alloc caps-lane__fam--span4">
-        <div class="caps-lane__fam-name">alloc</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">size</div>
-          <div class="caps-lane__field">count</div>
-          <div class="caps-lane__field">prev</div>
-          <div class="caps-lane__field">next</div>
+      <div class="caps-lane__group caps-lane__group--version caps-lane__group--span6">
+        <div class="caps-lane__group-name">version[face]</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--hub caps-lane__fam--span3">
+          <div class="caps-lane__fam-name">hub</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">head</div>
+            <div class="caps-lane__field">current</div>
+            <div class="caps-lane__field">count</div>
+          </div>
+        </div>
+        <div class="caps-lane__fam caps-lane__fam--rev caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">rev</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">prev</div>
+            <div class="caps-lane__field">next</div>
+          </div>
+        </div>
+        <div class="caps-lane__fam caps-lane__fam--bind caps-lane__fam--span1">
+          <div class="caps-lane__fam-name">bind</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">face</div>
+          </div>
+        </div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--arena caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">arena</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">offset</div>
-          <div class="caps-lane__field">size</div>
-        </div>
-      </div>
-      <div class="caps-lane__fam caps-lane__fam--border caps-lane__fam--span1">
-        <div class="caps-lane__fam-name">border</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">reserve</div>
-        </div>
-      </div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
     </div>
   </div>
   <div class="caps-lane__row">
-    <div class="caps-lane__label caps-lane__label--c5">caps 4</div>
+    <div class="caps-lane__label caps-lane__label--c5">caps 5</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
@@ -196,190 +221,6 @@ is one family of fields.
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
-    </div>
-  </div>
-</div>
-```
-
-## Shapes
-
-Typical objects turn only some caps bytes on. Each shape lists the bytes it
-needs and, inside each byte, the families it uses. Family colours match the
-lanes above; the left edge of a byte block marks which caps byte it is. A
-dashed tag is optional. The root and the alloc objects carry `alloc`, and the note names the
-words of it that they have; only the root carries `arena`, and only the
-borders carry `border`. Every other object has none: it
-stands in the section between two borders.
-
-```{raw} html
-<div class="caps-shapes">
-  <div class="caps-shape">
-    <div class="caps-shape__name">value</div>
-    <div class="caps-shape__map">
-      <div class="caps-shape__byte caps-shape__byte--1">
-        <span class="caps-shape__byte-label">caps 1</span>
-        <span class="caps-shape__tag caps-shape__tag--type">type</span>
-        <span class="caps-shape__tag caps-shape__tag--payload">payload</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="caps-shape">
-    <div class="caps-shape__name">list element</div>
-    <div class="caps-shape__map">
-      <div class="caps-shape__byte caps-shape__byte--1">
-        <span class="caps-shape__byte-label">caps 1</span>
-        <span class="caps-shape__tag caps-shape__tag--type">type</span>
-        <span class="caps-shape__tag caps-shape__tag--payload">payload</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--2">
-        <span class="caps-shape__byte-label">caps 2</span>
-        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--3">
-        <span class="caps-shape__byte-label">caps 3</span>
-        <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="caps-shape">
-    <div class="caps-shape__name">module</div>
-    <div class="caps-shape__map">
-      <div class="caps-shape__byte caps-shape__byte--1">
-        <span class="caps-shape__byte-label">caps 1</span>
-        <span class="caps-shape__tag caps-shape__tag--type">type</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--2">
-        <span class="caps-shape__byte-label">caps 2</span>
-        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
-        <span class="caps-shape__tag caps-shape__tag--version">version</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--3">
-        <span class="caps-shape__byte-label">caps 3</span>
-        <span class="caps-shape__tag caps-shape__tag--hold">hold</span>
-        <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="caps-shape">
-    <div class="caps-shape__name">type</div>
-    <div class="caps-shape__map">
-      <div class="caps-shape__byte caps-shape__byte--1">
-        <span class="caps-shape__byte-label">caps 1</span>
-        <span class="caps-shape__tag caps-shape__tag--type">type</span>
-        <span class="caps-shape__tag caps-shape__tag--context">context</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--2">
-        <span class="caps-shape__byte-label">caps 2</span>
-        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
-        <span class="caps-shape__tag caps-shape__tag--version caps-shape__tag--opt">version</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--3">
-        <span class="caps-shape__byte-label">caps 3</span>
-        <span class="caps-shape__tag caps-shape__tag--hold caps-shape__tag--opt">hold</span>
-        <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="caps-shape">
-    <div class="caps-shape__name">field</div>
-    <div class="caps-shape__map">
-      <div class="caps-shape__byte caps-shape__byte--1">
-        <span class="caps-shape__byte-label">caps 1</span>
-        <span class="caps-shape__tag caps-shape__tag--type">type</span>
-        <span class="caps-shape__tag caps-shape__tag--context">context</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--2">
-        <span class="caps-shape__byte-label">caps 2</span>
-        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--3">
-        <span class="caps-shape__byte-label">caps 3</span>
-        <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="caps-shape">
-    <div class="caps-shape__name">border</div>
-    <div class="caps-shape__map">
-      <div class="caps-shape__byte caps-shape__byte--1">
-        <span class="caps-shape__byte-label">caps 1</span>
-        <span class="caps-shape__tag caps-shape__tag--type">type</span>
-        <span class="caps-shape__tag caps-shape__tag--context">context</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--2">
-        <span class="caps-shape__byte-label">caps 2</span>
-        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--3">
-        <span class="caps-shape__byte-label">caps 3</span>
-        <span class="caps-shape__tag caps-shape__tag--ring">ring</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--4">
-        <span class="caps-shape__byte-label">caps 4</span>
-        <span class="caps-shape__tag caps-shape__tag--border">border</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="caps-shape">
-    <div class="caps-shape__name">root</div>
-    <div class="caps-shape__map">
-      <div class="caps-shape__byte caps-shape__byte--1">
-        <span class="caps-shape__byte-label">caps 1</span>
-        <span class="caps-shape__tag caps-shape__tag--type">type</span>
-        <span class="caps-shape__tag caps-shape__tag--context">context</span>
-        <span class="caps-shape__tag caps-shape__tag--payload">payload</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--2">
-        <span class="caps-shape__byte-label">caps 2</span>
-        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--3">
-        <span class="caps-shape__byte-label">caps 3</span>
-        <span class="caps-shape__tag caps-shape__tag--hold">hold</span>
-        <span class="caps-shape__tag caps-shape__tag--magic">magic</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--4">
-        <span class="caps-shape__byte-label">caps 4</span>
-        <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
-        <span class="caps-shape__tag caps-shape__tag--arena">arena</span>
-      </div>
-      <span class="caps-shape__note">alloc: size, count, prev, next</span>
-    </div>
-  </div>
-
-  <div class="caps-shape">
-    <div class="caps-shape__name">alloc object</div>
-    <div class="caps-shape__map">
-      <div class="caps-shape__byte caps-shape__byte--1">
-        <span class="caps-shape__byte-label">caps 1</span>
-        <span class="caps-shape__tag caps-shape__tag--type">type</span>
-        <span class="caps-shape__tag caps-shape__tag--payload">payload</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--2">
-        <span class="caps-shape__byte-label">caps 2</span>
-        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
-      </div>
-      <div class="caps-shape__byte caps-shape__byte--4">
-        <span class="caps-shape__byte-label">caps 4</span>
-        <span class="caps-shape__tag caps-shape__tag--alloc">alloc</span>
-      </div>
-      <span class="caps-shape__note">alloc: size, count, prev, next</span>
-    </div>
-  </div>
-
-  <div class="caps-shape">
-    <div class="caps-shape__name">hole</div>
-    <div class="caps-shape__map">
-      <div class="caps-shape__byte caps-shape__byte--1">
-        <span class="caps-shape__byte-label">caps 1</span>
-        <span class="caps-shape__tag caps-shape__tag--trash">trash</span>
-      </div>
     </div>
   </div>
 </div>
@@ -388,7 +229,14 @@ stands in the section between two borders.
 ## Extension caps
 
 The first extension byte switches caps 6 to 10; byte k switches caps 5k+1 to
-5k+5. Its bits 0 and 1 are always 0.
+5k+5. Its bits 0 and 1 are always 0. Caps 6 is the special-object byte: the group `band[world]`
+(`border`, `world`) and standalone `magic`. Gate caps 1–5 stay free for
+everyday and chaos objects; only root and borders pay the extension byte.
+`density` is the general policy for how tight the band stays;
+`border.reserve` still works per section, toward the border that ends it.
+`end` is the id of the last border, so the band always names its closing
+border. There is no `home`: the default section follows from the parent /
+container in the tree, not from a world word.
 
 ```{raw} html
 <div class="caps-lane">
@@ -418,7 +266,7 @@ The first extension byte switches caps 6 to 10; byte k switches caps 5k+1 to
         <span class="caps-switch__track"></span>
         <span class="caps-switch__note">reserved</span>
       </div>
-      <div class="caps-switch caps-switch--cx caps-switch--dashed">
+      <div class="caps-switch caps-switch--cx">
         <span class="caps-switch__name">caps 6</span>
         <span class="caps-switch__track"></span>
         <span class="caps-switch__note">exists</span>
@@ -450,8 +298,300 @@ The first extension byte switches caps 6 to 10; byte k switches caps 5k+1 to
       </div>
     </div>
   </div>
+  <div class="caps-lane__row">
+    <div class="caps-lane__label caps-lane__label--c6">caps 6</div>
+    <div class="caps-lane__bits">
+      <div class="caps-lane__group caps-lane__group--band caps-lane__group--span7">
+        <div class="caps-lane__group-name">band[world]</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--border caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">border</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">weight</div>
+            <div class="caps-lane__field">reserve</div>
+          </div>
+        </div>
+        <div class="caps-lane__fam caps-lane__fam--world caps-lane__fam--span5">
+          <div class="caps-lane__fam-name">world</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">offset</div>
+            <div class="caps-lane__field">size</div>
+            <div class="caps-lane__field">mint</div>
+            <div class="caps-lane__field">density</div>
+            <div class="caps-lane__field">end</div>
+          </div>
+        </div>
+        </div>
+      </div>
+      <div class="caps-lane__fam caps-lane__fam--magic caps-lane__fam--span1">
+        <div class="caps-lane__fam-name">magic</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">value</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="caps-lane__row">
+    <div class="caps-lane__label caps-lane__label--c6">caps 7</div>
+    <div class="caps-lane__bits">
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+    </div>
+  </div>
+  <div class="caps-lane__row">
+    <div class="caps-lane__label caps-lane__label--c6">caps 8</div>
+    <div class="caps-lane__bits">
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+    </div>
+  </div>
+  <div class="caps-lane__row">
+    <div class="caps-lane__label caps-lane__label--c6">caps 9</div>
+    <div class="caps-lane__bits">
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+    </div>
+  </div>
+  <div class="caps-lane__row">
+    <div class="caps-lane__label caps-lane__label--c6">caps 10</div>
+    <div class="caps-lane__bits">
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+    </div>
+  </div>
 </div>
-<div class="caps-placeholder">
-  Caps 6 and up: no family sits in them yet.
+```
+
+```
+bit 0   border.weight   word: weight of a border; heaviest first; root highest
+bit 1   border.reserve  word: free room wanted in front of a border
+bit 2   world.offset    word: physical address of the first byte of the band
+bit 3   world.size      word: size of the band in bytes
+bit 4   world.mint      word: next fresh id (still checked against the alloc tables)
+bit 5   world.density   word: general how tight the band stays; borders refine per section
+bit 6   world.end       word: id of the last border
+bit 7   magic.value     word: the stamp (root)
+```
+
+The root carries all of caps 6. Other borders carry `border` (and need the
+extension). Caps 7–10 stay free for now.
+
+## Shapes
+
+Typical objects turn only some caps bytes on. Each shape lists the bytes it
+needs and, inside each byte, the families it uses. Family colours match the
+lanes above; the left edge of a byte block marks which caps byte it is. A
+dashed tag is optional. The root and the alloc objects carry `place`, and the note names the
+words of it that they have. Caps 6 is special: only the root carries full `band[world]` (`world`) and
+usually `magic`; the root is a border too and carries `border` with the
+highest weight. Other borders carry `border` on caps 6 as well. `magic`
+is its own family so other objects may stamp later. Everyday objects stay
+on caps 1–5 and never pay the extension.
+
+```{raw} html
+<div class="caps-shapes">
+  <div class="caps-shape">
+    <div class="caps-shape__name">value</div>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--payload">body.payload</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="caps-shape">
+    <div class="caps-shape__name">list element</div>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--payload">body.payload</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--2">
+        <span class="caps-shape__byte-label">caps 2</span>
+        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--3">
+        <span class="caps-shape__byte-label">caps 3</span>
+        <span class="caps-shape__tag caps-shape__tag--item">tree.item</span>
+        <span class="caps-shape__tag caps-shape__tag--link">tree.link</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="caps-shape">
+    <div class="caps-shape__name">module</div>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--2">
+        <span class="caps-shape__byte-label">caps 2</span>
+        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--3">
+        <span class="caps-shape__byte-label">caps 3</span>
+        <span class="caps-shape__tag caps-shape__tag--bag">tree.bag</span>
+        <span class="caps-shape__tag caps-shape__tag--item">tree.item</span>
+        <span class="caps-shape__tag caps-shape__tag--link">tree.link</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--4">
+        <span class="caps-shape__byte-label">caps 4</span>
+        <span class="caps-shape__tag caps-shape__tag--hub">hub</span>
+        <span class="caps-shape__tag caps-shape__tag--rev caps-shape__tag--opt">rev</span>
+      </div>
+      <span class="caps-shape__note">tree[module].*</span>
+    </div>
+  </div>
+
+  <div class="caps-shape">
+    <div class="caps-shape__name">type</div>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--reserve caps-shape__tag--opt">reserve</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--2">
+        <span class="caps-shape__byte-label">caps 2</span>
+        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--3">
+        <span class="caps-shape__byte-label">caps 3</span>
+        <span class="caps-shape__tag caps-shape__tag--bag caps-shape__tag--opt">tree.bag</span>
+        <span class="caps-shape__tag caps-shape__tag--item">tree.item</span>
+        <span class="caps-shape__tag caps-shape__tag--link">tree.link</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--4">
+        <span class="caps-shape__byte-label">caps 4</span>
+        <span class="caps-shape__tag caps-shape__tag--hub caps-shape__tag--opt">hub</span>
+      </div>
+      <span class="caps-shape__note">bases and field meta: TBD (no context)</span>
+    </div>
+  </div>
+
+  <div class="caps-shape">
+    <div class="caps-shape__name">field</div>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--reserve caps-shape__tag--opt">reserve</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--2">
+        <span class="caps-shape__byte-label">caps 2</span>
+        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--3">
+        <span class="caps-shape__byte-label">caps 3</span>
+        <span class="caps-shape__tag caps-shape__tag--item">tree.item</span>
+        <span class="caps-shape__tag caps-shape__tag--link">tree.link</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="caps-shape">
+    <div class="caps-shape__name">border</div>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--2">
+        <span class="caps-shape__byte-label">caps 2</span>
+        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--3">
+        <span class="caps-shape__byte-label">caps 3</span>
+        <span class="caps-shape__tag caps-shape__tag--item">tree.item</span>
+        <span class="caps-shape__tag caps-shape__tag--link">tree.link</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--6">
+        <span class="caps-shape__byte-label">caps 6</span>
+        <span class="caps-shape__tag caps-shape__tag--border">border</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="caps-shape">
+    <div class="caps-shape__name">root</div>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--payload">body.payload</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--2">
+        <span class="caps-shape__byte-label">caps 2</span>
+        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
+        <span class="caps-shape__tag caps-shape__tag--place">place</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--3">
+        <span class="caps-shape__byte-label">caps 3</span>
+        <span class="caps-shape__tag caps-shape__tag--bag">tree.bag</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--6">
+        <span class="caps-shape__byte-label">caps 6</span>
+        <span class="caps-shape__tag caps-shape__tag--border">border</span>
+        <span class="caps-shape__tag caps-shape__tag--world">world</span>
+        <span class="caps-shape__tag caps-shape__tag--magic">magic</span>
+      </div>
+      <span class="caps-shape__note">place: size, count, prev, next · caps 6: band[world] + magic</span>
+    </div>
+  </div>
+
+  <div class="caps-shape">
+    <div class="caps-shape__name">alloc object</div>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--type">type</span>
+        <span class="caps-shape__tag caps-shape__tag--payload">body.payload</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--2">
+        <span class="caps-shape__byte-label">caps 2</span>
+        <span class="caps-shape__tag caps-shape__tag--identity">identity</span>
+        <span class="caps-shape__tag caps-shape__tag--place">place</span>
+      </div>
+      <span class="caps-shape__note">place: size, count, prev, next</span>
+    </div>
+  </div>
+
+  <div class="caps-shape">
+    <div class="caps-shape__name">hole</div>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--trash">body.trash</span>
+      </div>
+    </div>
+  </div>
 </div>
 ```

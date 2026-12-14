@@ -25,7 +25,7 @@ linkcheck:
 
 serve: html
 	@echo "open http://127.0.0.1:8000"
-	python -m http.server 8000 --directory "$(BUILDDIR)/html"
+	python3 -m http.server 8000 --directory "$(BUILDDIR)/html"
 
 clean:
 	rm -rf "$(BUILDDIR)"

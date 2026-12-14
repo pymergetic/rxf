@@ -18,22 +18,27 @@
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c2">caps 2</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__fam caps-lane__fam--identity caps-lane__fam--focus caps-lane__fam--span4">
-        <div class="caps-lane__fam-name">identity</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">me</div>
-          <div class="caps-lane__field">prev</div>
-          <div class="caps-lane__field">next</div>
-          <div class="caps-lane__field">name_len</div>
+      <div class="caps-lane__group caps-lane__group--alloc caps-lane__group--focus caps-lane__group--span8">
+        <div class="caps-lane__group-name">alloc[arena]</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--identity caps-lane__fam--focus caps-lane__fam--span4">
+          <div class="caps-lane__fam-name">identity</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">me</div>
+            <div class="caps-lane__field">prev</div>
+            <div class="caps-lane__field">next</div>
+            <div class="caps-lane__field">name_len</div>
+          </div>
         </div>
-      </div>
-      <div class="caps-lane__fam caps-lane__fam--version caps-lane__fam--span4">
-        <div class="caps-lane__fam-name">version</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">current</div>
-          <div class="caps-lane__field">back</div>
-          <div class="caps-lane__field">prev</div>
-          <div class="caps-lane__field">next</div>
+        <div class="caps-lane__fam caps-lane__fam--place caps-lane__fam--span4">
+          <div class="caps-lane__fam-name">place</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">size</div>
+            <div class="caps-lane__field">count</div>
+            <div class="caps-lane__field">prev</div>
+            <div class="caps-lane__field">next</div>
+          </div>
+        </div>
         </div>
       </div>
     </div>
@@ -41,7 +46,8 @@
 </div>
 ```
 
-Bits 0–3 of caps byte 2:
+Bits 0–3 of caps byte 2 — `identity`, one end of `alloc[arena]` (with
+{doc}`place`):
 
 ```
 bit 0   me         word: the id of this object
@@ -51,7 +57,7 @@ bit 3   name_len   one byte in the prefix; that many name bytes at the end
 ```
 
 An id is a number, not a place. Every reference in an object is an id: the
-type, a ring link, the head of a hold, an id in a context. This page says
+type, an item or link word, the head of a bag, an id in a table. This page says
 what an id is and how a reference is followed. The id is the second of the
 three ways an object is addressed ({doc}`index`).
 
@@ -88,21 +94,21 @@ Following the reference `2` in this band:
   <tbody>
     <tr>
       <td>1</td>
-      <td><span class="caps-pos">0</span></td>
+      <td><span class="caps-offset">0</span></td>
       <td><span class="caps-id">0</span></td>
       <td><span class="caps-verdict caps-verdict--again">no</span></td>
-      <td>step over 128 bytes, to <span class="caps-pos caps-pos--a">128</span></td>
+      <td>step over 128 bytes, to <span class="caps-offset caps-offset--a">128</span></td>
     </tr>
     <tr>
       <td>2</td>
-      <td><span class="caps-pos caps-pos--a">128</span></td>
+      <td><span class="caps-offset caps-offset--a">128</span></td>
       <td><span class="caps-id caps-id--a">1</span></td>
       <td><span class="caps-verdict caps-verdict--again">no</span></td>
-      <td>step over 96 bytes, to <span class="caps-pos caps-pos--b">224</span></td>
+      <td>step over 96 bytes, to <span class="caps-offset caps-offset--b">224</span></td>
     </tr>
     <tr>
       <td>3</td>
-      <td><span class="caps-pos caps-pos--b">224</span></td>
+      <td><span class="caps-offset caps-offset--b">224</span></td>
       <td><span class="caps-id caps-id--b">2</span></td>
       <td><span class="caps-verdict caps-verdict--ok">yes</span></td>
       <td>found: the object stands at 224</td>
@@ -114,8 +120,8 @@ Following the reference `2` in this band:
 An object's size comes from its own caps, so the walk needs nothing but the
 band. An id that no object shows in `me` is not in the band.
 
-The walk is the slow way. The pairs in the {doc}`alloc` objects give the
-position of an id at once, and the walk is how they are checked and made
+The walk is the slow way. The pairs in the {doc}`place` objects give the
+offset of an id at once, and the walk is how they are checked and made
 again.
 
 ## The circle
@@ -244,4 +250,4 @@ Gate `09`: bit 3 is set, so caps byte 2 exists and no other. Caps 2 `08` is
 bit 3, `name_len`. The length byte `03` is in the prefix, the three name bytes
 stand behind it.
 
-Shares the byte with {doc}`../caps/version`.
+Shares caps byte 2 with {doc}`place` under `alloc[arena]`.

@@ -25,34 +25,39 @@
           <div class="caps-lane__field">deny</div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--hold caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">hold</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">head</div>
-          <div class="caps-lane__field">count</div>
+      <div class="caps-lane__group caps-lane__group--tree caps-lane__group--span5">
+        <div class="caps-lane__group-name">tree[module]</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--bag caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">bag</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">head</div>
+            <div class="caps-lane__field">count</div>
+          </div>
+        </div>
+        <div class="caps-lane__fam caps-lane__fam--item caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">item</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">prev</div>
+            <div class="caps-lane__field">next</div>
+          </div>
+        </div>
+        <div class="caps-lane__fam caps-lane__fam--link caps-lane__fam--span1">
+          <div class="caps-lane__fam-name">link</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">parent</div>
+          </div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--ring caps-lane__fam--span3">
-        <div class="caps-lane__fam-name">ring</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">parent</div>
-          <div class="caps-lane__field">prev</div>
-          <div class="caps-lane__field">next</div>
-        </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--magic caps-lane__fam--span1">
-        <div class="caps-lane__fam-name">magic</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">value</div>
-        </div>
-      </div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
     </div>
   </div>
 </div>
 ```
 
-Bits 0–1 of caps byte 3, in front of the {doc}`../addressing/hold` and the
-{doc}`../addressing/ring`:
+Bits 0–1 of caps byte 3, in front of the {doc}`../addressing/bag`,
+{doc}`../addressing/item` and {doc}`../addressing/link`:
 
 ```
 bit 0   allow    word: who may read or write the object
@@ -65,7 +70,7 @@ control carries neither word.
 
 ## Where the words land
 
-An object with a short type and the two acl words:
+An object with type.face and the two acl words:
 
 ```{raw} html
 <div class="caps-bytes">
@@ -89,27 +94,34 @@ An object with a short type and the two acl words:
   </div>
   <div class="caps-bytes__seg fam--type">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>05</b><i>id 5</i></span>
+      <span class="caps-bytes__cell"><b>05</b><i>low</i></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b><i>high</i></span>
     </div>
-    <div class="caps-bytes__cap">type</div>
+    <div class="caps-bytes__cap">type.face: id 5</div>
   </div>
   <div class="caps-bytes__seg caps-bytes__seg--pad">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>00</b><i>×4</i></span>
+      <span class="caps-bytes__cell"><b>00</b><i>×5</i></span>
     </div>
-    <div class="caps-bytes__cap">pad to 8</div>
+    <div class="caps-bytes__cap">pad to 16</div>
   </div>
   <div class="caps-bytes__seg fam--acl">
     <div class="caps-bytes__cells">
       <span class="caps-bytes__cell caps-bytes__cell--word"><b>allow</b><i>8 bytes</i></span>
     </div>
-    <div class="caps-bytes__cap">at 8</div>
+    <div class="caps-bytes__cap">at 16</div>
   </div>
   <div class="caps-bytes__seg fam--acl">
     <div class="caps-bytes__cells">
       <span class="caps-bytes__cell caps-bytes__cell--word"><b>deny</b><i>8 bytes</i></span>
     </div>
-    <div class="caps-bytes__cap">at 16</div>
+    <div class="caps-bytes__cap">at 24</div>
   </div>
 </div>
 ```
@@ -121,8 +133,8 @@ An object with a short type and the two acl words:
 
 The place of a word is the end of the padded prefix plus 8 bytes for every
 set word bit before it, caps byte by caps byte ({doc}`../index`). Add
-`alloc.count`, which lives in caps 4, and `count` comes last, so both acl words
-stay where they are:
+`version.hub.current`, which lives in caps 4, and that bit comes after the
+acl bits in caps order, so both acl words stay where they are:
 
 ```{raw} html
 <div class="caps-bytes">
@@ -152,9 +164,16 @@ stay where they are:
   </div>
   <div class="caps-bytes__seg fam--type">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>05</b><i>id 5</i></span>
+      <span class="caps-bytes__cell"><b>05</b><i>low</i></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b></span>
+      <span class="caps-bytes__cell"><b>00</b><i>high</i></span>
     </div>
-    <div class="caps-bytes__cap">type</div>
+    <div class="caps-bytes__cap">type.face: id 5</div>
   </div>
   <div class="caps-bytes__seg caps-bytes__seg--pad">
     <div class="caps-bytes__cells">
@@ -174,9 +193,9 @@ stay where they are:
     </div>
     <div class="caps-bytes__cap">at 16</div>
   </div>
-  <div class="caps-bytes__seg fam--alloc">
+  <div class="caps-bytes__seg fam--hub">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell caps-bytes__cell--word"><b>count</b><i>8 bytes</i></span>
+      <span class="caps-bytes__cell caps-bytes__cell--word"><b>current</b><i>8 bytes</i></span>
     </div>
     <div class="caps-bytes__cap">at 24</div>
   </div>
@@ -184,5 +203,5 @@ stay where they are:
 ```
 
 Gate `35` names caps 1, caps 3 and caps 4. Caps 3 `03` is bit 0 and bit 1,
-`acl.allow` and `acl.deny`. Caps 4 `02` is bit 1, `alloc.count`. The object is
-32 bytes.
+`acl.allow` and `acl.deny`. Caps 4 `02` is bit 1, `version.hub.current`. The
+object is 32 bytes.

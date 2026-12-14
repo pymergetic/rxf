@@ -16,106 +16,152 @@
     </div>
   </div>
   <div class="caps-lane__row">
-    <div class="caps-lane__label caps-lane__label--c2">caps 2</div>
+    <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__fam caps-lane__fam--identity caps-lane__fam--span4">
-        <div class="caps-lane__fam-name">identity</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">me</div>
-          <div class="caps-lane__field">prev</div>
-          <div class="caps-lane__field">next</div>
-          <div class="caps-lane__field">name_len</div>
+      <div class="caps-lane__group caps-lane__group--version caps-lane__group--focus caps-lane__group--span6">
+        <div class="caps-lane__group-name">version[face]</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--hub caps-lane__fam--focus caps-lane__fam--span3">
+          <div class="caps-lane__fam-name">hub</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">head</div>
+            <div class="caps-lane__field">current</div>
+            <div class="caps-lane__field">count</div>
+          </div>
+        </div>
+        <div class="caps-lane__fam caps-lane__fam--rev caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">rev</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">prev</div>
+            <div class="caps-lane__field">next</div>
+          </div>
+        </div>
+        <div class="caps-lane__fam caps-lane__fam--bind caps-lane__fam--span1">
+          <div class="caps-lane__fam-name">bind</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">face</div>
+          </div>
+        </div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--version caps-lane__fam--focus caps-lane__fam--span4">
-        <div class="caps-lane__fam-name">version</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">current</div>
-          <div class="caps-lane__field">back</div>
-          <div class="caps-lane__field">prev</div>
-          <div class="caps-lane__field">next</div>
-        </div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+    </div>
+  </div>
+</div>
+```
+
+Bits 0–5 of caps byte 4 — the group `version[face]`, parallel to
+`tree[module]`: a Face holds the line of editions; each Impl is a member of
+that ring.
+
+```
+bit 0   hub.head       word: id of the oldest Impl (entry for a full walk)
+bit 1   hub.current    word: id of the live Impl
+bit 2   hub.count      word: how many Impls the rev ring holds
+bit 3   rev.prev       word: previous Impl in the edition ring
+bit 4   rev.next       word: next Impl in the edition ring
+bit 5   bind.face      word: id of the Face this Impl belongs to
+```
+
+Bits 6–7 are free. There is no `tail` word.
+
+## Who carries which end
+
+| end | on | like |
+|---|---|---|
+| `hub` | Face | `tree.bag` — enter the line downward |
+| `rev` | Impl | `tree.item` — walk editions sideways |
+| `bind` | Impl | `tree.link` — way back to the Face |
+
+A Face without editions yet may carry only `hub` (count 0, head/current 0).
+An Impl always needs `rev` to sit in the ring; `bind.face` names which Face
+this edition belongs to (not the Impl’s own `type.face`).
+
+## Rev ring: newest is one step back from head
+
+Editions form a closed ring, ordered oldest → newest along `rev.next`.
+`hub.head` is the oldest. Insert a new Impl immediately before head (classic
+circular-list append): then the newest is always
+
+```
+newest = hub.head → rev.prev
+```
+
+No separate hub word for “tail”. Walk a full history from `hub.head` by
+`rev.next` until you return; peek the latest with one `rev.prev` off head.
+
+`hub.current` is independent of that geometry. After a new Impl is written
+(typically at the growing end of the band), you may leave `hub.current` on
+the previous live edition until the new one is ready, then move current to
+it — often to that same newest. Until you move it, readers that follow
+`hub.current` still see the old live schema; readers that look at
+`head → rev.prev` already see the candidate at the ring tip.
+
+When current has caught up, `hub.current == hub.head → rev.prev`. When it
+lags, current sits somewhere earlier on the ring and newest is still
+`head → rev.prev`.
+
+## Face and Impls
+
+```{raw} html
+<div class="caps-objs">
+  <div class="caps-obj caps-obj--a">
+    <div class="caps-obj__head">
+      <span class="caps-id caps-id--a">5</span>
+      <span class="caps-obj__name">module</span>
+      <span class="caps-obj__note">Face (hub)</span>
+    </div>
+    <div class="caps-obj__rows">
+      <div class="caps-obj__row fam--hub">
+        <span class="caps-obj__field">hub.head</span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--b">20</span></span>
+      </div>
+      <div class="caps-obj__row fam--hub">
+        <span class="caps-obj__field">hub.current</span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--c">22</span></span>
+      </div>
+      <div class="caps-obj__row fam--hub">
+        <span class="caps-obj__field">hub.count</span>
+        <span class="caps-obj__value">3</span>
+      </div>
+    </div>
+  </div>
+  <div class="caps-objs__arrow">→</div>
+  <div class="caps-obj caps-obj--b">
+    <div class="caps-obj__head">
+      <span class="caps-id caps-id--b">20</span>
+      <span class="caps-obj__name">impl@V1</span>
+      <span class="caps-obj__note">head = oldest</span>
+    </div>
+    <div class="caps-obj__rows">
+      <div class="caps-obj__row fam--rev">
+        <span class="caps-obj__field">rev.prev</span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--c">22</span> newest</span>
+      </div>
+      <div class="caps-obj__row fam--rev">
+        <span class="caps-obj__field">rev.next</span>
+        <span class="caps-obj__value"><span class="caps-id">21</span></span>
+      </div>
+      <div class="caps-obj__row fam--bind">
+        <span class="caps-obj__field">bind.face</span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--a">5</span></span>
       </div>
     </div>
   </div>
 </div>
 ```
 
-Bits 4–7 of caps byte 2:
+Ring walk: `20 → 21 → 22 → 20`. Face `5` keeps `hub.head` = 20 (oldest).
+Newest is one step back: `20.rev.prev` = 22. Here `hub.current` already
+equals that tip. Create without a pin resolves schema via `hub.current`; a
+pin writes `type.face` and `type.impl`.
 
-```
-bit 4   current   word
-bit 5   back      word
-bit 6   prev      word
-bit 7   next      word
-```
+Instance rings that hang off an Impl are not on caps 4 yet. See
+{doc}`../types/index`.
 
-## A reader without a lock
+## Not a bag seqlock
 
-`current` is the counter of a holder's ring. It lets readers take no lock
-while the ring changes. A writer makes it odd before it changes the ring and
-even when it is done, two higher than before. A reader accepts what it read
-only if `current` was even before it read and the same after.
-
-A holder with `current` 4. A writer adds a child; three readers come by:
-
-```{raw} html
-<table class="caps-steps">
-  <thead>
-    <tr><th>step</th><th>who</th><th>what happens</th><th>current</th></tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>1</td>
-      <td>reader 1</td>
-      <td>reads <code>current</code>: even. Starts reading the ring.</td>
-      <td><span class="caps-val caps-val--even">4</span></td>
-    </tr>
-    <tr>
-      <td>2</td>
-      <td>writer</td>
-      <td>makes <code>current</code> odd, then changes the ring.</td>
-      <td><span class="caps-val caps-val--odd">5</span></td>
-    </tr>
-    <tr>
-      <td>3</td>
-      <td>reader 2</td>
-      <td>reads <code>current</code>: odd, a writer is inside.
-        <span class="caps-verdict caps-verdict--again">read again</span></td>
-      <td><span class="caps-val caps-val--odd">5</span></td>
-    </tr>
-    <tr>
-      <td>4</td>
-      <td>writer</td>
-      <td>done: makes <code>current</code> even, two higher than at the start.</td>
-      <td><span class="caps-val caps-val--even">6</span></td>
-    </tr>
-    <tr>
-      <td>5</td>
-      <td>reader 1</td>
-      <td>has read the ring and reads <code>current</code> again: 6, not 4. What
-        it read may be torn.
-        <span class="caps-verdict caps-verdict--again">read again</span></td>
-      <td><span class="caps-val caps-val--even">6</span></td>
-    </tr>
-    <tr>
-      <td>6</td>
-      <td>reader 3</td>
-      <td>reads <code>current</code> 6, reads the ring, reads <code>current</code>
-        again: 6.
-        <span class="caps-verdict caps-verdict--ok">accepted</span></td>
-      <td><span class="caps-val caps-val--even">6</span></td>
-    </tr>
-  </tbody>
-</table>
-```
-
-Every object that holds children carries `current`. The root does not,
-because its version is the epoch of the whole structure.
-
-## Back, prev, next
-
-The other three words are the places for undo, history and redo: the version
-to fall back to, the one before the change, the one to move forward to.
-
-Shares the byte with {doc}`../addressing/identity`.
+Odd/even counters for lock-free walks of an **item** ring are not these
+words. That belongs with {doc}`../addressing/bag`, not with Face/Impl
+history.

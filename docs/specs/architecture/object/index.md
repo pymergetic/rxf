@@ -9,24 +9,25 @@ field.
 ## Parts
 
 ```
-┌────────┬──────────────┬───────┬─────────┬─────────┬──────┬───────┐
-│ header │ small fields │ words │ context │ payload │ name │ trash │
-└────────┴──────────────┴───────┴─────────┴─────────┴──────┴───────┘
- └──────── prefix ───────┘
+┌────────┬──────────────┬─────────┬───────┬─────────┬──────┬───────┐
+│ header │ small fields │ reserve │ words │ payload │ name │ trash │
+└────────┴──────────────┴─────────┴───────┴─────────┴──────┴───────┘
+ └──────────── prefix ────────────┘
 ```
 
 | part | what it is | switched by |
 |---|---|---|
 | header | gate, extension, caps bytes, extension caps bytes ({doc}`header`) | — |
-| small fields | type, payload length, trash length, name length, context size; 1 or 8 bytes each | their caps bits |
+| small fields | type.face / type.impl (8 bytes each when set), reserve / payload / trash / name lengths (1 or 8 bytes) | their caps bits |
+| reserve | as many spare prefix bytes as the reserve length says | `reserve.short` / `reserve.long` |
 | words | 8 bytes for every set word bit | the word bits |
-| context | as many words as the context size says | `context.short` / `context.long` |
-| payload | as many bytes as the payload length says | `payload.short` / `payload.long` |
+| payload | as many bytes as the payload length says (`body[object]`) | `body.payload.short` / `body.payload.long` |
 | name | as many bytes as the name length says | `identity.name_len` |
-| trash | as many bytes as the trash length says | `trash.short` / `trash.long` |
+| trash | as many bytes as the trash length says (`body[object]`) | `body.trash.short` / `body.trash.long` |
 
-Header and small fields together are the prefix. When words follow, the
-prefix is padded to a multiple of 8, so the words lie on 8-byte boundaries.
+Header, small fields and reserve together are the prefix. When words follow,
+the prefix is padded to a multiple of 8, so the words lie on 8-byte
+boundaries. There is no context part.
 An object starts on an 8-byte boundary and its size is a multiple of 8:
 whatever the parts do not fill is padding at the end.
 
@@ -38,10 +39,14 @@ Which bit switches which field is the {doc}`caps/index`. Four of the families
 do not hold data but address objects: where one stands, which one it is, and
 where it hangs. They are {doc}`addressing/index`.
 
+What an object *is* — Face holders and Impl schemas — is the
+{doc}`types/index`.
+
 ```{toctree}
 :hidden:
 
 header
 caps/index
 addressing/index
+types/index
 ```
