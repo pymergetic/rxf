@@ -436,6 +436,15 @@
   border-style: dashed;
 }
 
+/* body.payload ↔ body.trash on the same caps byte */
+.caps-shape__swap {
+  color: var(--color-foreground-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+
 /* alloc.index (etc.) claims body.payload — frame + small payload badge */
 .caps-shape__claim {
   display: inline-flex;
