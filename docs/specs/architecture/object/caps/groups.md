@@ -409,9 +409,8 @@ dashed tag is optional.
 
 There is only one `body.payload` per object. When a shape pairs it with
 `alloc.index`, that payload **is** the id→offset pairs — nothing else may
-use it on the same object. The overview marks that as
-`body.payload ← alloc.index` so a conflict with another payload meaning is
-visible at a glance.
+use it on the same object. The overview marks `alloc.index` with a framed
+payload badge so a second payload meaning is visible as a conflict.
 
 The root and further index objects carry `alloc.index` (size, count, prev, next).
 Caps 6 is special: only the root carries full `band` (`world`) and
@@ -553,16 +552,14 @@ on caps 1–5 and never pay the extension.
       <div class="caps-shape__byte caps-shape__byte--1">
         <span class="caps-shape__byte-label">caps 1</span>
         <span class="caps-shape__tag caps-shape__tag--type">header.type</span>
-        <span class="caps-shape__claim" title="payload is the id→offset pairs; no second use on this object">
-          <span class="caps-shape__tag caps-shape__tag--payload">body.payload</span>
-          <span class="caps-shape__claim-arrow">←</span>
-          <span class="caps-shape__tag caps-shape__tag--index">alloc.index</span>
-        </span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
         <span class="caps-shape__tag caps-shape__tag--identity">alloc.identity</span>
-        <span class="caps-shape__tag caps-shape__tag--index">alloc.index</span>
+        <span class="caps-shape__claim" title="body.payload is the id→offset pairs; no second use on this object">
+          <span class="caps-shape__tag caps-shape__tag--index">alloc.index</span>
+          <span class="caps-shape__claim-badge caps-shape__tag--payload">payload</span>
+        </span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--3">
         <span class="caps-shape__byte-label">caps 3</span>
@@ -583,16 +580,14 @@ on caps 1–5 and never pay the extension.
       <div class="caps-shape__byte caps-shape__byte--1">
         <span class="caps-shape__byte-label">caps 1</span>
         <span class="caps-shape__tag caps-shape__tag--type">header.type</span>
-        <span class="caps-shape__claim" title="payload is the id→offset pairs; no second use on this object">
-          <span class="caps-shape__tag caps-shape__tag--payload">body.payload</span>
-          <span class="caps-shape__claim-arrow">←</span>
-          <span class="caps-shape__tag caps-shape__tag--index">alloc.index</span>
-        </span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--2">
         <span class="caps-shape__byte-label">caps 2</span>
         <span class="caps-shape__tag caps-shape__tag--identity">alloc.identity</span>
-        <span class="caps-shape__tag caps-shape__tag--index">alloc.index</span>
+        <span class="caps-shape__claim" title="body.payload is the id→offset pairs; no second use on this object">
+          <span class="caps-shape__tag caps-shape__tag--index">alloc.index</span>
+          <span class="caps-shape__claim-badge caps-shape__tag--payload">payload</span>
+        </span>
       </div>
     </div>
   </div>

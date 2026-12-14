@@ -436,30 +436,35 @@
   border-style: dashed;
 }
 
-/* payload claimed by another end (e.g. index pairs) — conflict if reused */
+/* alloc.index (etc.) claims body.payload — frame + small payload badge */
 .caps-shape__claim {
   display: inline-flex;
   align-items: center;
-  gap: 0.2rem;
-  padding: 0.1rem 0.2rem;
-  border-radius: 0.35rem;
+  gap: 0.25rem;
+  padding: 0.12rem 0.28rem 0.12rem 0.12rem;
+  border-radius: 0.4rem;
   border: 1px dashed color-mix(in srgb, var(--caps-fam-index) 55%, var(--caps-fam-payload));
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--caps-fam-payload) 12%, var(--color-background-primary)),
-    color-mix(in srgb, var(--caps-fam-index) 12%, var(--color-background-primary))
-  );
+  background: color-mix(in srgb, var(--caps-fam-index) 8%, var(--color-background-primary));
 }
 
 .caps-shape__claim .caps-shape__tag {
   margin: 0;
 }
 
-.caps-shape__claim-arrow {
-  color: var(--color-foreground-muted);
-  font-size: 0.7rem;
+.caps-shape__claim-badge {
+  --fam: var(--caps-fam-payload);
+  display: inline-flex;
+  align-items: center;
+  padding: 0.02rem 0.32rem;
+  border-radius: 0.25rem;
+  border: 1px solid color-mix(in srgb, var(--fam) 45%, transparent);
+  background: color-mix(in srgb, var(--fam) 18%, var(--color-background-primary));
+  color: var(--fam);
+  font-size: 0.62rem;
   font-weight: 700;
-  line-height: 1;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  text-transform: lowercase;
 }
 
 /* what a shape carries of a family, in words */
