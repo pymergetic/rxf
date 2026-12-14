@@ -15,15 +15,14 @@ import pytest
 
 build_ext.build()
 
-from pymergetic.rxf import core
+from pymergetic.rxf import core  # type: ignore[attr-defined]
 
 HERE = Path(__file__).resolve().parent
 PACKAGE = HERE.parent / "src" / "pymergetic" / "rxf"
 IGNORED = {
     "__pycache__",
     "core",
-    "viewer",
-}  # (the stubs of the extension, and a python-only package)
+}  # extension build artefacts
 FIXED = {
     "__init__.h",
     "__init__.hpp",
