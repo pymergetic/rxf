@@ -435,6 +435,32 @@
   border-style: dashed;
 }
 
+/* payload claimed by another end (e.g. index pairs) — conflict if reused */
+.caps-shape__claim {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.1rem 0.2rem;
+  border-radius: 0.35rem;
+  border: 1px dashed color-mix(in srgb, var(--caps-fam-index) 55%, var(--caps-fam-payload));
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--caps-fam-payload) 12%, var(--color-background-primary)),
+    color-mix(in srgb, var(--caps-fam-index) 12%, var(--color-background-primary))
+  );
+}
+
+.caps-shape__claim .caps-shape__tag {
+  margin: 0;
+}
+
+.caps-shape__claim-arrow {
+  color: var(--color-foreground-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
 /* what a shape carries of a family, in words */
 .caps-shape__note {
   align-self: center;
