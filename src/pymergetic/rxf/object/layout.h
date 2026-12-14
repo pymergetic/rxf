@@ -1,7 +1,7 @@
 /* The layout of an object: where everything lies, from the caps alone.
  *
  * An object says what it has in its caps bytes, and the law of
- * attic/docs/../attic/docs/specs/proposed/architecture/arena-bytes.md — OLD FORMAT the running
+ * attic/docs/specs/proposed/architecture/arena-bytes.md — OLD FORMAT the running
  * core still implements; live target is docs/specs/architecture/object/
  * ("The size of an object") — turns that into places:
  *
