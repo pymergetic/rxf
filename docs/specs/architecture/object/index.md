@@ -21,9 +21,9 @@ field.
 | small fields | type.face / type.impl (8 bytes each when set), reserve / payload / trash / name lengths (1 or 8 bytes) | their caps bits |
 | reserve | as many spare prefix bytes as the reserve length says | `reserve.short` / `reserve.long` |
 | words | 8 bytes for every set word bit | the word bits |
-| payload | as many bytes as the payload length says (`body[object]`) | `body.payload.short` / `body.payload.long` |
+| payload | as many bytes as the payload length says (`body`) | `body.payload.short` / `body.payload.long` |
 | name | as many bytes as the name length says | `identity.name_len` |
-| trash | as many bytes as the trash length says (`body[object]`) | `body.trash.short` / `body.trash.long` |
+| trash | as many bytes as the trash length says (`body`) | `body.trash.short` / `body.trash.long` |
 
 Header, small fields and reserve together are the prefix. When words follow,
 the prefix is padded to a multiple of 8, so the words lie on 8-byte

@@ -9,20 +9,20 @@ The {doc}`../header` says which caps bytes exist. This section says what the
 bits inside them switch:
 
 - {doc}`groups` — which fields share a byte, and the shapes that use them
-- the group `header[object]` ({doc}`type`, {doc}`reserve`) and the group
-  `body[object]` ({doc}`payload`, {doc}`trash`) — caps byte 1
+- the group `header` ({doc}`type`, {doc}`reserve`) and the group
+  `body` ({doc}`payload`, {doc}`trash`) — caps byte 1
 - {doc}`acl` — caps byte 3, in front of the tree words
-- {doc}`magic` — caps byte 6 (first extension), beside `band[world]`
+- {doc}`magic` — caps byte 6 (first extension), beside `band`
   (border, world)
-- {doc}`version` — caps byte 4, group `version[face]` (hub, rev, bind)
+- {doc}`version` — caps byte 4 (hub, rev, bind)
 - {doc}`bit-map` — every bit, and what it adds
 
 The other families say where an object stands, which one it is, and where it
-hangs. Caps byte 2 holds the group `alloc[arena]` — ends `alloc.identity`,
-`alloc.index`. Caps byte 3 holds `acl` and the group `tree[module]` — ends
-`tree.bag`, `tree.item`, `tree.link`. Caps byte 4 holds `version[face]` —
+hangs. Caps byte 2 holds the group `alloc` — ends `alloc.identity`,
+`alloc.index`. Caps byte 3 holds `acl` and the group `tree` — ends
+`tree.bag`, `tree.item`, `tree.link`. Caps byte 4 holds `version` —
 ends `version.hub`, `version.rev`, `version.bind`. Caps byte 1 holds two
-reusable groups: `header[object]` (type + reserve) and `body[object]` (live
+reusable groups: `header` (type + reserve) and `body` (live
 bytes + trash). Addressing families have their own section:
 {doc}`../addressing/index`.
 

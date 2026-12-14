@@ -26,7 +26,7 @@
         </div>
       </div>
       <div class="caps-lane__group caps-lane__group--tree caps-lane__group--focus caps-lane__group--span5">
-        <div class="caps-lane__group-name">tree[module]</div>
+        <div class="caps-lane__group-name">tree</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--bag caps-lane__fam--focus caps-lane__fam--span2">
           <div class="caps-lane__fam-name">bag</div>
@@ -56,7 +56,7 @@
 </div>
 ```
 
-Bits 2–3 of caps byte 3 — `tree.bag`, the parent end of `tree[module]`:
+Bits 2–3 of caps byte 3 — `tree.bag`, the parent end of `tree`:
 
 ```
 bit 2   tree.bag.head     word: the id of the first child; 0 when there is none
@@ -69,7 +69,7 @@ Bit 7 is free. {doc}`../caps/magic` lives on caps 6.
 
 `tree.bag` knows where to start and how many children there are. The children
 carry {doc}`item` and at least one {doc}`link` back. Together the three ends
-are the {doc}`tree` group `tree[module]`.
+are the {doc}`tree` group.
 
 ## Walking the children
 

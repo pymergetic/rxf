@@ -26,7 +26,7 @@
         </div>
       </div>
       <div class="caps-lane__group caps-lane__group--tree caps-lane__group--span5">
-        <div class="caps-lane__group-name">tree[module]</div>
+        <div class="caps-lane__group-name">tree</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--bag caps-lane__fam--span2">
           <div class="caps-lane__fam-name">bag</div>

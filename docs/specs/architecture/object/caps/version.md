@@ -19,7 +19,7 @@
     <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__group caps-lane__group--version caps-lane__group--focus caps-lane__group--span6">
-        <div class="caps-lane__group-name">version[face]</div>
+        <div class="caps-lane__group-name">version</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--hub caps-lane__fam--focus caps-lane__fam--span3">
           <div class="caps-lane__fam-name">hub</div>
@@ -51,8 +51,8 @@
 </div>
 ```
 
-Bits 0–5 of caps byte 4 — the group `version[face]`, parallel to
-`tree[module]`: a Face holds the line of editions; each Impl is a member of
+Bits 0–5 of caps byte 4 — the group `version`, parallel to
+`tree`: a Face holds the line of editions; each Impl is a member of
 that ring.
 
 ```

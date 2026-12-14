@@ -72,7 +72,7 @@ is one family of fields.
     <div class="caps-lane__label caps-lane__label--c1">caps 1</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__group caps-lane__group--header caps-lane__group--span4">
-        <div class="caps-lane__group-name">header[object]</div>
+        <div class="caps-lane__group-name">header</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--type caps-lane__fam--span2">
           <div class="caps-lane__fam-name">type</div>
@@ -91,7 +91,7 @@ is one family of fields.
         </div>
       </div>
       <div class="caps-lane__group caps-lane__group--body caps-lane__group--span4">
-        <div class="caps-lane__group-name">body[object]</div>
+        <div class="caps-lane__group-name">body</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--payload caps-lane__fam--span2">
           <div class="caps-lane__fam-name">payload</div>
@@ -115,7 +115,7 @@ is one family of fields.
     <div class="caps-lane__label caps-lane__label--c2">caps 2</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__group caps-lane__group--alloc caps-lane__group--span8">
-        <div class="caps-lane__group-name">alloc[arena]</div>
+        <div class="caps-lane__group-name">alloc</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--identity caps-lane__fam--span4">
           <div class="caps-lane__fam-name">identity</div>
@@ -150,7 +150,7 @@ is one family of fields.
         </div>
       </div>
       <div class="caps-lane__group caps-lane__group--tree caps-lane__group--span5">
-        <div class="caps-lane__group-name">tree[module]</div>
+        <div class="caps-lane__group-name">tree</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--bag caps-lane__fam--span2">
           <div class="caps-lane__fam-name">bag</div>
@@ -181,7 +181,7 @@ is one family of fields.
     <div class="caps-lane__label caps-lane__label--c4">caps 4</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__group caps-lane__group--version caps-lane__group--span6">
-        <div class="caps-lane__group-name">version[face]</div>
+        <div class="caps-lane__group-name">version</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--hub caps-lane__fam--span3">
           <div class="caps-lane__fam-name">hub</div>
@@ -229,7 +229,7 @@ is one family of fields.
 ## Extension caps
 
 The first extension byte switches caps 6 to 10; byte k switches caps 5k+1 to
-5k+5. Its bits 0 and 1 are always 0. Caps 6 is the special-object byte: the group `band[world]`
+5k+5. Its bits 0 and 1 are always 0. Caps 6 is the special-object byte: the group `band`
 (`border`, `world`) and standalone `magic`. Gate caps 1–5 stay free for
 everyday and chaos objects; only root and borders pay the extension byte.
 `density` is the general policy for how tight the band stays;
@@ -302,7 +302,7 @@ container in the tree, not from a world word.
     <div class="caps-lane__label caps-lane__label--c6">caps 6</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__group caps-lane__group--band caps-lane__group--span7">
-        <div class="caps-lane__group-name">band[world]</div>
+        <div class="caps-lane__group-name">band</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--border caps-lane__fam--span2">
           <div class="caps-lane__fam-name">border</div>
@@ -413,7 +413,7 @@ the same object. The overview marks that as `body.payload ← index` so a
 conflict with another payload meaning is visible at a glance.
 
 The root and further index objects carry `index` (size, count, prev, next).
-Caps 6 is special: only the root carries full `band[world]` (`world`) and
+Caps 6 is special: only the root carries full `band` (`world`) and
 usually `magic`; the root is a border too and carries `border` with the
 highest weight. Other borders carry `border` on caps 6 as well. `magic`
 is its own family so other objects may stamp later. Everyday objects stay
@@ -474,7 +474,7 @@ on caps 1–5 and never pay the extension.
         <span class="caps-shape__tag caps-shape__tag--hub">hub</span>
         <span class="caps-shape__tag caps-shape__tag--rev caps-shape__tag--opt">rev</span>
       </div>
-      <span class="caps-shape__note">tree[module].*</span>
+      <span class="caps-shape__note">tree.*</span>
     </div>
   </div>
 
@@ -574,7 +574,7 @@ on caps 1–5 and never pay the extension.
         <span class="caps-shape__tag caps-shape__tag--world">world</span>
         <span class="caps-shape__tag caps-shape__tag--magic">magic</span>
       </div>
-      <span class="caps-shape__note">index: size, count, prev, next · caps 6: band[world] + magic</span>
+      <span class="caps-shape__note">index: size, count, prev, next · caps 6: band + magic</span>
     </div>
   </div>
 

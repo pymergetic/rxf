@@ -19,7 +19,7 @@
     <div class="caps-lane__label caps-lane__label--c1">caps 1</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__group caps-lane__group--header caps-lane__group--focus caps-lane__group--span4">
-        <div class="caps-lane__group-name">header[object]</div>
+        <div class="caps-lane__group-name">header</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--type caps-lane__fam--focus caps-lane__fam--span2">
           <div class="caps-lane__fam-name">type</div>
@@ -38,7 +38,7 @@
         </div>
       </div>
       <div class="caps-lane__group caps-lane__group--body caps-lane__group--span4">
-        <div class="caps-lane__group-name">body[object]</div>
+        <div class="caps-lane__group-name">body</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--payload caps-lane__fam--span2">
           <div class="caps-lane__fam-name">payload</div>
@@ -62,7 +62,7 @@
 ```
 
 Bits 0–1 of caps byte 1 — `type.face` and `type.impl`, one end of
-`header[object]` (with {doc}`reserve`). Each set bit adds an 8-byte id in the
+`header` (with {doc}`reserve`). Each set bit adds an 8-byte id in the
 prefix, little endian. Both may be set; neither means no type.
 
 ```

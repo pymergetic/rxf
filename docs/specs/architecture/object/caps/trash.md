@@ -19,7 +19,7 @@
     <div class="caps-lane__label caps-lane__label--c1">caps 1</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__group caps-lane__group--header caps-lane__group--span4">
-        <div class="caps-lane__group-name">header[object]</div>
+        <div class="caps-lane__group-name">header</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--type caps-lane__fam--span2">
           <div class="caps-lane__fam-name">type</div>
@@ -38,7 +38,7 @@
         </div>
       </div>
       <div class="caps-lane__group caps-lane__group--body caps-lane__group--focus caps-lane__group--span4">
-        <div class="caps-lane__group-name">body[object]</div>
+        <div class="caps-lane__group-name">body</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--payload caps-lane__fam--span2">
           <div class="caps-lane__fam-name">payload</div>
@@ -61,7 +61,7 @@
 </div>
 ```
 
-Bits 6–7 of caps byte 1 — `body.trash`, the other end of `body[object]`.
+Bits 6–7 of caps byte 1 — `body.trash`, the other end of `body`.
 Same short/long rule as {doc}`type`. They sit after {doc}`payload`.
 
 ```
@@ -77,7 +77,7 @@ of the band counts it: the next object starts where the trash ends.
 
 ## body.payload and body.trash
 
-Both are ends of `body[object]`: bytes counted by a length in the prefix.
+Both are ends of `body`: bytes counted by a length in the prefix.
 They are easy to mix up. They are different things:
 
 | | body.payload | body.trash |

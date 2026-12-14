@@ -27,7 +27,7 @@
         </div>
       </div>
       <div class="caps-lane__group caps-lane__group--tree caps-lane__group--focus caps-lane__group--span5">
-        <div class="caps-lane__group-name">tree[module]</div>
+        <div class="caps-lane__group-name">tree</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--bag caps-lane__fam--span2">
           <div class="caps-lane__fam-name">bag</div>
@@ -57,7 +57,7 @@
 </div>
 ```
 
-Bits 4–5 of caps byte 3 — `tree.item`, the sibling ring under `tree[module]`:
+Bits 4–5 of caps byte 3 — `tree.item`, the sibling ring under `tree`:
 
 ```
 bit 4   tree.item.prev    word: the id of the previous sibling
@@ -70,7 +70,7 @@ Bit 7 is free. {doc}`../caps/magic` lives on caps 6.
 
 The children of a bag form a circle on `prev` / `next`. Every link is an id
 ({doc}`identity`), never an offset. Bag, item and link are the three ends of
-`tree[module]`, the third way an object is addressed ({doc}`tree`).
+`tree`, the third way an object is addressed ({doc}`tree`).
 
 ## An item ring of three
 

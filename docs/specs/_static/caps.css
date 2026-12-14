@@ -22,7 +22,7 @@
   --caps-fam-border: #0ea5e9;
   --caps-fam-world: #eab308;
   --caps-fam-index: #22c55e;
-  --caps-fam-alloc: var(--caps-fam-index); /* alias: alloc[arena] group colour */
+  --caps-fam-alloc: var(--caps-fam-index); /* alias: alloc group colour */
   --caps-fam-acl: #ef4444;
   --caps-fam-identity: #14b8a6;
   --caps-fam-version: #ec4899;
@@ -158,7 +158,7 @@
 .caps-lane__fam--span7 { grid-column: span 7; }
 .caps-lane__fam--span8 { grid-column: span 8; }
 
-/* outer concept group (e.g. tree[module] = bag + item + link) */
+/* outer concept group (e.g. tree = bag + item + link) */
 .caps-lane__group {
   --grp: var(--caps-fam-bag);
   display: grid;

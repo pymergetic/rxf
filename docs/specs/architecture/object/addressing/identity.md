@@ -19,7 +19,7 @@
     <div class="caps-lane__label caps-lane__label--c2">caps 2</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__group caps-lane__group--alloc caps-lane__group--focus caps-lane__group--span8">
-        <div class="caps-lane__group-name">alloc[arena]</div>
+        <div class="caps-lane__group-name">alloc</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--identity caps-lane__fam--focus caps-lane__fam--span4">
           <div class="caps-lane__fam-name">identity</div>
@@ -46,7 +46,7 @@
 </div>
 ```
 
-Bits 0–3 of caps byte 2 — `identity`, one end of `alloc[arena]` (with
+Bits 0–3 of caps byte 2 — `identity`, one end of `alloc` (with
 {doc}`id-index`):
 
 ```
@@ -250,4 +250,4 @@ Gate `09`: bit 3 is set, so caps byte 2 exists and no other. Caps 2 `08` is
 bit 3, `name_len`. The length byte `03` is in the prefix, the three name bytes
 stand behind it.
 
-Shares caps byte 2 with {doc}`id-index` under `alloc[arena]`.
+Shares caps byte 2 with {doc}`id-index` under `alloc`.

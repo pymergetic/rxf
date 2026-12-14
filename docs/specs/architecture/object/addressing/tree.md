@@ -26,7 +26,7 @@
         </div>
       </div>
       <div class="caps-lane__group caps-lane__group--tree caps-lane__group--focus caps-lane__group--span5">
-        <div class="caps-lane__group-name">tree[module]</div>
+        <div class="caps-lane__group-name">tree</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--bag caps-lane__fam--focus caps-lane__fam--span2">
           <div class="caps-lane__fam-name">bag</div>
@@ -72,7 +72,7 @@ Neither is part of the tree.
 
 The tree is the third way to address an object: where it hangs, and what
 hangs under it. One group, three ends: {doc}`bag`, {doc}`item`, {doc}`link` under
-`tree[module]`. Bag is the parent end (`tree.bag.head` / `count`). Item is
+`tree`. Bag is the parent end (`tree.bag.head` / `count`). Item is
 the sibling ring (`tree.item.prev` / `next`). Link is the way up
 (`tree.link.parent`, at least on the head of a ring).
 Nothing in the band stores a tree as such. The tree is what these ids add

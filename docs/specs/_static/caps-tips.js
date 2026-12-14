@@ -10,12 +10,12 @@
   /** @type {Record<string, FamTip>} */
   const FAMILIES = {
     header: {
-      gives: "Object header group on caps 1: type + reserve (header[object].*).",
+      gives: "Object header group on caps 1: type + reserve (header.*).",
       use: "What the object is, and optional prefix slack. Same shape is reusable.",
       who: "Almost every object; reserve is optional.",
     },
     type: {
-      gives: "type — Face and/or Impl ids in the prefix (header[object]).",
+      gives: "type — Face and/or Impl ids in the prefix (header).",
       use: "Face = stable catalog; Impl = pinned schema generation.",
       who: "Almost every object. A hole may leave it off.",
       fields: {
@@ -32,7 +32,7 @@
       },
     },
     body: {
-      gives: "Object body group on caps 1: payload + trash (body[object].*).",
+      gives: "Object body group on caps 1: payload + trash (body.*).",
       use: "Live bytes and waste behind the object. Same shape is reusable.",
       who: "Any object that carries a payload and/or trash.",
     },
@@ -88,7 +88,7 @@
       },
     },
     alloc: {
-      gives: "Arena addressing group on caps 2: identity + index (alloc[arena].*).",
+      gives: "Arena addressing group on caps 2: identity + index (alloc.*).",
       use: "Who the object is, and where ids stand in the band.",
       who: "Id-circle members; root and further alloc objects for the tables.",
     },
@@ -120,8 +120,8 @@
       },
     },
     version: {
-      gives: "Face-edition group on caps 4: hub + rev + bind (version[face].*).",
-      use: "Face holds the Impl line; Impls form the rev ring. Like tree[module].",
+      gives: "Face-edition group on caps 4: hub + rev + bind (version.*).",
+      use: "Face holds the Impl line; Impls form the rev ring. Like tree.",
       who: "Faces (hub); Impls (rev, bind).",
     },
     hub: {
@@ -193,8 +193,8 @@
       },
     },
     tree: {
-      gives: "Module-tree group on caps 3: bag + item + link (tree[module].*).",
-      use: "Containment and dotted paths. version[face] mirrors this for editions.",
+      gives: "Module-tree group on caps 3: bag + item + link (tree.*).",
+      use: "Containment and dotted paths. version mirrors this for editions.",
       who: "Anything that hangs in the module tree or holds children there.",
     },
     bag: {
@@ -244,7 +244,7 @@
       },
     },
     band: {
-      gives: "Band shell group on caps 6: border + world (band[world].*).",
+      gives: "Band shell group on caps 6: border + world (band.*).",
       use: "Section the band and name this world. Magic stays its own family.",
       who: "Root (both ends); other borders (border only).",
     },
@@ -352,12 +352,12 @@
     },
     "caps 1": {
       gives: "Turns on caps byte 1.",
-      use: "header[object] (type + reserve) and body[object] (payload + trash) become available.",
+      use: "header (type + reserve) and body (payload + trash) become available.",
       who: "Any object that needs those families.",
     },
     "caps 2": {
       gives: "Turns on caps byte 2.",
-      use: "alloc[arena] (identity + index) becomes available.",
+      use: "alloc (identity + index) becomes available.",
       who: "Objects in the id circle; root and alloc objects for the tables.",
     },
     "caps 3": {
@@ -367,7 +367,7 @@
     },
     "caps 4": {
       gives: "Turns on caps byte 4.",
-      use: "version[face] (hub, rev, bind) becomes available; bits 6–7 are free.",
+      use: "version (hub, rev, bind) becomes available; bits 6–7 are free.",
       who: "Faces and Impls that keep edition history.",
     },
     "caps 5": {
@@ -377,7 +377,7 @@
     },
     ext: {
       gives: "An extension byte follows the caps.",
-      use: "Switch caps 6–10: band[world] (border, world), magic, and free bits.",
+      use: "Switch caps 6–10: band (border, world), magic, and free bits.",
       who: "Root and borders; everyday objects skip it.",
     },
   };
@@ -545,13 +545,13 @@
 
     const treeGroup = target.closest(".caps-lane__group--tree");
     if (treeGroup instanceof HTMLElement && FAMILIES.tree) {
-      return { tip: FAMILIES.tree, title: "tree[module]", anchor: treeGroup };
+      return { tip: FAMILIES.tree, title: "tree", anchor: treeGroup };
     }
     const headerGroup = target.closest(".caps-lane__group--header");
     if (headerGroup instanceof HTMLElement && FAMILIES.header) {
       return {
         tip: FAMILIES.header,
-        title: "header[object]",
+        title: "header",
         anchor: headerGroup,
       };
     }
@@ -559,7 +559,7 @@
     if (bodyGroup instanceof HTMLElement && FAMILIES.body) {
       return {
         tip: FAMILIES.body,
-        title: "body[object]",
+        title: "body",
         anchor: bodyGroup,
       };
     }
@@ -567,7 +567,7 @@
     if (allocGroup instanceof HTMLElement && FAMILIES.alloc) {
       return {
         tip: FAMILIES.alloc,
-        title: "alloc[arena]",
+        title: "alloc",
         anchor: allocGroup,
       };
     }
@@ -575,7 +575,7 @@
     if (bandGroup instanceof HTMLElement && FAMILIES.band) {
       return {
         tip: FAMILIES.band,
-        title: "band[world]",
+        title: "band",
         anchor: bandGroup,
       };
     }
@@ -583,7 +583,7 @@
     if (versionGroup instanceof HTMLElement && FAMILIES.version) {
       return {
         tip: FAMILIES.version,
-        title: "version[face]",
+        title: "version",
         anchor: versionGroup,
       };
     }

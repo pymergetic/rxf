@@ -12,7 +12,7 @@ and each answers a different question.
 | to follow it | jump to the byte | find its pair in the alloc objects | up by `parent`, down by `head`, sideways by `next` |
 | used for | the order and size of the band: sections, borders, reserve, compaction | every reference between objects: the type, bag heads, item links, ids in tables | structure and names: containment, dotted paths, what a bag owns |
 
-Offset and id share the group `alloc[arena]` on caps 2 ({doc}`id-index`,
+Offset and id share the group `alloc` on caps 2 ({doc}`id-index`,
 {doc}`identity`). The tree is {doc}`tree`, made of {doc}`bag`, {doc}`item` and
 {doc}`link`.
 

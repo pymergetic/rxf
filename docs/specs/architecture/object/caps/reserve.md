@@ -19,7 +19,7 @@
     <div class="caps-lane__label caps-lane__label--c1">caps 1</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__group caps-lane__group--header caps-lane__group--focus caps-lane__group--span4">
-        <div class="caps-lane__group-name">header[object]</div>
+        <div class="caps-lane__group-name">header</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--type caps-lane__fam--span2">
           <div class="caps-lane__fam-name">type</div>
@@ -38,7 +38,7 @@
         </div>
       </div>
       <div class="caps-lane__group caps-lane__group--body caps-lane__group--span4">
-        <div class="caps-lane__group-name">body[object]</div>
+        <div class="caps-lane__group-name">body</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--payload caps-lane__fam--span2">
           <div class="caps-lane__fam-name">payload</div>
@@ -61,9 +61,9 @@
 </div>
 ```
 
-Bits 2–3 of caps byte 1 — `reserve`, the other end of `header[object]`
+Bits 2–3 of caps byte 1 — `reserve`, the other end of `header`
 (with {doc}`type`). Same short/long length rule as {doc}`payload`. They sit
-between type and `body[object]`:
+between type and `body`:
 
 ```
 short  long

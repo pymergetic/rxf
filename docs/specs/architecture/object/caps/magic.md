@@ -19,7 +19,7 @@
     <div class="caps-lane__label caps-lane__label--c6">caps 6</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__group caps-lane__group--band caps-lane__group--span7">
-        <div class="caps-lane__group-name">band[world]</div>
+        <div class="caps-lane__group-name">band</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--border caps-lane__fam--span2">
           <div class="caps-lane__fam-name">border</div>
@@ -51,7 +51,7 @@
 </div>
 ```
 
-Bit 7 of caps byte 6 (first extension), beside `band[world]` (border +
+Bit 7 of caps byte 6 (first extension), beside `band` (border +
 world). Its own family: usual on the root, reusable on other objects later.
 
 ```

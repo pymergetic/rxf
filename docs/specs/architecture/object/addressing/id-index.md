@@ -19,7 +19,7 @@
     <div class="caps-lane__label caps-lane__label--c2">caps 2</div>
     <div class="caps-lane__bits">
       <div class="caps-lane__group caps-lane__group--alloc caps-lane__group--focus caps-lane__group--span8">
-        <div class="caps-lane__group-name">alloc[arena]</div>
+        <div class="caps-lane__group-name">alloc</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--identity caps-lane__fam--span4">
           <div class="caps-lane__fam-name">identity</div>
@@ -46,8 +46,8 @@
 </div>
 ```
 
-Bits 4–7 of caps byte 2 — `index`, one end of `alloc[arena]` (with
-{doc}`identity`): the id→offset tables. Caps 6 holds `band[world]`
+Bits 4–7 of caps byte 2 — `index`, one end of `alloc` (with
+{doc}`identity`): the id→offset tables. Caps 6 holds `band`
 (`border`, `world`) and standalone `magic`. Version lives on caps 4.
 
 ```

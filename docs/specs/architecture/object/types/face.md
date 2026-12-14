@@ -17,7 +17,7 @@ Face «module»
 
 - **Stable identity** — instances keep `type.face` across schema changes.
 - **Catalog entry** — dotted names and `isinstance` use the Face id.
-- **Edition line** — `hub` is the bag-like end of `version[face]`, parallel to
+- **Edition line** — `hub` is the bag-like end of `version`, parallel to
   `tree.bag`. The rev ring closes; newest needs no extra hub word.
 
 ## What a Face is not

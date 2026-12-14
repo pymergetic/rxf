@@ -24,7 +24,7 @@ Caps that carry the wires:
 | caps | fields | meaning |
 |---|---|---|
 | 1 — {doc}`../caps/type` | `type.face`, `type.impl` | what this object is / which schema it uses |
-| 4 — {doc}`../caps/version` | `version[face]` hub / rev / bind | Face line and Impl ring |
+| 4 — {doc}`../caps/version` | `version` hub / rev / bind | Face line and Impl ring |
 
 ## Create
 
