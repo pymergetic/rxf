@@ -558,7 +558,7 @@ on caps 1–5 and never pay the extension.
         <span class="caps-shape__tag caps-shape__tag--identity">alloc.identity</span>
         <span class="caps-shape__claim" title="body.payload is the id→offset pairs; no second use on this object">
           <span class="caps-shape__tag caps-shape__tag--index">alloc.index</span>
-          <span class="caps-shape__claim-badge caps-shape__tag--payload">payload</span>
+          <span class="caps-shape__claim-badge caps-shape__tag--payload">body.payload</span>
         </span>
       </div>
       <div class="caps-shape__byte caps-shape__byte--3">
@@ -586,7 +586,7 @@ on caps 1–5 and never pay the extension.
         <span class="caps-shape__tag caps-shape__tag--identity">alloc.identity</span>
         <span class="caps-shape__claim" title="body.payload is the id→offset pairs; no second use on this object">
           <span class="caps-shape__tag caps-shape__tag--index">alloc.index</span>
-          <span class="caps-shape__claim-badge caps-shape__tag--payload">payload</span>
+          <span class="caps-shape__claim-badge caps-shape__tag--payload">body.payload</span>
         </span>
       </div>
     </div>
