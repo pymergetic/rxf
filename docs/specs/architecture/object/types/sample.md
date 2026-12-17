@@ -51,6 +51,9 @@ id 8   "rxf"          type.face → 23
 
 ## Graph
 
+Catalog line — Face «module» hangs on meta Face «type»; live schema is
+`hub.current` → Impl; Impl points back with `bind.face`:
+
 ```{raw} html
 <div class="caps-objs">
   <div class="caps-obj caps-obj--a">
@@ -60,7 +63,7 @@ id 8   "rxf"          type.face → 23
       <span class="caps-obj__note">meta Face</span>
     </div>
   </div>
-  <div class="caps-objs__arrow">← type.face</div>
+  <div class="caps-objs__arrow">type.face →</div>
   <div class="caps-obj caps-obj--b">
     <div class="caps-obj__head">
       <span class="caps-id caps-id--b">5</span>
@@ -69,17 +72,25 @@ id 8   "rxf"          type.face → 23
     </div>
     <div class="caps-obj__rows">
       <div class="caps-obj__row fam--hub">
+        <span class="caps-obj__field">hub.head</span>
+        <span class="caps-obj__value"><span class="caps-id">20</span></span>
+      </div>
+      <div class="caps-obj__row fam--hub">
+        <span class="caps-obj__field">hub.count</span>
+        <span class="caps-obj__value">3</span>
+      </div>
+      <div class="caps-obj__row fam--current">
         <span class="caps-obj__field">hub.current</span>
         <span class="caps-obj__value"><span class="caps-id caps-id--c">22</span></span>
       </div>
     </div>
   </div>
-  <div class="caps-objs__arrow">→</div>
+  <div class="caps-objs__arrow">hub.current →</div>
   <div class="caps-obj caps-obj--c">
     <div class="caps-obj__head">
       <span class="caps-id caps-id--c">22</span>
       <span class="caps-obj__name">module@V3</span>
-      <span class="caps-obj__note">Impl (schema)</span>
+      <span class="caps-obj__note">Impl (live schema)</span>
     </div>
     <div class="caps-obj__rows">
       <div class="caps-obj__row fam--bind">
@@ -90,6 +101,9 @@ id 8   "rxf"          type.face → 23
   </div>
 </div>
 ```
+
+Two instances — same Face, different schema resolve. Not linked to each
+other; both point at Face 5:
 
 ```{raw} html
 <div class="caps-objs">
@@ -104,9 +118,12 @@ id 8   "rxf"          type.face → 23
         <span class="caps-obj__field">type.face</span>
         <span class="caps-obj__value"><span class="caps-id caps-id--b">5</span></span>
       </div>
+      <div class="caps-obj__row fam--current">
+        <span class="caps-obj__field">schema</span>
+        <span class="caps-obj__value">5.hub.current → <span class="caps-id caps-id--c">22</span></span>
+      </div>
     </div>
   </div>
-  <div class="caps-objs__arrow">→</div>
   <div class="caps-obj caps-obj--b">
     <div class="caps-obj__head">
       <span class="caps-id caps-id--b">7</span>
@@ -121,6 +138,10 @@ id 8   "rxf"          type.face → 23
       <div class="caps-obj__row fam--type">
         <span class="caps-obj__field">type.impl</span>
         <span class="caps-obj__value"><span class="caps-id">21</span></span>
+      </div>
+      <div class="caps-obj__row fam--type">
+        <span class="caps-obj__field">schema</span>
+        <span class="caps-obj__value">pin → <span class="caps-id">21</span></span>
       </div>
     </div>
   </div>
