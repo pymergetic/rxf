@@ -51,8 +51,8 @@ id 8   "rxf"          type.face → 23
 
 ## Graph
 
-Catalog line — Face «module» hangs on meta Face «type»; live schema is
-`hub.current` → Impl; Impl points back with `bind.face`:
+Face «module» names meta Face «type»; live Impl is `hub.current`; Impl
+binds back. Instances are separate (cheat sheet below).
 
 ```{raw} html
 <div class="caps-objs">
@@ -63,7 +63,7 @@ Catalog line — Face «module» hangs on meta Face «type»; live schema is
       <span class="caps-obj__note">meta Face</span>
     </div>
   </div>
-  <div class="caps-objs__arrow">type.face →</div>
+  <div class="caps-objs__arrow">← type.face</div>
   <div class="caps-obj caps-obj--b">
     <div class="caps-obj__head">
       <span class="caps-id caps-id--b">5</span>
@@ -90,7 +90,7 @@ Catalog line — Face «module» hangs on meta Face «type»; live schema is
     <div class="caps-obj__head">
       <span class="caps-id caps-id--c">22</span>
       <span class="caps-obj__name">module@V3</span>
-      <span class="caps-obj__note">Impl (live schema)</span>
+      <span class="caps-obj__note">Impl (live)</span>
     </div>
     <div class="caps-obj__rows">
       <div class="caps-obj__row fam--bind">
@@ -102,46 +102,35 @@ Catalog line — Face «module» hangs on meta Face «type»; live schema is
 </div>
 ```
 
-Two instances — same Face, different schema resolve. Not linked to each
-other; both point at Face 5:
-
 ```{raw} html
 <div class="caps-objs">
-  <div class="caps-obj caps-obj--a">
+  <div class="caps-obj caps-obj--d">
     <div class="caps-obj__head">
-      <span class="caps-id caps-id--a">1</span>
+      <span class="caps-id caps-id--d">1</span>
       <span class="caps-obj__name">pymergetic</span>
-      <span class="caps-obj__note">instance, no pin</span>
+      <span class="caps-obj__note">no pin → schema via hub.current</span>
     </div>
     <div class="caps-obj__rows">
       <div class="caps-obj__row fam--type">
         <span class="caps-obj__field">type.face</span>
         <span class="caps-obj__value"><span class="caps-id caps-id--b">5</span></span>
       </div>
-      <div class="caps-obj__row fam--current">
-        <span class="caps-obj__field">schema</span>
-        <span class="caps-obj__value">5.hub.current → <span class="caps-id caps-id--c">22</span></span>
-      </div>
     </div>
   </div>
-  <div class="caps-obj caps-obj--b">
+  <div class="caps-obj caps-obj--a">
     <div class="caps-obj__head">
-      <span class="caps-id caps-id--b">7</span>
+      <span class="caps-id caps-id--a">7</span>
       <span class="caps-obj__name">frozen_pkg</span>
-      <span class="caps-obj__note">instance, pinned</span>
+      <span class="caps-obj__note">pinned → schema via type.impl</span>
     </div>
     <div class="caps-obj__rows">
       <div class="caps-obj__row fam--type">
         <span class="caps-obj__field">type.face</span>
-        <span class="caps-obj__value"><span class="caps-id">5</span></span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--b">5</span></span>
       </div>
       <div class="caps-obj__row fam--type">
         <span class="caps-obj__field">type.impl</span>
         <span class="caps-obj__value"><span class="caps-id">21</span></span>
-      </div>
-      <div class="caps-obj__row fam--type">
-        <span class="caps-obj__field">schema</span>
-        <span class="caps-obj__value">pin → <span class="caps-id">21</span></span>
       </div>
     </div>
   </div>
