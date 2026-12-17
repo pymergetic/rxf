@@ -133,8 +133,9 @@ An object with type.face and the two acl words:
 
 The place of a word is the end of the padded prefix plus 8 bytes for every
 set word bit before it, caps byte by caps byte ({doc}`../index`). Add
-`version.hub.current`, which lives in caps 4, and that bit comes after the
-acl bits in caps order, so both acl words stay where they are:
+`version.hub.current`, which lives in caps 4 (after hub and rev, before
+`bind`), and that bit comes after the acl bits in caps order, so both acl
+words stay where they are:
 
 ```{raw} html
 <div class="caps-bytes">
@@ -158,7 +159,7 @@ acl bits in caps order, so both acl words stay where they are:
   </div>
   <div class="caps-bytes__seg caps-bytes__seg--c4">
     <div class="caps-bytes__cells">
-      <span class="caps-bytes__cell"><b>02</b><i>0000 0010</i></span>
+      <span class="caps-bytes__cell"><b>10</b><i>0001 0000</i></span>
     </div>
     <div class="caps-bytes__cap">caps 4</div>
   </div>
@@ -193,7 +194,7 @@ acl bits in caps order, so both acl words stay where they are:
     </div>
     <div class="caps-bytes__cap">at 16</div>
   </div>
-  <div class="caps-bytes__seg fam--hub">
+  <div class="caps-bytes__seg fam--current">
     <div class="caps-bytes__cells">
       <span class="caps-bytes__cell caps-bytes__cell--word"><b>current</b><i>8 bytes</i></span>
     </div>
@@ -203,5 +204,5 @@ acl bits in caps order, so both acl words stay where they are:
 ```
 
 Gate `35` names caps 1, caps 3 and caps 4. Caps 3 `03` is bit 0 and bit 1,
-`acl.allow` and `acl.deny`. Caps 4 `02` is bit 1, `version.hub.current`. The
+`acl.allow` and `acl.deny`. Caps 4 `10` is bit 4, `version.hub.current`. The
 object is 32 bytes.

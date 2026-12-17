@@ -120,24 +120,19 @@
       },
     },
     version: {
-      gives: "Face-edition group on caps 4: hub + rev + bind (version.*).",
-      use: "Face holds the Impl line; Impls form the rev ring. Like tree.",
-      who: "Faces (hub); Impls (rev, bind).",
+      gives: "Face-edition group on caps 4: hub + rev + current + bind.",
+      use: "Like tree: hub≈bag, rev≈item, bind≈link; current is the live tip bit.",
+      who: "Faces (hub, current); Impls (rev, bind).",
     },
     hub: {
-      gives: "version.hub — Face end: head, current, count of the Impl ring.",
-      use: "Enter edition history; resolve Face.current without a pin.",
+      gives: "version.hub — Face end: head + count (like tree.bag).",
+      use: "Enter edition history; size of the rev ring without walking it.",
       who: "Faces (type catalog entries).",
       fields: {
         head: {
           gives: "version.hub.head — id of the oldest / first Impl.",
           use: "Start a walk of the edition ring.",
           who: "Faces that keep history.",
-        },
-        current: {
-          gives: "version.hub.current — id of the live Impl.",
-          use: "Schema for creates that only name the Face.",
-          who: "Faces.",
         },
         count: {
           gives: "version.hub.count — how many Impls the rev ring holds.",
@@ -162,6 +157,11 @@
           who: "Impls.",
         },
       },
+    },
+    current: {
+      gives: "version.hub.current — id of the live Impl (own bit before bind).",
+      use: "Schema for creates that only name the Face; may lag the ring tip.",
+      who: "Faces.",
     },
     bind: {
       gives: "version.bind — way back to the Face from an Impl.",
@@ -403,6 +403,7 @@
    */
   const render = (tip, title) => {
     const el = ensureTip();
+    el.classList.remove("caps-tip--wire");
     el.innerHTML =
       `<div class="caps-tip__title"></div>` +
       `<div class="caps-tip__row"><span class="caps-tip__k">gives</span><span class="caps-tip__v"></span></div>` +
@@ -422,6 +423,22 @@
     if (vals[2]) {
       vals[2].textContent = tip.who;
     }
+    el.hidden = false;
+  };
+
+  /**
+   * @param {DocumentFragment} frag
+   * @param {string} title
+   */
+  const renderWire = (frag, title) => {
+    const el = ensureTip();
+    el.classList.add("caps-tip--wire");
+    el.replaceChildren();
+    const titleEl = document.createElement("div");
+    titleEl.className = "caps-tip__title";
+    titleEl.textContent = `${title} · wire sample`;
+    el.appendChild(titleEl);
+    el.appendChild(frag);
     el.hidden = false;
   };
 
@@ -463,7 +480,7 @@
       return null;
     }
     for (const c of node.classList) {
-      const m = /(?:^|--)((?:type|reserve|payload|trash|identity|version|hub|rev|bind|acl|bag|item|link|magic|index|alloc|border|world|band|tree|body|header))$/.exec(
+      const m = /(?:^|--)((?:type|reserve|payload|trash|identity|version|hub|rev|current|bind|acl|bag|item|link|magic|index|alloc|border|world|band|tree|body|header))$/.exec(
         c,
       );
       if (m) {
@@ -479,7 +496,8 @@
     const bodyEnds = fam === "payload" || fam === "trash";
     const allocEnds = fam === "identity" || fam === "index";
     const bandEnds = fam === "border" || fam === "world";
-    const versionEnds = fam === "hub" || fam === "rev" || fam === "bind";
+    const versionEnds =
+      fam === "hub" || fam === "rev" || fam === "bind" || fam === "current";
     if (treeEnds && field) {
       return `tree.${fam}.${field}`;
     }
@@ -504,6 +522,9 @@
     if (bandEnds) {
       return `band.${fam}`;
     }
+    if (fam === "current") {
+      return "version.hub.current";
+    }
     if (versionEnds && field) {
       return `version.${fam}.${field}`;
     }
@@ -515,9 +536,22 @@
 
   /**
    * @param {Element} target
-   * @returns {{ tip: Tip, title: string, anchor: HTMLElement } | null}
+   * @returns {{ tip?: Tip, wire?: Node, title: string, anchor: HTMLElement } | null}
    */
   const resolve = (target) => {
+    const shapeName = target.closest(".caps-shape__name");
+    if (shapeName instanceof HTMLElement) {
+      const shape = shapeName.closest(".caps-shape");
+      const tpl = shape?.querySelector("template.caps-shape__wire");
+      if (tpl instanceof HTMLTemplateElement && tpl.content.childNodes.length) {
+        return {
+          wire: tpl.content.cloneNode(true),
+          title: (shapeName.textContent || "").trim() || "shape",
+          anchor: shapeName,
+        };
+      }
+    }
+
     const field = target.closest(".caps-lane__field");
     if (field instanceof HTMLElement) {
       const famNode = field.closest("[class*=caps-lane__fam--]");
@@ -607,6 +641,13 @@
     const objField = target.closest(".caps-obj__field");
     if (objField instanceof HTMLElement) {
       const text = (objField.textContent || "").trim();
+      if (text === "hub.current" && FAMILIES.current) {
+        return {
+          tip: FAMILIES.current,
+          title: "version.hub.current",
+          anchor: objField,
+        };
+      }
       const m = /^([a-z]+)\.([a-z_]+)$/.exec(text);
       if (m && FAMILIES[m[1]]?.fields?.[m[2]]) {
         return {
@@ -655,7 +696,14 @@
       hide();
       return;
     }
-    render(hit.tip, hit.title);
+    if (hit.wire) {
+      renderWire(/** @type {DocumentFragment} */ (hit.wire), hit.title);
+    } else if (hit.tip) {
+      render(hit.tip, hit.title);
+    } else {
+      hide();
+      return;
+    }
     place(hit.anchor);
   };
 
@@ -663,6 +711,7 @@
     const sels = [
       ".caps-lane__fam",
       ".caps-lane__field",
+      ".caps-shape__name",
       ".caps-shape__tag",
       ".caps-tag",
       ".caps-obj__field",

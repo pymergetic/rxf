@@ -9,8 +9,8 @@ lives only on {doc}`impl` objects. The Face points at them through
 Face «module»
   identity / name
   hub.head     → oldest Impl   (newest = head → rev.prev)
-  hub.current  → live Impl     (may lag the tip until you move it)
   hub.count    → how many Impls
+  hub.current  → live Impl     (own bit before bind; may lag the tip)
 ```
 
 ## What a Face is for

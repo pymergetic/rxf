@@ -21,11 +21,10 @@
       <div class="caps-lane__group caps-lane__group--version caps-lane__group--focus caps-lane__group--span6">
         <div class="caps-lane__group-name">version</div>
         <div class="caps-lane__group-ends">
-        <div class="caps-lane__fam caps-lane__fam--hub caps-lane__fam--focus caps-lane__fam--span3">
+        <div class="caps-lane__fam caps-lane__fam--hub caps-lane__fam--focus caps-lane__fam--span2">
           <div class="caps-lane__fam-name">hub</div>
           <div class="caps-lane__fam-fields">
             <div class="caps-lane__field">head</div>
-            <div class="caps-lane__field">current</div>
             <div class="caps-lane__field">count</div>
           </div>
         </div>
@@ -35,6 +34,9 @@
             <div class="caps-lane__field">prev</div>
             <div class="caps-lane__field">next</div>
           </div>
+        </div>
+        <div class="caps-lane__fam caps-lane__fam--current caps-lane__fam--span1">
+          <div class="caps-lane__fam-name">current</div>
         </div>
         <div class="caps-lane__fam caps-lane__fam--bind caps-lane__fam--span1">
           <div class="caps-lane__fam-name">bind</div>
@@ -57,26 +59,31 @@ that ring.
 
 ```
 bit 0   hub.head       word: id of the oldest Impl (entry for a full walk)
-bit 1   hub.current    word: id of the live Impl
-bit 2   hub.count      word: how many Impls the rev ring holds
-bit 3   rev.prev       word: previous Impl in the edition ring
-bit 4   rev.next       word: next Impl in the edition ring
+bit 1   hub.count      word: how many Impls the rev ring holds
+bit 2   rev.prev       word: previous Impl in the edition ring
+bit 3   rev.next       word: next Impl in the edition ring
+bit 4   hub.current    word: id of the live Impl (own end, before bind)
 bit 5   bind.face      word: id of the Face this Impl belongs to
 ```
 
-Bits 6–7 are free. There is no `tail` word.
+Bits 6–7 are free. There is no `tail` word. `hub` is only `head` /
+`count`, like `tree.bag`; `hub.current` sits alone before `bind`, so the
+edition geometry (hub → rev → bind) stays parallel to tree and the live
+pointer is a separate switch.
 
 ## Who carries which end
 
 | end | on | like |
 |---|---|---|
-| `hub` | Face | `tree.bag` — enter the line downward |
+| `hub` | Face | `tree.bag` — enter the line downward (`head`, `count`) |
 | `rev` | Impl | `tree.item` — walk editions sideways |
+| `hub.current` | Face | live tip — may lag the ring; bit before `bind` |
 | `bind` | Impl | `tree.link` — way back to the Face |
 
-A Face without editions yet may carry only `hub` (count 0, head/current 0).
-An Impl always needs `rev` to sit in the ring; `bind.face` names which Face
-this edition belongs to (not the Impl’s own `type.face`).
+A Face without editions yet may carry only `hub` (count 0, head 0) and
+leave `hub.current` off or zero. An Impl always needs `rev` to sit in the
+ring; `bind.face` names which Face this edition belongs to (not the Impl’s
+own `type.face`).
 
 ## Rev ring: newest is one step back from head
 
@@ -118,12 +125,12 @@ lags, current sits somewhere earlier on the ring and newest is still
         <span class="caps-obj__value"><span class="caps-id caps-id--b">20</span></span>
       </div>
       <div class="caps-obj__row fam--hub">
-        <span class="caps-obj__field">hub.current</span>
-        <span class="caps-obj__value"><span class="caps-id caps-id--c">22</span></span>
-      </div>
-      <div class="caps-obj__row fam--hub">
         <span class="caps-obj__field">hub.count</span>
         <span class="caps-obj__value">3</span>
+      </div>
+      <div class="caps-obj__row fam--current">
+        <span class="caps-obj__field">hub.current</span>
+        <span class="caps-obj__value"><span class="caps-id caps-id--c">22</span></span>
       </div>
     </div>
   </div>

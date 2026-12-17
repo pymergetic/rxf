@@ -27,6 +27,7 @@
   --caps-fam-identity: #14b8a6;
   --caps-fam-version: #ec4899;
   --caps-fam-hub: #ec4899;
+  --caps-fam-current: #f472b6;
   --caps-fam-rev: #db2777;
   --caps-fam-bind: #f472b6;
   --caps-fam-item: #f59e0b;
@@ -375,6 +376,16 @@
 .caps-shape__name {
   font-weight: 700;
   padding-top: 0.35rem;
+}
+
+.caps-shape__name.caps-tippable {
+  cursor: help;
+  text-decoration: underline dotted color-mix(in srgb, var(--color-foreground-muted) 55%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.caps-shape__wire {
+  display: none;
 }
 
 .caps-shape__map {
@@ -1157,6 +1168,15 @@
   pointer-events: none;
 }
 
+.caps-tip--wire {
+  max-width: min(42rem, calc(100vw - 1.5rem));
+}
+
+.caps-tip--wire .caps-bytes {
+  margin: 0.35rem 0 0;
+  flex-wrap: wrap;
+}
+
 .caps-tip[hidden] {
   display: none;
 }
@@ -1208,6 +1228,7 @@ body[data-theme="dark"] .caps-tip {
 .caps-lane__fam--version, .caps-shape__tag--version, .fam--version { --fam: var(--caps-fam-version); }
 .caps-lane__fam--hub, .caps-shape__tag--hub, .fam--hub { --fam: var(--caps-fam-hub); }
 .caps-lane__fam--rev, .caps-shape__tag--rev, .fam--rev { --fam: var(--caps-fam-rev); }
+.caps-lane__fam--current, .caps-shape__tag--current, .fam--current { --fam: var(--caps-fam-current); }
 .caps-lane__fam--bind, .caps-shape__tag--bind, .fam--bind { --fam: var(--caps-fam-bind); }
 .caps-lane__fam--item, .caps-shape__tag--item, .fam--item { --fam: var(--caps-fam-item); }
 .caps-lane__fam--bag, .caps-shape__tag--bag, .fam--bag { --fam: var(--caps-fam-bag); }

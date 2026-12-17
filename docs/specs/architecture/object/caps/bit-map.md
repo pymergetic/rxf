@@ -31,10 +31,10 @@ Every bit of caps 1 to 5 and what it adds. A word is 8 bytes; *prefix*,
 | 3 | 6 | <span class="caps-tag fam--link">tree.link.parent</span> | a word | words |
 | 3 | 7 | free | | |
 | 4 | 0 | <span class="caps-tag fam--hub">version.hub.head</span> | a word | words |
-| 4 | 1 | <span class="caps-tag fam--hub">version.hub.current</span> | a word | words |
-| 4 | 2 | <span class="caps-tag fam--hub">version.hub.count</span> | a word | words |
-| 4 | 3 | <span class="caps-tag fam--rev">version.rev.prev</span> | a word | words |
-| 4 | 4 | <span class="caps-tag fam--rev">version.rev.next</span> | a word | words |
+| 4 | 1 | <span class="caps-tag fam--hub">version.hub.count</span> | a word | words |
+| 4 | 2 | <span class="caps-tag fam--rev">version.rev.prev</span> | a word | words |
+| 4 | 3 | <span class="caps-tag fam--rev">version.rev.next</span> | a word | words |
+| 4 | 4 | <span class="caps-tag fam--current">version.hub.current</span> | a word | words |
 | 4 | 5 | <span class="caps-tag fam--bind">version.bind.face</span> | a word | words |
 | 4 | 6–7 | free | | |
 | 5 | 0–7 | free | | |
