@@ -18,11 +18,16 @@
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--focus caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">acl</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">allow</div>
-          <div class="caps-lane__field">deny</div>
+      <div class="caps-lane__group caps-lane__group--access caps-lane__group--span2">
+        <div class="caps-lane__group-name">access</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--focus caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">acl</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">allow</div>
+            <div class="caps-lane__field">deny</div>
+          </div>
+        </div>
         </div>
       </div>
       <div class="caps-lane__group caps-lane__group--tree caps-lane__group--span5">
@@ -56,12 +61,13 @@
 </div>
 ```
 
-Bits 0–1 of caps byte 3, in front of the {doc}`../addressing/bag`,
-{doc}`../addressing/item` and {doc}`../addressing/link`:
+Bits 0–1 of caps byte 3 — group `access`, family `acl`, in front of
+{doc}`../addressing/bag`, {doc}`../addressing/item` and
+{doc}`../addressing/link`:
 
 ```
-bit 0   allow    word: who may read or write the object
-bit 1   deny     word: who is refused, and why
+bit 0   access.acl.allow    word: who may read or write the object
+bit 1   access.acl.deny     word: who is refused, and why
 ```
 
 The format fixes the two places, not what the numbers mean: a mask, an owner
@@ -127,13 +133,13 @@ An object with type.face and the two acl words:
 ```
 
 1. Gate `15`: bit 2 and bit 4 name caps 1 and caps 3.
-2. Caps 3 `03` is bit 0 and bit 1: `acl.allow` and `acl.deny`.
+2. Caps 3 `03` is bit 0 and bit 1: `access.acl.allow` and `access.acl.deny`.
 3. The prefix is 4 bytes, padded to 8, so the words start at 8: `allow` at 8,
    `deny` at 16. The object is 24 bytes.
 
 The place of a word is the end of the padded prefix plus 8 bytes for every
 set word bit before it, caps byte by caps byte ({doc}`../index`). Add
-`version.hub.current`, which lives in caps 4 (after hub and rev, before
+`version.current.impl`, which lives in caps 4 (after hub and rev, before
 `bind`), and that bit comes after the acl bits in caps order, so both acl
 words stay where they are:
 
@@ -204,5 +210,5 @@ words stay where they are:
 ```
 
 Gate `35` names caps 1, caps 3 and caps 4. Caps 3 `03` is bit 0 and bit 1,
-`acl.allow` and `acl.deny`. Caps 4 `10` is bit 4, `version.hub.current`. The
+`access.acl.allow` and `access.acl.deny`. Caps 4 `10` is bit 4, `version.current.impl`. The
 object is 32 bytes.

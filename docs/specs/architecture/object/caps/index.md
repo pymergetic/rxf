@@ -11,7 +11,7 @@ bits inside them switch:
 - {doc}`groups` — which fields share a byte, and the shapes that use them
 - the group `header` ({doc}`type`, {doc}`reserve`) and the group
   `body` ({doc}`payload`, {doc}`trash`) — caps byte 1
-- {doc}`acl` — caps byte 3, in front of the tree words
+- {doc}`acl` — caps byte 3, group `access` (`access.acl.*`), in front of tree
 - {doc}`magic` — caps byte 6 (first extension), beside `band`
   (border, world)
 - {doc}`version` — caps byte 4 (hub, rev, bind)
@@ -19,9 +19,10 @@ bits inside them switch:
 
 The other families say where an object stands, which one it is, and where it
 hangs. Caps byte 2 holds the group `alloc` — ends `alloc.identity`,
-`alloc.index`. Caps byte 3 holds `acl` and the group `tree` — ends
-`tree.bag`, `tree.item`, `tree.link`. Caps byte 4 holds `version` —
-ends `version.hub`, `version.rev`, `version.bind`. Caps byte 1 holds two
+`alloc.index`. Caps byte 3 holds `access` (`access.acl`) and `tree` —
+ends `tree.bag`, `tree.item`, `tree.link`. Caps byte 4 holds `version` —
+ends `version.hub`, `version.rev`, `version.current`, `version.bind`.
+Caps byte 1 holds two
 reusable groups: `header` (type + reserve) and `body` (live
 bytes + trash). Addressing families have their own section:
 {doc}`../addressing/index`.

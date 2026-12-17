@@ -26,7 +26,7 @@ edition belongs to — that is `bind.face`. See {doc}`../caps/version` and
 {doc}`index`.
 
 The Face holds `hub.*`. Walk from `hub.head` along `rev.next`; the tip is
-`hub.head → rev.prev`. Live default for *new* creates is `hub.current`
+`hub.head → rev.prev`. Live default for *new* creates is `current.impl`
 (often that tip). Existing instances keep their pin.
 
 See {doc}`sample`.

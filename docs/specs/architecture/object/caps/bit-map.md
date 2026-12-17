@@ -22,8 +22,8 @@ Every bit of caps 1 to 5 and what it adds. A word is 8 bytes; *prefix*,
 | 2 | 5 | <span class="caps-tag fam--index">alloc.index.count</span> | a word | words |
 | 2 | 6 | <span class="caps-tag fam--index">alloc.index.prev</span> | a word | words |
 | 2 | 7 | <span class="caps-tag fam--index">alloc.index.next</span> | a word | words |
-| 3 | 0 | <span class="caps-tag fam--acl">acl.allow</span> | a word | words |
-| 3 | 1 | <span class="caps-tag fam--acl">acl.deny</span> | a word | words |
+| 3 | 0 | <span class="caps-tag fam--acl">access.acl.allow</span> | a word | words |
+| 3 | 1 | <span class="caps-tag fam--acl">access.acl.deny</span> | a word | words |
 | 3 | 2 | <span class="caps-tag fam--bag">tree.bag.head</span> | a word | words |
 | 3 | 3 | <span class="caps-tag fam--bag">tree.bag.count</span> | a word | words |
 | 3 | 4 | <span class="caps-tag fam--item">tree.item.prev</span> | a word | words |
@@ -34,7 +34,7 @@ Every bit of caps 1 to 5 and what it adds. A word is 8 bytes; *prefix*,
 | 4 | 1 | <span class="caps-tag fam--hub">version.hub.count</span> | a word | words |
 | 4 | 2 | <span class="caps-tag fam--rev">version.rev.prev</span> | a word | words |
 | 4 | 3 | <span class="caps-tag fam--rev">version.rev.next</span> | a word | words |
-| 4 | 4 | <span class="caps-tag fam--current">version.hub.current</span> | a word | words |
+| 4 | 4 | <span class="caps-tag fam--current">version.current.impl</span> | a word | words |
 | 4 | 5 | <span class="caps-tag fam--bind">version.bind.face</span> | a word | words |
 | 4 | 6–7 | free | | |
 | 5 | 0–7 | free | | |

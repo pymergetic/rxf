@@ -18,11 +18,16 @@
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">acl</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">allow</div>
-          <div class="caps-lane__field">deny</div>
+      <div class="caps-lane__group caps-lane__group--access caps-lane__group--span2">
+        <div class="caps-lane__group-name">access</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">acl</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">allow</div>
+            <div class="caps-lane__field">deny</div>
+          </div>
+        </div>
         </div>
       </div>
       <div class="caps-lane__group caps-lane__group--tree caps-lane__group--focus caps-lane__group--span5">

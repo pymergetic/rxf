@@ -177,6 +177,7 @@
 .caps-lane__group--span7 { grid-column: span 7; }
 .caps-lane__group--span8 { grid-column: span 8; }
 .caps-lane__group--tree { --grp: var(--caps-fam-bag); }
+.caps-lane__group--access { --grp: var(--caps-fam-acl); }
 .caps-lane__group--body { --grp: var(--caps-fam-payload); }
 .caps-lane__group--header { --grp: var(--caps-fam-type); }
 .caps-lane__group--alloc { --grp: var(--caps-fam-index); }
@@ -199,6 +200,9 @@
 }
 .caps-lane__group--tree > .caps-lane__group-ends {
   grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.caps-lane__group--access > .caps-lane__group-ends {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .caps-lane__group--body > .caps-lane__group-ends {
   grid-template-columns: repeat(4, minmax(0, 1fr));

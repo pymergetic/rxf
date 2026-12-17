@@ -37,6 +37,9 @@
         </div>
         <div class="caps-lane__fam caps-lane__fam--current caps-lane__fam--span1">
           <div class="caps-lane__fam-name">current</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">impl</div>
+          </div>
         </div>
         <div class="caps-lane__fam caps-lane__fam--bind caps-lane__fam--span1">
           <div class="caps-lane__fam-name">bind</div>
@@ -62,12 +65,12 @@ bit 0   hub.head       word: id of the oldest Impl (entry for a full walk)
 bit 1   hub.count      word: how many Impls the rev ring holds
 bit 2   rev.prev       word: previous Impl in the edition ring
 bit 3   rev.next       word: next Impl in the edition ring
-bit 4   hub.current    word: id of the live Impl (own end, before bind)
+bit 4   current.impl    word: id of the live Impl (own end, before bind)
 bit 5   bind.face      word: id of the Face this Impl belongs to
 ```
 
 Bits 6–7 are free. There is no `tail` word. `hub` is only `head` /
-`count`, like `tree.bag`; `hub.current` sits alone before `bind`, so the
+`count`, like `tree.bag`; `current.impl` sits alone before `bind`, so the
 edition geometry (hub → rev → bind) stays parallel to tree and the live
 pointer is a separate switch.
 
@@ -77,11 +80,11 @@ pointer is a separate switch.
 |---|---|---|
 | `hub` | Face | `tree.bag` — enter the line downward (`head`, `count`) |
 | `rev` | Impl | `tree.item` — walk editions sideways |
-| `hub.current` | Face | live tip — may lag the ring; bit before `bind` |
+| `current.impl` | Face | live tip — may lag the ring; bit before `bind` |
 | `bind` | Impl | `tree.link` — way back to the Face |
 
 A Face without editions yet may carry only `hub` (count 0, head 0) and
-leave `hub.current` off or zero. An Impl always needs `rev` to sit in the
+leave `current.impl` off or zero. An Impl always needs `rev` to sit in the
 ring; `bind.face` names which Face this edition belongs to (not the Impl’s
 own `type.face`).
 
@@ -98,14 +101,14 @@ newest = hub.head → rev.prev
 No separate hub word for “tail”. Walk a full history from `hub.head` by
 `rev.next` until you return; peek the latest with one `rev.prev` off head.
 
-`hub.current` is independent of that geometry. After a new Impl is written
-(typically at the growing end of the band), you may leave `hub.current` on
+`current.impl` is independent of that geometry. After a new Impl is written
+(typically at the growing end of the band), you may leave `current.impl` on
 the previous live edition until the new one is ready, then move current to
 it — often to that same newest. Until you move it, readers that follow
-`hub.current` still see the old live Impl; readers that look at
+`current.impl` still see the old live Impl; readers that look at
 `head → rev.prev` already see the candidate at the ring tip.
 
-When current has caught up, `hub.current == hub.head → rev.prev`. When it
+When current has caught up, `current.impl == hub.head → rev.prev`. When it
 lags, current sits somewhere earlier on the ring and newest is still
 `head → rev.prev`. Pinned instances ignore that move: they keep
 `type.impl`.
@@ -130,7 +133,7 @@ lags, current sits somewhere earlier on the ring and newest is still
         <span class="caps-obj__value">3</span>
       </div>
       <div class="caps-obj__row fam--current">
-        <span class="caps-obj__field">hub.current</span>
+        <span class="caps-obj__field">current.impl</span>
         <span class="caps-obj__value"><span class="caps-id caps-id--c">22</span></span>
       </div>
     </div>
@@ -161,9 +164,9 @@ lags, current sits somewhere earlier on the ring and newest is still
 ```
 
 Ring walk: `20 → 21 → 22 → 20`. Face `5` keeps `hub.head` = 20 (oldest).
-Newest is one step back: `20.rev.prev` = 22. Here `hub.current` already
+Newest is one step back: `20.rev.prev` = 22. Here `current.impl` already
 equals that tip. Create copies that id into `type.impl` (with `type.face`);
-later `hub.current` changes do not retarget existing instances.
+later `current.impl` changes do not retarget existing instances.
 
 Instance rings that hang off an Impl are not on caps 4 yet. See
 {doc}`../types/index`.

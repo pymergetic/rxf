@@ -76,7 +76,7 @@ face  impl
 A **Face** is a stable catalog **holder** (name, `hub.*`); it has no layout of
 its own. An **Impl** is one edition. New edition = new Impl object; the Face
 id stays. Layout-bearing instances pin `type.impl` at create so a later
-`hub.current` move cannot reinterpret their bytes. See
+`current.impl` move cannot reinterpret their bytes. See
 {doc}`../types/index`.
 
 Order in the prefix: face id first (if present), then impl id (if present).
@@ -181,7 +181,7 @@ An object that names Face id 5, no Impl pin:
 ```
 
 Create usually writes `type.face` and `type.impl` (Impl often copied from
-`hub.current` at that moment). Face-only is not a durable layout pin.
+`current.impl` at that moment). Face-only is not a durable layout pin.
 
 ## Face and Impl
 

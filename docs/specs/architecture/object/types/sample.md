@@ -6,7 +6,7 @@ A small closed set. Ids are examples only.
 
 ```
 id 4   Face «type»     origin of Faces (no type of its own)
-                       hub.current → …  (bootstrap Impl of «type», if any)
+                       current.impl → …  (bootstrap Impl of «type», if any)
 ```
 
 Everyday Faces name «type» with `type.face` so a reader knows they are
@@ -16,10 +16,10 @@ catalog holders. Faces stay holders — layout lives only on Impls.
 
 ```
 id 5    Face «module»    type.face → 4
-                         hub.head = 20, hub.current = 22, hub.count = 3
+                         hub.head = 20, current.impl = 22, hub.count = 3
 
 id 23   Face «string»    type.face → 4
-                         hub.current = 30, …
+                         current.impl = 30, …
 ```
 
 ## Impls of «module»
@@ -30,7 +30,7 @@ id 20   Impl module@V1   bind.face → 5
 
 id 21   Impl module@V2   bind.face → 5
 
-id 22   Impl module@V3   bind.face → 5     ← live (hub.current)
+id 22   Impl module@V3   bind.face → 5     ← live (current.impl)
 ```
 
 Each Impl’s `type.face` is the meta Face «type» (or whatever bootstrap names
@@ -38,7 +38,7 @@ Impl-shaped objects) — **not** Face «module».
 
 ## Instances
 
-Both pin an Impl. `hub.current` only chose the default **at create**.
+Both pin an Impl. `current.impl` only chose the default **at create**.
 
 ```
 id 1   pymergetic     type.face → 5
@@ -53,7 +53,7 @@ id 8   "rxf"          type.face → 23
 
 ## Graph
 
-Face «module» names meta Face «type»; live Impl is `hub.current`; Impl
+Face «module» names meta Face «type»; live Impl is `current.impl`; Impl
 binds back. Instances each carry their own pin.
 
 ```{raw} html
@@ -82,12 +82,12 @@ binds back. Instances each carry their own pin.
         <span class="caps-obj__value">3</span>
       </div>
       <div class="caps-obj__row fam--current">
-        <span class="caps-obj__field">hub.current</span>
+        <span class="caps-obj__field">current.impl</span>
         <span class="caps-obj__value"><span class="caps-id caps-id--c">22</span></span>
       </div>
     </div>
   </div>
-  <div class="caps-objs__arrow">hub.current →</div>
+  <div class="caps-objs__arrow">current.impl →</div>
   <div class="caps-obj caps-obj--c">
     <div class="caps-obj__head">
       <span class="caps-id caps-id--c">22</span>
@@ -149,5 +149,5 @@ binds back. Instances each carry their own pin.
 |---|---|---|
 | pymergetic | 5 (`type.face`) | 22 (`type.impl`, pinned) |
 | frozen_pkg | 5 (`type.face`) | 21 (`type.impl`, pinned) |
-| Face 5 | holder | — (`hub.current` = default for *new* creates) |
+| Face 5 | holder | — (`current.impl` = default for *new* creates) |
 | Impl 22 | `bind.face` → 5 | this object’s payload / words |

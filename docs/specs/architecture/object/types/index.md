@@ -10,7 +10,7 @@ instance                         Face (holder)              Impl (edition)
 type.face ─────────────────────► «module»
 type.impl ─────────────────────► Impl@V3  (pinned at create)
                                       ▲
-Face.hub.current ─────────────────────┘  default for *new* creates only
+Face.current.impl ─────────────────────┘  default for *new* creates only
 ```
 
 | | Face | Impl |
@@ -30,8 +30,8 @@ Caps that carry the wires:
 ## Create
 
 - **Usual:** write `type.face` **and** `type.impl`. At create, `type.impl`
-  is typically the Face’s `hub.current`. The instance keeps that Impl id:
-  later moves of `hub.current` do **not** reinterpret its bytes.
+  is typically the Face’s `current.impl`. The instance keeps that Impl id:
+  later moves of `current.impl` do **not** reinterpret its bytes.
 - **Face only** (`type.face`, no `type.impl`): identity / `isinstance` only.
   Not safe for objects whose payload or words depend on an Impl layout —
   a new live Impl would make old bytes unreadable. Do not store layout-
@@ -39,7 +39,7 @@ Caps that carry the wires:
 - **Impl only** (`type.impl`, no Face): Face via `bind.face` on the Impl;
   unusual.
 
-`hub.current` may lag the ring tip while a new Impl is prepared. That lag
+`current.impl` may lag the ring tip while a new Impl is prepared. That lag
 is for **creates and readers that opt into live**, not for rewriting
 history of pinned instances.
 

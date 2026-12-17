@@ -18,11 +18,16 @@
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">acl</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">allow</div>
-          <div class="caps-lane__field">deny</div>
+      <div class="caps-lane__group caps-lane__group--access caps-lane__group--span2">
+        <div class="caps-lane__group-name">access</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">acl</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">allow</div>
+            <div class="caps-lane__field">deny</div>
+          </div>
+        </div>
         </div>
       </div>
       <div class="caps-lane__group caps-lane__group--tree caps-lane__group--focus caps-lane__group--span5">
@@ -308,6 +313,6 @@ bag: the writer makes it odd before it changes the ring and even when done
 (two higher than before). A reader accepts what it saw only if the counter
 was even before and the same after.
 
-That counter is **not** {doc}`../caps/version` (`version.hub.current` is the
+That counter is **not** {doc}`../caps/version` (`version.current.impl` is the
 live Impl of a Face). A bag seqlock bit is not on the map yet; until it is,
 writers take the ordinary lock for item-ring changes.

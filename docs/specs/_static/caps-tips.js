@@ -121,7 +121,7 @@
     },
     version: {
       gives: "Face-edition group on caps 4: hub + rev + current + bind.",
-      use: "Like tree: hub≈bag, rev≈item, bind≈link; current is the live tip bit.",
+      use: "Like tree: hub≈bag, rev≈item, bind≈link; current.impl is the live tip.",
       who: "Faces (hub, current); Impls (rev, bind).",
     },
     hub: {
@@ -159,9 +159,16 @@
       },
     },
     current: {
-      gives: "version.hub.current — id of the live Impl (own bit before bind).",
-      use: "Schema for creates that only name the Face; may lag the ring tip.",
+      gives: "version.current — live Impl tip (own end before bind).",
+      use: "Default type.impl for new creates; may lag the ring tip.",
       who: "Faces.",
+      fields: {
+        impl: {
+          gives: "version.current.impl — id of the live Impl.",
+          use: "Copied into type.impl at create; later moves do not retarget pins.",
+          who: "Faces.",
+        },
+      },
     },
     bind: {
       gives: "version.bind — way back to the Face from an Impl.",
@@ -175,18 +182,23 @@
         },
       },
     },
+    access: {
+      gives: "Access group on caps 3: acl (allow + deny).",
+      use: "Who may touch the object. Sits in front of tree on the same byte.",
+      who: "Objects that need access control.",
+    },
     acl: {
-      gives: "Allow and deny masks for who may touch the object.",
+      gives: "access.acl — allow and deny masks.",
       use: "Gate reads and writes by capability bits.",
       who: "Objects that need access control.",
       fields: {
         allow: {
-          gives: "A word of rights that are granted.",
+          gives: "access.acl.allow — a word of rights that are granted.",
           use: "Permit selected operations.",
           who: "Objects with an ACL.",
         },
         deny: {
-          gives: "A word of rights that are refused.",
+          gives: "access.acl.deny — a word of rights that are refused.",
           use: "Block selected operations even if allowed elsewhere.",
           who: "Objects with an ACL.",
         },
@@ -362,12 +374,12 @@
     },
     "caps 3": {
       gives: "Turns on caps byte 3.",
-      use: "ACL, bag, item and link bits become available.",
-      who: "Tree members, bags, ACL objects.",
+      use: "access.acl and tree (bag, item, link) become available.",
+      who: "Tree members, bags, objects with ACLs.",
     },
     "caps 4": {
       gives: "Turns on caps byte 4.",
-      use: "version (hub, rev, bind) becomes available; bits 6–7 are free.",
+      use: "version (hub, rev, current, bind) becomes available; bits 6–7 are free.",
       who: "Faces and Impls that keep edition history.",
     },
     "caps 5": {
@@ -498,6 +510,7 @@
     const bandEnds = fam === "border" || fam === "world";
     const versionEnds =
       fam === "hub" || fam === "rev" || fam === "bind" || fam === "current";
+    const accessEnds = fam === "acl";
     if (treeEnds && field) {
       return `tree.${fam}.${field}`;
     }
@@ -522,8 +535,11 @@
     if (bandEnds) {
       return `band.${fam}`;
     }
-    if (fam === "current") {
-      return "version.hub.current";
+    if (accessEnds && field) {
+      return `access.${fam}.${field}`;
+    }
+    if (accessEnds) {
+      return `access.${fam}`;
     }
     if (versionEnds && field) {
       return `version.${fam}.${field}`;
@@ -577,6 +593,10 @@
       }
     }
 
+    const accessGroup = target.closest(".caps-lane__group--access");
+    if (accessGroup instanceof HTMLElement && FAMILIES.access) {
+      return { tip: FAMILIES.access, title: "access", anchor: accessGroup };
+    }
     const treeGroup = target.closest(".caps-lane__group--tree");
     if (treeGroup instanceof HTMLElement && FAMILIES.tree) {
       return { tip: FAMILIES.tree, title: "tree", anchor: treeGroup };
@@ -641,10 +661,10 @@
     const objField = target.closest(".caps-obj__field");
     if (objField instanceof HTMLElement) {
       const text = (objField.textContent || "").trim();
-      if (text === "hub.current" && FAMILIES.current) {
+      if (text === "current.impl" && FAMILIES.current?.fields?.impl) {
         return {
-          tip: FAMILIES.current,
-          title: "version.hub.current",
+          tip: FAMILIES.current.fields.impl,
+          title: "version.current.impl",
           anchor: objField,
         };
       }
@@ -652,12 +672,12 @@
       if (m && FAMILIES[m[1]]?.fields?.[m[2]]) {
         return {
           tip: FAMILIES[m[1]].fields[m[2]],
-          title: text,
+          title: famTitle(m[1], m[2]),
           anchor: objField,
         };
       }
       if (m && FAMILIES[m[1]]) {
-        return { tip: FAMILIES[m[1]], title: m[1], anchor: objField };
+        return { tip: FAMILIES[m[1]], title: famTitle(m[1]), anchor: objField };
       }
     }
 

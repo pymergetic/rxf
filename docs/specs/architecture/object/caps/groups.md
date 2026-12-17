@@ -142,11 +142,16 @@ is one family of fields.
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
-        <div class="caps-lane__fam-name">acl</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">allow</div>
-          <div class="caps-lane__field">deny</div>
+      <div class="caps-lane__group caps-lane__group--access caps-lane__group--span2">
+        <div class="caps-lane__group-name">access</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">acl</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">allow</div>
+            <div class="caps-lane__field">deny</div>
+          </div>
+        </div>
         </div>
       </div>
       <div class="caps-lane__group caps-lane__group--tree caps-lane__group--span5">
@@ -199,6 +204,9 @@ is one family of fields.
         </div>
         <div class="caps-lane__fam caps-lane__fam--current caps-lane__fam--span1">
           <div class="caps-lane__fam-name">current</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">impl</div>
+          </div>
         </div>
         <div class="caps-lane__fam caps-lane__fam--bind caps-lane__fam--span1">
           <div class="caps-lane__fam-name">bind</div>
@@ -516,7 +524,7 @@ on caps 1–5 and never pay the extension.
       <div class="caps-shape__byte caps-shape__byte--4">
         <span class="caps-shape__byte-label">caps 4</span>
         <span class="caps-shape__tag caps-shape__tag--hub">version.hub</span>
-        <span class="caps-shape__tag caps-shape__tag--current caps-shape__tag--opt">version.hub.current</span>
+        <span class="caps-shape__tag caps-shape__tag--current caps-shape__tag--opt">version.current</span>
       </div>
     </div>
   </div>
@@ -543,7 +551,7 @@ on caps 1–5 and never pay the extension.
       <div class="caps-shape__byte caps-shape__byte--4">
         <span class="caps-shape__byte-label">caps 4</span>
         <span class="caps-shape__tag caps-shape__tag--hub caps-shape__tag--opt">version.hub</span>
-        <span class="caps-shape__tag caps-shape__tag--current caps-shape__tag--opt">version.hub.current</span>
+        <span class="caps-shape__tag caps-shape__tag--current caps-shape__tag--opt">version.current</span>
       </div>
       <span class="caps-shape__note">bases and field meta: TBD (no context)</span>
     </div>

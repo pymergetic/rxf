@@ -10,7 +10,7 @@ Face «module»
   identity / name
   hub.head     → oldest Impl   (newest = head → rev.prev)
   hub.count    → how many Impls
-  hub.current  → live Impl     (own bit before bind; may lag the tip)
+  current.impl  → live Impl     (own bit before bind; may lag the tip)
 ```
 
 ## What a Face is for
@@ -20,7 +20,7 @@ Face «module»
 - **Edition line** — `hub` is the bag-like end of `version`, parallel to
   `tree.bag`. The rev ring closes; newest needs no extra hub word.
 - **Create default** — new instances usually pin `type.impl` =
-  `hub.current` at create time.
+  `current.impl` at create time.
 
 ## What a Face is not
 
@@ -28,12 +28,12 @@ Face «module»
   instance is wrong: the Face has no Impl of its own for that purpose.
 - Not replaced when layout changes. A new Impl is inserted before head on
   the rev ring (and often lands at the growing end of the band);
-  `hub.current` moves when you want new creates to follow.
+  `current.impl` moves when you want new creates to follow.
 
 ## Caps on a Face
 
 Typical Face: {doc}`../caps/type` may name a meta Face (bootstrap), plus
-`version.hub.*` and usually `hub.current`. It does not need `rev` or
+`version.hub.*` and usually `current.impl`. It does not need `rev` or
 `bind` — those sit on Impls.
 
 See {doc}`sample` for a small closed set of Faces and Impls.
