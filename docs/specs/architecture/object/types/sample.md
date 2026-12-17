@@ -10,7 +10,7 @@ id 4   Face «type»     origin of Faces (no type of its own)
 ```
 
 Everyday Faces name «type» with `type.face` so a reader knows they are
-catalog holders. That does not give them a schema — Faces stay holders.
+catalog holders. Faces stay holders — layout lives only on Impls.
 
 ## Everyday Faces
 
@@ -39,11 +39,11 @@ Impl-shaped objects) — **not** Face «module».
 ## Instances
 
 ```
-id 1   pymergetic     type.face → 5              schema = hub.current → 22
+id 1   pymergetic     type.face → 5              Impl = hub.current → 22
                       (no type.impl)
 
 id 7   frozen_pkg     type.face → 5
-                      type.impl → 21             schema pinned at V2
+                      type.impl → 21             Impl pinned at V2
 
 id 8   "rxf"          type.face → 23
                       type.impl → 30             (optional pin)
@@ -108,7 +108,7 @@ binds back. Instances are separate (cheat sheet below).
     <div class="caps-obj__head">
       <span class="caps-id caps-id--d">1</span>
       <span class="caps-obj__name">pymergetic</span>
-      <span class="caps-obj__note">no pin → schema via hub.current</span>
+      <span class="caps-obj__note">no pin → Impl via hub.current</span>
     </div>
     <div class="caps-obj__rows">
       <div class="caps-obj__row fam--type">
@@ -121,7 +121,7 @@ binds back. Instances are separate (cheat sheet below).
     <div class="caps-obj__head">
       <span class="caps-id caps-id--a">7</span>
       <span class="caps-obj__name">frozen_pkg</span>
-      <span class="caps-obj__note">pinned → schema via type.impl</span>
+      <span class="caps-obj__note">pin → Impl via type.impl</span>
     </div>
     <div class="caps-obj__rows">
       <div class="caps-obj__row fam--type">
@@ -139,9 +139,9 @@ binds back. Instances are separate (cheat sheet below).
 
 ## Resolve cheat sheet
 
-| object | identity | schema |
+| object | Face | Impl |
 |---|---|---|
-| pymergetic | Face 5 | Impl 22 via `hub.current` |
-| frozen_pkg | Face 5 | Impl 21 via `type.impl` |
-| Face 5 | catalog holder | none |
-| Impl 22 | edition of Face 5 (`bind`) | its own payload is the schema |
+| pymergetic | 5 (`type.face`) | 22 via Face `hub.current` |
+| frozen_pkg | 5 (`type.face`) | 21 via `type.impl` |
+| Face 5 | holder | — |
+| Impl 22 | `bind.face` → 5 | this object’s payload / words |
