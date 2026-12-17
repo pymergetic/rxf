@@ -68,14 +68,15 @@ prefix, little endian. Both may be set; neither means no type.
 ```
 face  impl
   0     0     no type
-  1     0     face id only — schema is that Face’s hub.current
-  0     1     impl id only — schema pinned; Face via bind.face on the Impl
-  1     1     both — Face for identity, Impl for the pinned schema (usual pin)
+  1     0     face id only — identity / isinstance; not a durable layout pin
+  0     1     impl id only — edition pinned; Face via bind.face on the Impl
+  1     1     both — Face for identity, Impl pinned (usual create)
 ```
 
-A **Face** is a stable catalog **holder** (name, `hub.*`); it has no schema of
-its own. An **Impl** is one schema generation. New schema version = new Impl
-object; the Face id stays. The type system is spelled out under
+A **Face** is a stable catalog **holder** (name, `hub.*`); it has no layout of
+its own. An **Impl** is one edition. New edition = new Impl object; the Face
+id stays. Layout-bearing instances pin `type.impl` at create so a later
+`hub.current` move cannot reinterpret their bytes. See
 {doc}`../types/index`.
 
 Order in the prefix: face id first (if present), then impl id (if present).
@@ -179,8 +180,8 @@ An object that names Face id 5, no Impl pin:
 </div>
 ```
 
-Schema resolution follows `hub.current` → Impl. Create without a pin writes
-only `type.face`. A pin writes `type.face` and `type.impl`.
+Create usually writes `type.face` and `type.impl` (Impl often copied from
+`hub.current` at that moment). Face-only is not a durable layout pin.
 
 ## Face and Impl
 

@@ -102,12 +102,13 @@ No separate hub word for “tail”. Walk a full history from `hub.head` by
 (typically at the growing end of the band), you may leave `hub.current` on
 the previous live edition until the new one is ready, then move current to
 it — often to that same newest. Until you move it, readers that follow
-`hub.current` still see the old live schema; readers that look at
+`hub.current` still see the old live Impl; readers that look at
 `head → rev.prev` already see the candidate at the ring tip.
 
 When current has caught up, `hub.current == hub.head → rev.prev`. When it
 lags, current sits somewhere earlier on the ring and newest is still
-`head → rev.prev`.
+`head → rev.prev`. Pinned instances ignore that move: they keep
+`type.impl`.
 
 ## Face and Impls
 
@@ -161,8 +162,8 @@ lags, current sits somewhere earlier on the ring and newest is still
 
 Ring walk: `20 → 21 → 22 → 20`. Face `5` keeps `hub.head` = 20 (oldest).
 Newest is one step back: `20.rev.prev` = 22. Here `hub.current` already
-equals that tip. Create without a pin resolves schema via `hub.current`; a
-pin writes `type.face` and `type.impl`.
+equals that tip. Create copies that id into `type.impl` (with `type.face`);
+later `hub.current` changes do not retarget existing instances.
 
 Instance rings that hang off an Impl are not on caps 4 yet. See
 {doc}`../types/index`.
