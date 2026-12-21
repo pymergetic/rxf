@@ -78,6 +78,15 @@ def test_the_c11_seat() -> None:
     build_and_run(gcc, C11_FLAGS, HERE / "rxf_c" / "compiler.c")
 
 
+def test_the_round2_c11_seat() -> None:
+    """Round 2: the subset a real door body needs — loops, locals,
+    comparisons, byte loads/stores — compiled and executed."""
+    gcc = shutil.which("gcc")
+    if gcc is None:
+        pytest.skip("gcc is not installed")
+    build_and_run(gcc, C11_FLAGS, HERE / "rxf_c" / "compiler_round2.c")
+
+
 def test_the_cpp20_seat() -> None:
     """The C++ face: the namespace faces over C-compiled units."""
     gxx = shutil.which("g++")

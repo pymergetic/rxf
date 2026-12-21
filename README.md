@@ -10,8 +10,13 @@ writer, the bootstrap and the compiler — `lex` (text to tokens),
 `parse` (tokens to the tree), `emit` (the tree to **real x86_64
 machine code**, PIC bytes the tests execute), `compile` (the
 one-shot: the Binary lands on the band, minted and walked back).
-The subset of round 1: a function of u64 parameters with a
-return expression of + - * over parameters, numbers and parens.
+Round 2 grows the subset to what a real door body needs: local
+variables with assignment, while and if/else over the
+comparisons (== != < > <= >=), byte loads and stores through
+`name[expr]` — the copy loop of `band.write` and the scan shape
+of `find` compile and run as proof. The prologue spills the
+SysV argument registers into frame slots (the body never reads a
+parameter register — the byte paths take rcx/rdx as scratch).
 aarch64 and wasm32 are the cross-emit rounds to come. Proved on
 four seats: C11, C++20, nanobind and python.
 

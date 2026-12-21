@@ -3,13 +3,35 @@
  * The header is the ABI (parse.h); this unit includes it, the
  * package face and the lex door (a door calls its neighbour
  * through its header — the header law of code.md).
+ *
+ * The grammar of round 2:
+ *
+ *   function := 'uint64_t' IDENT '(' params ')' block
+ *   params   := 'uint64_t' IDENT (',' 'uint64_t' IDENT)* | empty
+ *   block    := '{' stmt* '}'
+ *   stmt     := 'uint64_t' IDENT '=' expr ';'
+ *             | IDENT '=' expr ';'
+ *             | IDENT '[' expr ']' '=' expr ';'   (a byte store)
+ *             | 'while' '(' expr ')' block
+ *             | 'if' '(' expr ')' block ('else' block)?
+ *             | 'return' expr? ';'
+ *   expr     := cmp
+ *   cmp      := add (('=='|'!='|'<'|'>'|'<='|'>=') add)?   (non-associative)
+ *   add      := term (('+'|'-') term)*
+ *   term     := factor ('*' factor)*
+ *   factor   := NUMBER | IDENT ('[' expr ']')? | '(' expr ')'
+ *
+ * IDENT '[' expr ']' without a store is a byte load (an INDEX
+ * node). Expressions are post-order nodes; statements point at
+ * expression roots. Streaming law: the parser refuses what does
+ * not fit.
  */
 #include "pymergetic/rxf/intrinsic/compiler/parse.h"
 
 #include "pymergetic/rxf/intrinsic/compiler/__init__.h"
 #include "pymergetic/rxf/intrinsic/compiler/lex.h"
 
-/* the parser state: the cursor and the lookahead token */
+/* the parser state */
 typedef struct {
     pymergetic_rxf_intrinsic_compiler_lex_t lex;
     pymergetic_rxf_intrinsic_compiler_token_t tok; /* the lookahead */
@@ -30,39 +52,76 @@ static int at_punct(parser_t *p, char c) {
            && p->tok.len == 1u && p->tok.text[0] == c;
 }
 
-/* does the lookahead spell the keyword? (the kind + length say
- * it; the spelling check rides the caller's first-letter test) */
-static int at_keyword(parser_t *p, size_t n) {
-    return p->err == 0 && p->tok.kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_KEYWORD
-           && p->tok.len == n;
+/* does the lookahead spell the two-byte operator? */
+static int at_punct2(parser_t *p, char a, char b) {
+    return p->err == 0 && p->tok.kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_PUNCT
+           && p->tok.len == 2u && p->tok.text[0] == a && p->tok.text[1] == b;
 }
 
-static int is_return(parser_t *p) {
-    return at_keyword(p, 6u) && p->tok.text[0] == 'r';
+/* does the lookahead spell the keyword? */
+static int at_kw(parser_t *p, const char *kw) {
+    if (p->err != 0 || p->tok.kind != PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_KEYWORD) {
+        return 0;
+    }
+    size_t i = 0u;
+    while (i < p->tok.len && kw[i] != '\0' && p->tok.text[i] == kw[i]) {
+        ++i;
+    }
+    return i == p->tok.len && kw[i] == '\0';
 }
 
-/* does the lookahead spell the identifier? (answers the index) */
-static int param_index(const pymergetic_rxf_intrinsic_compiler_function_t *fn,
-                       const pymergetic_rxf_intrinsic_compiler_token_t *tok) {
+/* is the lookahead an identifier? (answers it in out when not NULL) */
+static int at_ident(parser_t *p) {
+    return p->err == 0 && p->tok.kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_IDENT;
+}
+
+/* the slot tables: a name is a parameter (0..5) or a local
+ * (6..13); the answer is the slot index, -1 when unknown */
+static int slot_of(const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                   const char *name, size_t name_len) {
     for (unsigned i = 0; i < fn->nparams; ++i) {
-        const char *a = fn->params[i];
-        const char *b = tok->text;
-        unsigned j = 0u;
-        while (j < tok->len && a[j] == b[j]) {
+        size_t j = 0u;
+        while (j < name_len && fn->params[i][j] == name[j] && fn->params[i][j] != '\0') {
             ++j;
         }
-        if (j == tok->len && a[j] == '\0') {
-            return (int)i;
+        if (j == name_len && fn->params[i][j] == '\0') {
+            return (int)i; /* a parameter: slot 0..5 */
+        }
+    }
+    for (unsigned i = 0; i < fn->nlocals; ++i) {
+        size_t j = 0u;
+        while (j < name_len && fn->locals[i][j] == name[j] && fn->locals[i][j] != '\0') {
+            ++j;
+        }
+        if (j == name_len && fn->locals[i][j] == '\0') {
+            return (int)(i + PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS); /* a local: 6.. */
         }
     }
     return -1;
+}
+
+/* add a local slot; -1 when the tables are full */
+static int add_local(pymergetic_rxf_intrinsic_compiler_function_t *fn, const char *name,
+                     size_t name_len) {
+    if (fn->nlocals >= PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_LOCALS) {
+        return -1;
+    }
+    if (name_len >= PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX) {
+        return -1;
+    }
+    for (size_t i = 0; i < name_len; ++i) {
+        fn->locals[fn->nlocals][i] = name[i];
+    }
+    fn->locals[fn->nlocals][name_len] = '\0';
+    ++fn->nlocals;
+    return 0;
 }
 
 /* the tree builder: appends a node, answers its index */
 static int add_node(pymergetic_rxf_intrinsic_compiler_function_t *fn, uint8_t kind, uint8_t param,
                     uint64_t number, uint16_t left, uint16_t right) {
     if (fn->nnodes >= PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_NODES) {
-        return -1; /* the tree does not fit: refused */
+        return -1;
     }
     fn->nodes[fn->nnodes].kind = kind;
     fn->nodes[fn->nnodes].param = param;
@@ -73,11 +132,25 @@ static int add_node(pymergetic_rxf_intrinsic_compiler_function_t *fn, uint8_t ki
     return (int)(fn->nnodes - 1u);
 }
 
-/* the expression grammar (precedence climbing):
- *   expr    := term (('+'|'-') term)*
- *   term    := factor ('*' factor)*
- *   factor  := NUMBER | IDENT | '(' expr ')'
- */
+/* the statement builder: appends a statement, answers its index */
+static int add_stmt(pymergetic_rxf_intrinsic_compiler_function_t *fn, uint8_t kind) {
+    if (fn->nstmts >= PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_STMTS) {
+        return -1;
+    }
+    fn->stmts[fn->nstmts].kind = kind;
+    fn->stmts[fn->nstmts].expr = PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE;
+    fn->stmts[fn->nstmts].expr2 = PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE;
+    fn->stmts[fn->nstmts].local = 0u;
+    fn->stmts[fn->nstmts].base_local = 0u;
+    fn->stmts[fn->nstmts].base_is_param = 0u;
+    fn->stmts[fn->nstmts].body_start = 0u;
+    fn->stmts[fn->nstmts].body_end = 0u;
+    fn->stmts[fn->nstmts].else_start = 0u;
+    fn->stmts[fn->nstmts].else_end = 0u;
+    ++fn->nstmts;
+    return (int)(fn->nstmts - 1u);
+}
+
 static int parse_expr(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn);
 
 static int parse_factor(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn) {
@@ -91,20 +164,52 @@ static int parse_factor(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_
                         PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE,
                         PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE);
     }
-    if (p->tok.kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_IDENT) {
-        int idx = param_index(fn, &p->tok);
-        if (idx < 0) {
-            return -1; /* an unknown name: refused */
+    if (at_ident(p)) {
+        /* a name: a parameter, a local — or a byte load base */
+        char name[PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
+        size_t name_len = p->tok.len;
+        for (size_t i = 0; i < name_len; ++i) {
+            name[i] = p->tok.text[i];
         }
         next(p);
-        return add_node(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_PARAM, (uint8_t)idx, 0u,
+        if (at_punct(p, '[')) {
+            /* IDENT '[' expr ']': a byte load */
+            int base = slot_of(fn, name, name_len);
+            if (base < 0) {
+                return -1;
+            }
+            next(p);
+            int index = parse_expr(p, fn);
+            if (index < 0) {
+                return -1;
+            }
+            if (!at_punct(p, ']')) {
+                return -1;
+            }
+            next(p);
+            uint8_t kind = (base < (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS)
+                               ? (uint8_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_INDEX_PARAM
+                               : (uint8_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_INDEX_LOCAL;
+            return add_node(fn, kind, (uint8_t)base, 0u, (uint16_t)index,
+                            PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE);
+        }
+        int slot = slot_of(fn, name, name_len);
+        if (slot < 0) {
+            return -1; /* an unknown name: refused */
+        }
+        if (slot < (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS) {
+            return add_node(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_PARAM, (uint8_t)slot, 0u,
+                            PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE,
+                            PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE);
+        }
+        /* a local: a PARAM node with the local slot index (the
+         * emitter maps slot 6.. to the local stack slots) */
+        return add_node(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_PARAM, (uint8_t)slot, 0u,
                         PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE,
                         PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE);
     }
     if (at_punct(p, '(')) {
         next(p);
-        /* a parenthesized expression is the full expression
-         * grammar inside (the grouping the parens name) */
         int inner = parse_expr(p, fn);
         if (inner < 0) {
             return -1;
@@ -138,7 +243,7 @@ static int parse_term(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t 
     return left;
 }
 
-static int parse_expr(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn) {
+static int parse_add(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn) {
     int left = parse_term(p, fn);
     if (left < 0) {
         return -1;
@@ -159,6 +264,260 @@ static int parse_expr(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t 
     return left;
 }
 
+static int parse_expr(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn) {
+    int left = parse_add(p, fn);
+    if (left < 0) {
+        return -1;
+    }
+    /* the comparisons: non-associative, one per expression */
+    uint8_t kind = 0xFFu;
+    if (at_punct2(p, '=', '=')) {
+        kind = (uint8_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_EQ;
+    } else if (at_punct2(p, '!', '=')) {
+        kind = (uint8_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NE;
+    } else if (at_punct2(p, '<', '=')) {
+        kind = (uint8_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LE;
+    } else if (at_punct2(p, '>', '=')) {
+        kind = (uint8_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_GE;
+    } else if (at_punct(p, '<')) {
+        kind = (uint8_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LT;
+    } else if (at_punct(p, '>')) {
+        kind = (uint8_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_GT;
+    }
+    if (kind != 0xFFu) {
+        next(p);
+        int right = parse_add(p, fn);
+        if (right < 0) {
+            return -1;
+        }
+        return add_node(fn, kind, 0u, 0u, (uint16_t)left, (uint16_t)right);
+    }
+    return left;
+}
+
+/* forward: a block is a statement range */
+static int parse_block(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                       uint16_t *out_start, uint16_t *out_end);
+
+static int parse_stmt(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn) {
+    if (p->err != 0) {
+        return -1;
+    }
+    /* 'uint64_t' IDENT '=' expr ';' — a declaration */
+    if (at_kw(p, "uint64_t")) {
+        next(p);
+        if (!at_ident(p)) {
+            return -1;
+        }
+        char name[PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
+        size_t name_len = p->tok.len;
+        for (size_t i = 0; i < name_len; ++i) {
+            name[i] = p->tok.text[i];
+        }
+        next(p);
+        if (!at_punct(p, '=')) {
+            return -1; /* round 2: every declaration initialises */
+        }
+        int s = add_stmt(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_DECL);
+        if (s < 0) {
+            return -1;
+        }
+        if (add_local(fn, name, name_len) != 0) {
+            return -1;
+        }
+        /* the local's slot: the last one added */
+        fn->stmts[s].local =
+            (uint8_t)(fn->nlocals - 1u + PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS);
+        next(p);
+        int e = parse_expr(p, fn);
+        if (e < 0) {
+            return -1;
+        }
+        fn->stmts[s].expr = (uint16_t)e;
+        if (!at_punct(p, ';')) {
+            return -1;
+        }
+        next(p);
+        return s;
+    }
+    /* 'while' '(' expr ')' block */
+    if (at_kw(p, "while")) {
+        int s = add_stmt(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE);
+        if (s < 0) {
+            return -1;
+        }
+        next(p);
+        if (!at_punct(p, '(')) {
+            return -1;
+        }
+        next(p);
+        int cond = parse_expr(p, fn);
+        if (cond < 0) {
+            return -1;
+        }
+        fn->stmts[s].expr = (uint16_t)cond;
+        if (!at_punct(p, ')')) {
+            return -1;
+        }
+        next(p);
+        uint16_t bs = 0u;
+        uint16_t be = 0u;
+        if (parse_block(p, fn, &bs, &be) != 0) {
+            return -1;
+        }
+        fn->stmts[s].body_start = bs;
+        fn->stmts[s].body_end = be;
+        return s;
+    }
+    /* 'if' '(' expr ')' block ('else' block)? */
+    if (at_kw(p, "if")) {
+        int s = add_stmt(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF);
+        if (s < 0) {
+            return -1;
+        }
+        next(p);
+        if (!at_punct(p, '(')) {
+            return -1;
+        }
+        next(p);
+        int cond = parse_expr(p, fn);
+        if (cond < 0) {
+            return -1;
+        }
+        fn->stmts[s].expr = (uint16_t)cond;
+        if (!at_punct(p, ')')) {
+            return -1;
+        }
+        next(p);
+        uint16_t bs = 0u;
+        uint16_t be = 0u;
+        if (parse_block(p, fn, &bs, &be) != 0) {
+            return -1;
+        }
+        fn->stmts[s].body_start = bs;
+        fn->stmts[s].body_end = be;
+        if (at_kw(p, "else")) {
+            next(p);
+            uint16_t es = 0u;
+            uint16_t ee = 0u;
+            if (parse_block(p, fn, &es, &ee) != 0) {
+                return -1;
+            }
+            fn->stmts[s].else_start = es;
+            fn->stmts[s].else_end = ee;
+        }
+        return s;
+    }
+    /* 'return' expr? ';' */
+    if (at_kw(p, "return")) {
+        int s = add_stmt(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_RETURN);
+        if (s < 0) {
+            return -1;
+        }
+        next(p);
+        if (!at_punct(p, ';')) {
+            int e = parse_expr(p, fn);
+            if (e < 0) {
+                return -1;
+            }
+            fn->stmts[s].expr = (uint16_t)e;
+        }
+        if (!at_punct(p, ';')) {
+            return -1;
+        }
+        next(p);
+        return s;
+    }
+    /* IDENT '=' expr ';' or IDENT '[' expr ']' '=' expr ';' */
+    if (at_ident(p)) {
+        char name[PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
+        size_t name_len = p->tok.len;
+        for (size_t i = 0; i < name_len; ++i) {
+            name[i] = p->tok.text[i];
+        }
+        int base = slot_of(fn, name, name_len);
+        if (base < 0) {
+            return -1; /* an unknown name */
+        }
+        next(p);
+        if (at_punct(p, '[')) {
+            /* a byte store: base[index] = value; */
+            int s = add_stmt(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_STORE);
+            if (s < 0) {
+                return -1;
+            }
+            fn->stmts[s].base_local = (uint8_t)base;
+            fn->stmts[s].base_is_param =
+                (base < (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS) ? 1u : 0u;
+            next(p);
+            int index = parse_expr(p, fn);
+            if (index < 0) {
+                return -1;
+            }
+            fn->stmts[s].expr = (uint16_t)index;
+            if (!at_punct(p, ']')) {
+                return -1;
+            }
+            next(p);
+            if (!at_punct(p, '=')) {
+                return -1;
+            }
+            next(p);
+            int value = parse_expr(p, fn);
+            if (value < 0) {
+                return -1;
+            }
+            fn->stmts[s].expr2 = (uint16_t)value;
+            if (!at_punct(p, ';')) {
+                return -1;
+            }
+            next(p);
+            return s;
+        }
+        /* an assignment: name = value; */
+        int s = add_stmt(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_ASSIGN);
+        if (s < 0) {
+            return -1;
+        }
+        fn->stmts[s].local = (uint8_t)base;
+        if (!at_punct(p, '=')) {
+            return -1;
+        }
+        next(p);
+        int value = parse_expr(p, fn);
+        if (value < 0) {
+            return -1;
+        }
+        fn->stmts[s].expr = (uint16_t)value;
+        if (!at_punct(p, ';')) {
+            return -1;
+        }
+        next(p);
+        return s;
+    }
+    return -1; /* not a statement of the subset */
+}
+
+static int parse_block(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                       uint16_t *out_start, uint16_t *out_end) {
+    if (!at_punct(p, '{')) {
+        return -1;
+    }
+    next(p);
+    *out_start = (uint16_t)fn->nstmts;
+    while (!at_punct(p, '}')) {
+        if (p->tok.kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_END) {
+            return -1; /* the block never closed */
+        }
+        if (parse_stmt(p, fn) < 0) {
+            return -1;
+        }
+    }
+    *out_end = (uint16_t)fn->nstmts;
+    next(p);
+    return 0;
+}
+
 int pymergetic_rxf_intrinsic_compiler_parse(
     const uint8_t *text, size_t text_len, pymergetic_rxf_intrinsic_compiler_function_t *out
 ) {
@@ -170,11 +529,11 @@ int pymergetic_rxf_intrinsic_compiler_parse(
     next(&p);
 
     /* uint64_t name(...) */
-    if (!at_keyword(&p, 8u) || p.tok.text[0] != 'u') {
-        return -1; /* not `uint64_t` */
+    if (!at_kw(&p, "uint64_t")) {
+        return -1;
     }
     next(&p);
-    if (p.tok.kind != PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_IDENT) {
+    if (!at_ident(&p)) {
         return -1;
     }
     size_t n = p.tok.len;
@@ -184,19 +543,22 @@ int pymergetic_rxf_intrinsic_compiler_parse(
     out->name[n] = '\0';
     next(&p);
 
-    /* (uint64_t a, uint64_t b) */
+    /* (uint64_t a, ...) */
     if (!at_punct(&p, '(')) {
         return -1;
     }
     next(&p);
     out->nparams = 0u;
+    out->nlocals = 0u;
+    out->nstmts = 0u;
+    out->nnodes = 0u;
     if (!at_punct(&p, ')')) {
         for (;;) {
-            if (!at_keyword(&p, 8u) || p.tok.text[0] != 'u') {
-                return -1; /* not `uint64_t` */
+            if (!at_kw(&p, "uint64_t")) {
+                return -1;
             }
             next(&p);
-            if (p.tok.kind != PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_IDENT) {
+            if (!at_ident(&p)) {
                 return -1;
             }
             if (out->nparams >= PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS) {
@@ -221,30 +583,14 @@ int pymergetic_rxf_intrinsic_compiler_parse(
     }
     next(&p);
 
-    /* { return <expr>; } */
-    if (!at_punct(&p, '{')) {
+    /* the body block */
+    uint16_t bs = 0u;
+    uint16_t be = 0u;
+    if (parse_block(&p, out, &bs, &be) != 0) {
         return -1;
     }
-    next(&p);
-    if (!is_return(&p)) {
-        return -1;
-    }
-    next(&p);
-    out->nnodes = 0u;
-    int root = parse_expr(&p, out);
-    if (root < 0 || p.err != 0) {
-        return -1;
-    }
-    if (!at_punct(&p, ';')) {
-        return -1;
-    }
-    next(&p);
-    if (!at_punct(&p, '}')) {
-        return -1;
-    }
-    next(&p);
     if (p.tok.kind != PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_END) {
-        return -1; /* more text than one function: refused (round 1) */
+        return -1; /* more text than one function: refused (round 2) */
     }
     return 0;
 }

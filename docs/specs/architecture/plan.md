@@ -224,9 +224,11 @@ Stage 5: compiler                     lex, parse, emit, compile
                                     same sources run from the band as
                                     intrinsics; setup compiles the floor
                                     from band objects) ✓ (round 1: the
-                                    subset of the snippet C, x86_64 emit;
-                                    aarch64/wasm32 are the cross-emit
-                                    rounds to come)
+                                    expression subset, x86_64 emit; round 2:
+                                    locals, while, if/else, comparisons,
+                                    byte loads/stores — the door-body
+                                    shapes; aarch64/wasm32 are the
+                                    cross-emit rounds to come)
 
 Stage 6: the living band              edition, alloc (make, free, compact,
                                     of), compress, run — the machinery a

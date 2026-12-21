@@ -1,28 +1,39 @@
 /* pymergetic.rxf.intrinsic.compiler.emit — the unit.
  *
  * The header is the ABI (emit.h); this unit includes it and the
- * package face. The emitter writes x86_64 machine code (round
- * 1): the expression tree lowers to a post-order walk over the
- * machine stack —
+ * package face. The emitter of round 2 writes x86_64 machine
+ * code for statements and expressions:
  *
- *   a leaf:  load its value/parameter into rax, push rax
- *   an op:   pop rcx (the right), pop rax (the left), the op,
- *            push rax (the answer)
- *   the end: pop rax, ret
+ * The frame: rbp-based, the locals live at [rbp-8*(i+1)]. The
+ * prologue pushes rbp, moves rsp and lays the locals' room;
+ * the epilogue moves rsp back, pops rbp and rets.
  *
- * The parser appends the nodes in post-order (children before
- * their parent), so the emitter is one forward pass. The SysV
- * convention carries the arguments (rdi, rsi, rdx, rcx, r8, r9)
- * and answers in rax. Every value rides the machine stack, so
- * every tree the parser builds evaluates correctly — the code
- * is PIC: no absolute address, it runs wherever it sits.
+ * Expressions lower over the machine stack (round 1's law): a
+ * leaf loads and pushes, an op pops both, computes, pushes. The
+ * comparisons (cmp; setcc; movzx) answer 0/1.
+ *
+ * Statements walk the statement array:
+ *   - DECL/ASSIGN: evaluate, pop into the local's slot
+ *   - STORE: evaluate index and value, the base register, then
+ *     mov byte [base+index], value_low
+ *   - WHILE: a backward jump over the condition, a forward jump
+ *     out — the emitter fixes the addresses in a second pass
+ *     over its own buffer (the jumps are rel32, so no distance
+ *     can overflow round 2's functions)
+ *   - IF/ELSE: the same forward-jump law
+ *   - RETURN: evaluate (when present), leave
+ *
+ * The byte loads (INDEX_PARAM/INDEX_LOCAL): movzx rax, byte
+ * [base+index]. A pointer is a u64 — no absolute address sits in
+ * the bytes (code.md — Binary), the base comes from a parameter
+ * or a local at run time.
  */
 #include "pymergetic/rxf/intrinsic/compiler/emit.h"
 
 #include "pymergetic/rxf/intrinsic/compiler/__init__.h"
 
-/* the SysV argument registers, in order (the register numbers of
- * the r/m encoding: rdi=7, rsi=6, rdx=2, rcx=1, r8=8, r9=9) */
+/* the SysV argument registers (the register numbers of the
+ * r/m encoding: rdi=7, rsi=6, rdx=2, rcx=1, r8=8, r9=9) */
 static const uint8_t ARG_REGS[6] = {7u, 6u, 2u, 1u, 8u, 9u};
 
 typedef struct {
@@ -40,14 +51,51 @@ static void put(emitter_t *e, uint8_t b) {
     }
 }
 
-/* mov rax, <reg> — REX.W + 89 /r (mod=11, reg=<reg>, rm=rax) */
-static void emit_mov_rax_reg(emitter_t *e, uint8_t reg) {
-    put(e, 0x48u);
+/* ---- the frame ---- */
+
+/* push rbp; mov rbp, rsp; sub rsp, imm8 */
+static void emit_prologue(emitter_t *e, unsigned nlocals) {
+    put(e, 0x55u);              /* push rbp */
+    put(e, 0x48u);              /* mov rbp, rsp */
     put(e, 0x89u);
-    put(e, (uint8_t)(0xC0u | (reg << 3u)));
+    put(e, 0xE5u);
+    unsigned room = nlocals * 8u;
+    if (room != 0u) {
+        put(e, 0x48u);          /* sub rsp, imm8 */
+        put(e, 0x83u);
+        put(e, 0xECu);
+        put(e, (uint8_t)room);
+    }
 }
 
-/* mov rax, imm64 — 48 B8 <imm64 LE> */
+/* mov rsp, rbp; pop rbp; ret */
+static void emit_epilogue(emitter_t *e) {
+    put(e, 0x48u);
+    put(e, 0x89u);
+    put(e, 0xECu);              /* mov rsp, rbp */
+    put(e, 0x5Du);              /* pop rbp */
+    put(e, 0xC3u);              /* ret */
+}
+
+/* the local slot i lives at [rbp-8*(i+1)] */
+static void emit_local_addr_rax(emitter_t *e, unsigned slot) {
+    /* lea rax, [rbp - disp8] — 48 8D 45 <disp> */
+    put(e, 0x48u);
+    put(e, 0x8Du);
+    put(e, 0x45u);
+    put(e, (uint8_t)(256u - 8u * (slot + 1u))); /* -8*(i+1) as the two's complement */
+}
+
+/* mov rax, [rax] — load the local's value */
+static void emit_load_local_rax(emitter_t *e, unsigned slot) {
+    emit_local_addr_rax(e, slot);
+    put(e, 0x48u);
+    put(e, 0x8Bu);
+    put(e, 0x00u);              /* mov rax, [rax] */
+}
+
+/* ---- the register moves ---- */
+
 static void emit_mov_rax_imm(emitter_t *e, uint64_t v) {
     put(e, 0x48u);
     put(e, 0xB8u);
@@ -56,7 +104,6 @@ static void emit_mov_rax_imm(emitter_t *e, uint64_t v) {
     }
 }
 
-/* push rax (50) / pop rax (58) / pop rcx (59) */
 static void emit_push_rax(emitter_t *e) {
     put(e, 0x50u);
 }
@@ -69,26 +116,399 @@ static void emit_pop_rcx(emitter_t *e) {
     put(e, 0x59u);
 }
 
-/* add rax, rcx — 48 01 C8 */
+/* ---- the arithmetic ---- */
+
 static void emit_add(emitter_t *e) {
-    put(e, 0x48u);
+    put(e, 0x48u);              /* add rax, rcx */
     put(e, 0x01u);
     put(e, 0xC8u);
 }
 
-/* sub rax, rcx — 48 29 C8 */
 static void emit_sub(emitter_t *e) {
-    put(e, 0x48u);
+    put(e, 0x48u);              /* sub rax, rcx */
     put(e, 0x29u);
     put(e, 0xC8u);
 }
 
-/* imul rax, rcx — 48 0F AF C1 */
 static void emit_mul(emitter_t *e) {
-    put(e, 0x48u);
+    put(e, 0x48u);              /* imul rax, rcx */
     put(e, 0x0Fu);
     put(e, 0xAFu);
     put(e, 0xC1u);
+}
+
+/* the comparisons: cmp rax, rcx; setcc al; movzx eax, al
+ * (movzx to the 32-bit register zeroes the upper half — no REX) */
+static void emit_cmp(emitter_t *e, uint8_t cc) {
+    put(e, 0x48u);              /* cmp rax, rcx */
+    put(e, 0x39u);
+    put(e, 0xC8u);
+    put(e, 0x0Fu);             /* setcc al — modrm C0 (al) */
+    put(e, cc);
+    put(e, 0xC0u);
+    put(e, 0x0Fu);             /* movzx eax, al */
+    put(e, 0xB6u);
+    put(e, 0xC0u);
+}
+
+/* the condition codes of the setcc family */
+#define CC_LT 0x9Cu /* setl */
+#define CC_GT 0x9Fu /* setg */
+#define CC_LE 0x9Eu /* setle */
+#define CC_GE 0x9Du /* setge */
+#define CC_EQ 0x94u /* sete */
+#define CC_NE 0x95u /* setne */
+
+/* the byte load: movzx eax, byte [rcx + rdx*1] — the base in
+ * rcx, the index in rdx. movzx to a 32-bit register zeroes the
+ * upper half: rax ends 0-extended. No REX (the 32-bit form). */
+static void emit_load_byte(emitter_t *e) {
+    put(e, 0x0Fu);              /* movzx eax, byte [rcx + rdx*1] */
+    put(e, 0xB6u);
+    put(e, 0x04u);
+    put(e, 0x11u);              /* mod=00 reg=000(rax) rm=100 sib: base=001(rcx) index=010(rdx) */
+}
+
+/* the byte store: mov [rcx + rdx*1], al — the value's low byte
+ * in al (rax carries it), the base in rcx, the index in rdx.
+ * No REX: al is the plain low byte of rax. */
+static void emit_store_byte(emitter_t *e) {
+    put(e, 0x88u);              /* mov r/m8, r8 */
+    put(e, 0x04u);              /* mod=00 reg=000(al) rm=100 sib */
+    put(e, 0x11u);              /* sib: base=001(rcx) index=010(rdx) */
+}
+
+/* mov reg, rcx-family helpers for the store path */
+static void emit_mov_rcx_local(emitter_t *e, unsigned slot) {
+    emit_local_addr_rax(e, slot);
+    put(e, 0x48u);             /* mov rcx, [rax] */
+    put(e, 0x8Bu);
+    put(e, 0x08u);
+}
+
+/* ---- the jumps ----
+ * jmp rel32 (E9) / jcc rel32 (0F 8x). The emitter writes 0
+ * placeholders and records the fixups; a second pass patches. */
+
+typedef struct {
+    size_t at;        /* where the rel32 sits */
+    size_t target;    /* where it jumps to (patched when known) */
+    int has_target;
+} fixup_t;
+
+#define MAX_FIXUPS 64
+
+typedef struct {
+    fixup_t items[MAX_FIXUPS];
+    unsigned n;
+    int err;
+} fixups_t;
+
+static int add_fixup(fixups_t *f, size_t at) {
+    if (f->n >= MAX_FIXUPS) {
+        f->err = -1;
+        return -1;
+    }
+    f->items[f->n].at = at;
+    f->items[f->n].target = 0u;
+    f->items[f->n].has_target = 0;
+    ++f->n;
+    return (int)(f->n - 1u);
+}
+
+static void set_fixup(fixups_t *f, unsigned idx, size_t target) {
+    f->items[idx].target = target;
+    f->items[idx].has_target = 1;
+}
+
+/* jmp rel32 */
+static void emit_jmp(emitter_t *e, fixups_t *f) {
+    put(e, 0xE9u);
+    add_fixup(f, e->len);
+    put(e, 0u);
+    put(e, 0u);
+    put(e, 0u);
+    put(e, 0u);
+}
+
+/* jcc rel32 (0F 8x) — near jump on condition */
+static void emit_jcc(emitter_t *e, fixups_t *f, uint8_t cc) {
+    put(e, 0x0Fu);
+    put(e, cc);
+    add_fixup(f, e->len);
+    put(e, 0u);
+    put(e, 0u);
+    put(e, 0u);
+    put(e, 0u);
+}
+
+/* ---- the expression walk ----
+ * A recursive post-order walk of the subtree rooted at `root`:
+ * the children first (their answers on the machine stack), then
+ * the node. The answer of the root ends pushed — eval_to_rax
+ * pops it. Round 1's linear forward pass worked while one
+ * expression was the whole tree; statements share the node
+ * array, so the walk must follow the subtree only. */
+
+static int emit_expr(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                     unsigned root) {
+    if (root == PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE || root >= fn->nnodes) {
+        return -1;
+    }
+    const pymergetic_rxf_intrinsic_compiler_node_t *n = &fn->nodes[root];
+    /* the children first */
+    if (n->left != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+        if (emit_expr(e, fn, n->left) != 0) {
+            return -1;
+        }
+    }
+    if (n->right != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+        if (emit_expr(e, fn, n->right) != 0) {
+            return -1;
+        }
+    }
+    switch (n->kind) {
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NUMBER:
+        emit_mov_rax_imm(e, n->number);
+        emit_push_rax(e);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_PARAM:
+        if (n->param < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS) {
+            /* the prologue spilled it: read the frame slot */
+            emit_load_local_rax(e, fn->nlocals + n->param);
+        } else {
+            emit_load_local_rax(e, n->param - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS);
+        }
+        emit_push_rax(e);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADD:
+        emit_pop_rcx(e);
+        emit_pop_rax(e);
+        emit_add(e);
+        emit_push_rax(e);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_SUB:
+        emit_pop_rcx(e);
+        emit_pop_rax(e);
+        emit_sub(e);
+        emit_push_rax(e);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MUL:
+        emit_pop_rcx(e);
+        emit_pop_rax(e);
+        emit_mul(e);
+        emit_push_rax(e);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LT:
+        emit_pop_rcx(e);
+        emit_pop_rax(e);
+        emit_cmp(e, CC_LT);
+        emit_push_rax(e);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_GT:
+        emit_pop_rcx(e);
+        emit_pop_rax(e);
+        emit_cmp(e, CC_GT);
+        emit_push_rax(e);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LE:
+        emit_pop_rcx(e);
+        emit_pop_rax(e);
+        emit_cmp(e, CC_LE);
+        emit_push_rax(e);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_GE:
+        emit_pop_rcx(e);
+        emit_pop_rax(e);
+        emit_cmp(e, CC_GE);
+        emit_push_rax(e);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_EQ:
+        emit_pop_rcx(e);
+        emit_pop_rax(e);
+        emit_cmp(e, CC_EQ);
+        emit_push_rax(e);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NE:
+        emit_pop_rcx(e);
+        emit_pop_rax(e);
+        emit_cmp(e, CC_NE);
+        emit_push_rax(e);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_INDEX_PARAM:
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_INDEX_LOCAL:
+        /* the index child's answer sits on the stack: pop it
+         * into rdx, load the base into rcx, movzx the byte. */
+        emit_pop_rcx(e);
+        put(e, 0x48u);
+        put(e, 0x89u);
+        put(e, 0xCAu);                          /* mov rdx, rcx: the index */
+        if (n->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_INDEX_PARAM) {
+            emit_mov_rcx_local(e, fn->nlocals + n->param);
+        } else {
+            emit_mov_rcx_local(e, n->param - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS);
+        }
+        emit_load_byte(e);
+        emit_push_rax(e);
+        return 0;
+    default:
+        return -1;
+    }
+}
+
+/* evaluate an expression and leave its value in rax (pops the answer) */
+static int eval_to_rax(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                       unsigned root) {
+    if (root == PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+        emit_mov_rax_imm(e, 0u); /* an empty expression is 0 */
+        return 0;
+    }
+    if (emit_expr(e, fn, root) != 0) {
+        return -1;
+    }
+    emit_pop_rax(e);
+    return 0;
+}
+
+static int emit_stmt(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                      fixups_t *f, unsigned s);
+
+static int emit_stmts(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                       fixups_t *f, unsigned start, unsigned end) {
+    unsigned i = start;
+    while (i < end) {
+        const pymergetic_rxf_intrinsic_compiler_stmt_t *st = &fn->stmts[i];
+        if (emit_stmt(e, fn, f, i) != 0) {
+            return -1;
+        }
+        /* a compound statement owns its body (and else) ranges:
+         * the linear walk skips what it already emitted */
+        if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE
+            || st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF) {
+            unsigned next = i + 1u;
+            if (st->body_end > next) {
+                next = st->body_end;
+            }
+            if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF
+                && st->else_end > next) {
+                next = st->else_end;
+            }
+            i = next;
+        } else {
+            ++i;
+        }
+    }
+    return 0;
+}
+
+static int emit_stmt(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                      fixups_t *f, unsigned s) {
+    const pymergetic_rxf_intrinsic_compiler_stmt_t *st = &fn->stmts[s];
+    switch (st->kind) {
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_DECL:
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_ASSIGN: {
+        /* local = expr: evaluate into rax, store through the slot */
+        if (eval_to_rax(e, fn, st->expr) != 0) {
+            return -1;
+        }
+        /* mov [rbp - disp], rax — the slot address is static:
+         * 48 89 45 <disp8> stores rax at [rbp+disp8] */
+        put(e, 0x48u);
+        put(e, 0x89u);
+        put(e, 0x45u);
+        put(e, (uint8_t)(256u - 8u * (st->local - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS + 1u)));
+        return 0;
+    }
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_STORE: {
+        /* base[index] = value: the value into rax (stays), the
+         * index into rdx, the base into rcx, then mov [rcx+rdx],
+         * al. The order matters: rax (the value) must survive —
+         * the index/base loads may not touch it. */
+        if (eval_to_rax(e, fn, st->expr2) != 0) {  /* the value */
+            return -1;
+        }
+        /* stash the value in r10 (a caller-saved the loads do
+         * not touch): mov r10, rax — 49 89 C2 */
+        put(e, 0x49u);
+        put(e, 0x89u);
+        put(e, 0xC2u);
+        if (eval_to_rax(e, fn, st->expr) != 0) {    /* the index */
+            return -1;
+        }
+        put(e, 0x48u);
+        put(e, 0x89u);
+        put(e, 0xC2u);                              /* mov rdx, rax: the index */
+        if (st->base_is_param) {
+            emit_mov_rcx_local(e, fn->nlocals + st->base_local);
+        } else {
+            emit_mov_rcx_local(e, st->base_local - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS);
+        }
+        /* the value back: mov rax, r10 — 4C 89 D0 */
+        put(e, 0x4Cu);
+        put(e, 0x89u);
+        put(e, 0xD0u);
+        emit_store_byte(e);
+        return 0;
+    }
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE: {
+        /* top: evaluate the condition into rax; jcc-inv out;
+         * the body; jmp top */
+        size_t top = e->len;
+        if (eval_to_rax(e, fn, st->expr) != 0) {
+            return -1;
+        }
+        /* test rax, rax */
+        put(e, 0x48u);
+        put(e, 0x85u);
+        put(e, 0xC0u);
+        /* je out (the condition is 0) — the inverse jump on
+         * equality with 0; note: the comparison nodes answer
+         * 0/1, so jez covers every condition. */
+        emit_jcc(e, f, 0x84u); /* je */
+        unsigned out_fix = f->n - 1u;
+        if (emit_stmts(e, fn, f, st->body_start, st->body_end) != 0) {
+            return -1;
+        }
+        emit_jmp(e, f);
+        set_fixup(f, f->n - 1u, top);
+        set_fixup(f, out_fix, e->len);
+        return 0;
+    }
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF: {
+        if (eval_to_rax(e, fn, st->expr) != 0) {
+            return -1;
+        }
+        put(e, 0x48u);              /* test rax, rax */
+        put(e, 0x85u);
+        put(e, 0xC0u);
+        emit_jcc(e, f, 0x84u);      /* je -> else/after */
+        unsigned skip = f->n - 1u;
+        if (emit_stmts(e, fn, f, st->body_start, st->body_end) != 0) {
+            return -1;
+        }
+        if (st->else_start != st->else_end) {
+            emit_jmp(e, f);         /* then jumps over the else */
+            unsigned after = f->n - 1u;
+            set_fixup(f, skip, e->len);
+            if (emit_stmts(e, fn, f, st->else_start, st->else_end) != 0) {
+                return -1;
+            }
+            set_fixup(f, after, e->len);
+        } else {
+            set_fixup(f, skip, e->len);
+        }
+        return 0;
+    }
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_RETURN: {
+        if (eval_to_rax(e, fn, st->expr) != 0) {
+            return -1;
+        }
+        emit_epilogue(e);
+        return 0;
+    }
+    default:
+        return -1;
+    }
 }
 
 int pymergetic_rxf_intrinsic_compiler_emit(
@@ -96,61 +516,65 @@ int pymergetic_rxf_intrinsic_compiler_emit(
     pymergetic_rxf_intrinsic_compiler_emitted_t *out
 ) {
     if (arch_id != PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64) {
-        return -1; /* round 1 knows x86_64; aarch64 and wasm32 are to come */
+        return -1; /* round 2 knows x86_64; aarch64 and wasm32 are to come */
     }
     emitter_t e;
     e.code = out->code;
     e.len = 0u;
     e.cap = sizeof(out->code);
     e.err = 0;
+    fixups_t f;
+    f.n = 0u;
+    f.err = 0;
 
-    out->entry = 0u; /* the entry is the payload start (round 1) */
+    out->entry = 0u; /* the entry is the payload start (round 2) */
 
-    /* one forward pass over the post-order nodes */
-    for (unsigned i = 0; i < fn->nnodes; ++i) {
-        const pymergetic_rxf_intrinsic_compiler_node_t *n = &fn->nodes[i];
-        switch (n->kind) {
-        case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NUMBER:
-            emit_mov_rax_imm(&e, n->number);
-            emit_push_rax(&e);
-            break;
-        case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_PARAM:
-            if (n->param >= fn->nparams || n->param >= 6u) {
-                return -1; /* no register carries it: refused */
-            }
-            emit_mov_rax_reg(&e, ARG_REGS[n->param]);
-            emit_push_rax(&e);
-            break;
-        case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADD:
-            emit_pop_rcx(&e);
-            emit_pop_rax(&e);
-            emit_add(&e);
-            emit_push_rax(&e);
-            break;
-        case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_SUB:
-            emit_pop_rcx(&e);
-            emit_pop_rax(&e);
-            emit_sub(&e);
-            emit_push_rax(&e);
-            break;
-        case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MUL:
-            emit_pop_rcx(&e);
-            emit_pop_rax(&e);
-            emit_mul(&e);
-            emit_push_rax(&e);
-            break;
-        default:
-            return -1;
-        }
-        if (e.err != 0) {
-            return -1; /* the code does not fit */
-        }
+    /* the prologue: the frame with room for the locals AND the
+     * parameter spills. The parameters live in the SysV
+     * registers; the body may use those registers as scratch
+     * (the byte loads/stores take rcx/rdx), so the prologue
+     * spills every parameter into its own frame slot first —
+     * the body reads parameters only through the slots. The
+     * spill slots sit BEHIND the user locals:
+     * [rbp-8*(i+1)] for user local i, then the params below. */
+    emit_prologue(&e, fn->nlocals + fn->nparams);
+    for (unsigned i = 0; i < fn->nparams && i < 6u; ++i) {
+        /* mov [rbp - disp], reg — the slot i at -8*(nlocals+i+1) */
+        unsigned slot = fn->nlocals + i;
+        put(&e, 0x48u);
+        put(&e, 0x89u);
+        put(&e, 0x45u);
+        put(&e, (uint8_t)(256u - 8u * (slot + 1u)));
+        /* fix: the reg operand rides the modrm: 48 89 <45|modrm>
+         * reg<<3 — rebuild per register */
+        e.code[e.len - 2u] = (uint8_t)(0x45u | (ARG_REGS[i] << 3u));
     }
-    /* the answer: pop rax, ret */
-    emit_pop_rax(&e);
-    put(&e, 0xC3u);
-    if (e.err != 0) {
+
+    /* the body */
+    if (emit_stmts(&e, fn, &f, 0u, fn->nstmts) != 0) {
         return -1;
+    }
+
+    /* the implicit return: rax stays whatever the body left —
+     * round 2 functions end with their own return; an implicit
+     * 0 keeps the ABI honest */
+    emit_mov_rax_imm(&e, 0u);
+    emit_epilogue(&e);
+    if (e.err != 0 || f.err != 0) {
+        return -1;
+    }
+
+    /* the second pass: patch every rel32 */
+    for (unsigned i = 0; i < f.n; ++i) {
+        if (!f.items[i].has_target) {
+            return -1; /* a jump that never landed */
+        }
+        size_t at = f.items[i].at;
+        int64_t rel = (int64_t)f.items[i].target - (int64_t)(at + 4u);
+        out->code[at + 0u] = (uint8_t)((uint64_t)rel & 0xFFu);
+        out->code[at + 1u] = (uint8_t)(((uint64_t)rel >> 8u) & 0xFFu);
+        out->code[at + 2u] = (uint8_t)(((uint64_t)rel >> 16u) & 0xFFu);
+        out->code[at + 3u] = (uint8_t)(((uint64_t)rel >> 24u) & 0xFFu);
     }
     out->code_len = e.len;
     return 0;

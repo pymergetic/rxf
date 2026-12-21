@@ -2,6 +2,8 @@
  *
  * The header is the ABI (lex.h); this unit includes it and the
  * package face. Plain arithmetic, no libc — the snippet law.
+ *
+ * The keywords of round 2: uint64_t, return, while, if, else.
  */
 #include "pymergetic/rxf/intrinsic/compiler/lex.h"
 
@@ -16,6 +18,15 @@ static int is_alpha(uint8_t c) {
 /* is the byte a digit */
 static int is_digit(uint8_t c) {
     return c >= (uint8_t)'0' && c <= (uint8_t)'9';
+}
+
+/* does the spelling equal the word? */
+static int spells(const char *text, size_t len, const char *word) {
+    size_t i = 0u;
+    while (i < len && word[i] != '\0' && text[i] == word[i]) {
+        ++i;
+    }
+    return i == len && word[i] == '\0';
 }
 
 int pymergetic_rxf_intrinsic_compiler_lex(
@@ -56,22 +67,18 @@ int pymergetic_rxf_intrinsic_compiler_lex(
         }
         out->text[n] = '\0';
         out->len = n;
-        /* the keywords of the subset (round 1) */
-        if ((n == 8 && out->text[0] == 'u' && out->text[1] == 'i'
-             && out->text[2] == 'n' && out->text[3] == 't')
-            || (n == 6 && out->text[0] == 'r' && out->text[1] == 'e')) {
-            /* uint64_t / return: the two words the subset spells */
-            if (out->text[0] == 'u' && out->text[4] == '6') {
-                out->kind = PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_KEYWORD;
-            } else if (out->text[0] == 'r') {
-                out->kind = PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_KEYWORD;
-            }
+        out->value = 0u;
+        /* the keywords of the subset (round 2) */
+        if (spells(out->text, n, "uint64_t") || spells(out->text, n, "return")
+            || spells(out->text, n, "while") || spells(out->text, n, "if")
+            || spells(out->text, n, "else")) {
+            out->kind = PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_KEYWORD;
         }
         cursor->pos = at;
         return 0;
     }
     if (is_digit(c)) {
-        /* a number: decimal, round 1 */
+        /* a number: decimal */
         size_t start = at;
         uint64_t value = 0u;
         while (at < len && is_digit(text[at])) {
@@ -92,12 +99,28 @@ int pymergetic_rxf_intrinsic_compiler_lex(
         cursor->pos = at;
         return 0;
     }
-    /* a punctuation byte: ( ) { } , ; + - * = and friends */
+    /* punctuation: the one-byte and two-byte operators.
+     * Two-byte: == != <= >= (an = alone is assignment). */
+    out->value = 0u;
+    if (at + 1u < len) {
+        uint8_t d = text[at + 1u];
+        if ((c == (uint8_t)'=' && d == (uint8_t)'=') || (c == (uint8_t)'!' && d == (uint8_t)'=')
+            || (c == (uint8_t)'<' && d == (uint8_t)'=')
+            || (c == (uint8_t)'>' && d == (uint8_t)'=')) {
+            out->kind = PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_PUNCT;
+            out->text[0] = (char)c;
+            out->text[1] = (char)d;
+            out->text[2] = '\0';
+            out->len = 2u;
+            cursor->pos = at + 2u;
+            return 0;
+        }
+    }
+    /* the one-byte punctuation: ( ) { } [ ] , ; + - * = < > */
     out->kind = PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_PUNCT;
     out->text[0] = (char)c;
     out->text[1] = '\0';
     out->len = 1u;
-    out->value = 0u;
     cursor->pos = at + 1u;
     return 0;
 }
