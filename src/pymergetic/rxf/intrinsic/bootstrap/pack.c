@@ -6,6 +6,8 @@
 #include "pymergetic/rxf/intrinsic/bootstrap/pack.h"
 
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
+#include <stddef.h>
+#include <stdint.h>
 
 int pymergetic_rxf_intrinsic_bootstrap_pack(
     uint8_t *image, size_t image_len, size_t seat_len,

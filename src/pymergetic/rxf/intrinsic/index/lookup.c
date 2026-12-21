@@ -7,6 +7,10 @@
 
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
 #include "pymergetic/rxf/intrinsic/core/word_get.h"
+#include "pymergetic/rxf/intrinsic/index/__init__.h"
+#include "pymergetic/rxf/types/object.h"
+#include <stddef.h>
+#include <stdint.h>
 
 int pymergetic_rxf_intrinsic_index_lookup(
     const uint8_t *band, size_t band_len, uint64_t id, size_t *out_offset

@@ -6,7 +6,10 @@
  */
 #include "pymergetic/rxf/intrinsic/index/build.h"
 
+#include "pymergetic/rxf/intrinsic/band/__init__.h"
 #include "pymergetic/rxf/intrinsic/band/walk.h"
+#include <stddef.h>
+#include <stdint.h>
 
 /* Sort the pairs by id: a plain insertion sort — the pairs come
  * from a walk in offset order, and ids are made in rising order,

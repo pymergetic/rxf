@@ -8,7 +8,9 @@
 
 #include "pymergetic/rxf/intrinsic/band/save.h"
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
-#include "pymergetic/rxf/intrinsic/core/word_set.h"
+#include "pymergetic/rxf/types/object.h"
+#include <stddef.h>
+#include <stdint.h>
 
 int pymergetic_rxf_intrinsic_bootstrap_setup(
     uint8_t *band, size_t band_len, size_t frontier, uint64_t world_offset

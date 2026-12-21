@@ -31,6 +31,8 @@
 #include "pymergetic/rxf/intrinsic/compiler/emit.h"
 
 #include "pymergetic/rxf/intrinsic/compiler/__init__.h"
+#include <stddef.h>
+#include <stdint.h>
 
 /* the SysV argument registers (the register numbers of the
  * r/m encoding: rdi=7, rsi=6, rdx=2, rcx=1, r8=8, r9=9) */

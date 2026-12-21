@@ -7,6 +7,8 @@
 #include "pymergetic/rxf/intrinsic/core/init.h"
 
 #include "pymergetic/rxf/intrinsic/core/call.h"
+#include <stddef.h>
+#include <stdint.h>
 
 int pymergetic_rxf_intrinsic_core_init(
     uint8_t *band, size_t band_len, uint64_t arch_id,

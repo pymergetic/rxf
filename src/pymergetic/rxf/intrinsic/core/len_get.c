@@ -6,6 +6,7 @@
 #include "pymergetic/rxf/intrinsic/core/len_get.h"
 
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
+#include <stdint.h>
 
 int pymergetic_rxf_intrinsic_core_len_get(
     const uint8_t *obj,

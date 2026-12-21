@@ -41,6 +41,8 @@
 
 #include "pymergetic/rxf/intrinsic/compiler/__init__.h"
 #include "pymergetic/rxf/intrinsic/compiler/lex.h"
+#include <stddef.h>
+#include <stdint.h>
 
 /* the parser state */
 typedef struct {

@@ -1,0 +1,63 @@
+/* pymergetic.rxf.intrinsic.alloc — the C face of the allocation
+ * & sections machinery.
+ *
+ * The cluster (docs/specs/architecture/intrinsics.md —
+ * Allocation & sections): make, free, compact, of. Objects come
+ * and go; the band stays whole. Growth is an alloc, not a format
+ * rule (code.md): a run that outgrows its place is made anew.
+ *
+ * The section law (docs/specs/architecture/object/caps/size.md —
+ * Growth is an alloc): sections of low weight stand toward the
+ * end of the band; temp works like an elastic band — objects are
+ * placed where there is room, the section stretches toward the
+ * frontier; holes between objects, trash behind released ones,
+ * the ordinary churn of a living section. A compacted band
+ * re-tightens it.
+ *
+ * Round 1 of the cluster carries the doors that work without the
+ * section arithmetic: make (the hole search on a linear band —
+ * the first fit at or after the frontier of a section), free
+ * (mark — the gate lock flips, the pair stays until compaction),
+ * of (the weight arithmetic), compact (the pull-together of a
+ * linear range). The section/border arithmetic lands when the
+ * seed band carries the borders.
+ *
+ * Naming (docs/specs/architecture/module-layout.md): the file is
+ * the path — every name below carries the prefix of this folder.
+ */
+#ifndef PYMERGETIC_RXF_INTRINSIC_ALLOC_PACKAGE_H
+#define PYMERGETIC_RXF_INTRINSIC_ALLOC_PACKAGE_H
+
+#include "pymergetic/rxf/intrinsic/core/__init__.h"
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* the weight arithmetic (docs/specs/architecture/intrinsics.md —
+ * Allocation & sections — `of`: which section an object of this
+ * weight lands in; seed.md — The band of the seed: 255 root,
+ * 224 core, 176 original, 144 state, 80 temp). The weights of
+ * the seed, heaviest first; a border ends a section. */
+#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ROOT 255u
+#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CORE 224u
+#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ORIGINAL 176u
+#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STATE 144u
+#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_TEMP 80u
+
+#ifdef __cplusplus
+} /* extern "C" */
+
+namespace pymergetic::rxf::intrinsic::alloc {
+inline constexpr uint64_t weight_root = PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ROOT;
+inline constexpr uint64_t weight_core = PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CORE;
+inline constexpr uint64_t weight_original = PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ORIGINAL;
+inline constexpr uint64_t weight_state = PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STATE;
+inline constexpr uint64_t weight_temp = PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_TEMP;
+} /* namespace pymergetic::rxf::intrinsic::alloc */
+#endif /* __cplusplus */
+
+#endif /* PYMERGETIC_RXF_INTRINSIC_ALLOC_PACKAGE_H */

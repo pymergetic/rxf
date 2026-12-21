@@ -1,12 +1,16 @@
 # Plan — the tree of the new floor
 
-```{admonition} Status: Stage 0–5 implemented
-The snippet primitives, the ABI faces, the doors, the reader,
-the writer, the bootstrap and the compiler (round 1: lex, parse,
-emit, compile — the subset of the snippet C, emitting real
-x86_64 machine code the tests execute) are real units, proved on
-all four seats. The next stage is the living band (Stage 6:
-edition, alloc, compress, run).
+```{admonition} Status: Stage 0–6 implemented
+The whole floor: the doors, the reader, the writer, the bootstrap,
+the compiler (three rounds — the expression subset, the door-body
+subset with loops and byte paths, the call through slots with the
+alias-table law), and the living band (edition make/move/release,
+run make/park/resume/grow/release, alloc make/free/compact/of,
+compress pack/unpack — the LZ4 block pair with the seal). Every
+cluster is real units, proved on all four seats: C11, C++20,
+nanobind, python. The next rounds grow the compiler toward the
+self-host (multi-function units, the band-side compile) and the
+cross-emit (aarch64, wasm32).
 ```
 
 The old tree (arena/, object/, ids/, core.cpython-*.so …) belongs to an

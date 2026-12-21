@@ -7,6 +7,7 @@
 #include "pymergetic/rxf/intrinsic/core/measure.h"
 
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
+#include <stdint.h>
 
 int pymergetic_rxf_intrinsic_core_measure(const uint8_t *obj, uint64_t *out_size) {
     pymergetic_rxf_intrinsic_core_layout_t lay;

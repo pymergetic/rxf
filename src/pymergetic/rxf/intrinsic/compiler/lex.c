@@ -8,6 +8,8 @@
 #include "pymergetic/rxf/intrinsic/compiler/lex.h"
 
 #include "pymergetic/rxf/intrinsic/compiler/__init__.h"
+#include <stddef.h>
+#include <stdint.h>
 
 /* is the byte a letter or _ */
 static int is_alpha(uint8_t c) {

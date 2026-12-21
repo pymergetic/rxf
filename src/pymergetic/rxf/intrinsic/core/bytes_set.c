@@ -6,6 +6,8 @@
 #include "pymergetic/rxf/intrinsic/core/bytes_set.h"
 
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
+#include <stddef.h>
+#include <stdint.h>
 
 int64_t pymergetic_rxf_intrinsic_core_bytes_set(
     uint8_t *obj,

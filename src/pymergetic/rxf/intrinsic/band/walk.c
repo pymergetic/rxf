@@ -5,7 +5,11 @@
  */
 #include "pymergetic/rxf/intrinsic/band/walk.h"
 
+#include "pymergetic/rxf/intrinsic/band/__init__.h"
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
+#include "pymergetic/rxf/types/object.h"
+#include <stddef.h>
+#include <stdint.h>
 
 int pymergetic_rxf_intrinsic_band_walk(
     const uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_band_walk_t *cursor,

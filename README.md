@@ -5,11 +5,17 @@ architecture docs: the seed tree, the code story, the intrinsics list
 and the build plan live under
 [`docs/specs/architecture/`](docs/specs/architecture/index.md).
 
-**Stage 5 is implemented** (round 1): the doors, the reader, the
-writer, the bootstrap and the compiler — `lex` (text to tokens),
-`parse` (tokens to the tree), `emit` (the tree to **real x86_64
-machine code**, PIC bytes the tests execute), `compile` (the
-one-shot: the Binary lands on the band, minted and walked back).
+**The whole floor is implemented (Stage 0–6)**: the doors, the
+reader, the writer, the bootstrap, the compiler (three rounds:
+expressions, the door-body subset, the call through slots), and
+the living band — `edition.make/move/release` (the ring law: the
+newest is head → prev, current is independent, release walks the
+reverse count), `run.make/park/resume/grow/release` (the stack
+exception: the continuation is a payload offset, park drops the
+pin, the grow is an alloc that keeps the id), `alloc.make/free/
+compact/of` (the hole search, the pull-together with the pinned
+law, the weight arithmetic), `compress.pack/unpack` (the LZ4 block
+pair behind the seal, a full round trip).
 Round 2 grew the subset to what a real door body needs: local
 variables, while, if/else, comparisons, byte loads/stores — the
 copy loop of `band.write` and the scan shape of `find` compile

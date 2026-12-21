@@ -7,6 +7,9 @@
 #include "pymergetic/rxf/intrinsic/core/make.h"
 
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
+#include "pymergetic/rxf/types/object.h"
+#include <stddef.h>
+#include <stdint.h>
 
 /* the spec as a caps map: which caps bytes exist, which bits */
 static int spec_caps(const pymergetic_rxf_intrinsic_core_make_t *spec, uint8_t *caps,

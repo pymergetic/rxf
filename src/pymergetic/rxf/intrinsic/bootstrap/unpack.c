@@ -7,7 +7,11 @@
 #include "pymergetic/rxf/intrinsic/bootstrap/unpack.h"
 
 #include "pymergetic/rxf/intrinsic/band/open.h"
+#include "pymergetic/rxf/intrinsic/band/__init__.h"
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
+#include "pymergetic/rxf/intrinsic/bootstrap/__init__.h"
+#include <stddef.h>
+#include <stdint.h>
 
 int pymergetic_rxf_intrinsic_bootstrap_unpack(
     const uint8_t *image, size_t image_len, pymergetic_rxf_intrinsic_bootstrap_unpacked_t *out

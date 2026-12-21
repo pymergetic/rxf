@@ -12,6 +12,9 @@
 #include "pymergetic/rxf/intrinsic/core/bytes_get.h"
 #include "pymergetic/rxf/intrinsic/core/len_get.h"
 #include "pymergetic/rxf/intrinsic/core/word_get.h"
+#include "pymergetic/rxf/types/object.h"
+#include <stddef.h>
+#include <stdint.h>
 
 /* The object at an offset: its layout, walked once. Returns 0 on
  * success. */

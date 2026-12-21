@@ -6,6 +6,8 @@
 #include "pymergetic/rxf/intrinsic/band/write.h"
 
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
+#include <stddef.h>
+#include <stdint.h>
 
 int pymergetic_rxf_intrinsic_band_write(
     uint8_t *band, size_t band_len, size_t *io_frontier, const uint8_t *obj, size_t obj_len,

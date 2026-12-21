@@ -9,11 +9,12 @@
 #include "pymergetic/rxf/intrinsic/band/write.h"
 #include "pymergetic/rxf/intrinsic/compiler/__init__.h"
 #include "pymergetic/rxf/intrinsic/compiler/emit.h"
-#include "pymergetic/rxf/intrinsic/compiler/lex.h"
 #include "pymergetic/rxf/intrinsic/compiler/parse.h"
-#include "pymergetic/rxf/intrinsic/core/__init__.h"
 #include "pymergetic/rxf/intrinsic/core/make.h"
 #include "pymergetic/rxf/intrinsic/index/next.h"
+#include "pymergetic/rxf/types/object.h"
+#include <stddef.h>
+#include <stdint.h>
 
 int pymergetic_rxf_intrinsic_compiler_compile(
     uint8_t *band, size_t band_len, size_t *io_frontier, uint64_t arch_id,

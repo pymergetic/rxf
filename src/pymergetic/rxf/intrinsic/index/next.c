@@ -6,6 +6,9 @@
 #include "pymergetic/rxf/intrinsic/index/next.h"
 
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
+#include "pymergetic/rxf/types/object.h"
+#include <stddef.h>
+#include <stdint.h>
 
 /* The world.mint word place of the root, or -1 when the root
  * carries no mint word. */

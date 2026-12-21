@@ -6,6 +6,8 @@
 #include "pymergetic/rxf/intrinsic/core/word_get.h"
 
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
+#include <stddef.h>
+#include <stdint.h>
 
 int pymergetic_rxf_intrinsic_core_word_get(
     const uint8_t *obj, uint8_t caps_k, uint8_t bit, uint64_t *out_value

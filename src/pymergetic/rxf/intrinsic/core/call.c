@@ -12,6 +12,9 @@
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
 #include "pymergetic/rxf/intrinsic/core/find.h"
 #include "pymergetic/rxf/intrinsic/index/lookup.h"
+#include "pymergetic/rxf/types/object.h"
+#include <stddef.h>
+#include <stdint.h>
 
 /* The object at an offset: its layout. */
 static int layout_at(const uint8_t *band, size_t band_len, size_t off,
