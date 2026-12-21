@@ -17,6 +17,9 @@
 #include "pymergetic/rxf/intrinsic/bootstrap/pack.h"
 #include "pymergetic/rxf/intrinsic/bootstrap/setup.h"
 #include "pymergetic/rxf/intrinsic/bootstrap/unpack.h"
+#include "pymergetic/rxf/intrinsic/compiler/__init__.h"
+#include "pymergetic/rxf/intrinsic/compiler/emit.h"
+#include "pymergetic/rxf/intrinsic/compiler/parse.h"
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
 #include "pymergetic/rxf/intrinsic/core/call.h"
 #include "pymergetic/rxf/intrinsic/core/init.h"
@@ -28,6 +31,11 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/mman.h>
+
+/* the seat unit's source: the test hands pack_seated the same bytes
+ * the band's source object carries in the real law (round 9: pack
+ * never reads the filesystem — the caller feeds it) */
+#define SRC_SEAT_PATH "src/pymergetic/rxf/intrinsic/bootstrap/seat.c"
 
 static int failures;
 
@@ -366,6 +374,212 @@ int main(void) {
             check_eq_u64(cast.fn(3, 4), 14u, "setup_arch: (3+4)*2 answers 14");
             check_eq_u64(cast.fn(10, 20), 60u, "setup_arch: (10+20)*2 answers 60");
             munmap(page, 4096);
+        }
+    }
+
+    /* ---- pack_seated (round 9): the image builds its own loader ----
+     *
+     * intrinsics.md — The loader is a band citizen: "The right stub
+     * for the target." pack_seated takes the seat unit's source TEXT
+     * (the band ships it as a source object; pack never reads the
+     * filesystem), cross-emits it for the target arch through the
+     * floor's own compiler and lays [seat of the target][band]. The
+     * proof: the emitted seat bytes, executed from the image, find
+     * the band INSIDE the seated image at the packed offset. */
+    {
+        /* the seat's own source: the file's text rides the band in the
+         * real law; here the test hands it the same bytes a source
+         * object would carry — read once, from the checked-in unit */
+        FILE *sf = fopen(SRC_SEAT_PATH, "rb");
+        check(sf != NULL, "pack_seated: the seat source opens");
+        if (sf != NULL) {
+            static uint8_t seat_text[16384];
+            size_t seat_text_len = fread(seat_text, 1, sizeof(seat_text) - 1u, sf);
+            fclose(sf);
+
+            /* a fresh band (the same chain as above) */
+            static uint8_t ps_band[4096];
+            memset(ps_band, 0, sizeof(ps_band));
+            size_t ps_frontier = 0u;
+            build_root(&spec);
+            pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len);
+            pymergetic_rxf_intrinsic_core_make_write(&spec, obj, sizeof(obj));
+            pymergetic_rxf_intrinsic_band_write(ps_band, sizeof(ps_band), &ps_frontier, obj, obj_len, &off);
+            for (unsigned node_i = 0u; node_i < 4u; ++node_i) {
+                static const struct {
+                    uint64_t me, parent, head, count;
+                    const char *name;
+                } nodes[4] = {
+                    {1u, 0u, 2u, 1u, "pymergetic"},
+                    {2u, 1u, 3u, 1u, "rxf"},
+                    {3u, 2u, 4u, 1u, "intrinsic"},
+                    {4u, 3u, 0u, 0u, "init"},
+                };
+                build_bag(&spec, nodes[node_i].me, nodes[node_i].parent,
+                          nodes[node_i].me, nodes[node_i].me, nodes[node_i].head,
+                          nodes[node_i].count, nodes[node_i].name);
+                if (node_i == 3u) {
+                    spec.words[spec.nwords++] =
+                        (pymergetic_rxf_intrinsic_core_make_word_t){
+                            4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT, 5u};
+                }
+                pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len);
+                pymergetic_rxf_intrinsic_core_make_write(&spec, obj, sizeof(obj));
+                pymergetic_rxf_intrinsic_band_write(ps_band, sizeof(ps_band), &ps_frontier, obj, obj_len, &off);
+            }
+            /* the Impl and its Binary (the same shapes as above) */
+            {
+                uint8_t ps_pairs[16];
+                pymergetic_rxf_intrinsic_core_word_write(ps_pairs, 8u, 40u);
+                pymergetic_rxf_intrinsic_core_word_write(ps_pairs + 8u, 8u, 6u);
+                memset(&spec, 0, sizeof(spec));
+                spec.words[0] = (pymergetic_rxf_intrinsic_core_make_word_t){2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, 5u};
+                spec.words[1] = (pymergetic_rxf_intrinsic_core_make_word_t){7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT, 1u};
+                spec.nwords = 2u;
+                spec.pairs = ps_pairs;
+                spec.pairs_bytes = sizeof(ps_pairs);
+                pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len);
+                pymergetic_rxf_intrinsic_core_make_write(&spec, obj, sizeof(obj));
+                pymergetic_rxf_intrinsic_band_write(ps_band, sizeof(ps_band), &ps_frontier, obj, obj_len, &off);
+            }
+            {
+                memset(&spec, 0, sizeof(spec));
+                spec.words[0] = (pymergetic_rxf_intrinsic_core_make_word_t){2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, 6u};
+                spec.words[1] = (pymergetic_rxf_intrinsic_core_make_word_t){7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_ARCH, 40u};
+                spec.words[2] = (pymergetic_rxf_intrinsic_core_make_word_t){7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_ENTRY, 0x2000ull};
+                spec.words[3] = (pymergetic_rxf_intrinsic_core_make_word_t){7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, 0u};
+                spec.nwords = 4u;
+                pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len);
+                pymergetic_rxf_intrinsic_core_make_write(&spec, obj, sizeof(obj));
+                pymergetic_rxf_intrinsic_band_write(ps_band, sizeof(ps_band), &ps_frontier, obj, obj_len, &off);
+            }
+            check(
+                pymergetic_rxf_intrinsic_bootstrap_setup(
+                    ps_band, sizeof(ps_band), ps_frontier, 0x40000000ull
+                )
+                    == 0,
+                "pack_seated: the band becomes usable"
+            );
+
+            /* pack_seated: emit the seat for x86_64, lay [seat][band] */
+            static uint8_t ps_image[16384];
+            memset(ps_image, 0, sizeof(ps_image));
+            size_t ps_band_off = 0u;
+            check(
+                pymergetic_rxf_intrinsic_bootstrap_pack_seated(
+                    ps_image, sizeof(ps_image), ps_band, ps_frontier,
+                    seat_text, seat_text_len,
+                    PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64, &ps_band_off
+                )
+                    == 0,
+                "pack_seated: the seated image lays"
+            );
+
+            /* the emitted seat: the same bytes a plain parse+emit makes —
+             * the proof names what sits in front */
+            pymergetic_rxf_intrinsic_compiler_function_t seat_fn;
+            check(
+                pymergetic_rxf_intrinsic_compiler_parse(seat_text, seat_text_len, &seat_fn)
+                    == 0,
+                "pack_seated: the seat parses"
+            );
+            pymergetic_rxf_intrinsic_compiler_emitted_t seat_em;
+            check(
+                pymergetic_rxf_intrinsic_compiler_emit(
+                    PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64, &seat_fn, 0, &seat_em
+                )
+                    == 0,
+                "pack_seated: the seat emits"
+            );
+            check(seat_em.code_len > 1000u, "pack_seated: the seat is real bytes");
+            check(
+                memcmp(ps_image, seat_em.code, seat_em.code_len) == 0,
+                "pack_seated: the image opens with the emitted seat"
+            );
+            check(ps_band_off == pymergetic_rxf_intrinsic_core_align_up(seat_em.code_len),
+                  "pack_seated: the band lands behind the padded seat");
+
+            /* EXECUTE the seat from the image: the loader's own bytes,
+             * mmap'd, find the band INSIDE the seated image */
+            void *seat_page = mmap(NULL, 8192, PROT_READ | PROT_WRITE | PROT_EXEC,
+                                   MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+            check(seat_page != MAP_FAILED, "pack_seated: the seat page maps");
+            if (seat_page != MAP_FAILED) {
+                memcpy(seat_page, ps_image, ps_band_off);
+                union {
+                    void *data;
+                    int (*fn)(const uint8_t *, size_t, size_t *);
+                } cast;
+                cast.data = seat_page;
+                size_t found_off = 0u;
+                int found_rc = cast.fn(ps_image, sizeof(ps_image), &found_off);
+                check(found_rc == 0, "pack_seated: the executed seat answers the find");
+                check_eq_u64((uint64_t)found_off, (uint64_t)ps_band_off,
+                             "pack_seated: the seat finds the band at the packed offset");
+                munmap(seat_page, 8192);
+            }
+
+            /* the cross-emit for aarch64: the right stub for the target —
+             * the bytes in front are aarch64 words (the disassembly law:
+             * whole 4-byte words, and the band lands behind them) */
+            static uint8_t arm_image[16384];
+            memset(arm_image, 0, sizeof(arm_image));
+            size_t arm_band_off = 0u;
+            check(
+                pymergetic_rxf_intrinsic_bootstrap_pack_seated(
+                    arm_image, sizeof(arm_image), ps_band, ps_frontier,
+                    seat_text, seat_text_len,
+                    PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64, &arm_band_off
+                )
+                    == 0,
+                "pack_seated: the aarch64 seated image lays"
+            );
+            pymergetic_rxf_intrinsic_compiler_emitted_t arm_em;
+            check(
+                pymergetic_rxf_intrinsic_compiler_emit(
+                    PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64, &seat_fn, 0, &arm_em
+                )
+                    == 0,
+                "pack_seated: the seat cross-emits for aarch64"
+            );
+            check(arm_em.code_len % 4u == 0u, "pack_seated: the aarch64 seat is whole words");
+            check(memcmp(arm_image, arm_em.code, arm_em.code_len) == 0,
+                  "pack_seated: the aarch64 image opens with the target's seat");
+            check_eq_u64((uint64_t)arm_band_off,
+                         (uint64_t)pymergetic_rxf_intrinsic_core_align_up(arm_em.code_len),
+                         "pack_seated: the band lands behind the aarch64 seat");
+            check(
+                memcmp(arm_image + arm_band_off, ps_band, ps_frontier) == 0,
+                "pack_seated: the band rides behind the aarch64 seat"
+            );
+
+            /* the refusals: a bad text, an unknown arch, a missing room */
+            check(
+                pymergetic_rxf_intrinsic_bootstrap_pack_seated(
+                    ps_image, sizeof(ps_image), ps_band, ps_frontier,
+                    (const uint8_t *)"not a unit", 10u,
+                    PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64, &ps_band_off
+                )
+                    != 0,
+                "pack_seated: a text that does not parse is refused"
+            );
+            check(
+                pymergetic_rxf_intrinsic_bootstrap_pack_seated(
+                    ps_image, sizeof(ps_image), ps_band, ps_frontier,
+                    seat_text, seat_text_len, 99u, &ps_band_off
+                )
+                    != 0,
+                "pack_seated: an unknown arch is refused"
+            );
+            check(
+                pymergetic_rxf_intrinsic_bootstrap_pack_seated(
+                    ps_image, 64u, ps_band, ps_frontier,
+                    seat_text, seat_text_len,
+                    PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64, &ps_band_off
+                )
+                    != 0,
+                "pack_seated: the missing room is refused"
+            );
         }
     }
 

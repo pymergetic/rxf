@@ -80,7 +80,12 @@ def build_and_run(compiler_path: str, flags: list[str], source: Path) -> None:
         assert done.returncode == 0, (
             f"{' '.join(cmd)} failed:\n{done.stdout}\n{done.stderr}"
         )
-        run = subprocess.run([str(binary)], capture_output=True, text=True, check=False)
+        # the C seat proof reads the seat's own source (round 9: the caller
+        # feeds pack_seated the bytes a source object would carry) — run from
+        # the package root so the relative path holds
+        run = subprocess.run(
+            [str(binary)], capture_output=True, text=True, check=False, cwd=str(ROOT)
+        )
         assert run.returncode == 0, f"the bootstrap failed:\n{run.stdout}\n{run.stderr}"
         assert "all samples pass" in run.stdout, run.stdout
 

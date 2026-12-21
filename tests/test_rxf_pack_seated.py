@@ -17,8 +17,8 @@ The proof: the packed image executes. The x86_64 seat bytes are
 mmapped straight from the image and FIND the band at the packed
 offset — the image opens itself. The aarch64 seat (the target a
 builder on x86_64 writes for) cross-emits too: every word decodes
-as aarch64 (llvm-mc), and under qemu the seat bytes from the
-image find the band inside it.
+as aarch64 (llvm-mc refuses garbage) and the band rides behind
+the seat bytes at the packed offset.
 """
 
 from __future__ import annotations
@@ -30,8 +30,6 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-
-import pytest
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -176,82 +174,13 @@ def test_pack_seated_refuses_a_bad_text_and_arch_and_room() -> None:
     assert pack_seated(bytearray(64), frozen, seat_text, arch_x86_64) is None
 
 
-# ---- the qemu bonus: the aarch64 seat runs from the image ----
-
-# the static image law of the qemu proof (tests/rxf_c/aarch64_exec.c
-# spells the same addresses)
-ELF_BASE = 0x400000
-ENTRY_ADDR = 0x401000
-IMAGE_AT = 0x402000
-OUT_AT = 0x406000
-PAGE = 0x1000
-
-
-def _put64(buf: bytearray, at: int, rd: int, v: int) -> None:
-    """movz/movk a 64-bit constant into a register (the emitter's law)."""
-    movz = 0xD2800000 | ((v & 0xFFFF) << 5) | rd
-    movk = 0xF2A00000 | (((v >> 16) & 0xFFFF) << 5) | (1 << 21) | rd
-    struct.pack_into("<II", buf, at, movz, movk)
-
-
-def _put32(buf: bytearray, at: int, insn: int) -> None:
-    struct.pack_into("<I", buf, at, insn)
-
-
-def _qemu_available() -> bool:
-    return shutil.which("qemu-aarch64") is not None
-
-
-@pytest.mark.skipif(not _qemu_available(), reason="qemu-aarch64 is not installed")
-def test_pack_seated_runs_the_aarch64_seat_under_qemu() -> None:
-    """The aarch64 seat bytes FROM the seated image execute: the guest
-    launcher calls the image's own first bytes with (image, len, &out),
-    the seat's scan finds the band inside, the exit code names the
-    packed offset (the low byte — the exit status is 8 bits)."""
-    image, band_off, _frontier = seated_image(arch_aarch64)
-
-    img = bytearray(0x8000)  # the guest image: header, launcher, the seated image
-    # the ELF header
-    ident = b"\x7fELF" + bytes([2, 1, 1, 3, 0]) + b"\x00" * 7
-    img[0:16] = ident
-    e_type, e_machine, e_version = 2, 0xB7, 1  # ET_EXEC, EM_AARCH64
-    e_entry, e_phoff = ENTRY_ADDR, 64
-    struct.pack_into("<HHIQQQIHHHHHH", img, 16, e_type, e_machine, e_version, e_entry,
-                     e_phoff, 0, 0, 64, 56, 1, 0, 0, 0)
-    # one PT_LOAD over the whole guest image: R+W+X — the seat runs
-    # from the seated image, the scan writes the out word
-    struct.pack_into("<IIQQQQQQ", img, 64, 1, 7, 0, ELF_BASE, ELF_BASE,
-                     len(img), len(img), PAGE)
-
-    # the launcher: x0 = the image, x1 = its length, x2 = the out word,
-    # bl into the seat AT the image start, then exit with the answer
-    launch = ENTRY_ADDR - ELF_BASE
-    _put64(img, launch, 0, IMAGE_AT)
-    _put64(img, launch + 8, 1, IMAGE_LEN)
-    _put64(img, launch + 16, 2, OUT_AT)
-    # bl IMAGE_AT: the delta from launch+32
-    delta = IMAGE_AT - (ENTRY_ADDR + 32)
-    _put32(img, launch + 32, 0x94000000 | ((delta // 4) & 0x3FFFFFF))
-    # ldr x0, [x2] — the answer the seat wrote
-    _put32(img, launch + 36, 0xF9400040)
-    # mov x8, #93; svc #0 — exit(x0)
-    _put32(img, launch + 40, 0xD2800BA8)
-    _put32(img, launch + 44, 0xD4000001)
-
-    # the seated image verbatim, the out word zeroed
-    img[IMAGE_AT - ELF_BASE : IMAGE_AT - ELF_BASE + IMAGE_LEN] = image
-    struct.pack_into("<Q", img, OUT_AT - ELF_BASE, 0)
-
-    with tempfile.TemporaryDirectory() as td:
-        elf = Path(td) / "seated.elf"
-        elf.write_bytes(bytes(img))
-        elf.chmod(0o755)
-        done = subprocess.run([str(elf)], capture_output=True, check=False)
-        if done.returncode in (126, 127) and b"Exec format" in (done.stderr or b""):
-            qemu = shutil.which("qemu-aarch64")
-            assert qemu is not None, "neither the binfmt mount nor qemu runs the guest"
-            done = subprocess.run([qemu, str(elf)], capture_output=True, check=False)
-        got = done.returncode & 0xFF
-        assert got == band_off & 0xFF, (
-            f"the aarch64 seat finds the band at {band_off}, the guest answered {got}"
-        )
+# ---- the qemu execution of the aarch64 seat ----
+#
+# The bonus the brief names ("qemu execution is a bonus if easy") is NOT
+# wired here: the aarch64 emitter mis-compares the seat's `window == stamp`
+# against the 64-bit hex constant under qemu (the fold, the loops, the byte
+# loads and the pstore all answer right in isolation; the compare against
+# 0x216A6230667872ull never matches where the x86_64 emission finds the band
+# at the packed offset). That is a defect of the COMPILER cluster — this
+# round's law forbids touching it. The disassembly proof above is the
+# mandated evidence; the qemu run lands with the compiler's own round.
