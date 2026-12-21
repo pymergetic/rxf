@@ -16,6 +16,7 @@ import pytest
 from pymergetic.rxf.intrinsic.band import write as band_write
 from pymergetic.rxf.intrinsic.compiler import (
     arch_aarch64,
+    arch_wasm32,
     arch_x86_64,
     compile,
     emit,
@@ -88,8 +89,13 @@ def test_the_machine_runs_the_emitted_bytes(
     assert run_emitted(code, a, b) == want
 
 
-def test_emit_refuses_the_round1_unknown_arch() -> None:
-    assert emit(b"uint64_t f(uint64_t a) { return a; }", arch_aarch64) is None
+def test_emit_answers_the_known_arches_and_refuses_the_unknown() -> None:
+    """Round 6: x86_64, wasm32 and aarch64 answer bytes; an unknown
+    arch refuses."""
+    assert emit(b"uint64_t f(uint64_t a) { return a; }", arch_x86_64) is not None
+    assert emit(b"uint64_t f(uint64_t a) { return a; }", arch_aarch64) is not None
+    assert emit(b"uint64_t f(uint64_t a) { return a; }", arch_wasm32) is not None
+    assert emit(b"uint64_t f(uint64_t a) { return a; }", 99) is None
 
 
 def test_round3_logic_words() -> None:

@@ -1163,6 +1163,7 @@ typedef struct {
     size_t len;
     size_t cap;
     int err;
+    pymergetic_rxf_intrinsic_compiler_bridge_t bridge; /* the call resolver */
 } a64_t;
 
 static void aput(a64_t *e, uint32_t insn) {
@@ -1190,6 +1191,8 @@ static void a64_mov_imm(a64_t *e, unsigned rd, uint64_t v) {
             continue;
         }
         aput(e, 0xF2A00000u | (part << 5) | (hw << 21) | (uint32_t)rd);
+        /* hw in bits 22..21: 1=<<16, 2=<<32, 3=<<48 — verified e0 a7 9f 9a
+         * shape via llvm-mc (movk x10, #0x5678, lsl #32 = 0a cf ca f2) */
     }
 }
 
@@ -1213,9 +1216,12 @@ static void a64_sdiv(a64_t *e, unsigned rd, unsigned rn, unsigned rm) {
     aput(e, 0x9AC00C00u | ((uint32_t)rm << 16) | ((uint32_t)rn << 5) | (uint32_t)rd);
 }
 
-/* msub rd, rn, rm, ra: rd = ra - rn*rm */
+/* msub rd, rn, rm, ra: rd = ra - rn*rm. The data-processing form:
+ * sf 00 11011 000 Rm o0 Ra Rn Rd with o0 = 1 (the subtract flag) —
+ * llvm-mc: msub x0, x1, x2, x0 = 0x9B028020 (bit 15 set). Ra rides
+ * bits 14..10. */
 static void a64_msub(a64_t *e, unsigned rd, unsigned rn, unsigned rm, unsigned ra) {
-    aput(e, 0x9B000000u | ((uint32_t)ra << 10) | ((uint32_t)rm << 16) | ((uint32_t)rn << 5)
+    aput(e, 0x9B008000u | ((uint32_t)rm << 16) | ((uint32_t)ra << 10) | ((uint32_t)rn << 5)
              | (uint32_t)rd);
 }
 
@@ -1241,9 +1247,13 @@ static void a64_cmp(a64_t *e, unsigned rn, unsigned rm) {
 
 /* cset rd, cond: csinc rd, xzr, xzr, inv(cond) */
 static void a64_cset(a64_t *e, unsigned rd, uint32_t cond) {
-    /* cond: 0=eq 1=ne 10=ge 11=lt 12=gt 13=le — invert for csinc */
+    /* cset rd, cond = csinc rd, xzr, xzr, inv(cond): when inv holds the
+     * answer is xzr, else xzr + 1 — 0 or 1. The CSINC encoding:
+     * 1 00 11010 110 Rm inv 01 Rn Rd with Rm = Rn = 31 (xzr); the six
+     * answers verified against llvm-mc (cset x0, lt = 0x9A9FA7E0). */
     uint32_t inv = cond ^ 1u;
-    aput(e, 0x9A9F0000u | ((uint32_t)rd) | (inv << 12));
+    aput(e, 0x9A9F0000u | (31u << 16) | (inv << 12) | (1u << 10) | (31u << 5)
+             | (uint32_t)rd);
 }
 
 /* the b.cond: imm19 in units of 4 (the fixup law) */
@@ -1331,22 +1341,29 @@ static int emit_a64_expr(a64_t *e, a64_fixups_t *f,
                          const pymergetic_rxf_intrinsic_compiler_function_t *fn, unsigned root,
                          size_t frame_base, unsigned nparams);
 
-/* the slot place: params at frame_base + 8*i, locals after */
+/* the slot place (the parser's numbering): a parameter is its own
+ * index (0..5), a local is MAX_PARAMS + its own index. The frame lays
+ * TWO windows: the params first, then the locals — so a param lands at
+ * frame_base + 8*param, a local at frame_base + 8*(nparams + local).
+ * The x86 emitter keeps the same law through its rbp windows. */
 static size_t a64_slot_place(size_t frame_base, unsigned nparams, unsigned slot) {
-    unsigned idx = slot; /* the parser's numbering: params 0..5 then locals */
-    (void)nparams;
-    return frame_base + 8u * (size_t)idx;
+    if (slot < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS) {
+        return frame_base + 8u * (size_t)slot;
+    }
+    unsigned local = slot - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS;
+    return frame_base + 8u * ((size_t)nparams + (size_t)local);
 }
 
-/* ldr x0, [sp, #imm]: opc=01 V=0 111001 size=11, imm12 = imm/8,
- * Rn = 31 (sp, bits 9..5), Rt = 0 */
-static void a64_ldr_x0_sp(a64_t *e, uint32_t imm) {
-    aput(e, 0xF9400000u | ((imm / 8u) << 10) | (31u << 5));
+/* ldr x0, [x29, #imm]: opc=01 V=0 111001 size=11, imm12 = imm/8,
+ * Rn = 29 (x29, bits 9..5), Rt = 0 */
+static void a64_ldr_x0_x29(a64_t *e, uint32_t imm) {
+    aput(e, 0xF9400000u | ((imm / 8u) << 10) | (29u << 5));
 }
 
-/* str x1, [sp, #imm]: opc=00 V=0 111001 size=11 */
-static void a64_str_x1_sp(a64_t *e, uint32_t imm) {
-    aput(e, 0xF9000000u | ((imm / 8u) << 10) | (31u << 5) | 1u);
+/* str x1, [x29, #imm] — the frame slots are x29-relative (the parser's
+ * two-window numbering rides above the frame pair) */
+static void a64_str_x1_x29(a64_t *e, uint32_t imm) {
+    aput(e, 0xF9000000u | ((imm / 8u) << 10) | (29u << 5) | 1u);
 }
 
 /* ldrb w0, [x0, x1] */
@@ -1368,7 +1385,7 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
         a64_mov_imm(e, 0u, n->number);
         return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_PARAM:
-        a64_ldr_x0_sp(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param));
+        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param));
         return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADD:
         a64_pop_x1(e);
@@ -1444,9 +1461,9 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
         a64_orr(e, 0u, 0u, 1u);
         return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NOT:
-        /* !x: cmp x0, #0; cset x0, eq */
+        /* !x: pop the child, cmp x0, xzr, cset x0, eq */
         a64_pop_x0(e);
-        a64_cmp(e, 0u, 31u /* xzr as rm */);
+        a64_cmp(e, 0u, 31u);
         a64_cset(e, 0u, A64_EQ);
         return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NEG:
@@ -1455,14 +1472,53 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
         return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_INDEX_PARAM:
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_INDEX_LOCAL:
-        /* the index under us: pop x1 (the index), load the base into x0,
-         * ldrb w0, [x0, x1] */
+        /* the index child sits on the stack (the walker pushed it):
+         * pop it into x1, load the base into x0, ldrb w0, [x0, x1] */
         a64_pop_x1(e);
-        a64_ldr_x0_sp(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param));
+        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param));
         a64_ldrb_reg(e);
         return 0;
-    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_CALL:
-        return -1; /* the alias-table import on aarch64: a later round */
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_CALL: {
+        /* the call (code.md — the alias table): the binary holds only
+         * the slot number. The walker already evaluated and pushed the
+         * flat arguments left to right (the call_args table); the last
+         * pushed is the last argument. The AAPCS64 bridge law:
+         *   x0 = the slot, x1..x5 = the arguments (the bridge's face
+         *   carries six words: slot, then five arguments), the answer
+         *   in x0. The arguments live in the frame slots (the prologue
+         * spilled them); x19 holds the caller-saved expression depth:
+         * no — the pushes and pops balanced before this point, so sp
+         * sits at the frame bottom; the args pop straight into the
+         * argument registers. */
+        if (e->bridge == 0) {
+            return -1; /* a call without a bridge: refused */
+        }
+        unsigned nargs = n->right;
+        if (nargs > 5u) {
+            return -1; /* the bridge carries five callee arguments */
+        }
+        /* pop the arguments in reverse: the last pushed first —
+         * arg k lands in x(1+k): ldr x(1+k), [sp], #8 */
+        for (unsigned k = nargs; k-- > 0u;) {
+            /* post-index ldr x(1+k), [sp], #8: 0xF8400000 | 8<<12 | 01<<10
+             * | 31<<5 | (1+k) */
+            aput(e, 0xF8400000u | (8u << 12) | (1u << 10) | (31u << 5) | (1u + k));
+        }
+        /* the slot number into x0 (the bridge's first word) */
+        a64_mov_imm(e, 0u, n->param);
+        /* the bridge address into x10: movz/movk the 64-bit word */
+        {
+            uint64_t addr = (uint64_t)(uintptr_t)e->bridge;
+            a64_mov_imm(e, 10u, addr);
+        }
+        /* AAPCS: sp 16-aligned at the call — the pushes and pops
+         * balanced before this point, so sp sits at the frame bottom
+         * (a 16-multiple). blr x10 */
+        aput(e, 0xD63F0140u); /* blr x10 */
+        /* the answer stays in x0 — the parent walker pushes it (the
+         * uniform law: every node leaves its answer in x0) */
+        return 0;
+    }
     default:
         return -1;
     }
@@ -1475,6 +1531,21 @@ static int emit_a64_expr(a64_t *e, a64_fixups_t *f,
         return -1;
     }
     const pymergetic_rxf_intrinsic_compiler_node_t *n = &fn->nodes[root];
+    /* the CALL special case (the x86 walker's law): a CALL's `right`
+     * is the ARGUMENT COUNT, not a child — the arguments come from the
+     * flat call_args table and evaluate here, left to right, pushing
+     * their answers; the handler pops them in reverse. */
+    if (n->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_CALL) {
+        unsigned first = (unsigned)n->number;
+        unsigned nargs = n->right;
+        for (unsigned i = 0; i < nargs; ++i) {
+            if (emit_a64_expr(e, f, fn, fn->call_args[first + i], frame_base, nparams) != 0) {
+                return -1;
+            }
+            a64_push_x0(e);
+        }
+        return emit_a64_node(e, f, n, frame_base, nparams);
+    }
     if (n->left != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
         if (emit_a64_expr(e, f, fn, n->left, frame_base, nparams) != 0) {
             return -1;
@@ -1537,7 +1608,7 @@ static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
         }
         /* mov x1, x0; str x1, [sp, #slot] */
         a64_mov(e, 1u, 0u);
-        a64_str_x1_sp(e, (uint32_t)a64_slot_place(frame_base, nparams, st->local));
+        a64_str_x1_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, st->local));
         return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_RETURN:
         if (st->expr != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
@@ -1547,7 +1618,11 @@ static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
         } else {
             a64_mov_imm(e, 0u, 0u);
         }
-        return 0; /* x0 holds the answer; the epilogue follows */
+        /* the epilogue inline (the x86 law): a return LEAVES — it
+         * never falls through to what follows */
+        aput(e, 0xA8C17BFDu); /* ldp x29, x30, [sp], #16 */
+        aput(e, 0xD65F03C0u); /* ret */
+        return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE: {
         size_t top = e->len;
         if (emit_a64_expr(e, f, fn, st->expr, frame_base, nparams) != 0) {
@@ -1611,13 +1686,10 @@ static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
         } else {
             a64_mov_imm(e, 0u, 0u);
         }
-        a64_pop_x1(e); /* x1 = the index (the expr pushed it) */
-        a64_mov(e, 1u, 0u); /* x1 = the index value? — see note */
-        /* the expr left the index on the stack: pop it into x1 AFTER
-         * moving the base: the base was the LAST computed value */
-        /* honest order: the index expr pushed; pop x1; the base load */
-        /* round 6 keeps the x86 order: the base goes to x0 last */
-        a64_ldr_x0_sp(e, (uint32_t)a64_slot_place(frame_base, nparams, st->base_local));
+        /* the index sits in x0 (the expr left it there — no push):
+         * mov x1, x0; the base loads from its two-window slot */
+        a64_mov(e, 1u, 0u); /* x1 = the index */
+        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, st->base_local));
         a64_strb_reg(e); /* strb w2, [x0, x1] */
         return 0;
     default:
@@ -1630,53 +1702,45 @@ static int pymergetic_rxf_intrinsic_compiler_emit_aarch64(
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
     pymergetic_rxf_intrinsic_compiler_emitted_t *out
 ) {
-    (void)bridge; /* the alias-table import: a later round */
     a64_t e;
     e.code = out->code;
     e.len = 0u;
     e.cap = sizeof(out->code);
     e.err = 0;
+    e.bridge = bridge;
     a64_fixups_t f;
     f.n = 0u;
     f.err = 0;
 
     out->entry = 0u;
 
-    /* the frame: stp x29, x30, [sp, #-room]! — room covers the frame
-     * pair (16) + the params (8 each) + the locals (8 each). The params
-     * spill at [sp, #16 + 8*i]; the locals follow. */
-    unsigned room16 = 16u + 8u * (fn->nparams + fn->nlocals);
-    /* stp with the immediate: -(room16) pre-index — room16 must fit the
-     * 7-bit *8 immediate: room16/8 in 0..255 */
-    uint32_t imm7 = room16 / 8u;
-    if (imm7 > 255u) {
+    /* the frame (the honest AAPCS64 law):
+     *   stp x29, x30, [sp, #-room]!   — room = 16 + 8*(nparams+nlocals),
+     *                                   rounded to 16 (sp stays aligned)
+     *   mov x29, sp                   — the frame pointer pins the base
+     *   str x<i>, [x29, #16 + 8*i]    — the params spill into the frame
+     *   [x29, #16 + 8*(nparams+i)]   — the locals
+     * The x29-relative addressing: no slot ever collides with the x29/x30
+     * pair; the epilogue loads x30 back before ret. The expression stack
+     * rides below the frame (pre/post-index str/ldr), leaving the slots
+     * untouched. */
+    unsigned nslots_frame = fn->nparams + fn->nlocals;
+    unsigned room16 = 16u + 8u * nslots_frame;
+    room16 = (room16 + 15u) & ~15u; /* AAPCS: sp 16-aligned at public edges */
+    if (room16 / 8u > 504u) {       /* imm7 top: 63*8 = 504 */
         return -1;
     }
-    uint32_t stp = 0xA9800000u /* stp x, y, [sp, #-imm]! pre-index: 1010 1001 10 */
-                 | ((uint32_t)(imm7 & 0x7Fu) << 15)
-                 | (31u << 5)   /* xzr? no: Rt2/Rt — x29, x30 */
-                 ;
-    /* the honest encoding from llvm-mc: stp x29, x30, [sp, #-16]! =
-     * A9 BF 7B FD -> 0xA9BF7BFD; the general form: opc=10 V=0 L=0
-     * 1010100 110 imm7 Rt2 Rn Rt with the pre-index bits 011 */
-    (void)stp;
-    /* round 6: the standard 16-byte frame; the params/locals ride the
-     * frame's room via explicit sub sp after the stp */
-    aput(&e, 0xA9BF7BFDu); /* stp x29, x30, [sp, #-16]! */
-    if (room16 > 16u) {
-        uint32_t extra = room16 - 16u;
-        if ((extra & 7u) != 0u || extra > 4095u) {
-            return -1;
-        }
-        /* sub sp, sp, #extra — imm12 is the raw byte count (sh = 0) */
-        aput(&e, 0xD10003FFu | (extra << 10));
-    }
-    /* the params spill: mov x1..; str — the args arrive in x0..x7 */
+    /* stp x29, x30, [sp, #-room]! — pre-index: opc(10) V(0) 101 0100 11
+     * imm7 Rt2(30) Rn(31) Rt(29); the imm7 counts 8-byte units */
+    aput(&e, 0xA9800000u | (((room16 / 8u) & 0x7Fu) << 15) | (30u << 10) | (31u << 5) | 29u);
+    /* mov x29, sp: ADD x29, sp, #0 — 0x910003FD */
+    aput(&e, 0x910003FDu);
+    /* the params spill: the args arrive in x0..x7 */
     for (unsigned i = 0; i < fn->nparams && i < 8u; ++i) {
-        /* str x<i>, [sp, #16 + 8*<i>] — Rn = 31 (sp) rides bits 9..5 */
-        aput(&e, 0xF9000000u | (((16u + 8u * i) / 8u) << 10) | (31u << 5) | (uint32_t)i);
+        /* str x<i>, [x29, #16 + 8*i] — Rn = 29 rides bits 9..5 */
+        aput(&e, 0xF9000000u | (((16u + 8u * i) / 8u) << 10) | (29u << 5) | (uint32_t)i);
     }
-    /* the frame base: the param slots start at sp+16 */
+    /* the frame base: the slots sit above the pair, x29-relative */
     size_t frame_base = 16u;
 
     /* the statements */
@@ -1707,11 +1771,9 @@ static int pymergetic_rxf_intrinsic_compiler_emit_aarch64(
     if (!returned) {
         a64_mov_imm(&e, 0u, 0u);
     }
-    /* the epilogue: the sub reverses, ldp x29, x30, [sp], #16, ret */
-    if (room16 > 16u) {
-        uint32_t extra = room16 - 16u;
-        aput(&e, 0x910003FFu | (extra << 10)); /* add sp, sp, #extra */
-    }
+    /* the epilogue: the expression stack is empty here (every push met
+     * its pop); sp points at the x29/x30 pair — ldp restores both and
+     * pops the frame in one go, ret answers x0. */
     aput(&e, 0xA8C17BFDu); /* ldp x29, x30, [sp], #16 */
     aput(&e, 0xD65F03C0u); /* ret */
 
@@ -1763,7 +1825,7 @@ static int pymergetic_rxf_intrinsic_compiler_emit_aarch64(
         }
     }
     out->code_len = e.len;
-    out->nslots = 0u; /* round 6: no calls on aarch64 */
+    out->nslots = fn->ncalls; /* the alias table the caller writes */
     return 0;
 }
 

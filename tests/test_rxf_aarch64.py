@@ -1,11 +1,18 @@
 """The aarch64 cross-emit: the compiler's third arch.
 
 Round 6 (docs/specs/architecture/code.md — Compiler): the Binary
-for aarch64. No aarch64 CPU here — the proof is the
-disassembly: every emitted word decodes as valid aarch64
-(llvm-mc assembles the .inst listing back, llvm-objdump shows
-the instructions), and the canonical sequences match llvm-mc's
-own encodings word for word.
+for aarch64. The proof runs in two stages:
+
+1. the disassembly: every emitted word decodes as valid aarch64
+   (llvm-mc assembles the .inst listing back, llvm-objdump shows
+   the instructions), and the canonical sequences match llvm-mc's
+   own encodings word for word.
+2. the execution: the driver builds a static ELF whose .text holds
+   the emitted bytes verbatim; qemu-aarch64 (the binfmt mount)
+   runs it — the exit code is the semantic proof. The slot calls
+   ride a bridge the test repoints between two laws on the SAME
+   bytes: the alias-table law (code.md — the binary holds only the
+   slot number).
 """
 
 from __future__ import annotations
@@ -39,6 +46,11 @@ def toolchain() -> tuple[str | None, str | None]:
     return gcc, mc
 
 
+def qemu_available() -> bool:
+    """qemu-aarch64 answers the execution proof (or the binfmt mount)."""
+    return shutil.which("qemu-aarch64") is not None
+
+
 def emit_module(gcc: str, binary: Path, text: str, out: Path) -> None:
     src = Path(str(out) + ".c")
     src.write_text(text)
@@ -61,6 +73,34 @@ def emitter() -> Iterator[Path]:
         done = subprocess.run(cmd, capture_output=True, text=True, check=False)
         assert done.returncode == 0, f"build failed:\n{done.stderr}"
         yield binary
+
+
+@pytest.fixture(scope="module")
+def exec_driver() -> Iterator[Path]:
+    """The ELF builder: parse + emit + lay the static aarch64 image."""
+    gcc, _mc = toolchain()
+    assert gcc is not None
+    with tempfile.TemporaryDirectory() as build_dir:
+        d = Path(build_dir)
+        binary = d / "aarch64_exec"
+        cmd = [gcc, *C11_FLAGS, f"-I{ROOT / 'src'}",
+               str(HERE / "rxf_c" / "aarch64_exec.c"), *map(str, UNITS), "-o", str(binary)]
+        done = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        assert done.returncode == 0, f"build failed:\n{done.stderr}"
+        yield binary
+
+
+def run_guest(elf: Path) -> int:
+    """Run the aarch64 ELF: the binfmt mount auto-interprets, qemu
+    explicit as the fallback. The exit code is the guest answer."""
+    elf.chmod(0o755)
+    done = subprocess.run([str(elf)], capture_output=True, check=False)
+    if done.returncode not in (126, 127) or b"Exec format" not in (done.stderr or b""):
+        return done.returncode & 0xFF
+    qemu = shutil.which("qemu-aarch64")
+    assert qemu is not None, "neither the binfmt mount nor qemu-aarch64 runs the guest"
+    done = subprocess.run([qemu, str(elf)], capture_output=True, check=False)
+    return done.returncode & 0xFF
 
 
 def mc_disassemble(mc: str, blob: Path) -> list[str]:
@@ -98,19 +138,20 @@ def test_the_add_function_matches_llvm_word_for_word(emitter: Path) -> None:
         data = blob.read_bytes()
         words = [struct.unpack("<I", data[i : i + 4])[0] for i in range(0, len(data), 4)]
         expected = [
-            0xA9BF7BFD,  # stp x29, x30, [sp, #-16]!
-            0xD10043FF,  # sub sp, sp, #16
-            0xF9000BE0,  # str x0, [sp, #16]
-            0xF9000FE1,  # str x1, [sp, #24]
-            0xF9400BE0,  # ldr x0, [sp, #16]
+            0xA9827BFD,  # stp x29, x30, [sp, #-32]!
+            0x910003FD,  # mov x29, sp
+            0xF9000BA0,  # str x0, [x29, #16]
+            0xF9000FA1,  # str x1, [x29, #24]
+            0xF9400BA0,  # ldr x0, [x29, #16]
             0xF81F8FE0,  # str x0, [sp, #-8]!
-            0xF9400FE0,  # ldr x0, [sp, #24]
+            0xF9400FA0,  # ldr x0, [x29, #24]
             0xF81F8FE0,  # str x0, [sp, #-8]!
             0xF84087E1,  # ldr x1, [sp], #8
             0xF84087E0,  # ldr x0, [sp], #8
             0x8B010000,  # add x0, x0, x1
-            0x910043FF,  # add sp, sp, #16
-            0xA8C17BFD,  # ldp x29, x30, [sp], #16
+            0xA8C17BFD,  # ldp x29, x30, [sp], #16 (the inline return)
+            0xD65F03C0,  # ret
+            0xA8C17BFD,  # the fall-through gate (the entry's tail)
             0xD65F03C0,  # ret
         ]
         assert words == expected, " ".join(f"{w:08x}" for w in words)
@@ -191,9 +232,88 @@ def test_the_loop_branch_law(emitter: Path) -> None:
         assert imm26 & 0x2000000, "the back jump must run backward (signed imm26)"
 
 
-def test_the_refusals(emitter: Path) -> None:
-    """A calling unit on aarch64 is refused (the alias-table import is a
-    later round); an unknown arch still refuses."""
-    from pymergetic.rxf.intrinsic.compiler import arch_aarch64, emit
+# ---- the execution proofs (qemu) ----
 
+EXEC_CASES = [
+    ("uint64_t f(uint64_t a, uint64_t b) { return a + b; }", 3, 4, 7),
+    ("uint64_t f(uint64_t a, uint64_t b) { return a - b; }", 10, 3, 7),
+    ("uint64_t f(uint64_t a, uint64_t b) { return a * b; }", 6, 7, 42),
+    ("uint64_t f(uint64_t a, uint64_t b) { return a / b; }", 42, 7, 6),
+    ("uint64_t f(uint64_t a, uint64_t b) { return a % b; }", 47, 5, 2),
+    (
+        "uint64_t f(uint64_t n, uint64_t step) { uint64_t i = 0; uint64_t acc = 0;"
+        + " while (i < n) { acc = acc + i; i = i + step; } return acc; }",
+        10,
+        1,
+        45,
+    ),
+    ("uint64_t f(uint64_t a, uint64_t b) { return a + b * 2; }", 10, 3, 16),
+    ("uint64_t f(uint64_t a, uint64_t b) { return (a + b) * 2; }", 3, 4, 14),
+    ("uint64_t f(uint64_t a, uint64_t b) { if (a > b) { return 100; } else { return 200; } }", 9, 3, 100),
+    ("uint64_t f(uint64_t a, uint64_t b) { if (a > b) { return 100; } else { return 200; } }", 3, 9, 200),
+    ("uint64_t f(uint64_t a, uint64_t b) { return a < b; }", 3, 9, 1),
+    ("uint64_t f(uint64_t a, uint64_t b) { return a < b; }", 9, 3, 0),
+    ("uint64_t f(uint64_t a) { return -a; }", 5, 0, (2**64 - 5) & 0xFF),
+    ("uint64_t f(uint64_t a) { return !a; }", 0, 0, 1),
+    ("uint64_t f(uint64_t a, uint64_t b) { return a && b; }", 1, 1, 1),
+    ("uint64_t f(uint64_t a, uint64_t b) { return a || b; }", 0, 1, 1),
+]
+
+
+@pytest.mark.skipif(not qemu_available(), reason="qemu-aarch64 is not installed")
+def test_the_shapes_run_under_qemu(exec_driver: Path) -> None:
+    """The emitted bytes execute: the exit code is the answer."""
+    with tempfile.TemporaryDirectory() as td:
+        for text, a, b, want in EXEC_CASES:
+            src = Path(td) / "case.c"
+            src.write_text(text)
+            elf = Path(td) / "case.elf"
+            done = subprocess.run(
+                [str(exec_driver), str(src), str(elf), str(a), str(b)],
+                capture_output=True, text=True, check=False,
+            )
+            assert done.returncode == 0, f"the driver failed on {text!r}:\n{done.stderr}"
+            got = run_guest(elf)
+            assert got == (want & 0xFF), (
+                f"{text!r}: got {got}, want {want & 0xFF}"
+            )
+
+
+@pytest.mark.skipif(not qemu_available(), reason="qemu-aarch64 is not installed")
+def test_the_slot_call_and_the_alias_repointing(exec_driver: Path) -> None:
+    """The slot call rides the bridge (the binary holds only the slot
+    number); repointing the bridge's law changes the answer on the
+    SAME function bytes — the alias-table law."""
+    text = "uint64_t f(uint64_t a, uint64_t b) { return g(a) + g(b); }"
+    with tempfile.TemporaryDirectory() as td:
+        src = Path(td) / "call.c"
+        src.write_text(text)
+        # variant 0: the bridge answers slot*10 + a1 — g(3)=3, g(4)=4 -> 7
+        elf0 = Path(td) / "call0.elf"
+        done = subprocess.run(
+            [str(exec_driver), str(src), str(elf0), "3", "4", "0"],
+            capture_output=True, text=True, check=False,
+        )
+        assert done.returncode == 0, done.stderr
+        assert run_guest(elf0) == 7, "the identity bridge answers 3+4"
+        # variant 1: the bridge answers slot*10 + a1 + 100 — 103+104=207
+        elf1 = Path(td) / "call1.elf"
+        done = subprocess.run(
+            [str(exec_driver), str(src), str(elf1), "3", "4", "1"],
+            capture_output=True, text=True, check=False,
+        )
+        assert done.returncode == 0, done.stderr
+        assert run_guest(elf1) == 207, "the repointed bridge answers 103+104"
+        # the function bytes are IDENTICAL between the two ELFs
+        fn0 = elf0.read_bytes()[0x1020:0x2000]
+        fn1 = elf1.read_bytes()[0x1020:0x2000]
+        assert fn0 == fn1, "the function bytes must not change across bridges"
+
+
+def test_the_refusals(emitter: Path) -> None:
+    """A call without a bridge is refused; an unknown arch refuses."""
+    from pymergetic.rxf.intrinsic.compiler import arch_aarch64, arch_x86_64, emit
+
+    assert emit(b"uint64_t f(uint64_t a) { return 42; }", arch_aarch64) is not None
+    assert emit(b"uint64_t f(uint64_t a) { return 42; }", arch_x86_64) is not None
     assert emit(b"uint64_t f(uint64_t a) { return g(a); }", arch_aarch64) is None

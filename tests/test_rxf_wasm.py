@@ -188,10 +188,12 @@ def test_the_wasm_expression_shapes() -> None:
 
 def test_the_wasm_refusals() -> None:
     """A calling unit on wasm32 is refused (the import round is later);
-    aarch64 still refuses (the third arch is the next round)."""
+    aarch64 answers bytes (round 6 cross-emits) and refuses a call
+    without a bridge like every seat."""
     from pymergetic.rxf.intrinsic.compiler import arch_aarch64, arch_wasm32, emit
 
     # a calling unit
     assert emit(b"uint64_t f(uint64_t a) { return g(a); }", arch_wasm32) is None
-    # aarch64: refused
-    assert emit(b"uint64_t f(uint64_t a) { return a; }", arch_aarch64) is None
+    assert emit(b"uint64_t f(uint64_t a) { return g(a); }", arch_aarch64) is None
+    # the shapes answer bytes
+    assert emit(b"uint64_t f(uint64_t a) { return a; }", arch_aarch64) is not None
