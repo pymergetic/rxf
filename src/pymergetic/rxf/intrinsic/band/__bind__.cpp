@@ -14,7 +14,9 @@
 #include "pymergetic/rxf/intrinsic/band/__bind__.hpp"
 
 #include "pymergetic/rxf/intrinsic/band/open.h"
+#include "pymergetic/rxf/intrinsic/band/save.h"
 #include "pymergetic/rxf/intrinsic/band/walk.h"
+#include "pymergetic/rxf/intrinsic/band/write.h"
 
 #include <nanobind/nanobind.h>
 #include <nanobind/make_iterator.h>
@@ -26,7 +28,7 @@ namespace nb = nanobind;
 namespace pymergetic::rxf::intrinsic::band {
 
 void __bind__(nb::module_ &band_m) {
-    band_m.doc() = "The band reader of pymergetic.rxf: open, walk.";
+    band_m.doc() = "The band reader & writer of pymergetic.rxf: open, walk, write, save.";
 
     /* open: check the magic, answer the world words */
     band_m.def(
@@ -53,18 +55,24 @@ void __bind__(nb::module_ &band_m) {
     );
 
     /* walk: step object by object — the reader of last resort.
-     * The binding walks the whole band in one call and answers a
-     * list of steps; the cursor itself stays a C face (the
-     * streaming door for the band's own machines). */
+     * The binding walks from 0 to the frontier in one call and
+     * answers a list of steps; the cursor itself stays a C face
+     * (the streaming door for the band's own machines). The
+     * frontier names where the band ends — the buffer behind it
+     * is not the band. */
     band_m.def(
         "walk",
-        [](nb::bytearray &band) -> nb::object {
-            pymergetic_rxf_intrinsic_band_walk_t cursor = {0, band.size()};
+        [](nb::bytearray &band, nb::handle frontier) -> nb::object {
+            size_t end = static_cast<size_t>(nb::cast<uint64_t>(frontier));
+            if (end > band.size()) {
+                return nb::none();
+            }
+            pymergetic_rxf_intrinsic_band_walk_t cursor = {0, end};
             pymergetic_rxf_intrinsic_band_step_t step;
             nb::list out;
             for (;;) {
                 int rc = pymergetic_rxf_intrinsic_band_walk(
-                    static_cast<const uint8_t *>(band.data()), band.size(), &cursor, &step
+                    static_cast<const uint8_t *>(band.data()), end, &cursor, &step
                 );
                 if (rc == 0) {
                     break; /* the frontier */
@@ -85,7 +93,47 @@ void __bind__(nb::module_ &band_m) {
             return out;
         },
         nb::arg("band"),
-        "Walk the band object by object: gate, size, id — the scan under everything. None on a malformed object."
+        nb::arg("frontier"),
+        "Walk the band from 0 to the frontier: gate, size, id — the scan under everything."
+        " None on a malformed object."
+    );
+
+    /* write: lay one made object onto fresh space at the frontier.
+     * The band buffer must have the room; the binding answers the
+     * new frontier and where the object landed. */
+    band_m.def(
+        "write",
+        [](nb::bytearray &band, nb::handle frontier, nb::bytes &obj) -> nb::object {
+            size_t at = static_cast<size_t>(nb::cast<uint64_t>(frontier));
+            size_t off = 0;
+            if (pymergetic_rxf_intrinsic_band_write(
+                    static_cast<uint8_t *>(band.data()), band.size(), &at,
+                    reinterpret_cast<const uint8_t *>(obj.data()), obj.size(), &off
+                )
+                != 0) {
+                return nb::none();
+            }
+            return nb::make_tuple(off, at);
+        },
+        nb::arg("band"),
+        nb::arg("frontier"),
+        nb::arg("obj"),
+        "Lay one made object at the frontier: answers (off, new_frontier). None when the room is missing."
+    );
+
+    /* save: freeze the band — the pairs from a walk, world.size */
+    band_m.def(
+        "save",
+        [](nb::bytearray &band, nb::handle frontier) -> bool {
+            return pymergetic_rxf_intrinsic_band_save(
+                       static_cast<uint8_t *>(band.data()), band.size(),
+                       static_cast<size_t>(nb::cast<uint64_t>(frontier))
+                   )
+                == 0;
+        },
+        nb::arg("band"),
+        nb::arg("frontier"),
+        "Rebuild the root's index pairs from a walk and freeze world.size. False when it fails."
     );
 }
 

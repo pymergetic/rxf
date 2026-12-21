@@ -2,10 +2,10 @@
 
 Stage 1 (docs/specs/architecture/plan.md — Build order) carried the
 six byte/bit doors: measure, word_get, word_set, len_get,
-bytes_get, bytes_set — pure byte/bit work on a band buffer,
-testable against the docs. Stage 2 adds find (the name walk: a
-path of names to the object that carries it). init, call and make
-are Stage 3+ (they need the index, the bind, the seat).
+bytes_get, bytes_set. Stage 2 added find (the name walk). Stage 3
+adds make (write an object from a spec) and call (the bind: name
+→ Impl → binary → entry, with pin). init (the seat hand-off) is
+Stage 4.
 
 The python face exports what the binding of this package has and
 nothing else (tests/test_rxf_scheme.py holds the law): the
@@ -25,12 +25,16 @@ bytes_payload = _core.bytes_payload
 bytes_set = _core.bytes_set
 bytes_set_name = _core.bytes_set_name
 bytes_set_payload = _core.bytes_set_payload
+call_live = _core.call_live
+call_pin = _core.call_pin
+call_unpin = _core.call_unpin
 find = _core.find
 len_get = _core.len_get
 len_name = _core.len_name
 len_payload = _core.len_payload
 len_size = _core.len_size
 len_trash = _core.len_trash
+make = _core.make
 measure = _core.measure
 word_get = _core.word_get
 word_set = _core.word_set
@@ -42,12 +46,16 @@ __all__ = [
     "bytes_set",
     "bytes_set_name",
     "bytes_set_payload",
+    "call_live",
+    "call_pin",
+    "call_unpin",
     "find",
     "len_get",
     "len_name",
     "len_payload",
     "len_size",
     "len_trash",
+    "make",
     "measure",
     "word_get",
     "word_set",

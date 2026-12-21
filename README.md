@@ -5,11 +5,13 @@ architecture docs: the seed tree, the code story, the intrinsics list
 and the build plan live under
 [`docs/specs/architecture/`](docs/specs/architecture/index.md).
 
-**Stage 2 is implemented**: the six core doors — `measure`,
-`word_get`, `word_set`, `len_get`, `bytes_get`, `bytes_set` — and
-the band reader — `band.open` (magic, world words),
-`band.walk` (the scan under everything), `find` (a dotted path to
-the object) — proved on four seats: C11, C++20, nanobind and python.
+**Stage 3 is implemented**: the core doors and the band reader,
+plus the writer — `make` (write an object from a spec), `call`
+(the bind: name → Impl → binary → entry, with pin),
+`band.write`/`band.save` (lay and freeze), `index.lookup/next/
+build` (the id→offset fast door, the id frontier, the pairs) —
+the whole write-read cycle, proved on four seats: C11, C++20,
+nanobind and python.
 
 ## Layout
 
@@ -36,5 +38,5 @@ make -C docs/specs serve
 ```
 
 The C seats build on the fly from the same doc samples
-(`tests/rxf_c/core_doors.c` as C11, `core_doors.cpp` as C++20,
-`band_reader.c`/`.cpp` for the reader).
+(`tests/rxf_c/core_doors.{c,cpp}`, `band_reader.{c,cpp}`,
+`band_writer.{c,cpp}`).

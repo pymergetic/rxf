@@ -146,7 +146,7 @@ def test_open_refuses_the_wrong_stamp() -> None:
 
 def test_walk_visits_every_object() -> None:
     band, off_pymergetic, off_rxf = sample_band()
-    steps = band_walk(band)
+    steps = band_walk(band, len(band))
     assert isinstance(steps, list)
     assert [s["off"] for s in steps] == [0, off_pymergetic, off_rxf]
     assert all(s["len"] % 8 == 0 for s in steps)  # every object pads to 8
@@ -157,7 +157,7 @@ def test_walk_visits_every_object() -> None:
 def test_walk_refuses_a_malformed_object() -> None:
     band = bytearray(16)
     band[0] = 0x00  # no anchor: not an object
-    assert band_walk(band) is None
+    assert band_walk(band, len(band)) is None
 
 
 def test_find_resolves_the_paths_of_the_docs() -> None:

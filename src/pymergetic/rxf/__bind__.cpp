@@ -10,6 +10,7 @@
 
 #include "pymergetic/rxf/intrinsic/band/__bind__.hpp"
 #include "pymergetic/rxf/intrinsic/core/__bind__.hpp"
+#include "pymergetic/rxf/intrinsic/index/__bind__.hpp"
 
 namespace nb = nanobind;
 
@@ -19,6 +20,8 @@ NB_MODULE(core, m) {
     nb::module_ intrinsic_m = m.def_submodule("intrinsic", "the floor package");
     nb::module_ core_m = intrinsic_m.def_submodule("core", "the object doors");
     pymergetic::rxf::intrinsic::core::__bind__(core_m);
-    nb::module_ band_m = intrinsic_m.def_submodule("band", "the band reader");
+    nb::module_ band_m = intrinsic_m.def_submodule("band", "the band reader & writer");
     pymergetic::rxf::intrinsic::band::__bind__(band_m);
+    nb::module_ index_m = intrinsic_m.def_submodule("index", "the id & index machinery");
+    pymergetic::rxf::intrinsic::index::__bind__(index_m);
 }

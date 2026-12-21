@@ -19,4 +19,8 @@ namespace pymergetic::rxf::intrinsic::band {
 void __bind__(nanobind::module_ &m);
 }
 
+namespace pymergetic::rxf::intrinsic::index {
+void __bind__(nanobind::module_ &m);
+}
+
 #endif /* PYMERGETIC_RXF_BIND_HPP */

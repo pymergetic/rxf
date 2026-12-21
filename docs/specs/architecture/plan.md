@@ -1,12 +1,13 @@
 # Plan — the tree of the new floor
 
-```{admonition} Status: Stage 0–2 implemented
-The snippet primitives, the ABI faces, the six byte/bit doors
-(measure, word_get, word_set, len_get, bytes_get, bytes_set) and
-the band reader (band.open, band.walk, core.find) are real units,
-proved on all four seats: C11, C++20, nanobind, python. The next
-stage is the writer (Stage 3: make, call, band.write, band.save,
-index.*).
+```{admonition} Status: Stage 0–3 implemented
+The snippet primitives, the ABI faces, the six byte/bit doors,
+the band reader (band.open, band.walk, core.find) and the writer
+(core.make, core.call, band.write, band.save, index.lookup/
+next/build) are real units, proved on all four seats: C11, C++20,
+nanobind, python — the whole write-read cycle runs. The next
+stage is the bootstrap (Stage 4: init, setup, pack, unpack,
+seat).
 ```
 
 The old tree (arena/, object/, ids/, core.cpython-*.so …) belongs to an
@@ -208,7 +209,7 @@ Stage 3: writer                       make, call, band.write, band.save,
                                     (writes objects, builds the index,
                                     saves a complete image; call joins
                                     here — it binds slot → Impl →
-                                    binary, which needs the index)
+                                    binary, which needs the index) ✓
 
        ─── a band exists that carries its own sources ───
 
