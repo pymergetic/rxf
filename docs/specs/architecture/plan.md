@@ -1,10 +1,12 @@
 # Plan — the tree of the new floor
 
-```{admonition} Status: Stage 0–1 implemented
-The snippet primitives, the ABI faces and the six byte/bit doors
-(measure, word_get, word_set, len_get, bytes_get, bytes_set) are
-real units, proved on all four seats: C11, C++20, nanobind,
-python. The next stage is the band reader (Stage 2).
+```{admonition} Status: Stage 0–2 implemented
+The snippet primitives, the ABI faces, the six byte/bit doors
+(measure, word_get, word_set, len_get, bytes_get, bytes_set) and
+the band reader (band.open, band.walk, core.find) are real units,
+proved on all four seats: C11, C++20, nanobind, python. The next
+stage is the writer (Stage 3: make, call, band.write, band.save,
+index.*).
 ```
 
 The old tree (arena/, object/, ids/, core.cpython-*.so …) belongs to an
@@ -199,7 +201,7 @@ Stage 1: core doors                  measure, word_get/set, len_get,
 
 Stage 2: band reader                  band.open, band.walk, find
                                     (reads a band file, walks objects,
-                                    resolves names — needs the core doors)
+                                    resolves names — needs the core doors) ✓
 
 Stage 3: writer                       make, call, band.write, band.save,
                                     index.build/lookup/next

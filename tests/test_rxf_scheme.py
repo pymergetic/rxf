@@ -186,13 +186,9 @@ def binding_of(folder: Path):
 
 
 def test_a_folder_with_a_binding_has_a_python_face_and_its_functions() -> None:
-    core = core_module()
     for folder in bound():
-        name = folder.name
         assert (folder / "__init__.py").exists(), f"{folder}: the python face"
-        assert hasattr(core, name) or name == "core", (
-            f"the extension has no function of `{name}`"
-        )
+        binding_of(folder)  # the extension carries the package's submodule
 
 
 @pytest.mark.parametrize("folder", bound())

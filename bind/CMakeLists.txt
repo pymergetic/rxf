@@ -26,22 +26,27 @@ execute_process(
   COMMAND_ERROR_IS_FATAL ANY)
 find_package(nanobind CONFIG REQUIRED)
 
-# The core doors: one unit per leaf (plan.md — the law).
-add_library(rxf_core STATIC
+# The floor units: one unit per leaf (plan.md — the law).
+add_library(rxf_floor STATIC
   ${RXF_PKG}/intrinsic/core/measure.c
   ${RXF_PKG}/intrinsic/core/word_get.c
   ${RXF_PKG}/intrinsic/core/word_set.c
   ${RXF_PKG}/intrinsic/core/len_get.c
   ${RXF_PKG}/intrinsic/core/bytes_get.c
   ${RXF_PKG}/intrinsic/core/bytes_set.c
+  ${RXF_PKG}/intrinsic/core/find.c
+  ${RXF_PKG}/intrinsic/band/open.c
+  ${RXF_PKG}/intrinsic/band/walk.c
 )
-target_include_directories(rxf_core PUBLIC ${RXF_SRC})
-target_compile_options(rxf_core PRIVATE
+target_include_directories(rxf_floor PUBLIC ${RXF_SRC})
+target_compile_options(rxf_floor PRIVATE
   $<$<COMPILE_LANG_AND_ID:C,GNU,Clang>:-Wall -Wextra -Werror -Wconversion -Wshadow -Wpedantic>)
 
 nanobind_add_module(core NB_STATIC
-  ${RXF_PKG}/intrinsic/core/__bind__.cpp)
-target_link_libraries(core PRIVATE rxf_core)
+  ${RXF_PKG}/__bind__.cpp
+  ${RXF_PKG}/intrinsic/core/__bind__.cpp
+  ${RXF_PKG}/intrinsic/band/__bind__.cpp)
+target_link_libraries(core PRIVATE rxf_floor)
 target_include_directories(core PRIVATE ${RXF_SRC})
 
 set(RXF_EXT_DEST "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
