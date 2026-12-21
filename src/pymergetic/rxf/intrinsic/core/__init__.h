@@ -90,7 +90,8 @@ static inline uint8_t *pymergetic_rxf_intrinsic_core_ptr_add_mut(uint8_t *p, siz
 /* Is a caps bit a word bit? Every set bit of caps 2..7 switches a
  * word on — except `alloc.identity.name_len` (caps 2 bit 3), a
  * prefix field with name bytes at the end (docs/specs/architecture/
- * object/caps/bit-map.md: "prefix, end", not "words"). */
+ * object/caps/bit-map.md: "prefix, end", not "words"). Caps 8 and up
+ * name no word yet; a later floor that names them grows this. */
 static inline int pymergetic_rxf_intrinsic_core_is_word_bit(unsigned caps_k, uint8_t bit) {
     if (caps_k < 2u || caps_k > 7u) {
         return 0;
@@ -105,15 +106,14 @@ static inline int pymergetic_rxf_intrinsic_core_is_word_bit(unsigned caps_k, uin
 /* The header walk (docs/specs/architecture/object/header.md)         */
 /* ------------------------------------------------------------------ */
 
-/* The grammar of the walk: caps bytes 1–5 (gate bits 2–6) and, when
- * the extension says so, caps 6–7 (extension bits 2–3 of the first
- * extension byte). Caps 8–10 are free — the grammar names none
- * (docs/specs/architecture/object/caps/bit-map.md) — so the walk
- * refuses an extension byte that names them, and a second
- * extension byte with it: the chain the image may build ends
- * after one. */
-#define PYMERGETIC_RXF_INTRINSIC_CORE_MAX_EXT 1
-#define PYMERGETIC_RXF_INTRINSIC_CORE_MAX_CAPS 7
+/* The chain is open (header.md — Extension): five more caps bits
+ * per extension byte, "the first takes caps bytes 6–10, the next
+ * 11–15, and so on", the demonstrated reach ends at caps 25 (four
+ * bytes: `84 80 80 40`). The walk holds that whole chain; what it
+ * does with each caps byte is the grammar's business, not the
+ * structure's. MAX follows the demonstrated reach of the docs. */
+#define PYMERGETIC_RXF_INTRINSIC_CORE_MAX_EXT 4
+#define PYMERGETIC_RXF_INTRINSIC_CORE_MAX_CAPS 25
 
 /* The header of an object as the walk sees it: the caps bytes at
  * their number — caps[k-1] is caps byte k, 0 when the header does
@@ -121,18 +121,19 @@ static inline int pymergetic_rxf_intrinsic_core_is_word_bit(unsigned caps_k, uin
  * stand on the band in number order. */
 typedef struct {
     uint8_t gate;   /* byte 0 as loaded */
-    uint8_t ncaps;  /* how many caps bytes the object has, 0..7 */
-    uint8_t caps[PYMERGETIC_RXF_INTRINSIC_CORE_MAX_CAPS]; /* caps 1..7, by number */
+    uint8_t ncaps;  /* how many caps bytes the object has, 0..25 */
+    uint8_t nexts;  /* how many extension bytes the chain has, 0..MAX_EXT */
+    uint8_t caps[PYMERGETIC_RXF_INTRINSIC_CORE_MAX_CAPS]; /* caps 1..25, by number */
 } pymergetic_rxf_intrinsic_core_header_t;
 
 /* How many header bytes the object has: the gate, the extension
- * byte, the caps bytes. Small fields follow at this offset. */
+ * bytes, the caps bytes. Small fields follow at this offset. */
 static inline size_t pymergetic_rxf_intrinsic_core_header_len(
     const pymergetic_rxf_intrinsic_core_header_t *h
 ) {
     size_t n = 1u + (size_t)h->ncaps;
     if ((h->gate & PYMERGETIC_RXF_TYPES_OBJECT_GATE_EXT) != 0u) {
-        n += 1u; /* the chain ends after one byte (see above) */
+        n += (size_t)h->nexts; /* every extension byte of the chain */
     }
     return n;
 }
@@ -140,9 +141,7 @@ static inline size_t pymergetic_rxf_intrinsic_core_header_len(
 /* Read the header of an object: the gate, the extension chain, the
  * caps bytes, in number order. Returns 0 on success. Fails (-1)
  * when the anchor bit is clear, an extension byte has bit 0 or 1
- * set, the chain runs past one byte, or the header names a caps
- * byte the grammar does not know (a reader refuses what it does
- * not know — bit-map.md, Known grammar, unknown bits). */
+ * set, or the chain runs past the demonstrated reach (MAX_EXT). */
 static inline int pymergetic_rxf_intrinsic_core_header_read(
     const uint8_t *obj, pymergetic_rxf_intrinsic_core_header_t *out
 ) {
@@ -152,52 +151,64 @@ static inline int pymergetic_rxf_intrinsic_core_header_read(
     }
     out->gate = gate;
     out->ncaps = 0;
+    out->nexts = 0;
     for (unsigned k = 0; k < PYMERGETIC_RXF_INTRINSIC_CORE_MAX_CAPS; ++k) {
         out->caps[k] = 0u;
     }
 
-    /* the extension byte stands right after the gate, before every
-     * caps byte (header.md — Extension). Bit 2 names caps byte 6,
-     * bit 3 caps byte 7 — 5*k + (bit-1) with k=1. The walk knows
-     * caps 6 and 7; bits 4..6 (caps 8..10) and a set bit 7 (a
-     * second byte) are refused: the grammar names none of them. */
-    uint8_t present[8] = {0}; /* present[k]: caps byte k exists, k = 1..7 */
-    unsigned after_gate = 1u;
-    if ((gate & PYMERGETIC_RXF_TYPES_OBJECT_GATE_EXT) != 0u) {
-        uint8_t ext = pymergetic_rxf_intrinsic_core_byte_get(
-            pymergetic_rxf_intrinsic_core_ptr_add(obj, 1u)
-        );
-        if ((ext & 3u) != 0u) {
-            return -1; /* bits 0/1 are always 0 */
-        }
-        if ((ext & 0x80u) != 0u) {
-            return -1; /* the chain ends after one byte */
-        }
-        if ((ext & PYMERGETIC_RXF_TYPES_OBJECT_EXT_BASE) != 0u) {
-            present[6] = 1u; /* caps byte 6 */
-        }
-        if ((ext & (uint8_t)(PYMERGETIC_RXF_TYPES_OBJECT_EXT_BASE << 1)) != 0u) {
-            present[7] = 1u; /* caps byte 7 */
-        }
-        after_gate = 2u;
-    }
-
-    /* caps bytes 1..5 from gate bits 2..6 */
+    /* which caps bytes exist: gate bits 2..6 name caps 1..5, the
+     * extension chain names the rest. present[k]: caps byte k
+     * exists, k = 1..MAX_CAPS. */
+    uint8_t present[PYMERGETIC_RXF_INTRINSIC_CORE_MAX_CAPS + 1u] = {0};
     for (unsigned bit = 2; bit <= 6; ++bit) {
         if ((gate & (uint8_t)(1u << bit)) != 0u) {
             present[bit - 1u] = 1u; /* caps byte bit-1 */
         }
     }
 
-    /* the caps bytes stand after the gate (and its extension), one
+    /* the extension chain stands right after the gate, before every
+     * caps byte (header.md — Extension). Bits 0/1 are always 0;
+     * bits 2–6 of the k-th byte name caps bytes 5k+1 … 5k+5; bit 7
+     * continues the chain. The k-th byte counts from 0: 5*k+6 …
+     * 5*k+10. */
+    size_t off = 1u;
+    unsigned next = ((gate & PYMERGETIC_RXF_TYPES_OBJECT_GATE_EXT) != 0u) ? 1u : 0u;
+    while (next != 0u) {
+        if (out->nexts >= PYMERGETIC_RXF_INTRINSIC_CORE_MAX_EXT) {
+            return -1; /* the chain runs past the walk's reach */
+        }
+        uint8_t ext = pymergetic_rxf_intrinsic_core_byte_get(
+            pymergetic_rxf_intrinsic_core_ptr_add(obj, off)
+        );
+        if ((ext & 3u) != 0u) {
+            return -1; /* bits 0/1 are always 0 */
+        }
+        next = ((ext & 0x80u) != 0u) ? 1u : 0u;
+        for (unsigned bit = 2; bit <= 6; ++bit) {
+            if ((ext & (uint8_t)(1u << bit)) != 0u) {
+                /* the k-th extension byte (k from 0) names caps
+                 * bytes 5k+6 … 5k+10: bit 2 is the lowest. The
+                 * first byte takes caps 6–10 (header.md). */
+                unsigned k = 5u * out->nexts + bit + 4u;
+                if (k > PYMERGETIC_RXF_INTRINSIC_CORE_MAX_CAPS) {
+                    return -1; /* a caps byte past the walk's reach */
+                }
+                present[k] = 1u;
+            }
+        }
+        ++out->nexts;
+        ++off;
+    }
+
+    /* the caps bytes stand after the gate and its extension, one
      * for every set caps bit, in number order (header.md — Caps).
      * They land in the array at their number: caps byte k at
      * caps[k-1], so caps_get answers by number directly. */
     size_t seen = 0u;
-    for (unsigned k = 1; k <= 7u; ++k) {
+    for (unsigned k = 1; k <= PYMERGETIC_RXF_INTRINSIC_CORE_MAX_CAPS; ++k) {
         if (present[k] != 0u) {
             out->caps[k - 1u] = pymergetic_rxf_intrinsic_core_byte_get(
-                pymergetic_rxf_intrinsic_core_ptr_add(obj, (size_t)after_gate + seen)
+                pymergetic_rxf_intrinsic_core_ptr_add(obj, off + seen)
             );
             ++out->ncaps;
             ++seen;
@@ -206,7 +217,8 @@ static inline int pymergetic_rxf_intrinsic_core_header_read(
     return 0;
 }
 
-/* Which caps byte k (1..7) the header holds, or 0 when it does not. */
+/* Which caps byte k (1..MAX_CAPS) the header holds, or 0 when it
+ * does not. */
 static inline uint8_t pymergetic_rxf_intrinsic_core_caps_get(
     const pymergetic_rxf_intrinsic_core_header_t *h, unsigned k
 ) {
@@ -214,6 +226,28 @@ static inline uint8_t pymergetic_rxf_intrinsic_core_caps_get(
         return 0u;
     }
     return h->caps[k - 1u];
+}
+
+/* The grammar check: a set bit the grammar does not name is
+ * refused (bit-map.md — Known grammar, unknown bits; a free bit
+ * must be 0). The named mask of each caps byte lives in the bit
+ * map (types/object.h); a later floor grows it by naming new
+ * bytes. Returns 0 when every present caps byte holds only named
+ * bits, -1 otherwise. */
+static inline int pymergetic_rxf_intrinsic_core_header_grammar(
+    const pymergetic_rxf_intrinsic_core_header_t *h
+) {
+    for (unsigned k = 1; k <= PYMERGETIC_RXF_INTRINSIC_CORE_MAX_CAPS; ++k) {
+        uint8_t byte = pymergetic_rxf_intrinsic_core_caps_get(h, k);
+        if (byte == 0u) {
+            continue; /* not present: nothing to check */
+        }
+        uint8_t named = pymergetic_rxf_types_object_named_mask(k);
+        if ((byte & (uint8_t)~named) != 0u) {
+            return -1; /* a bit the grammar does not name */
+        }
+    }
+    return 0;
 }
 
 /* ------------------------------------------------------------------ */
@@ -327,6 +361,12 @@ static inline int pymergetic_rxf_intrinsic_core_layout_read(
     const uint8_t *obj, pymergetic_rxf_intrinsic_core_layout_t *out
 ) {
     if (pymergetic_rxf_intrinsic_core_header_read(obj, &out->header) != 0) {
+        return -1;
+    }
+    /* the grammar: a set bit the named mask does not hold is
+     * refused (bit-map.md — a reader refuses what it does not
+     * know; a free bit must be 0) */
+    if (pymergetic_rxf_intrinsic_core_header_grammar(&out->header) != 0) {
         return -1;
     }
     uint8_t c1 = pymergetic_rxf_intrinsic_core_caps_get(&out->header, 1u);
@@ -556,6 +596,10 @@ static inline size_t header_len(const header_t &h) {
 
 static inline uint8_t caps_get(const header_t &h, unsigned k) {
     return pymergetic_rxf_intrinsic_core_caps_get(&h, k);
+}
+
+static inline int header_grammar(const header_t &h) {
+    return pymergetic_rxf_intrinsic_core_header_grammar(&h);
 }
 
 static inline int layout_read(const uint8_t *obj, layout_t &out) {

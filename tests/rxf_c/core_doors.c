@@ -278,6 +278,76 @@ static void test_header_walk(void) {
         pymergetic_rxf_intrinsic_core_measure(bad_pair, &size) == -1,
         "walk: both size bits set is refused"
     );
+
+    /* the chain of header.md — Extension: `84 08` names caps 12
+     * (the second byte takes 11–15). The chain is open; the walk
+     * holds what the docs demonstrate. The caps bytes stand in
+     * number order after the whole chain: caps 1, caps 6, caps 12. */
+    const uint8_t deep_sample[16] = {0x85, 0x84, 0x08, 0x11, 0x22, 0x33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    check(
+        pymergetic_rxf_intrinsic_core_header_read(deep_sample, &h) == 0,
+        "walk: the two-byte chain reads"
+    );
+    check(h.ncaps == 3, "walk: caps 1, 6 and 12 are present");
+    check(h.nexts == 2, "walk: two extension bytes");
+    check(pymergetic_rxf_intrinsic_core_caps_get(&h, 1u) == 0x11, "walk: caps 1 is 11");
+    check(pymergetic_rxf_intrinsic_core_caps_get(&h, 6u) == 0x22, "walk: caps 6 is 22");
+    check(pymergetic_rxf_intrinsic_core_caps_get(&h, 12u) == 0x33, "walk: caps 12 is 33");
+    check(
+        pymergetic_rxf_intrinsic_core_header_grammar(&h) == -1,
+        "walk: caps 12 names no bit — the grammar refuses"
+    );
+
+    /* the full demonstrated chain: `84 80 80 40` names caps 25 —
+     * four extension bytes, the middle two only continue it. The
+     * caps bytes stand after all four: caps 1, caps 6, caps 25. */
+    const uint8_t full_sample[16] = {0x85, 0x84, 0x80, 0x80, 0x40, 0x11, 0x22, 0x33,
+                                     0, 0, 0, 0, 0, 0, 0, 0};
+    check(
+        pymergetic_rxf_intrinsic_core_header_read(full_sample, &h) == 0,
+        "walk: the four-byte chain reaches caps 25"
+    );
+    check(h.nexts == 4, "walk: four extension bytes");
+    check(h.ncaps == 3, "walk: caps 1, 6 and 25 are present");
+    check(pymergetic_rxf_intrinsic_core_caps_get(&h, 1u) == 0x11, "walk: caps 1 is 11");
+    check(pymergetic_rxf_intrinsic_core_caps_get(&h, 6u) == 0x22, "walk: caps 6 is 22");
+    check(pymergetic_rxf_intrinsic_core_caps_get(&h, 25u) == 0x33, "walk: caps 25 is 33");
+    check(
+        pymergetic_rxf_intrinsic_core_header_grammar(&h) == -1,
+        "walk: caps 25 names no bit — the grammar refuses"
+    );
+
+    /* the chain past the demonstrated reach: refused (the walk's
+     * space ends, not the format's) */
+    const uint8_t past_sample[16] = {0x85, 0x84, 0x84, 0x80, 0x80, 0x80, 0x40, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    check(
+        pymergetic_rxf_intrinsic_core_header_read(past_sample, &h) == -1,
+        "walk: a chain past MAX_EXT is refused"
+    );
+
+    /* a free bit must be 0 (bit-map.md): caps 5 bits 2–7 are free */
+    uint8_t free_bit[16] = {0};
+    free_bit[0] = 0x1D; /* gate: caps 1, 2, 3 */
+    free_bit[1] = 0x11; /* caps1: type.face + payload.short */
+    free_bit[2] = 0x00; /* caps2 */
+    free_bit[3] = 0x00; /* caps3 */
+    free_bit[4] = 0x04; /* caps4 — not present! wait: gate names 1,2,3 */
+    /* rebuild: gate 0x15 names caps 1 and 5 only */
+    free_bit[0] = 0x45; /* gate: anchor + caps1 (bit2) + caps5 (bit6) */
+    free_bit[1] = 0x04; /* caps4? no: caps1 — size.short */
+    free_bit[2] = 0x04; /* caps5: bit 2 is free — must be refused */
+    check(
+        pymergetic_rxf_intrinsic_core_header_read(free_bit, &h) == 0,
+        "walk: the header with a free bit reads"
+    );
+    check(
+        pymergetic_rxf_intrinsic_core_header_grammar(&h) == -1,
+        "walk: a set free bit of caps 5 is refused"
+    );
+    check(
+        pymergetic_rxf_intrinsic_core_measure(free_bit, &size) == -1,
+        "walk: measure refuses the free bit too (the layout walk checks the grammar)"
+    );
 }
 
 /* the name end (bit-map.md: name_len rides caps 2 bit 3, the name

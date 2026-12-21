@@ -96,6 +96,22 @@ int main() {
     check(core::caps_get(h, 1u) == 0x11, "walk: caps 1 is 11");
     check(core::caps_get(h, 6u) == 0x05, "walk: caps 6 is 05");
 
+    /* the chain of header.md: `84 08` reaches caps 12 — the walk
+     * holds the open chain; the grammar refuses the unnamed byte */
+    const uint8_t deep_sample[16] = {0x85, 0x84, 0x08, 0x11, 0x22, 0x33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    check(core::header_read(deep_sample, h) == 0, "walk: the two-byte chain reads");
+    check(h.nexts == 2, "walk: two extension bytes");
+    check(core::caps_get(h, 12u) == 0x33, "walk: caps 12 is 33");
+    check(core::header_grammar(h) == -1, "walk: the grammar refuses the unnamed caps 12");
+
+    /* a free bit must be 0: caps 5 bit 2 */
+    uint8_t free_bit[16] = {0};
+    free_bit[0] = 0x45; /* gate: anchor + caps1 + caps5 */
+    free_bit[1] = 0x04; /* caps1: size.short */
+    free_bit[2] = 0x04; /* caps5: bit 2 is free */
+    check(core::header_read(free_bit, h) == 0, "walk: the free-bit header reads");
+    check(core::header_grammar(h) == -1, "walk: a set free bit is refused");
+
     if (failures != 0) {
         std::printf("%d failures\n", failures);
         return 1;

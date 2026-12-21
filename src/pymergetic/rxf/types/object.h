@@ -97,6 +97,41 @@ extern "C" {
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT 0x40u        /* bit 6: a word — the run count */
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_EDITION_BIND 0x80u     /* bit 7: a word — the way back to the Impl */
 
+/* ---- the named mask of each caps byte ---- */
+/* The grammar this floor knows: the union of the named bits of
+ * each caps byte. A set bit outside the mask is refused — a free
+ * bit must be 0, and a bit the grammar does not name is not
+ * understood (bit-map.md — Known grammar, unknown bits). New
+ * families go into new extension bytes: a later floor names caps
+ * 8, 9, … and grows these masks; the free bits of known bytes stay
+ * 0 forever. */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_NAMED 0xFFu
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_NAMED 0xFFu
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_NAMED 0xFFu
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_NAMED 0xFFu
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_NAMED \
+    (PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_PREV | \
+     PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_NEXT) /* bits 2–7 free */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_NAMED 0xFFu
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_NAMED 0xFFu
+/* caps 8–10 are free (mask 0); caps 11 and up are not named yet */
+
+/* The named mask of caps byte k (1..): which bits the grammar of
+ * this floor names. 0 for every byte beyond the named map — the
+ * walk refuses a set bit there. */
+static inline uint8_t pymergetic_rxf_types_object_named_mask(unsigned caps_k) {
+    switch (caps_k) {
+    case 1u: return PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_NAMED;
+    case 2u: return PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_NAMED;
+    case 3u: return PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_NAMED;
+    case 4u: return PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_NAMED;
+    case 5u: return PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_NAMED;
+    case 6u: return PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_NAMED;
+    case 7u: return PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_NAMED;
+    default: return 0x00u; /* 8–10 free, 11 and up not named yet */
+    }
+}
+
 /* ---- the gate (docs/specs/architecture/object/header.md) ---- */
 
 #define PYMERGETIC_RXF_TYPES_OBJECT_GATE_ANCHOR 0x01u           /* always 1 */
@@ -183,6 +218,10 @@ inline constexpr uint8_t caps7_binary_entry = PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_
 inline constexpr uint8_t caps7_alias_count = PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_ALIAS_COUNT;
 inline constexpr uint8_t caps7_use_count = PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT;
 inline constexpr uint8_t caps7_edition_bind = PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_EDITION_BIND;
+
+static inline uint8_t named_mask(unsigned caps_k) {
+    return pymergetic_rxf_types_object_named_mask(caps_k);
+}
 
 static inline int len_pair(uint8_t bits) {
     return pymergetic_rxf_types_object_len_pair(bits);

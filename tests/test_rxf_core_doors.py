@@ -146,3 +146,28 @@ def test_an_offset_past_the_band_raises() -> None:
     band = string_sample()
     with pytest.raises(IndexError):
         measure(band, 64)
+
+
+def test_the_open_chain_reaches_caps_25() -> None:
+    """header.md — Extension: the chain is open, `84 80 80 40` names caps 25.
+
+    The walk holds the whole chain; the grammar refuses what the
+    named map does not hold (caps 12, caps 25 name no bit).
+    """
+    band = bytearray(16)
+    band[0] = 0x85  # gate: anchor + ext
+    band[1:5] = bytes([0x84, 0x80, 0x80, 0x40])  # the chain: caps 6, then caps 25
+    band[5] = 0x11  # caps 1
+    band[6] = 0x22  # caps 6
+    band[7] = 0x33  # caps 25
+    # the walk reads the header; the grammar refuses the unnamed caps 25
+    assert measure(band, 0) is None
+
+
+def test_a_free_bit_must_be_zero() -> None:
+    """bit-map.md: caps 5 bits 2–7 are free — a set free bit is refused."""
+    band = bytearray(16)
+    band[0] = 0x45  # gate: anchor + caps1 (bit 2) + caps5 (bit 6)
+    band[1] = 0x04  # caps1: size.short
+    band[2] = 0x04  # caps5: bit 2 is free — must be refused
+    assert measure(band, 0) is None
