@@ -261,6 +261,47 @@ EXEC_CASES = [
 
 
 @pytest.mark.skipif(not qemu_available(), reason="qemu-aarch64 is not installed")
+def test_the_byte_loads_and_stores_run_under_qemu(exec_driver: Path) -> None:
+    """The byte loads (ldrb) and stores (strb): the data page holds the
+    pattern byte i = (i*7 + 3) & 0xFF; arg0 is its address."""
+    pat = [(i * 7 + 3) & 0xFF for i in range(16)]
+    cases = [
+        # the loads: p[k] answers the pattern byte
+        ("uint64_t f(uint64_t p, uint64_t n) { return p[5]; }", 0, pat[5]),
+        ("uint64_t f(uint64_t p, uint64_t n) { return p[10]; }", 0, pat[10]),
+        # the stores: p[k] = v; the load-back answers v
+        ("uint64_t f(uint64_t p, uint64_t n) { p[5] = 200; return p[5]; }", 0, 200),
+        ("uint64_t f(uint64_t p, uint64_t n) { p[5] = 200; return p[6]; }", 0, pat[6]),
+        # a store through a LOCAL base
+        (
+            "uint64_t f(uint64_t p, uint64_t n) { uint64_t q = p; q[3] = 150; return q[3]; }",
+            0,
+            150,
+        ),
+        # the byte loop: sum p[0..9] — arg1 bounds it
+        (
+            "uint64_t f(uint64_t p, uint64_t n) { uint64_t i = 0; uint64_t acc = 0;"
+            + " while (i < n) { acc = acc + p[i]; i = i + 1; } return acc; }",
+            10,
+            sum(pat[:10]) & 0xFF,
+        ),
+    ]
+    data_addr = 0x403000  # the driver's data page (the R+W segment)
+    with tempfile.TemporaryDirectory() as td:
+        for text, arg1, want in cases:
+            src = Path(td) / "byte.c"
+            src.write_text(text)
+            elf = Path(td) / "byte.elf"
+            done = subprocess.run(
+                [str(exec_driver), str(src), str(elf), str(data_addr), str(arg1)],
+                capture_output=True, text=True, check=False,
+            )
+            assert done.returncode == 0, f"the driver failed on {text!r}:\n{done.stderr}"
+            got = run_guest(elf)
+            assert got == (want & 0xFF), f"{text!r}: got {got}, want {want & 0xFF}"
+
+
+@pytest.mark.skipif(not qemu_available(), reason="qemu-aarch64 is not installed")
 def test_the_shapes_run_under_qemu(exec_driver: Path) -> None:
     """The emitted bytes execute: the exit code is the answer."""
     with tempfile.TemporaryDirectory() as td:

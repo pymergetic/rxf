@@ -39,10 +39,11 @@
 #define ENTRY_ADDR   0x401000u
 #define FUNCTION_AT  0x401020u /* the launcher is 32 bytes */
 #define BRIDGE_ADDR  0x402000u
+#define DATA_ADDR    0x403000u
 
 /* the aarch64 static image: the header page, the launcher+function
- * page, the bridge page — one PT_LOAD covers it all */
-#define IMAGE_SIZE 0x3000u
+ * page, the bridge page, the data page — one PT_LOAD covers it all */
+#define IMAGE_SIZE 0x4000u
 
 /* movz/movk a 64-bit constant into a register (the emitter's law) */
 static void put64(uint8_t *at, unsigned rd, uint64_t v) {
@@ -127,17 +128,27 @@ int main(int argc, char **argv) {
     eh->e_phoff = sizeof(Elf64_Ehdr);
     eh->e_ehsize = sizeof(Elf64_Ehdr);
     eh->e_phentsize = sizeof(Elf64_Phdr);
-    eh->e_phnum = 1;
+    eh->e_phnum = 2;
 
-    /* one loadable segment over the whole image */
+    /* two loadable segments: the code pages (R+X), the data page
+     * (R+W — the byte stores write it) */
     Elf64_Phdr *ph = (Elf64_Phdr *)(img + sizeof(Elf64_Ehdr));
     ph->p_type = PT_LOAD;
     ph->p_flags = PF_R | PF_X;
     ph->p_offset = 0;
     ph->p_vaddr = ELF_BASE;
     ph->p_paddr = ELF_BASE;
-    ph->p_filesz = IMAGE_SIZE;
-    ph->p_memsz = IMAGE_SIZE;
+    ph->p_filesz = DATA_ADDR - ELF_BASE;
+    ph->p_memsz = DATA_ADDR - ELF_BASE;
+    ph->p_align = 0x1000u;
+    ++ph;
+    ph->p_type = PT_LOAD;
+    ph->p_flags = PF_R | PF_W;
+    ph->p_offset = DATA_ADDR - ELF_BASE;
+    ph->p_vaddr = DATA_ADDR;
+    ph->p_paddr = DATA_ADDR;
+    ph->p_filesz = 0x1000u;
+    ph->p_memsz = 0x1000u;
     ph->p_align = 0x1000u;
 
     /* the launcher (32 bytes at the entry): the arguments, the call,
@@ -169,6 +180,13 @@ int main(int argc, char **argv) {
         put32(gate + 16u, 0xD65F03C0u); /* ret */
     } else {
         put32(gate + 12u, 0xD65F03C0u); /* ret */
+    }
+
+    /* the data page: byte i = (i*7 + 3) & 0xFF — the known pattern the
+     * byte proofs load and the store proofs overwrite */
+    uint8_t *data = img + (DATA_ADDR - ELF_BASE);
+    for (unsigned i = 0; i < 0x1000u; ++i) {
+        data[i] = (uint8_t)((i * 7u + 3u) & 0xFFu);
     }
 
     FILE *o = fopen(argv[2], "wb");
