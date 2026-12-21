@@ -12,6 +12,7 @@
 #include "pymergetic/rxf/intrinsic/bootstrap/__bind__.hpp"
 #include "pymergetic/rxf/intrinsic/compiler/__bind__.hpp"
 #include "pymergetic/rxf/intrinsic/core/__bind__.hpp"
+#include "pymergetic/rxf/intrinsic/flow/__bind__.hpp"
 #include "pymergetic/rxf/intrinsic/index/__bind__.hpp"
 
 namespace nb = nanobind;
@@ -30,4 +31,6 @@ NB_MODULE(core, m) {
     pymergetic::rxf::intrinsic::bootstrap::__bind__(boot_m);
     nb::module_ cmp_m = intrinsic_m.def_submodule("compiler", "the compiler");
     pymergetic::rxf::intrinsic::compiler::__bind__(cmp_m);
+    nb::module_ flow_m = intrinsic_m.def_submodule("flow", "the composed-function runner");
+    pymergetic::rxf::intrinsic::flow::__bind__(flow_m);
 }
