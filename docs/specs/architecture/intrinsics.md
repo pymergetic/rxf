@@ -298,7 +298,7 @@ arithmetic.
 | `ptr_add` | pointer plus offset |
 
 These are **not Faces of their own**: they are `static` helpers in a
-header (`intrinsic/__init__.h`), compiled into every unit that touches
+header (`intrinsic/core/__init__.h`), compiled into every unit that touches
 bytes — the header law of *Intrinsic and function*. The door
 intrinsics (`word_get`, `len_get`, `bytes_get`) are the Faces that
 expose this work across call borders; inside a unit, the primitives
