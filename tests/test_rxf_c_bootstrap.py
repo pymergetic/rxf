@@ -57,6 +57,10 @@ UNITS = [
     SRC / "intrinsic" / "bootstrap" / "pack.c",
     SRC / "intrinsic" / "bootstrap" / "unpack.c",
     SRC / "intrinsic" / "bootstrap" / "setup.c",
+    SRC / "intrinsic" / "compiler" / "lex.c",
+    SRC / "intrinsic" / "compiler" / "parse.c",
+    SRC / "intrinsic" / "compiler" / "emit.c",
+    SRC / "intrinsic" / "compiler" / "compile.c",
 ]
 
 

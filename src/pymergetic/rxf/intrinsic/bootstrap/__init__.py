@@ -7,7 +7,8 @@ unpack → setup → init → the band lives
 build). This package carries pack (lay a band behind seat bytes:
 the image ships as [seat][band]), unpack (the scan that finds
 the band inside loader bytes) and setup (world.offset, the index
-pairs, freeze — the self-build step). The `seat` stub itself is a
+pairs, freeze; the self-build half compiles the floor's
+sources — setup_arch). The `seat` stub itself is a
 Firmware face: its source ships as a band object
 (`pymergetic.rxf.intrinsic.bootstrap.seat`), the few hundred
 machine bytes in front are what the hardware executes first.
@@ -24,10 +25,12 @@ _bootstrap = _extension.intrinsic.bootstrap
 
 pack = _bootstrap.pack
 setup = _bootstrap.setup
+setup_arch = _bootstrap.setup_arch
 unpack = _bootstrap.unpack
 
 __all__ = [
     "pack",
     "setup",
+    "setup_arch",
     "unpack",
 ]

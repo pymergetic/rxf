@@ -27,6 +27,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/mman.h>
 
 static int failures;
 
@@ -223,6 +224,150 @@ int main(void) {
         pymergetic_rxf_intrinsic_core_init(live, (uint64_t)frontier, 41u, &bad, &bad_pin) == -1,
         "init: an arch without a binary is refused"
     );
+
+    /* ---- the self-build: setup_arch compiles the floor's sources ----
+     *
+     * A fresh band that ships a subset source: the Impl names its
+     * Source through code.source.text; setup_arch reads the unit,
+     * compiles it for x86_64, lays the Binary, rewrites the pair —
+     * and the emitted bytes run: (3+4)*2 answers 14. */
+    {
+        static uint8_t sb_band[8192];
+        memset(sb_band, 0, sizeof(sb_band));
+        size_t sb_frontier = 0u;
+        size_t sb_impl_off = 0u;
+
+        /* the root (the same shape as above) */
+        build_root(&spec);
+        pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len);
+        pymergetic_rxf_intrinsic_core_make_write(&spec, obj, sizeof(obj));
+        pymergetic_rxf_intrinsic_band_write(sb_band, sizeof(sb_band), &sb_frontier, obj, obj_len, &off);
+
+        /* the Source: id 100, the unit text as the payload */
+        static const char unit[] = "uint64_t f(uint64_t a, uint64_t b) { return (a + b) * 2; }";
+        memset(&spec, 0, sizeof(spec));
+        spec.words[0] = (pymergetic_rxf_intrinsic_core_make_word_t){2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, 100u};
+        spec.nwords = 1u;
+        spec.len.payload = (const uint8_t *)unit;
+        spec.len.payload_bytes = sizeof(unit) - 1u;
+        spec.len.payload_short = 1u;
+        pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len);
+        pymergetic_rxf_intrinsic_core_make_write(&spec, obj, sizeof(obj));
+        pymergetic_rxf_intrinsic_band_write(sb_band, sizeof(sb_band), &sb_frontier, obj, obj_len, &off);
+
+        /* the Impl: id 101, source.text -> 100, the binary count 1
+         * with the placeholder pair (the pair list is what the walk
+         * sees — setup rewrites it) */
+        uint8_t sb_pairs[16];
+        memset(sb_pairs, 0, sizeof(sb_pairs));
+        memset(&spec, 0, sizeof(spec));
+        spec.words[0] = (pymergetic_rxf_intrinsic_core_make_word_t){2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, 101u};
+        spec.words[1] = (pymergetic_rxf_intrinsic_core_make_word_t){7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_SOURCE_TEXT, 100u};
+        spec.words[2] = (pymergetic_rxf_intrinsic_core_make_word_t){7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT, 1u};
+        spec.nwords = 3u;
+        spec.pairs = sb_pairs;
+        spec.pairs_bytes = sizeof(sb_pairs);
+        pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len);
+        pymergetic_rxf_intrinsic_core_make_write(&spec, obj, sizeof(obj));
+        sb_impl_off = sb_frontier;
+        pymergetic_rxf_intrinsic_band_write(sb_band, sizeof(sb_band), &sb_frontier, obj, obj_len, &off);
+
+        /* setup_arch: the self-build */
+        uint64_t compiled = 0u;
+        check(
+            pymergetic_rxf_intrinsic_bootstrap_setup_arch(
+                sb_band, sizeof(sb_band), sb_frontier, 0x40000000ull, 40u, &compiled
+            )
+                == 0,
+            "setup_arch: the self-build runs"
+        );
+        check_eq_u64(compiled, 1u, "setup_arch: exactly one unit compiled");
+
+        /* the pair: the impl's words at the aligned prefix (8), three
+         * words, the pair list follows — read through the layout */
+        pymergetic_rxf_intrinsic_core_layout_t sb_lay;
+        check(
+            pymergetic_rxf_intrinsic_core_layout_read(sb_band + sb_impl_off, &sb_lay) == 0,
+            "setup_arch: the impl reads back"
+        );
+        size_t pair_at = sb_impl_off + sb_lay.words_start + sb_lay.words_len;
+        uint64_t pair_arch = pymergetic_rxf_intrinsic_core_word_read(sb_band + pair_at, 8u);
+        uint64_t binary_id = pymergetic_rxf_intrinsic_core_word_read(sb_band + pair_at + 8u, 8u);
+        check_eq_u64(pair_arch, 40u, "setup_arch: the pair names the arch");
+        check(binary_id != 0u, "setup_arch: the pair names the binary");
+
+        /* the binary's payload runs: mmap + call */
+        size_t binary_off = 0u;
+        {
+            /* the save wrote world.size — the frontier AFTER the
+             * self-build (the binaries landed on fresh space) */
+            pymergetic_rxf_intrinsic_core_layout_t root_lay;
+            check(
+                pymergetic_rxf_intrinsic_core_layout_read(sb_band, &root_lay) == 0,
+                "setup_arch: the root reads back"
+            );
+            size_t ws_place = 0u;
+            check(
+                pymergetic_rxf_intrinsic_core_word_place(
+                    &root_lay, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_SIZE, &ws_place
+                )
+                    == 0,
+                "setup_arch: the root carries world.size"
+            );
+            size_t new_front =
+                (size_t)pymergetic_rxf_intrinsic_core_word_read(sb_band + ws_place, 8u);
+            check(new_front > sb_frontier, "setup_arch: the frontier grew with the binary");
+
+            /* find the binary through the flat walk over the grown band */
+            size_t at = 0u;
+            while (at < new_front) {
+                pymergetic_rxf_intrinsic_core_layout_t lay;
+                if (pymergetic_rxf_intrinsic_core_layout_read(sb_band + at, &lay) != 0) {
+                    break;
+                }
+                uint8_t c2 = pymergetic_rxf_intrinsic_core_caps_get(&lay.header, 2u);
+                if ((c2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME) != 0u) {
+                    size_t place = 0u;
+                    if (pymergetic_rxf_intrinsic_core_word_place(
+                            &lay, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, &place
+                        )
+                        == 0) {
+                        uint64_t id = pymergetic_rxf_intrinsic_core_word_read(
+                            sb_band + at + place, 8u
+                        );
+                        if (id == binary_id) {
+                            binary_off = at;
+                            break;
+                        }
+                    }
+                }
+                at += lay.total_len;
+            }
+        }
+        check(binary_off != 0u, "setup_arch: the binary is in the band");
+        pymergetic_rxf_intrinsic_core_layout_t bin_lay;
+        check(
+            pymergetic_rxf_intrinsic_core_layout_read(sb_band + binary_off, &bin_lay) == 0,
+            "setup_arch: the binary reads back"
+        );
+        const uint8_t *code = sb_band + binary_off + bin_lay.payload_off;
+        check(code[0] == 0x55u, "setup_arch: the payload opens with push rbp");
+
+        void *page = mmap(NULL, 4096, PROT_READ | PROT_WRITE | PROT_EXEC,
+                          MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+        check(page != MAP_FAILED, "setup_arch: the page maps");
+        if (page != MAP_FAILED) {
+            memcpy(page, code, bin_lay.payload_bytes);
+            union {
+                void *data;
+                uint64_t (*fn)(uint64_t, uint64_t);
+            } cast;
+            cast.data = page;
+            check_eq_u64(cast.fn(3, 4), 14u, "setup_arch: (3+4)*2 answers 14");
+            check_eq_u64(cast.fn(10, 20), 60u, "setup_arch: (10+20)*2 answers 60");
+            munmap(page, 4096);
+        }
+    }
 
     if (failures != 0) {
         printf("%d failures\n", failures);

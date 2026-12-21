@@ -87,6 +87,31 @@ void __bind__(nb::module_ &boot_m) {
         "Make a fresh band usable: world.offset, the index pairs from a walk, freeze."
         " False when it fails."
     );
+
+    /* setup_arch: the self-build — compile the floor's sources for an arch */
+    boot_m.def(
+        "setup_arch",
+        [](nb::bytearray &band, nb::handle frontier, nb::handle world_offset,
+           nb::handle arch_id) -> nb::object {
+            uint64_t compiled = 0;
+            if (pymergetic_rxf_intrinsic_bootstrap_setup_arch(
+                    static_cast<uint8_t *>(band.data()), band.size(),
+                    static_cast<size_t>(nb::cast<uint64_t>(frontier)),
+                    nb::cast<uint64_t>(world_offset), nb::cast<uint64_t>(arch_id), &compiled
+                )
+                != 0) {
+                return nb::none();
+            }
+            return nb::int_(compiled);
+        },
+        nb::arg("band"),
+        nb::arg("frontier"),
+        nb::arg("world_offset"),
+        nb::arg("arch_id"),
+        "The self-build: compile the floor's sources for an arch (every Impl's"
+        " code.source.text names its Source), lay the Binary, write the pair."
+        " Answers how many units compiled. None when the band is malformed."
+    );
 }
 
 } /* namespace pymergetic::rxf::intrinsic::bootstrap */

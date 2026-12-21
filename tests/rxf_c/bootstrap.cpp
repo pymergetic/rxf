@@ -21,6 +21,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <sys/mman.h>
 
 namespace core = pymergetic::rxf::intrinsic::core;
 namespace band = pymergetic::rxf::intrinsic::band;
@@ -156,6 +157,141 @@ int main() {
     check(bind.impl_id == 5, "init: current names Impl 5");
     check(bind.entry == 0x2000, "init: the entry word");
     check(pin == 1, "init: pinned once");
+
+    /* ---- the self-build through the namespaced face: setup_arch
+     * compiles the floor's sources — the same proof as bootstrap.c */
+    {
+        static uint8_t sb[8192];
+        std::memset(sb, 0, sizeof(sb));
+        size_t sb_frontier = 0;
+        size_t sb_off = 0;
+
+        auto lay_sb = [&](core::make_t &s) {
+            size_t len = 0;
+            check(core::make_measure(s, len) == 0, "setup_arch: measure");
+            static uint8_t sb_obj[512];
+            check(core::make_write(s, sb_obj, sizeof(sb_obj)) == 0, "setup_arch: write");
+            check(band::write(sb, sizeof(sb), sb_frontier, sb_obj, len, sb_off) == 0,
+                  "setup_arch: the object lands");
+        };
+
+        /* the root */
+        {
+            core::make_t s;
+            std::memset(&s, 0, sizeof(s));
+            s.len.face_is_set = 1;
+            s.len.type_face = 12;
+            s.len.payload_long = 1;
+            s.len.payload_bytes = 16 * 8;
+            s.words[0] = {2, bits::caps2_identity_me, 0};
+            s.words[1] = {2, bits::caps2_index_size, 8};
+            s.words[2] = {2, bits::caps2_index_count, 0};
+            s.words[3] = {3, bits::caps3_bag_head, 1};
+            s.words[4] = {3, bits::caps3_bag_count, 1};
+            s.words[5] = {6, bits::caps6_border_weight, 255};
+            s.words[6] = {6, bits::caps6_world_offset, 0};
+            s.words[7] = {6, bits::caps6_world_mint, 7};
+            s.words[8] = {6, bits::caps6_world_size, 0};
+            s.words[9] = {6, bits::caps6_magic_value, band::magic};
+            s.nwords = 10;
+            lay_sb(s);
+        }
+
+        /* the Source: id 100, the unit text */
+        static const char unit[] = "uint64_t f(uint64_t a, uint64_t b) { return (a + b) * 2; }";
+        size_t sb_impl_off = 0;
+        {
+            core::make_t s;
+            std::memset(&s, 0, sizeof(s));
+            s.words[0] = {2, bits::caps2_identity_me, 100};
+            s.nwords = 1;
+            s.len.payload = reinterpret_cast<const uint8_t *>(unit);
+            s.len.payload_bytes = sizeof(unit) - 1;
+            s.len.payload_short = 1;
+            lay_sb(s);
+        }
+
+        /* the Impl: id 101, source.text -> 100, binary count 1 with
+         * the placeholder pair */
+        {
+            core::make_t s;
+            std::memset(&s, 0, sizeof(s));
+            static uint8_t pairs[16];
+            std::memset(pairs, 0, sizeof(pairs));
+            s.words[0] = {2, bits::caps2_identity_me, 101};
+            s.words[1] = {7, bits::caps7_source_text, 100};
+            s.words[2] = {7, bits::caps7_binary_count, 1};
+            s.nwords = 3;
+            s.pairs = pairs;
+            s.pairs_bytes = sizeof(pairs);
+            sb_impl_off = sb_frontier;
+            lay_sb(s);
+        }
+
+        /* the self-build */
+        uint64_t compiled = 0;
+        check(boot::setup_arch(sb, sizeof(sb), sb_frontier, 0x40000000, 40, compiled) == 0,
+              "setup_arch: the self-build runs");
+        check(compiled == 1, "setup_arch: exactly one unit compiled");
+
+        /* the pair names the arch and the binary */
+        core::layout_t sb_lay;
+        check(core::layout_read(sb + sb_impl_off, sb_lay) == 0, "setup_arch: the impl reads back");
+        size_t pair_at = sb_impl_off + sb_lay.words_start + sb_lay.words_len;
+        uint64_t pair_arch = core::word_read(sb + pair_at, 8);
+        uint64_t binary_id = core::word_read(sb + pair_at + 8, 8);
+        check(pair_arch == 40, "setup_arch: the pair names the arch");
+        check(binary_id != 0, "setup_arch: the pair names the binary");
+
+        /* the binary's payload runs: the save wrote world.size (the
+         * grown frontier), the walk finds it, mmap executes it */
+        core::layout_t root_lay;
+        check(core::layout_read(sb, root_lay) == 0, "setup_arch: the root reads back");
+        size_t ws_place = 0;
+        check(core::word_place(root_lay, 6, bits::caps6_world_size, ws_place) == 0,
+              "setup_arch: the root carries world.size");
+        size_t new_front = static_cast<size_t>(core::word_read(sb + ws_place, 8));
+        check(new_front > sb_frontier, "setup_arch: the frontier grew");
+
+        size_t binary_off = 0;
+        for (size_t at = 0; at < new_front;) {
+            core::layout_t walk_lay;
+            if (core::layout_read(sb + at, walk_lay) != 0) {
+                break;
+            }
+            if ((core::caps_get(walk_lay.header, 2) & bits::caps2_identity_me) != 0) {
+                size_t place = 0;
+                if (core::word_place(walk_lay, 2, bits::caps2_identity_me, place) == 0) {
+                    if (core::word_read(sb + at + place, 8) == binary_id) {
+                        binary_off = at;
+                        break;
+                    }
+                }
+            }
+            at += walk_lay.total_len;
+        }
+        check(binary_off != 0, "setup_arch: the binary is in the band");
+
+        core::layout_t bin_lay;
+        check(core::layout_read(sb + binary_off, bin_lay) == 0, "setup_arch: the binary reads");
+        const uint8_t *code = sb + binary_off + bin_lay.payload_off;
+        check(code[0] == 0x55, "setup_arch: the payload opens with push rbp");
+
+        void *page = mmap(nullptr, 4096, PROT_READ | PROT_WRITE | PROT_EXEC,
+                          MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+        check(page != MAP_FAILED, "setup_arch: the page maps");
+        if (page != MAP_FAILED) {
+            std::memcpy(page, code, bin_lay.payload_bytes);
+            union {
+                void *data;
+                uint64_t (*fn)(uint64_t, uint64_t);
+            } cast;
+            cast.data = page;
+            check(cast.fn(3, 4) == 14, "setup_arch: (3+4)*2 answers 14");
+            check(cast.fn(10, 20) == 60, "setup_arch: (10+20)*2 answers 60");
+            munmap(page, 4096);
+        }
+    }
 
     if (failures != 0) {
         std::printf("%d failures\n", failures);
