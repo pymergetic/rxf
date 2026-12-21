@@ -34,6 +34,33 @@ int pymergetic_rxf_intrinsic_bootstrap_pack(
     const uint8_t *band, size_t band_len, size_t *out_band_off
 );
 
+/* Pack an image the target's own seat opens (round 9 —
+ * intrinsics.md: "The image builds its own loader" + "The right
+ * stub for the target"): parse the seat unit's source text and
+ * cross-emit it for arch_id through the floor's own compiler —
+ * the same emit every intrinsic takes — then lay the image as
+ * [seat of the target][band]: the emitted bytes at the image
+ * start, padded to the word boundary (the band behind them
+ * starts 8-aligned, the scan's law — object/index.md: an object
+ * starts on an 8-byte boundary), the band behind them through
+ * pack (the writer's primitive, unchanged).
+ *
+ * The seat source rides the band as a source object
+ * (intrinsics.md — The loader is a band citizen: "the band
+ * carries its source and binaries as the source of truth");
+ * pack never reads the filesystem — the caller hands the text
+ * the band ships. A builder on x86_64 writes an aarch64 image:
+ * arch_id names the TARGET, not the builder.
+ *
+ * Returns 0 on success; -1 when the text does not parse, the arch
+ * is not one the emitter knows, or the room is missing.
+ * out_band_off answers where the band landed (behind the padded
+ * seat — the offset the seat's own scan must name). */
+int pymergetic_rxf_intrinsic_bootstrap_pack_seated(
+    uint8_t *image, size_t image_len, const uint8_t *band, size_t band_len,
+    const uint8_t *seat_text, size_t seat_text_len, uint64_t arch_id, size_t *out_band_off
+);
+
 #ifdef __cplusplus
 } /* extern "C" */
 
@@ -42,6 +69,14 @@ static inline int pack(uint8_t *image, size_t image_len, size_t seat_len, const 
                        size_t band_len, size_t &out_band_off) {
     return pymergetic_rxf_intrinsic_bootstrap_pack(image, image_len, seat_len, band, band_len,
                                                    &out_band_off);
+}
+
+static inline int pack_seated(uint8_t *image, size_t image_len, const uint8_t *band,
+                              size_t band_len, const uint8_t *seat_text, size_t seat_text_len,
+                              uint64_t arch_id, size_t &out_band_off) {
+    return pymergetic_rxf_intrinsic_bootstrap_pack_seated(
+        image, image_len, band, band_len, seat_text, seat_text_len, arch_id, &out_band_off
+    );
 }
 } /* namespace pymergetic::rxf::intrinsic::bootstrap */
 #endif /* __cplusplus */

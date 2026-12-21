@@ -1,0 +1,163 @@
+# Flow — composed functions as call steps
+
+Everything above the floor is composition ({doc}`code` — *Intrinsic
+and function*): a composed function has no binary and no stack; its
+variables are objects in the band, its control flow is call steps.
+This page is the design of those steps: the format, the runner, the
+bind law, and the continuation that keeps composition stackless.
+
+## The step stream
+
+A composed function's body is the **payload of its Impl**: an array
+of steps, each a fixed-width record of u64 words. The Impl carries
+no `code.source.text` and no `code.binary.count` — the kind is
+readable from the Impl ({doc}`code`): a composed function carries
+none of the code objects. The steps ARE the body.
+
+```
+Impl of pymergetic.rxf.compiler.fact
+  version.impl.bind      → Face fact
+  (payload:)  step 0: value.make  (5)      -> n
+              step 1: branch     (n, then=2, else=5)
+              step 2: call       (lt)      -> c
+              ...
+```
+
+### Step kinds
+
+| kind | words | what it does |
+|---|---|---|
+| `call`   | target, argc, argv[], result | bind a function, run it, store the answer |
+| `branch` | cond, then_idx, else_idx | read the condition object; the pc becomes then_idx or else_idx |
+| `jump`   | idx | the pc becomes idx |
+| `return` | — | load the continuation (below); the step stream ends |
+
+Four kinds, no more. A step kind is runner vocabulary — the same
+category of law as `word_get` reading a place: trivial, uniform,
+not a job anyone re-points.
+
+### References are ids, never places
+
+`argv` and `cond` name **objects by id** — the index pairs answer
+their offsets, the runner resolves through the table (never an
+absolute address: the band's law, {doc}`code` — *Binary*). A
+`result` word names the object the callee's answer lands in. The
+objects are ordinary band citizens — a literal boxed by `value.make`,
+a call's answer, a word copied out by `word_get`. Composition does
+not invent a second value world: **a variable IS an object.**
+
+## The bind law: one step kind, two resolutions
+
+The `call` step binds like {doc}`code` — *Run* names it, with the
+two binds of the table there:
+
+- **A composed target** binds live: the name resolves to the Face,
+  `version.face.current` names the Impl, and the composition follows
+  the living band.
+- **An intrinsic target** binds through a slot: the step's target
+  word carries a slot index, the runner's Impl carries the alias
+  pairs (`code.alias.count`), and the slot pins the Impl id.
+
+Both binds pick the binary for the running arch from
+`code.binary.count` the same way — except a composed target has no
+binary: it has steps. Which is the next law.
+
+## The runner
+
+Machine code can only call machine code. A composed function has no
+machine code — so **one** intrinsic runs the steps:
+`pymergetic.rxf.intrinsic.flow.run`. It is a floor job like any
+other: one unit, one binary per arch, a run per call
+({doc}`intrinsics` — the exception of the floor). The run's payload
+is the machine stack of the runner's own C frame — the steps never
+touch it.
+
+The runner loop:
+
+```
+pc := 0
+while pc != end:
+    step := the Impl's payload at pc
+    case call:   bind; pin (+1 use.count); execute; unpin; store result; pc +1
+    case branch: c := the condition object's word
+                  pc := (c != 0) ? then_idx : else_idx
+    case jump:   pc := idx
+    case return: load the continuation; end
+```
+
+`execute` differs per kind of target:
+
+- **Intrinsic target**: bind through the alias table, pin, jump to
+  the binary entry with a fresh `run` (the ordinary four-step call —
+  {doc}`code` — *Run*). The answer comes back in the run.
+- **Composed target**: **no nesting of runners.** The callee's steps
+  run by the SAME loop, in the same runner call — the frame of the
+  callee is a continuation object, not a machine frame:
+
+## Continuation: composition parks, it does not recurse
+
+A composed function calling a composed function does not grow the
+machine stack. The call step writes a **continuation object** —
+(caller Impl id, pc after the call, result target) — and the runner
+switches its stream to the callee; the callee's `return` step loads
+the continuation and the runner resumes the caller's stream at the
+stored pc. A chain of continuations is a chain of ordinary objects
+in the band — the same law that keeps binaries movable
+({doc}`object/caps/use`): no absolute address, no hidden frame.
+
+This is the step-world's spelling of the parking law
+({doc}`code` — *Parking*): the machine-code half parks a run by
+writing a payload offset into the run object; the composed half
+parks by writing a continuation object. One idea at two levels —
+the state to resume is on the band, so a park, a compact and a
+restart are all just object moves. A long-lived composed loop can
+therefore park between ANY two steps: write the continuation, unpin,
+return; the resume enters at the stored pc with nothing held.
+
+## Why branch is a step kind, not a Face
+
+The alternative — `branch` as a composed function — regresses:
+a composed branch could not evaluate its own condition without a
+branch, so the branch would have to be an intrinsic with the
+machine power to move the runner's pc. That intrinsic needs a
+convention for "the pc of the running step stream" — which is this
+design, reached through one extra machine call per branch.
+
+The decision is the same one the floor makes for `word_get`
+({doc}`code` — *Intrinsic and function*): reading a word's place is
+runner vocabulary, not a job anyone re-points. The decision logic
+itself stays composed — the condition object comes from a `call`
+step (`lt`, `eq`, any function); only "read it, move the pc" is
+mechanism.
+
+The door stays open for re-pointable control later: when a floor
+edition wants swappable branch semantics (tracing, probabilistic),
+the runner grows an alias slot pointing at a `flow.branch` intrinsic
+and the step format does not change — the slot law
+({doc}`object/caps/code` — the alias table) is the upgrade path.
+
+## The doors this needs
+
+| door | job | status |
+|---|---|---|
+| `value.make` | box a u64 as an object (a literal, a variable's first value) | to build |
+| `word.get`/`word.set` on any object | read/write a payload word | `word_get`/`word_set` cover header words; the payload word of a value object is its one word — no new door, the place arithmetic reaches it |
+| `compose.make` | lay a Face + Impl whose payload is a step stream | to build |
+| `flow.run` | the runner loop above; one intrinsic, a run per call, alias slots for its intrinsic calls | to build |
+| `flow.step` | execute exactly one step and answer the next pc | to build — the proof door: a step at a time, every kind checkable |
+
+`flow.step` exists for the same reason every door exists: the band
+walks one object at a time. A whole program's flow is visible,
+checkable and re-pointable step by step — nothing hides.
+
+## The rxf language rides on top
+
+A translator from the rxf language lays call steps onto the band
+from source ({doc}`code` — *Intrinsic and function*: "a program
+written in the rxf language is translated into them; the translator
+itself is composed of intrinsics"). The grammar of the language is
+not this page's business; the fit is: `if`/`else`/`while` lower to
+`branch` steps, calls lower to `call` steps, variables lower to
+objects made by `value.make`. The translator composes from
+`lex`, `parse`, `emit`'s faces — the compiler cluster already
+exists as intrinsics for exactly this.

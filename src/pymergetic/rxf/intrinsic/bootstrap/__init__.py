@@ -24,12 +24,14 @@ import pymergetic.rxf.core as _extension
 _bootstrap = _extension.intrinsic.bootstrap
 
 pack = _bootstrap.pack
+pack_seated = _bootstrap.pack_seated
 setup = _bootstrap.setup
 setup_arch = _bootstrap.setup_arch
 unpack = _bootstrap.unpack
 
 __all__ = [
     "pack",
+    "pack_seated",
     "setup",
     "setup_arch",
     "unpack",

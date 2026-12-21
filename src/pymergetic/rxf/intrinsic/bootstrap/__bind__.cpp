@@ -70,6 +70,34 @@ void __bind__(nb::module_ &boot_m) {
         " None when the room is missing."
     );
 
+    /* pack_seated: the image builds its own loader (round 9) */
+    boot_m.def(
+        "pack_seated",
+        [](nb::bytearray &image, nb::bytes &band, nb::bytes &seat_text, nb::handle arch_id)
+            -> nb::object {
+            size_t band_off = 0;
+            if (pymergetic_rxf_intrinsic_bootstrap_pack_seated(
+                    static_cast<uint8_t *>(image.data()), image.size(),
+                    reinterpret_cast<const uint8_t *>(band.data()), band.size(),
+                    reinterpret_cast<const uint8_t *>(seat_text.data()), seat_text.size(),
+                    nb::cast<uint64_t>(arch_id), &band_off
+                )
+                != 0) {
+                return nb::none();
+            }
+            return nb::int_(band_off);
+        },
+        nb::arg("image"),
+        nb::arg("band"),
+        nb::arg("seat_text"),
+        nb::arg("arch_id"),
+        "The image builds its own loader: cross-emit the seat unit's source for the TARGET arch"
+        " through the floor's own compiler and lay [seat][band]. The seat source rides the band"
+        " as a source object — the text is handed in, pack never reads the filesystem. Answers"
+        " the band offset. None when the text does not parse, the arch is unknown or the room"
+        " is missing."
+    );
+
     /* setup: make a fresh band usable */
     boot_m.def(
         "setup",

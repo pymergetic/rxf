@@ -17,6 +17,7 @@ object/index
 seed
 code
 intrinsics
+flow
 module-layout
 plan
 ```

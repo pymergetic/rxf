@@ -1,10 +1,20 @@
 /* pymergetic.rxf.intrinsic.bootstrap.pack — the unit.
  *
  * The header is the ABI (pack.h); this unit includes it and the
- * package faces it needs: the snippet primitives of core.
+ * package faces it needs: the snippet primitives of core, the
+ * parse and emit doors of the compiler (round 9: pack_seated
+ * cross-emits the seat through the floor's own compiler).
+ *
+ * Round 9 (intrinsics.md — The loader is a band citizen: "The
+ * right stub for the target"): pack builds an image FOR another
+ * platform by emitting the target's seat in front — the emitted
+ * bytes are the loader the hardware runs first, the band behind
+ * them is what the seat finds.
  */
 #include "pymergetic/rxf/intrinsic/bootstrap/pack.h"
 
+#include "pymergetic/rxf/intrinsic/compiler/emit.h"
+#include "pymergetic/rxf/intrinsic/compiler/parse.h"
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
 #include <stddef.h>
 #include <stdint.h>
@@ -24,4 +34,47 @@ int pymergetic_rxf_intrinsic_bootstrap_pack(
     }
     *out_band_off = seat_len;
     return 0;
+}
+
+int pymergetic_rxf_intrinsic_bootstrap_pack_seated(
+    uint8_t *image, size_t image_len, const uint8_t *band, size_t band_len,
+    const uint8_t *seat_text, size_t seat_text_len, uint64_t arch_id, size_t *out_band_off
+) {
+    /* the seat unit: parse + cross-emit for the TARGET arch — the
+     * same two stages every Impl's compile runs (intrinsics.md —
+     * The compiler), no bridge (the seat resolves nothing before
+     * the band is open, it calls nothing). */
+    pymergetic_rxf_intrinsic_compiler_function_t fn;
+    if (pymergetic_rxf_intrinsic_compiler_parse(seat_text, seat_text_len, &fn) != 0) {
+        return -1; /* the seat's source does not parse */
+    }
+    pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
+    if (pymergetic_rxf_intrinsic_compiler_emit(arch_id, &fn, 0, &emitted) != 0) {
+        return -1; /* the arch is not one the emitter knows */
+    }
+
+    /* the seat lands at the image start, padded to the word
+     * boundary: the band behind it starts 8-aligned (the scan's
+     * law, object/index.md — an object starts on an 8-byte
+     * boundary; an unpadded seat would push the root's gate off
+     * the grid the walk steps). The pad bytes stay the image's
+     * own: the caller zeroed the buffer or filled it with the
+     * loader's junk — nothing may leak in from pack. */
+    size_t seat_len = emitted.code_len;
+    size_t padded = pymergetic_rxf_intrinsic_core_align_up(seat_len);
+    if (padded > image_len || band_len > image_len - padded) {
+        return -1; /* the room is missing */
+    }
+    for (size_t i = 0; i < seat_len; ++i) {
+        pymergetic_rxf_intrinsic_core_byte_set(
+            pymergetic_rxf_intrinsic_core_ptr_add_mut(image, i), emitted.code[i]
+        );
+    }
+
+    /* the band lands behind the padded seat — the writer's
+     * primitive, unchanged: the image is [seat of the target]
+     * [band] and the seat's own scan names padded back. */
+    return pymergetic_rxf_intrinsic_bootstrap_pack(
+        image, image_len, padded, band, band_len, out_band_off
+    );
 }
