@@ -44,7 +44,7 @@ src/pymergetic/rxf/
     run.h                       # types.run — the stack exception
     # (each type a leaf: __init__.h + <name>.h, never a folder)
 
-  access.h                      # NOT a module: the 5 snippet primitives
+  intrinsics.h                   # NOT a module: the 5 snippet primitives
                                 # (byte_get/byte_set, word_read/word_write,
                                 #  bit_count, align_up, ptr_add) — static
                                 # helpers, header law of *Intrinsic and function*
@@ -161,7 +161,7 @@ The door sources never know which world includes them, because:
    band, the same door is linked with the host's symbol resolution.
    The *source* is identical — only the binding differs (band alias
    table vs. host linker), exactly the two binds of {doc}`code`.
-3. **`access.h` is world-free**: the five snippet primitives are
+3. **`intrinsics.h` is world-free**: the five snippet primitives are
    arithmetic, no libc, no builtins — they compile in a freestanding
    firmware build as well as in a host shared library.
 4. **One unit per leaf** keeps the compile small: the host toolchain
@@ -182,7 +182,7 @@ compiler of the next. Nothing below stage 3 needs a working compiler;
 stages 4 and 5 use the one just built.
 
 ```
-Stage 0: access.h + types/          the snippet primitives, the ABI faces
+Stage 0: intrinsics.h + types/          the snippet primitives, the ABI faces
                                     (pure headers — nothing to compile)
 
 Stage 1: core doors                  measure, word_get/set, len_get,
@@ -244,7 +244,7 @@ Stage 6: the rest                     edition, alloc (compact, free, of),
 **The first build cycle** (from an empty tree to a self-hosting image):
 
 ```
-1. write access.h + types/__init__.h + the core door sources
+1. write intrinsics.h + types/__init__.h + the core door sources
 2. write tools/writer (host program: uses the doors as C functions)
 3. tools/writer builds the seed band: module tree, Faces, Impls,
    Sources, Headers, Binaries (cross-compiled with the host toolchain)
@@ -270,7 +270,7 @@ finds it back, and the bootstrap chain proves the whole floor.
    `find.h` the Header of `pymergetic.rxf.intrinsic.core.find`.
 3. **`types/` has no code.** A type leaf is a header (`object.h`,
    `run.h`) that declares the layout face — no `.c`, no binary, ever.
-4. **`access.h` is a header, not a module.** No band object, no
+4. **`intrinsics.h` is a header, not a module.** No band object, no
    binding; included by every unit that touches bytes.
 5. **The old tree dies.** `arena/`, `object/`, `ids/`, `bootstrap/`,
    `core.*.so`, `schema/` predate the architecture; they stay only
