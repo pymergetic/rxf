@@ -26,18 +26,24 @@ A file of a folder takes the name of the folder, not of the file: `object/form.h
 and its C++ view lives in `pymergetic::rxf::object::form`. A door reads as its path
 (`pymergetic_rxf_arena_make` is `pymergetic.rxf.arena.make`).
 
-The files of a module have fixed names:
+The files of a module have fixed names ({doc}`plan` — the tree of the new floor; the leaf law of {doc}`code`):
 
 | File | Is |
 |---|---|
-| `__init__.h` | the C face |
+| `__init__.h` | the C face of the package |
 | `__init__.hpp` | the C++ face |
-| `__impl__.c` | the one C file of the module (a module without one is only headers) |
-| `__bind__.cpp` | the python binding: it fills the submodule `pymergetic.rxf.core.<folder>` |
-| `__init__.py` | the python face: the names of that submodule, nothing more |
+| `__init__.c` | the unit *of the package itself* (a package without one is only headers) |
+| `<name>.h` | the header of the leaf `<name>` — its ABI |
+| `<name>.c` | the unit of the leaf `<name>` |
+| `__bind__.cpp` | the python binding of the package: it binds the leaves |
+| `__init__.py` | the python face: the names of that module, nothing more |
+
+A leaf and a package never share a name in one folder (`object.h` and `object/` exclude
+each other, like `object.py` and `object/` in python). Source files map 1:1 onto band
+objects: `<name>.c` is the Source, `<name>.h` the Header of `pymergetic.rxf.<path>.<name>`.
 
 The extension module is `pymergetic.rxf.core`. It never has the name of its package, and it is private: everybody imports
-the module of the folder (`pymergetic.rxf.arena`, `.object`, `.ids`), or the short names that `pymergetic.rxf` re-exports.
+the module of the folder (`pymergetic.rxf.intrinsic.core`, `.types`), or the short names that `pymergetic.rxf` re-exports.
 A module that is python only (`analyst`, `bootstrap`, `gaps`, `native`, `schema`, `shared`, `stable`, `viewer`) is a
 folder with an `__init__.py` as well, and has no C name; the parts of a module (the windows of the viewer) are files in its
 folder. The package itself holds no module as a file: there is no `pymergetic/rxf/analyst.py`.

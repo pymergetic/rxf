@@ -38,6 +38,7 @@ minimum-version = "build-system.requires"
 
 [tool.scikit-build.cmake]
 version = ">=3.26"
+source-dir = "bind"
 
 [tool.scikit-build.wheel]
 packages = ["src/pymergetic"]

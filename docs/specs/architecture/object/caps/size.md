@@ -88,6 +88,16 @@ reserve = size − occupied
 Occupied is the header, the small fields, the pad to words, the words and
 the inherit pairs. The size field itself is one of those small fields.
 
+A reader that has no `size` field — or a writer that never writes
+reserve — derives the payload start from the caps bits alone; the
+`size`-less walk is the plain arithmetic of the layout. A writer that
+writes reserve writes it only on an object **without pair lists**:
+`inherit.bases.count` and the code counts (`include`, `binary`,
+`alias`) sit after the last word, and their counts are only readable
+once the words start is known — a reader of such an object takes the
+payload start from the caps walk, not from a reserve. Pair-list
+objects carry no spare prefix bytes; growth is an alloc, as ever.
+
 `header.size` is this gate-to-payload length. `alloc.index.size` and
 `band.world.size` are other words.
 

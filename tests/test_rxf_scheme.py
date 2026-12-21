@@ -1,7 +1,10 @@
 """The names of the tree follow the path: python, C and C++ spell a module the same way.
 
-The rule is docs/specs/architecture/module-layout.md. These tests read the folders of `src/pymergetic/rxf/`, the headers,
-the bindings and the extension module, and name what does not follow the rule.
+The rule is docs/specs/architecture/module-layout.md and the leaf law of docs/specs/architecture/plan.md:
+the package is a folder, the leaf is a file — a function is `<name>.c` + `<name>.h` beside the
+`__init__` files, `__init__.h` / `__init__.c` / `__bind__.cpp` / `__init__.py` belong to the
+package. These tests read the folders of `src/pymergetic/rxf/`, the headers, the bindings and
+the extension module, and name what does not follow the rule.
 """
 
 from __future__ import annotations
@@ -16,8 +19,7 @@ HERE = Path(__file__).resolve().parent
 PACKAGE = HERE.parent / "src" / "pymergetic" / "rxf"
 IGNORED = {
     "__pycache__",
-    "core",
-}  # extension build artefacts
+}  # build artefacts; the extension module `core` is a file, not a folder
 FIXED = {
     "__init__.h",
     "__init__.hpp",
@@ -27,6 +29,7 @@ FIXED = {
     "__bind__.hpp",
     "__main__.py",
 }
+LEAF_SUFFIXES = (".h", ".hpp", ".c", ".cpp", ".py")
 
 
 def folders() -> list[Path]:
@@ -49,7 +52,7 @@ def path_of(folder: Path) -> list[str]:
 
 
 def prefixes() -> set[str]:
-    """The C prefix of every module of the tree: `pymergetic_rxf_object_words_header_`, ..."""
+    """The C prefix of every module of the tree: `pymergetic_rxf_intrinsic_core_`, ..."""
     return {"pymergetic_rxf_" + "_".join(path_of(folder)) + "_" for folder in folders()}
 
 
@@ -61,13 +64,34 @@ def test_the_modules_of_the_tree_are_found() -> None:
     names = {"/".join(path_of(folder)) for folder in folders()}
     # the new tree grows per plan.md: no hardcoded module set —
     # whatever folders exist must follow the law
+    assert "intrinsic/core" in names
 
 
-def test_the_only_c_file_of_a_module_is_its_impl() -> None:
+def test_the_c_files_of_a_folder_are_leaf_units_or_the_package_unit() -> None:
+    """The leaf law (plan.md): a leaf's unit is `<name>.c`, the package's unit is `__init__.c`."""
     for folder in folders():
         for source in sources(folder, (".c",)):
-            assert source.name == "__impl__.c", (
-                f"{source}: the one C file of a module is __impl__.c"
+            assert source.stem in ("__init__",) or not source.stem.startswith("__"), (
+                f"{source}: a C file is a leaf unit `<name>.c` or the package unit `__init__.c`"
+            )
+
+
+def test_a_leaf_pairs_with_its_header() -> None:
+    """A leaf is `<name>.c` + `<name>.h`: the unit and the header of one function."""
+    for folder in folders():
+        for source in sources(folder, (".c",)):
+            if source.stem.startswith("__"):
+                continue
+            assert (folder / f"{source.stem}.h").exists(), (
+                f"{source}: a leaf unit has its header `<name>.h`"
+            )
+        for header in sources(folder, (".h",)):
+            if header.stem.startswith("__"):
+                continue
+            assert (folder / f"{header.stem}.c").exists() or (
+                folder / "__init__.h"
+            ).exists(), (
+                f"{header}: a header leaf has its unit (a type leaf sits on the package face)"
             )
 
 
@@ -142,28 +166,41 @@ def bound() -> list[Path]:
     return [folder for folder in folders() if (folder / "__bind__.cpp").exists()]
 
 
-def test_a_folder_with_a_binding_has_a_python_face_a_submodule_and_a_stub() -> None:
-    # whatever folders carry a binding must have a python face;
-    # the new tree has no bindings yet (build order, stage 1)
+def core_module():
+    """The extension module of the package: pymergetic.rxf.core (built by tools/build_ext.py).
+
+    The stub `core.pyi` names its face for the type checker; the
+    module itself is the built extension.
+    """
+    from pymergetic.rxf import core  # type: ignore[attr-defined]
+
+    return core
+
+
+def binding_of(folder: Path):
+    """The submodule of the extension that carries a folder's binding: the path of the folder."""
+    module = core_module()
+    for part in path_of(folder):
+        module = getattr(module, part)
+    return module
+
+
+def test_a_folder_with_a_binding_has_a_python_face_and_its_functions() -> None:
+    core = core_module()
     for folder in bound():
         name = folder.name
         assert (folder / "__init__.py").exists(), f"{folder}: the python face"
-        assert hasattr(core, name), f"the extension has no submodule `{name}`"
-        assert (PACKAGE / "core" / f"{name}.pyi").exists(), f"core/{name}.pyi: the stub"
+        assert hasattr(core, name) or name == "core", (
+            f"the extension has no function of `{name}`"
+        )
 
 
-def test_the_extension_is_not_called_like_its_package() -> None:
-    # the extension builds once the first leaf of the new tree lands (plan.md,
-    # build order); until then there is nothing to load
-    pytest.skip("the new floor has no extension yet (Stage 1)")
-
-
-@pytest.mark.parametrize("name", [p.parent.name for p in PACKAGE.rglob("__bind__.cpp") if "_old" not in p.parts])
-def test_a_python_face_exports_what_its_submodule_has_and_nothing_else(
-    name: str,
+@pytest.mark.parametrize("folder", bound())
+def test_a_python_face_exports_what_its_binding_has_and_nothing_else(
+    folder: Path,
 ) -> None:
-    face = importlib.import_module(f"pymergetic.rxf.{name}")
-    submodule = getattr(core, name)
+    face = importlib.import_module(".".join(["pymergetic", "rxf", *path_of(folder)]))
+    submodule = binding_of(folder)
     have = {attr for attr in dir(submodule) if not attr.startswith("_")}
     assert set(face.__all__) == have, set(face.__all__) ^ have
     for exported in face.__all__:
@@ -185,3 +222,14 @@ def test_every_module_of_the_package_is_a_folder_with_an_init() -> None:
             assert (child / "__init__.py").exists(), (
                 f"{child.name}: a python module has an __init__.py"
             )
+
+
+def test_a_type_leaf_is_a_header_never_a_folder() -> None:
+    """plan.md: `types/object` is the file `object.h`, not a package."""
+    for leaf in ("object", "run"):
+        assert (PACKAGE / "types" / f"{leaf}.h").exists(), (
+            f"types/{leaf}.h: the type leaf"
+        )
+        assert not (PACKAGE / "types" / leaf).exists(), (
+            f"types/{leaf}/: a type is not a folder"
+        )

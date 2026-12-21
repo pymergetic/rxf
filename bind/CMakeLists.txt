@@ -1,8 +1,11 @@
-# The python seat of the new floor (see ../CMakeLists.txt).
+# The python seat of the new floor: the module pymergetic.rxf.core.
 #
-# Placeholder until the first binding of the new tree lands. The old
-# pre-caps bindings are gone with the _old/ tree.
-
+# Stage 1 (docs/specs/architecture/plan.md — Build order): the core
+# doors (measure, word_get, word_set, len_get, bytes_get,
+# bytes_set) are real units now. The extension module
+# pymergetic.rxf.core binds them; the leaf units compile into it
+# directly — the headers are plain C, no wrapper needed (plan.md —
+# Reuse). tools/build_ext.py builds this file in-place.
 cmake_minimum_required(VERSION 3.26)
 project(pymergetic_rxf LANGUAGES C CXX)
 
@@ -23,9 +26,26 @@ execute_process(
   COMMAND_ERROR_IS_FATAL ANY)
 find_package(nanobind CONFIG REQUIRED)
 
-# The new floor builds here once its first unit exists. Until then there is
-# nothing to compile: the extension module has no sources yet. When the
-# core doors land, they join like this:
-#
-#   add_library(rxf_core STATIC ${RXF_PKG}/intrinsic/core/__init__.c)
-#   nanobind_add_module(core NB_STATIC ${RXF_PKG}/intrinsic/core/__bind__.cpp)
+# The core doors: one unit per leaf (plan.md — the law).
+add_library(rxf_core STATIC
+  ${RXF_PKG}/intrinsic/core/measure.c
+  ${RXF_PKG}/intrinsic/core/word_get.c
+  ${RXF_PKG}/intrinsic/core/word_set.c
+  ${RXF_PKG}/intrinsic/core/len_get.c
+  ${RXF_PKG}/intrinsic/core/bytes_get.c
+  ${RXF_PKG}/intrinsic/core/bytes_set.c
+)
+target_include_directories(rxf_core PUBLIC ${RXF_SRC})
+target_compile_options(rxf_core PRIVATE
+  $<$<COMPILE_LANG_AND_ID:C,GNU,Clang>:-Wall -Wextra -Werror -Wconversion -Wshadow -Wpedantic>)
+
+nanobind_add_module(core NB_STATIC
+  ${RXF_PKG}/intrinsic/core/__bind__.cpp)
+target_link_libraries(core PRIVATE rxf_core)
+target_include_directories(core PRIVATE ${RXF_SRC})
+
+set(RXF_EXT_DEST "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
+if(DEFINED SKBUILD_PLATLIB_DIR)
+  set(RXF_EXT_DEST "${SKBUILD_PLATLIB_DIR}")
+endif()
+install(TARGETS core LIBRARY DESTINATION "${RXF_EXT_DEST}")

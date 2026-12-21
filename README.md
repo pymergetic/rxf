@@ -1,18 +1,23 @@
 # RXF — Reversible eXecutable Format
 
-Self-describing objects in one byte band. This tree is the **skeleton** plus the
-**live architecture docs**. The C core still implements an older caps map
-(hold / ring / context); the target model is under
-[`docs/specs/architecture/object/`](docs/specs/architecture/object/index.md).
+Self-describing objects in one byte band. The tree follows the live
+architecture docs: the seed tree, the code story, the intrinsics list
+and the build plan live under
+[`docs/specs/architecture/`](docs/specs/architecture/index.md).
+
+**Stage 1 is implemented**: the six core doors — `measure`,
+`word_get`, `word_set`, `len_get`, `bytes_get`, `bytes_set` — pure
+byte/bit work on a band buffer, proved on four seats: C11, C++20,
+nanobind and python.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `docs/specs/architecture/object/` | Live Sphinx specs (caps, body, tree, Face/Impl, …) |
-| `src/pymergetic/rxf/` | Skeleton: `object`, `arena`, `ids`, `bootstrap`, `schema` |
+| `docs/specs/architecture/` | Live Sphinx specs (object, caps, seed, code, intrinsics, plan) |
+| `src/pymergetic/rxf/` | The new floor: `types`, `intrinsic` (9 clusters), `arch`, `tools` |
 | `bind/` + `tools/build_ext.py` | Nanobind extension `pymergetic.rxf.core` |
-| `tests/test_rxf_*.py` | Proofs for the running OLD FORMAT |
+| `tests/` | The scheme law, the python seat, the C seats |
 
 ## Docs
 
@@ -25,6 +30,9 @@ make -C docs/specs serve
 ## Build and test
 
 ```sh
-python tools/build_ext.py
-.venv/bin/python -m pytest tests/test_rxf_*.py
+.venv/bin/python tools/build_ext.py
+.venv/bin/python -m pytest tests
 ```
+
+The C seats build on the fly from the same doc samples
+(`tests/rxf_c/core_doors.c` as C11, `core_doors.cpp` as C++20).

@@ -1,0 +1,193 @@
+/* pymergetic.rxf.types.object — an object, its words.
+ *
+ * The type face of an object (docs/specs/architecture/plan.md —
+ * types/ has no code; a type leaf is a header that declares the
+ * layout face). This leaf holds the **bit map** of the caps bytes —
+ * the grammar of the image (docs/specs/architecture/object/caps/
+ * bit-map.md): which bit of which caps byte switches which field,
+ * the families, and the three pair lists. A door that walks an
+ * object speaks in these names; nothing on the floor hardcodes a
+ * bit twice.
+ *
+ * Naming (docs/specs/architecture/module-layout.md): the C face of
+ * pymergetic.rxf.types.object is pymergetic_rxf_types_object; the
+ * C++ face is pymergetic::rxf::types::object. The constants carry the
+ * path of their field: the bit of `inherit.bases.count` is
+ * PYMERGETIC_RXF_TYPES_OBJECT_INHERIT_BASES_COUNT.
+ */
+#ifndef PYMERGETIC_RXF_TYPES_OBJECT_H
+#define PYMERGETIC_RXF_TYPES_OBJECT_H
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ---- caps byte 1: the groups `header` (type, size) and `body` ---- */
+
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_TYPE_FACE 0x01u       /* bit 0: 8-byte Face id in the prefix */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_TYPE_IMPL 0x02u       /* bit 1: 8-byte Impl id in the prefix */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_SIZE_SHORT 0x04u       /* bit 2: 1-byte gate-to-payload length */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_SIZE_LONG 0x08u       /* bit 3: 8-byte gate-to-payload length */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_PAYLOAD_SHORT 0x10u  /* bit 4: 1-byte payload count */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_PAYLOAD_LONG 0x20u    /* bit 5: 8-byte payload count */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_TRASH_SHORT 0x40u     /* bit 6: 1-byte trash count */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_TRASH_LONG 0x80u      /* bit 7: 8-byte trash count */
+
+/* ---- caps byte 2: the group `alloc` (identity, index) ---- */
+
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME 0x01u      /* bit 0: a word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV 0x02u    /* bit 1: a word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT 0x04u    /* bit 2: a word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NAME_LEN 0x08u /* bit 3: 1-byte length, then name bytes at the end */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE 0x10u        /* bit 4: a word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT 0x20u      /* bit 5: a word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_PREV 0x40u       /* bit 6: a word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_NEXT 0x80u       /* bit 7: a word */
+
+/* ---- caps byte 3: the groups `tree`, `access`, `inherit` ---- */
+
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD 0x01u         /* bit 0: a word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT 0x02u        /* bit 1: a word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV 0x04u        /* bit 2: a word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT 0x08u         /* bit 3: a word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_LINK_PARENT 0x10u      /* bit 4: a word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ACL 0x20u              /* bit 5: a word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT 0x40u /* bit 6: a word; N Face+Impl pairs after the last word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_REVERSE_COUNT 0x80u /* bit 7: a word */
+
+/* ---- caps byte 4: version.face, version.impl, hold ---- */
+
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_HEAD 0x01u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_COUNT 0x02u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT 0x04u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_PREV 0x08u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_NEXT 0x10u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_BIND 0x20u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_HEAD 0x40u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_COUNT 0x80u
+
+/* ---- caps byte 5: ring ---- */
+
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_PREV 0x01u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_NEXT 0x02u
+/* bits 2–7 free — a free bit must be 0 (bit-map.md) */
+
+/* ---- caps bytes 6 and 7: the first extension byte ---- */
+/* gate bit 7 switches the extension byte; its bits 2–6 name caps 6..10.
+ * ext byte bit 2 → caps 6 (band: border, world; magic), bit 3 → caps 7
+ * (the whole group `code`), bits 4–6 → caps 8..10 (free). */
+
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_BORDER_WEIGHT 0x01u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_BORDER_RESERVE 0x02u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_OFFSET 0x04u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_SIZE 0x08u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_MINT 0x10u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_DENSITY 0x20u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_END 0x40u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_MAGIC_VALUE 0x80u
+
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_SOURCE_TEXT 0x01u      /* bit 0: a word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT 0x02u    /* bit 1: a word; N header ids after the last word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT 0x04u     /* bit 2: a word; N arch+binary pairs after the last word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_ARCH 0x08u      /* bit 3: a word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_ENTRY 0x10u     /* bit 4: a word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_ALIAS_COUNT 0x20u      /* bit 5: a word; N slot+Impl pairs after the last word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT 0x40u        /* bit 6: a word — the run count */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_EDITION_BIND 0x80u     /* bit 7: a word — the way back to the Impl */
+
+/* ---- the gate (docs/specs/architecture/object/header.md) ---- */
+
+#define PYMERGETIC_RXF_TYPES_OBJECT_GATE_ANCHOR 0x01u           /* always 1 */
+#define PYMERGETIC_RXF_TYPES_OBJECT_GATE_LOCK 0x02u             /* the writer spinlock */
+#define PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS1 0x04u            /* bit 2: caps byte 1 exists */
+#define PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS2 0x08u
+#define PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS3 0x10u
+#define PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS4 0x20u
+#define PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS5 0x40u
+#define PYMERGETIC_RXF_TYPES_OBJECT_GATE_EXT 0x80u              /* an extension byte follows the gate */
+
+/* the extension byte: bits 0/1 always 0; bits 2–6 name caps 6..10;
+ * bit 7 continues the chain */
+#define PYMERGETIC_RXF_TYPES_OBJECT_EXT_BASE 0x04u              /* bit 2: caps byte 6 */
+
+/* the length pair rule (bit-map.md): neither set means off, exactly
+ * one means short or long, both set is refused */
+static inline int pymergetic_rxf_types_object_len_pair(uint8_t bits) {
+    if ((bits & 3u) == 3u) {
+        return -1; /* both set: undefined, refused */
+    }
+    return (bits & 3u); /* 0 off, 1 short, 2 long */
+}
+
+#ifdef __cplusplus
+} /* extern "C" */
+
+namespace pymergetic::rxf::types::object {
+inline constexpr uint8_t gate_anchor = PYMERGETIC_RXF_TYPES_OBJECT_GATE_ANCHOR;
+inline constexpr uint8_t gate_lock = PYMERGETIC_RXF_TYPES_OBJECT_GATE_LOCK;
+inline constexpr uint8_t gate_caps1 = PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS1;
+inline constexpr uint8_t gate_caps2 = PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS2;
+inline constexpr uint8_t gate_caps3 = PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS3;
+inline constexpr uint8_t gate_caps4 = PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS4;
+inline constexpr uint8_t gate_caps5 = PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS5;
+inline constexpr uint8_t gate_ext = PYMERGETIC_RXF_TYPES_OBJECT_GATE_EXT;
+inline constexpr uint8_t caps1_type_face = PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_TYPE_FACE;
+inline constexpr uint8_t caps1_type_impl = PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_TYPE_IMPL;
+inline constexpr uint8_t caps1_size_short = PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_SIZE_SHORT;
+inline constexpr uint8_t caps1_size_long = PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_SIZE_LONG;
+inline constexpr uint8_t caps1_payload_short = PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_PAYLOAD_SHORT;
+inline constexpr uint8_t caps1_payload_long = PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_PAYLOAD_LONG;
+inline constexpr uint8_t caps1_trash_short = PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_TRASH_SHORT;
+inline constexpr uint8_t caps1_trash_long = PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_TRASH_LONG;
+inline constexpr uint8_t caps2_identity_me = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
+inline constexpr uint8_t caps2_identity_prev = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV;
+inline constexpr uint8_t caps2_identity_next = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT;
+inline constexpr uint8_t caps2_identity_name_len = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NAME_LEN;
+inline constexpr uint8_t caps2_index_size = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE;
+inline constexpr uint8_t caps2_index_count = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT;
+inline constexpr uint8_t caps2_index_prev = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_PREV;
+inline constexpr uint8_t caps2_index_next = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_NEXT;
+inline constexpr uint8_t caps3_bag_head = PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD;
+inline constexpr uint8_t caps3_bag_count = PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT;
+inline constexpr uint8_t caps3_item_prev = PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV;
+inline constexpr uint8_t caps3_item_next = PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT;
+inline constexpr uint8_t caps3_link_parent = PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_LINK_PARENT;
+inline constexpr uint8_t caps3_acl = PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ACL;
+inline constexpr uint8_t caps3_inherit_bases_count = PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT;
+inline constexpr uint8_t caps3_inherit_reverse_count = PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_REVERSE_COUNT;
+inline constexpr uint8_t caps4_version_face_head = PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_HEAD;
+inline constexpr uint8_t caps4_version_face_count = PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_COUNT;
+inline constexpr uint8_t caps4_version_face_current = PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT;
+inline constexpr uint8_t caps4_version_impl_prev = PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_PREV;
+inline constexpr uint8_t caps4_version_impl_next = PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_NEXT;
+inline constexpr uint8_t caps4_version_impl_bind = PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_BIND;
+inline constexpr uint8_t caps4_hold_inst_head = PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_HEAD;
+inline constexpr uint8_t caps4_hold_inst_count = PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_COUNT;
+inline constexpr uint8_t caps5_ring_inst_prev = PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_PREV;
+inline constexpr uint8_t caps5_ring_inst_next = PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_NEXT;
+inline constexpr uint8_t caps6_border_weight = PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_BORDER_WEIGHT;
+inline constexpr uint8_t caps6_border_reserve = PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_BORDER_RESERVE;
+inline constexpr uint8_t caps6_world_offset = PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_OFFSET;
+inline constexpr uint8_t caps6_world_size = PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_SIZE;
+inline constexpr uint8_t caps6_world_mint = PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_MINT;
+inline constexpr uint8_t caps6_world_density = PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_DENSITY;
+inline constexpr uint8_t caps6_world_end = PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_END;
+inline constexpr uint8_t caps6_magic_value = PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_MAGIC_VALUE;
+inline constexpr uint8_t caps7_source_text = PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_SOURCE_TEXT;
+inline constexpr uint8_t caps7_include_count = PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT;
+inline constexpr uint8_t caps7_binary_count = PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT;
+inline constexpr uint8_t caps7_binary_arch = PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_ARCH;
+inline constexpr uint8_t caps7_binary_entry = PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_ENTRY;
+inline constexpr uint8_t caps7_alias_count = PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_ALIAS_COUNT;
+inline constexpr uint8_t caps7_use_count = PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT;
+inline constexpr uint8_t caps7_edition_bind = PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_EDITION_BIND;
+
+static inline int len_pair(uint8_t bits) {
+    return pymergetic_rxf_types_object_len_pair(bits);
+}
+} /* namespace pymergetic::rxf::types::object */
+#endif /* __cplusplus */
+
+#endif /* PYMERGETIC_RXF_TYPES_OBJECT_H */

@@ -1,10 +1,17 @@
 # Plan — the tree of the new floor
 
+```{admonition} Status: Stage 0–1 implemented
+The snippet primitives, the ABI faces and the six byte/bit doors
+(measure, word_get, word_set, len_get, bytes_get, bytes_set) are
+real units, proved on all four seats: C11, C++20, nanobind,
+python. The next stage is the band reader.
+```
+
 The old tree (arena/, object/, ids/, core.cpython-*.so …) belongs to an
 earlier architecture. What survives is the folder law of
 {doc}`module-layout` and the leaf law of {doc}`code`
 (*Filesystem and module path*): **the package is a folder, the leaf is
-a file** — wie bei Python. `__init__.c` / `__init__.h` are the texts of
+a file** — as in python. `__init__.c` / `__init__.h` are the texts of
 a *package*, never of a function; a function is `init.c` + `init.h`
 next to the `__init__` files, not a folder of its own. This page
 proposes the tree the new floor grows into — module by module, file by
@@ -183,12 +190,12 @@ stages 4 and 5 use the one just built.
 
 ```
 Stage 0: intrinsic/core/__init__.h + types/          the snippet primitives, the ABI faces
-                                    (pure headers — nothing to compile)
+                                    (pure headers — nothing to compile) ✓
 
 Stage 1: core doors                  measure, word_get/set, len_get,
                                     bytes_get/set — the object vocabulary
                                     (no band knowledge: pure byte/bit work
-                                    on a buffer, testable against the docs)
+                                    on a buffer, testable against the docs) ✓
 
 Stage 2: band reader                  band.open, band.walk, find
                                     (reads a band file, walks objects,
