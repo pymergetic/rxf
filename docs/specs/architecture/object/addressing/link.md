@@ -18,18 +18,6 @@
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__group caps-lane__group--access caps-lane__group--span2">
-        <div class="caps-lane__group-name">access</div>
-        <div class="caps-lane__group-ends">
-        <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
-          <div class="caps-lane__fam-name">acl</div>
-          <div class="caps-lane__fam-fields">
-            <div class="caps-lane__field">allow</div>
-            <div class="caps-lane__field">deny</div>
-          </div>
-        </div>
-        </div>
-      </div>
       <div class="caps-lane__group caps-lane__group--tree caps-lane__group--focus caps-lane__group--span5">
         <div class="caps-lane__group-name">tree</div>
         <div class="caps-lane__group-ends">
@@ -61,27 +49,29 @@
 </div>
 ```
 
-Bit 6 of caps byte 3 — `tree.link`, last end of `tree`:
+Bit 4 of caps byte 3 — `tree.link`, last end of `tree`:
 
 ```
-bit 6   tree.link.parent    word: the id of the bag this object hangs under
+bit 4   tree.link.parent    word: the id of the bag this object hangs under
 ```
 
-{doc}`bag` and {doc}`item` sit in front of it. Bit 7 is free.
+{doc}`bag` and {doc}`item` sit in front of it. {doc}`../caps/acl`
+(`access.control.list`) sits behind on bit 5. Bits 6–7 are
+{doc}`../caps/inherit`.
 
-`tree.link` is the way up on the same edge whose parent end is `tree.bag`.
-Without at least one `tree.link.parent` on a ring (on every child, or at least
-on the head), there is no way back from a child to its bag. Membership
-downward is `tree.bag.head` / `count`; upward is `tree.link.parent`.
+## Parent at the head or on every child
 
-## With the item ring
-
-A child that carries the full child side has `tree.item.prev`, `tree.item.next` and
-`tree.link.parent`. In bit order the sibling words come first and `parent` last.
-The three children of bag `7` in {doc}`item` each name `7` in
-`tree.link.parent`.
-
-## Head-only parent
+Both variants are allowed; nothing in the format forces one. A ring
+puts `tree.link.parent` only on the head child and leaves it clear on
+the others — up from a non-head child then means: walk
+`tree.item.prev` to the head, then read `tree.link.parent`. That
+saves words per child. A ring that wants one-step parents writes
+`tree.link.parent` on every child. Which variant a tree uses is a
+contract of its type Impl: the Impl's layout says whether the parent
+word is on the head alone or on every child, and the reader follows
+the Impl it pinned — the band carries both shapes without a rule of
+its own. A queue is the natural head-only case; a directory that
+walks up often may pay the word on every child.
 
 `parent` is its own bit, so a ring may put `tree.link.parent` only on the head
 child and leave it clear on the others. Up from a non-head child then means:

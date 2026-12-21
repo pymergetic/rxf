@@ -18,18 +18,6 @@
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c3">caps 3</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__group caps-lane__group--access caps-lane__group--span2">
-        <div class="caps-lane__group-name">access</div>
-        <div class="caps-lane__group-ends">
-        <div class="caps-lane__fam caps-lane__fam--acl caps-lane__fam--span2">
-          <div class="caps-lane__fam-name">acl</div>
-          <div class="caps-lane__fam-fields">
-            <div class="caps-lane__field">allow</div>
-            <div class="caps-lane__field">deny</div>
-          </div>
-        </div>
-        </div>
-      </div>
       <div class="caps-lane__group caps-lane__group--tree caps-lane__group--focus caps-lane__group--span5">
         <div class="caps-lane__group-name">tree</div>
         <div class="caps-lane__group-ends">
@@ -55,22 +43,51 @@
         </div>
       </div>
       </div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__group caps-lane__group--access caps-lane__group--span1">
+        <div class="caps-lane__group-name">access</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--control caps-lane__fam--span1">
+          <div class="caps-lane__fam-name">control</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">list</div>
+          </div>
+        </div>
+        </div>
+      </div>
+      <div class="caps-lane__group caps-lane__group--inherit caps-lane__group--span2">
+        <div class="caps-lane__group-name">inherit</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--bases caps-lane__fam--span1">
+          <div class="caps-lane__fam-name">bases</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">count</div>
+          </div>
+        </div>
+        <div class="caps-lane__fam caps-lane__fam--reverse caps-lane__fam--span1">
+          <div class="caps-lane__fam-name">reverse</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">count</div>
+          </div>
+        </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
 ```
 
-Bits 2–3 of caps byte 3 — `tree.bag`, the parent end of `tree`:
+Bits 0–1 of caps byte 3 — `tree.bag`, the parent end of `tree`:
 
 ```
-bit 2   tree.bag.head     word: the id of the first child; 0 when there is none
-bit 3   tree.bag.count    word: how many children the item ring holds
+bit 0   tree.bag.head     word: the id of the first child; 0 when there is none
+bit 1   tree.bag.count    word: how many children the item ring holds
 ```
 
-{doc}`../caps/acl` sits in front on bits 0–1. {doc}`item` (`tree.item.prev` /
-`next`) follows on bits 4–5, then {doc}`link` (`tree.link.parent`) on bit 6.
-Bit 7 is free. {doc}`../caps/magic` lives on caps 6.
+{doc}`item` (`tree.item.prev` / `next`) follows on bits 2–3, then
+{doc}`link` (`tree.link.parent`) on bit 4. {doc}`../caps/acl`
+(`access.control.list`) sits behind on bit 5. Bits 6–7 are
+{doc}`../caps/inherit`.
+{doc}`../caps/magic` lives on caps 6.
 
 `tree.bag` knows where to start and how many children there are. The children
 carry {doc}`item` and at least one {doc}`link` back. Together the three ends
@@ -313,6 +330,6 @@ bag: the writer makes it odd before it changes the ring and even when done
 (two higher than before). A reader accepts what it saw only if the counter
 was even before and the same after.
 
-That counter is **not** {doc}`../caps/version` (`version.current.impl` is the
+That counter is **not** {doc}`../caps/version` (`version.face.current` is the
 live Impl of a Face). A bag seqlock bit is not on the map yet; until it is,
 writers take the ordinary lock for item-ring changes.

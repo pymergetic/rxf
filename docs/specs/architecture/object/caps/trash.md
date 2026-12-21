@@ -28,8 +28,8 @@
             <div class="caps-lane__field">impl</div>
           </div>
         </div>
-        <div class="caps-lane__fam caps-lane__fam--reserve caps-lane__fam--span2">
-          <div class="caps-lane__fam-name">reserve</div>
+        <div class="caps-lane__fam caps-lane__fam--size caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">size</div>
           <div class="caps-lane__fam-fields">
             <div class="caps-lane__field">short</div>
             <div class="caps-lane__field">long</div>
@@ -88,8 +88,9 @@ They are easy to mix up. They are different things:
 | read by | whoever reads the object | nobody |
 | part of the object's own size | yes | no |
 
-The object's own size is what its caps give: prefix (with reserve), words,
-payload, name, padded to a multiple of 8. A walk of the band adds the trash and lands
+The object's own size is what its caps give: prefix (with spare), words,
+payload, name, padded to a multiple of 8. `header.size` is the length from
+the gate to the payload. A walk of the band adds the trash and lands
 on the next object.
 
 ## How a trash object is built
@@ -102,7 +103,7 @@ object holds is the length.
 
 The string `rxf` with 8 bytes of trash behind it. The prefix holds three small
 fields, here in the order of their bits: type, payload length, trash length
-(reserve is off).
+(size bits are off).
 
 ```{raw} html
 <div class="caps-bytes">
@@ -267,7 +268,7 @@ everything in place, and both only rewrite the first bytes of the object.
 ### Payload becomes trash
 
 `body.payload.short` and `body.payload.long` have the same widths as `body.trash.short` and
-`body.trash.long`. When reserve is off and the object has no trash yet, the
+`body.trash.long`. When size bits are off and the object has no trash yet, the
 payload length is the only length after the type, so it stands where a trash
 length would. Clear the payload bit, set the trash bit of the same width, and
 write the new length into the same byte. The payload bytes stay where they

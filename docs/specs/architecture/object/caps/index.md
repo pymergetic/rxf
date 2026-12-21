@@ -9,26 +9,42 @@ The {doc}`../header` says which caps bytes exist. This section says what the
 bits inside them switch:
 
 - {doc}`groups` — which fields share a byte, and the shapes that use them
-- the group `header` ({doc}`type`, {doc}`reserve`) and the group
+- the group `header` ({doc}`type`, {doc}`size`) and the group
   `body` ({doc}`payload`, {doc}`trash`) — caps byte 1
-- {doc}`acl` — caps byte 3, group `access` (`access.acl.*`), in front of tree
+- {doc}`acl` — caps byte 3, group `access` (`access.control.list`), behind tree
+- {doc}`inherit` — caps byte 3 bits 6–7 (`inherit.bases.count`, `inherit.reverse.count`)
 - {doc}`magic` — caps byte 6 (first extension), beside `band`
   (border, world)
-- {doc}`version` — caps byte 4 (hub, rev, bind)
+- {doc}`version` — caps byte 4 (`version.face.*`, `version.impl.*`)
+- {doc}`hold` — caps byte 4 bits 6–7 (`hold.inst.head`, `hold.inst.count`)
+- {doc}`ring` — caps byte 5 bits 0–1 (`ring.inst.prev`, `next`)
+- {doc}`code` — caps byte 7, all eight bits (first extension): `code.source.text`, `code.include.count`, `code.binary.count`, `code.binary.arch`, `code.binary.entry`, `code.alias.count`, `code.use.count`, `code.edition.bind`
 - {doc}`bit-map` — every bit, and what it adds
 
 The other families say where an object stands, which one it is, and where it
 hangs. Caps byte 2 holds the group `alloc` — ends `alloc.identity`,
-`alloc.index`. Caps byte 3 holds `access` (`access.acl`) and `tree` —
-ends `tree.bag`, `tree.item`, `tree.link`. Caps byte 4 holds `version` —
-ends `version.hub`, `version.rev`, `version.current`, `version.bind`.
+`alloc.index`. Caps byte 3 holds `tree` —
+ends `tree.bag`, `tree.item`, `tree.link` — `access`
+(`access.control.list`) — and `inherit.bases.count` /
+`inherit.reverse.count`. Caps byte 4 holds `version.face`
+(`head`, `count`, `current`) and `version.impl` (`prev`, `next`, `bind`),
+then `hold.inst.head` and `hold.inst.count`. Caps byte 5 holds
+`ring.inst.prev` and `ring.inst.next` — the everyday words, no
+extension needed. The first extension byte switches caps 6 (`band`,
+`magic`) and caps 7, the group `code`: `code.source.text`,
+`code.include.count` and `code.binary.count` on a function Impl,
+`code.alias.count` on an intrinsic Impl, and on the members
+`code.binary.arch`, `code.binary.entry`, `code.use.count` — the run
+count that keeps a used object alive — and `code.edition.bind`, the way
+back to the Impl. Only code objects and the root pay the
+extension.
 Caps byte 1 holds two
-reusable groups: `header` (type + reserve) and `body` (live
+reusable groups: `header` (type + size) and `body` (live
 bytes + trash). Addressing families have their own section:
 {doc}`../addressing/index`.
 
 `type.face` and `type.impl` may both be on. Length pairs (`short` / `long`
-on reserve and body) are different: neither set means off; both set is
+on size and body) are different: neither set means off; both set is
 undefined and refused.
 
 ## Samples
@@ -95,11 +111,16 @@ Locked, caps bytes 1 and 2, and an extension for caps 6 and 7:
 
 groups
 type
-reserve
+size
 payload
 trash
 magic
 acl
+inherit
 version
+hold
+ring
+code
+use
 bit-map
 ```

@@ -28,8 +28,8 @@
             <div class="caps-lane__field">impl</div>
           </div>
         </div>
-        <div class="caps-lane__fam caps-lane__fam--reserve caps-lane__fam--span2">
-          <div class="caps-lane__fam-name">reserve</div>
+        <div class="caps-lane__fam caps-lane__fam--size caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">size</div>
           <div class="caps-lane__fam-fields">
             <div class="caps-lane__field">short</div>
             <div class="caps-lane__field">long</div>
@@ -62,7 +62,7 @@
 ```
 
 Bits 4–5 of caps byte 1 — `body.payload`, one end of `body`.
-Same short/long length rule as {doc}`reserve`. They sit after
+Same short/long length rule as {doc}`size`. They sit after
 `header`; {doc}`trash` follows as the other body end.
 
 ```

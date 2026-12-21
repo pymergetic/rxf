@@ -29,6 +29,31 @@ drops it. A locked and an unlocked object have the same size and the same
 places. A reader of byte 0 loads it atomically (relaxed), because another
 thread may flip bit 1 while it looks.
 
+## The lock protocol
+
+One lock per object is not enough when a change spans several objects:
+a ring rebuild writes the two neighbours and the holder, a move
+rewrites the pairs of an index. The protocol is the **id order**:
+
+- **Take in ascending id order, drop in reverse.** Whoever changes
+  several objects takes their gate locks in ascending id order. Two
+  writers that touch the same objects then queue in the same order
+  and never deadlock.
+- **A move writes the new bytes first, then rebinds.** The new place
+  is written while the old object still stands; the index pair is
+  flipped last. Old bytes are reusable only when no index and no lock
+  points at them.
+- **A reader sees each object whole.** A reader that holds no lock
+  reads the gate, the caps and the words of one object under that one
+  gate load; a concurrent change shows it the old or the new state,
+  never a torn one. A walk that spans several objects reads each
+  object on its own and does not promise a consistent snapshot across
+  them without taking the locks.
+- **The run count beats the lock.** `code.use.count` (and every later
+  hold count) is not taken under the gate lock: a running core pins
+  its object without locking it, and a writer must leave a pinned
+  object where it is (see {doc}`caps/use`).
+
 Bits 2–6 each switch one caps byte, caps 1 to 5. The number of caps bytes is
 the number of set bits among them. Bit 7 says that an extension follows.
 

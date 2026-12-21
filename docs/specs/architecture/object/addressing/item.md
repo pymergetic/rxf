@@ -62,11 +62,11 @@
 </div>
 ```
 
-Bits 4–5 of caps byte 3 — `tree.item`, the sibling ring under `tree`:
+Bits 2–3 of caps byte 3 — `tree.item`, the sibling ring under `tree`:
 
 ```
-bit 4   tree.item.prev    word: the id of the previous sibling
-bit 5   tree.item.next    word: the id of the next sibling
+bit 2   tree.item.prev    word: the id of the previous sibling
+bit 3   tree.item.next    word: the id of the next sibling
 ```
 
 {doc}`bag` sits in front on bits 2–3, and {doc}`../caps/acl` on bits 0–1.
@@ -202,6 +202,12 @@ moment:
 ```
 
 ## From rings to a tree
+
+`tree.link.parent` is its own bit, and both shapes are allowed: a ring
+carries the parent word on the head child alone (up from a non-head
+child walks this ring to the head first), or on every child for a
+one-step up. Which shape a tree uses is a contract of its type Impl;
+the ring itself does not care. See {doc}`link`.
 
 Nothing in the band stores a tree. Two rules make one: every object names one
 parent in `tree.link.parent`, and the objects that name the same parent form one

@@ -10,9 +10,9 @@
   /** @type {Record<string, FamTip>} */
   const FAMILIES = {
     header: {
-      gives: "Object header group on caps 1: type + reserve (header.*).",
-      use: "What the object is, and optional prefix slack. Same shape is reusable.",
-      who: "Almost every object; reserve is optional.",
+      gives: "Object header group on caps 1: type + size (header.*).",
+      use: "What the object is, and the length from gate to payload. Same shape is reusable.",
+      who: "Almost every object; size is optional.",
     },
     type: {
       gives: "type — Face and/or Impl ids in the prefix (header).",
@@ -21,13 +21,13 @@
       fields: {
         face: {
           gives: "type.face — 8-byte Face id in the prefix.",
-          use: "Stable type identity; schema via Face.current unless Impl is set.",
+          use: "Stable type identity; layout via version.face.current unless Impl is set.",
           who: "Everyday creates that name a Face.",
         },
         impl: {
           gives: "type.impl — 8-byte Impl id in the prefix.",
-          use: "Pin a schema generation; Face via back link if face bit is off.",
-          who: "Objects that must not drift with Face.current.",
+          use: "Pin an edition; Face via version.impl.bind if face bit is off.",
+          who: "Objects that must not drift with version.face.current.",
         },
       },
     },
@@ -70,20 +70,20 @@
         },
       },
     },
-    reserve: {
-      gives: "A length, then that many spare bytes in the prefix.",
-      use: "Header slack: grow small fields without moving words, while the reserve lasts.",
-      who: "Optional on any object; not border.reserve (that is caps 6).",
+    size: {
+      gives: "header.size — length from the gate to the payload.",
+      use: "Jump to the payload. Reserve is size minus occupied.",
+      who: "Optional on any object; not alloc.index.size or band.world.size.",
       fields: {
         short: {
-          gives: "A 1-byte reserve length, then that many spare prefix bytes.",
-          use: "Up to 255 bytes of header slack.",
-          who: "Objects that keep a little room in the prefix.",
+          gives: "size.short — 1-byte length from gate to payload.",
+          use: "Gate-to-payload lengths up to 255.",
+          who: "Objects whose payload starts within 255 bytes.",
         },
         long: {
-          gives: "An 8-byte reserve length, then that many spare prefix bytes.",
-          use: "Large header slack.",
-          who: "Objects that reserve more than 255 prefix bytes.",
+          gives: "size.long — 8-byte length from gate to payload.",
+          use: "Gate-to-payload lengths above 255.",
+          who: "Objects with a long prefix, many words, or a large inherit pair list.",
         },
       },
     },
@@ -120,93 +120,224 @@
       },
     },
     version: {
-      gives: "Face-edition group on caps 4: hub + rev + current + bind.",
-      use: "Like tree: hub≈bag, rev≈item, bind≈link; current.impl is the live tip.",
-      who: "Faces (hub, current); Impls (rev, bind).",
+      gives: "version — caps 4: version.face + version.impl.",
+      use: "Edition line on Faces; ring and bind on Impls.",
+      who: "Faces carry version.face.*; Impls carry version.impl.*.",
     },
-    hub: {
-      gives: "version.hub — Face end: head + count (like tree.bag).",
-      use: "Enter edition history; size of the rev ring without walking it.",
+    inherit: {
+      gives: "inherit — caps 3 bits 6–7: bases.count and reverse.count.",
+      use: "Two counters between Impls. bases.count says how many Impls this Impl points at and produces Face+Impl pairs; reverse.count says how many Impls point at this Impl.",
+      who: "Impls carry both. Faces carry neither.",
+    },
+    hold: {
+      gives: "hold.inst — caps 4 bits 6–7: head and count of instances of this Impl.",
+      use: "Enter the instance ring of one edition — values and runs alike.",
+      who: "Impls.",
+      fields: {
+        head: {
+          gives: "hold.inst.head — id of the first instance of this Impl.",
+          use: "Start a walk of the instance ring.",
+          who: "Impls.",
+        },
+        count: {
+          gives: "hold.inst.count — how many instances the ring holds.",
+          use: "Know the size of the instance ring without walking it.",
+          who: "Impls.",
+        },
+      },
+    },
+    ring: {
+      gives: "ring.inst — caps 5 bits 0–1: prev, next.",
+      use: "Sit in the instance ring of one Impl — a value or a run. The way back is type.impl.",
+      who: "Instances.",
+      fields: {
+        prev: {
+          gives: "ring.inst.prev — previous instance in the ring.",
+          use: "Walk instances of this Impl backwards.",
+          who: "Instances.",
+        },
+        next: {
+          gives: "ring.inst.next — next instance in the ring.",
+          use: "Walk instances of this Impl forwards.",
+          who: "Instances.",
+        },
+      },
+    },
+    code: {
+      gives: "code — caps 7 bits 0–7 (first extension): six families, one per role.",
+      use: "source is the unit, include is the headers, binary is the machine code. Every bit is code.role.word: code.source.text, code.include.count, code.binary.count, code.binary.arch, code.binary.entry. The binary family spans both carriers like tree: count on the function Impl, arch and entry on the Binary.",
+      who: "Intrinsic Impls carry source.text, include.count, binary.count and alias.count; a Binary carries binary.arch, binary.entry, use.count and edition.bind; a Header may carry include.count and edition.bind.",
+    },
+    source: {
+      gives: "code.source — the unit of this function.",
+      use: "text names the Source object: read its payload for the unit text of this edition.",
+      who: "Function Impls.",
+      fields: {
+        text: {
+          gives: "code.source.text — id of the Source of this edition.",
+          use: "Read the unit text of this function Impl.",
+          who: "Function Impls.",
+        },
+      },
+    },
+    include: {
+      gives: "code.include — the headers this edition pulled in.",
+      use: "The count names N, then N header ids follow the last word, count-then-ids like inherit.bases.count.",
+      who: "Function Impls and Headers.",
+      fields: {
+        count: {
+          gives: "code.include.count — the word; that many header ids follow the last word.",
+          use: "Resolve every header this edition needs, including headers pulled in by other headers.",
+          who: "Function Impls and Headers.",
+        },
+      },
+    },
+    binary: {
+      gives: "code.binary — the machine code of this edition, one per architecture.",
+      use: "count on the function Impl names N arch+binary pairs; arch and entry sit on each Binary.",
+      who: "Function Impls carry count; Binaries carry arch and entry.",
+      fields: {
+        count: {
+          gives: "code.binary.count — the word; that many arch+binary pairs follow the last word.",
+          use: "Pick the binary for the arch you run on; resolve the name at run time.",
+          who: "Function Impls.",
+        },
+        arch: {
+          gives: "code.binary.arch — id of the arch this binary is built for.",
+          use: "Match the running arch id to the binary.",
+          who: "Binaries.",
+        },
+        entry: {
+          gives: "code.binary.entry — offset of the entry in the payload.",
+          use: "Land at the entry wherever the object sits in the band.",
+          who: "Binaries.",
+        },
+      },
+    },
+    alias: {
+      gives: "code.alias — the slots of an intrinsic: which Impl each call slot pins.",
+      use: "The binary holds slot numbers; the table on the Impl maps slot to Impl id. Traceable on the band, re-pointable without touching the binary.",
+      who: "Intrinsic Impls.",
+      fields: {
+        count: {
+          gives: "code.alias.count — the word; that many slot+Impl pairs follow the last word.",
+          use: "Resolve a slot to its Impl — a pinned edition, like type.impl on an instance. The Face is version.impl.bind on that Impl.",
+          who: "Intrinsic Impls.",
+        },
+      },
+    },
+    edition: {
+      gives: "code.edition — the way back: which Impl this code object belongs to.",
+      use: "bind on a Source, a Header or a Binary names the function Impl. Every holder/member pair of the band has this wire.",
+      who: "Sources, Headers and Binaries.",
+      fields: {
+        bind: {
+          gives: "code.edition.bind — id of the Impl this code object belongs to.",
+          use: "Find the function without walking the pair lists.",
+          who: "Sources, Headers and Binaries.",
+        },
+      },
+    },
+    use: {
+      gives: "code.use.count — how many runners hold this object.",
+      use: "The call pins with +1 before the jump and unpins with -1 on the way back. Freeing the bytes waits for count 0. The gate lock is for one structure edit, not for a run.",
+      who: "Binaries and Impls a runner resolved over; every object that must not die while used.",
+      fields: {
+        count: {
+          gives: "code.use.count — the word; pin is +1, unpin is -1, atomic.",
+          use: "Keep the object alive for the whole run. Compact leaves it where it is.",
+          who: "The running Binary and its Impl.",
+        },
+      },
+    },
+    bases: {
+      gives: "inherit.bases — count of bases; the count produces the pairs.",
+      use: "Walk inheritance: each pair names Face and Impl of one base.",
+      who: "Impls. Always with reverse.count; a count of 0 is still a word. Never on a Face.",
+      fields: {
+        count: {
+          gives: "inherit.bases.count — how many bases; then that many Face+Impl pairs.",
+          use: "N bases, then a pair list: N entries of Face id and Impl id.",
+          who: "Impls. Always present. Never on a Face.",
+        },
+      },
+    },
+    reverse: {
+      gives: "inherit.reverse — how many Impls point at this Impl.",
+      use: "A count of inheriting Impls. On an Impl it sits with bases.count.",
+      who: "Impls only. Never on a Face; a count of 0 is still a word.",
+      fields: {
+        count: {
+          gives: "inherit.reverse.count — how many Impls point at this Impl.",
+          use: "Know the number of inheriting Impls. The word sits on every Impl.",
+          who: "Impls only. Always present.",
+        },
+      },
+    },
+    face: {
+      gives: "version.face — Face end on caps 4: head, count, current.",
+      use: "Edition line and create default. Never on an Impl.",
       who: "Faces (type catalog entries).",
       fields: {
         head: {
-          gives: "version.hub.head — id of the oldest / first Impl.",
+          gives: "version.face.head — id of the oldest / first Impl.",
           use: "Start a walk of the edition ring.",
           who: "Faces that keep history.",
         },
         count: {
-          gives: "version.hub.count — how many Impls the rev ring holds.",
+          gives: "version.face.count — how many Impls the ring holds.",
           use: "Know the size of history without walking it.",
           who: "Faces.",
         },
-      },
-    },
-    rev: {
-      gives: "version.rev — Impl end: prev / next in the edition ring.",
-      use: "Walk editions sideways (older ↔ newer).",
-      who: "Impl objects.",
-      fields: {
-        prev: {
-          gives: "version.rev.prev — previous Impl in the ring.",
-          use: "Walk editions backwards.",
-          who: "Impls.",
-        },
-        next: {
-          gives: "version.rev.next — next Impl in the ring.",
-          use: "Walk editions forwards.",
-          who: "Impls.",
-        },
-      },
-    },
-    current: {
-      gives: "version.current — live Impl tip (own end before bind).",
-      use: "Default type.impl for new creates; may lag the ring tip.",
-      who: "Faces.",
-      fields: {
-        impl: {
-          gives: "version.current.impl — id of the live Impl.",
+        current: {
+          gives: "version.face.current — id of the live Impl.",
           use: "Copied into type.impl at create; later moves do not retarget pins.",
           who: "Faces.",
         },
       },
     },
-    bind: {
-      gives: "version.bind — way back to the Face from an Impl.",
-      use: "Recover the Face when an instance holds only type.impl.",
-      who: "Impls.",
+    impl: {
+      gives: "version.impl — Impl end on caps 4: prev, next, bind.",
+      use: "Sit in the edition ring and point back to the Face. Never on a Face.",
+      who: "Impl objects.",
       fields: {
-        face: {
-          gives: "version.bind.face — id of the Face.",
+        prev: {
+          gives: "version.impl.prev — previous Impl in the ring.",
+          use: "Walk editions backwards.",
+          who: "Impls.",
+        },
+        next: {
+          gives: "version.impl.next — next Impl in the ring.",
+          use: "Walk editions forwards.",
+          who: "Impls.",
+        },
+        bind: {
+          gives: "version.impl.bind — id of the Face.",
           use: "Go from Impl to Face (isinstance / catalog).",
           who: "Impls.",
         },
       },
     },
     access: {
-      gives: "Access group on caps 3: acl (allow + deny).",
-      use: "Who may touch the object. Sits in front of tree on the same byte.",
+      gives: "Access group on caps 3: control.list.",
+      use: "Who may touch the object. Sits behind tree on the same byte.",
       who: "Objects that need access control.",
     },
-    acl: {
-      gives: "access.acl — allow and deny masks.",
-      use: "Gate reads and writes by capability bits.",
+    control: {
+      gives: "access.control — the access-control list.",
+      use: "Gate reads and writes.",
       who: "Objects that need access control.",
       fields: {
-        allow: {
-          gives: "access.acl.allow — a word of rights that are granted.",
-          use: "Permit selected operations.",
-          who: "Objects with an ACL.",
-        },
-        deny: {
-          gives: "access.acl.deny — a word of rights that are refused.",
-          use: "Block selected operations even if allowed elsewhere.",
+        list: {
+          gives: "access.control.list — one word for the access-control list.",
+          use: "Name the list, a mask, or the object that holds the entries.",
           who: "Objects with an ACL.",
         },
       },
     },
     tree: {
       gives: "Module-tree group on caps 3: bag + item + link (tree.*).",
-      use: "Containment and dotted paths. version mirrors this for editions.",
+      use: "Containment and dotted paths. version.face/impl mirror this for editions.",
       who: "Anything that hangs in the module tree or holds children there.",
     },
     bag: {
@@ -364,7 +495,7 @@
     },
     "caps 1": {
       gives: "Turns on caps byte 1.",
-      use: "header (type + reserve) and body (payload + trash) become available.",
+      use: "header (type + size) and body (payload + trash) become available.",
       who: "Any object that needs those families.",
     },
     "caps 2": {
@@ -374,23 +505,23 @@
     },
     "caps 3": {
       gives: "Turns on caps byte 3.",
-      use: "access.acl and tree (bag, item, link) become available.",
-      who: "Tree members, bags, objects with ACLs.",
+      use: "tree (bag, item, link), access.control.list, inherit.bases.count and inherit.reverse.count become available.",
+      who: "Tree members, bags, objects with ACLs, Impls.",
     },
     "caps 4": {
       gives: "Turns on caps byte 4.",
-      use: "version (hub, rev, current, bind) becomes available; bits 6–7 are free.",
-      who: "Faces and Impls that keep edition history.",
+      use: "version.face (head, count, current), version.impl (prev, next, bind), hold.inst.head and hold.inst.count.",
+      who: "Faces and Impls that keep edition history; Impls that hold instances.",
     },
     "caps 5": {
       gives: "Turns on caps byte 5.",
-      use: "Reserved for later everyday/chaos families; bits are free today.",
-      who: "Nothing yet.",
+      use: "ring.inst.prev and ring.inst.next become available.",
+      who: "Instances that sit in the ring of their Impl.",
     },
     ext: {
       gives: "An extension byte follows the caps.",
-      use: "Switch caps 6–10: band (border, world), magic, and free bits.",
-      who: "Root and borders; everyday objects skip it.",
+      use: "Switch caps 6–10: band (border, world), magic, and the code group on caps 7 — source, include, binary, alias, use.",
+      who: "Root, borders and intrinsic Impls; everyday objects skip it.",
     },
   };
 
@@ -492,7 +623,7 @@
       return null;
     }
     for (const c of node.classList) {
-      const m = /(?:^|--)((?:type|reserve|payload|trash|identity|version|hub|rev|current|bind|acl|bag|item|link|magic|index|alloc|border|world|band|tree|body|header))$/.exec(
+      const m = /(?:^|--)((?:type|size|payload|trash|identity|face|impl|acl|control|bag|item|link|magic|index|alloc|border|world|band|tree|body|header|bases|reverse|inherit|hold|ring|inst|code|source|include|binary|arch|entry|alias|use|edition))$/.exec(
         c,
       );
       if (m) {
@@ -508,9 +639,10 @@
     const bodyEnds = fam === "payload" || fam === "trash";
     const allocEnds = fam === "identity" || fam === "index";
     const bandEnds = fam === "border" || fam === "world";
-    const versionEnds =
-      fam === "hub" || fam === "rev" || fam === "bind" || fam === "current";
-    const accessEnds = fam === "acl";
+    const versionEnds = fam === "face" || fam === "impl";
+    const accessEnds = fam === "control";
+    const inheritEnds = fam === "bases" || fam === "reverse";
+    const codeEnds = fam === "source" || fam === "include" || fam === "binary" || fam === "alias" || fam === "use" || fam === "edition";
     if (treeEnds && field) {
       return `tree.${fam}.${field}`;
     }
@@ -541,6 +673,39 @@
     if (accessEnds) {
       return `access.${fam}`;
     }
+    if (inheritEnds && field) {
+      return `inherit.${fam}.${field}`;
+    }
+    if (inheritEnds) {
+      return `inherit.${fam}`;
+    }
+    if (codeEnds && field) {
+      return `code.${fam}.${field}`;
+    }
+    if (codeEnds) {
+      return `code.${fam}`;
+    }
+    if (fam === "code" && field) {
+      return `code.${field}`;
+    }
+    if (fam === "use" && field) {
+      return `code.${fam}.${field}`;
+    }
+    if (fam === "use") {
+      return "code.use";
+    }
+    if (fam === "hold" && field) {
+      return `hold.inst.${field}`;
+    }
+    if (fam === "hold") {
+      return "hold.inst";
+    }
+    if (fam === "ring" && field) {
+      return `ring.inst.${field}`;
+    }
+    if (fam === "ring") {
+      return "ring.inst";
+    }
     if (versionEnds && field) {
       return `version.${fam}.${field}`;
     }
@@ -570,9 +735,41 @@
 
     const field = target.closest(".caps-lane__field");
     if (field instanceof HTMLElement) {
+      const name = (field.textContent || "").trim();
+      const faceGroup = field.closest(".caps-lane__group--face");
+      if (faceGroup instanceof HTMLElement && FAMILIES.face?.fields?.[name]) {
+        return {
+          tip: FAMILIES.face.fields[name],
+          title: famTitle("face", name),
+          anchor: field,
+        };
+      }
+      const implGroup = field.closest(".caps-lane__group--impl");
+      if (implGroup instanceof HTMLElement && FAMILIES.impl?.fields?.[name]) {
+        return {
+          tip: FAMILIES.impl.fields[name],
+          title: famTitle("impl", name),
+          anchor: field,
+        };
+      }
+      const holdGroup = field.closest(".caps-lane__group--hold");
+      if (holdGroup instanceof HTMLElement && FAMILIES.hold?.fields?.[name]) {
+        return {
+          tip: FAMILIES.hold.fields[name],
+          title: famTitle("hold", name),
+          anchor: field,
+        };
+      }
+      const ringGroup = field.closest(".caps-lane__group--ring");
+      if (ringGroup instanceof HTMLElement && FAMILIES.ring?.fields?.[name]) {
+        return {
+          tip: FAMILIES.ring.fields[name],
+          title: famTitle("ring", name),
+          anchor: field,
+        };
+      }
       const famNode = field.closest("[class*=caps-lane__fam--]");
       const fam = famFromClass(famNode);
-      const name = (field.textContent || "").trim();
       if (fam && FAMILIES[fam]?.fields?.[name]) {
         return {
           tip: FAMILIES[fam].fields[name],
@@ -587,7 +784,14 @@
 
     const famBlock = target.closest("[class*=caps-lane__fam--]");
     if (famBlock instanceof HTMLElement) {
-      const fam = famFromClass(famBlock);
+      let fam = famFromClass(famBlock);
+      if (fam === "inst") {
+        if (famBlock.closest(".caps-lane__group--hold")) {
+          fam = "hold";
+        } else if (famBlock.closest(".caps-lane__group--ring")) {
+          fam = "ring";
+        }
+      }
       if (fam && FAMILIES[fam]) {
         return { tip: FAMILIES[fam], title: famTitle(fam), anchor: famBlock };
       }
@@ -633,6 +837,38 @@
         anchor: bandGroup,
       };
     }
+    const faceGroup = target.closest(".caps-lane__group--face");
+    if (faceGroup instanceof HTMLElement && FAMILIES.face) {
+      return {
+        tip: FAMILIES.face,
+        title: "version.face",
+        anchor: faceGroup,
+      };
+    }
+    const implGroup = target.closest(".caps-lane__group--impl");
+    if (implGroup instanceof HTMLElement && FAMILIES.impl) {
+      return {
+        tip: FAMILIES.impl,
+        title: "version.impl",
+        anchor: implGroup,
+      };
+    }
+    const inheritGroup = target.closest(".caps-lane__group--inherit");
+    if (inheritGroup instanceof HTMLElement && FAMILIES.inherit) {
+      return { tip: FAMILIES.inherit, title: "inherit", anchor: inheritGroup };
+    }
+    const holdGroup = target.closest(".caps-lane__group--hold");
+    if (holdGroup instanceof HTMLElement && FAMILIES.hold) {
+      return { tip: FAMILIES.hold, title: "hold.inst", anchor: holdGroup };
+    }
+    const ringGroup = target.closest(".caps-lane__group--ring");
+    if (ringGroup instanceof HTMLElement && FAMILIES.ring) {
+      return { tip: FAMILIES.ring, title: "ring.inst", anchor: ringGroup };
+    }
+    const codeGroup = target.closest(".caps-lane__group--code");
+    if (codeGroup instanceof HTMLElement && FAMILIES.code) {
+      return { tip: FAMILIES.code, title: "code", anchor: codeGroup };
+    }
     const versionGroup = target.closest(".caps-lane__group--version");
     if (versionGroup instanceof HTMLElement && FAMILIES.version) {
       return {
@@ -658,15 +894,115 @@
       }
     }
 
+    const pair = target.closest(".caps-obj__pair");
+    if (pair instanceof HTMLElement && FAMILIES.bases) {
+      return {
+        tip: {
+          gives: "pair list entry — Face id then Impl id of one base.",
+          use: "The count names how many of these pairs follow the last word.",
+          who: "Impls. The count is always on the edition.",
+        },
+        title: "bases pair",
+        anchor: pair,
+      };
+    }
+
     const objField = target.closest(".caps-obj__field");
     if (objField instanceof HTMLElement) {
       const text = (objField.textContent || "").trim();
-      if (text === "current.impl" && FAMILIES.current?.fields?.impl) {
-        return {
-          tip: FAMILIES.current.fields.impl,
-          title: "version.current.impl",
-          anchor: objField,
-        };
+      const vpath = /^version\.(face|impl)\.([a-z_]+)$/.exec(text);
+      if (vpath) {
+        const fam = vpath[1];
+        const name = vpath[2];
+        if (FAMILIES[fam]?.fields?.[name]) {
+          return {
+            tip: FAMILIES[fam].fields[name],
+            title: famTitle(fam, name),
+            anchor: objField,
+          };
+        }
+        if (FAMILIES[fam]) {
+          return {
+            tip: FAMILIES[fam],
+            title: famTitle(fam),
+            anchor: objField,
+          };
+        }
+      }
+      const hpath = /^(hold|ring)\.inst\.([a-z_]+)$/.exec(text);
+      if (hpath) {
+        const fam = hpath[1];
+        const name = hpath[2];
+        if (FAMILIES[fam]?.fields?.[name]) {
+          return {
+            tip: FAMILIES[fam].fields[name],
+            title: famTitle(fam, name),
+            anchor: objField,
+          };
+        }
+        if (FAMILIES[fam]) {
+          return {
+            tip: FAMILIES[fam],
+            title: famTitle(fam),
+            anchor: objField,
+          };
+        }
+      }
+      const ipath = /^inherit\.(bases|reverse)\.([a-z_]+)$/.exec(text);
+      if (ipath) {
+        const fam = ipath[1];
+        const name = ipath[2];
+        if (FAMILIES[fam]?.fields?.[name]) {
+          return {
+            tip: FAMILIES[fam].fields[name],
+            title: famTitle(fam, name),
+            anchor: objField,
+          };
+        }
+        if (FAMILIES[fam]) {
+          return {
+            tip: FAMILIES[fam],
+            title: famTitle(fam),
+            anchor: objField,
+          };
+        }
+      }
+      const cpath = /^code\.(source|include|binary|alias|use|edition)(?:\.([a-z_]+))?$/.exec(text);
+      if (cpath) {
+        const fam = cpath[1];
+        const name = cpath[2];
+        if (name && FAMILIES[fam]?.fields?.[name]) {
+          return {
+            tip: FAMILIES[fam].fields[name],
+            title: famTitle(fam, name),
+            anchor: objField,
+          };
+        }
+        if (FAMILIES[fam]) {
+          return {
+            tip: FAMILIES[fam],
+            title: famTitle(fam),
+            anchor: objField,
+          };
+        }
+      }
+      const upath = /^use\.([a-z_]+)$/.exec(text);
+      if (upath) {
+        const name = upath[1];
+        if (FAMILIES.use?.fields?.[name]) {
+          return {
+            tip: FAMILIES.use.fields[name],
+            title: famTitle("use", name),
+            anchor: objField,
+          };
+        }
+        if (FAMILIES.use) {
+          return {
+            tip: FAMILIES.use,
+            title: famTitle("use"),
+            anchor: objField,
+          };
+        }
       }
       const m = /^([a-z]+)\.([a-z_]+)$/.exec(text);
       if (m && FAMILIES[m[1]]?.fields?.[m[2]]) {
@@ -735,6 +1071,7 @@
       ".caps-shape__tag",
       ".caps-tag",
       ".caps-obj__field",
+      ".caps-obj__pair",
       ".caps-switch",
     ];
     for (const el of document.querySelectorAll(sels.join(","))) {

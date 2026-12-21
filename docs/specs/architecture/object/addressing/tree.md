@@ -64,11 +64,11 @@
 The tree words are bits 2 to 6 of caps byte 3:
 
 ```
-bit 2   tree.bag.head      word: the id of the first child
-bit 3   tree.bag.count     word: how many children
-bit 4   tree.item.prev     word: the id of the previous sibling
-bit 5   tree.item.next     word: the id of the next sibling
-bit 6   tree.link.parent   word: the id of the bag
+bit 0   tree.bag.head      word: the id of the first child
+bit 1   tree.bag.count     word: how many children
+bit 2   tree.item.prev     word: the id of the previous sibling
+bit 3   tree.item.next     word: the id of the next sibling
+bit 4   tree.link.parent   word: the id of the bag
 ```
 
 Bits 0–1 are the {doc}`../caps/acl` words. Bit 7 is free.
@@ -107,12 +107,12 @@ inside the tree has both. A leaf holds nothing, so it has only the item and link
 
 | role | in the tree above | caps 3 | words |
 |---|---|---|---|
-| root | `0` | `0C` | <span class="caps-tag fam--bag">tree.bag.head</span> <span class="caps-tag fam--bag">tree.bag.count</span> |
-| bag | `7`, `8` | `7C` | <span class="caps-tag fam--bag">tree.bag.*</span> <span class="caps-tag fam--item">tree.item.*</span> <span class="caps-tag fam--link">tree.link.parent</span> |
-| leaf | `9`, `12`, `20`, `21` | `70` | <span class="caps-tag fam--item">tree.item.*</span> <span class="caps-tag fam--link">tree.link.parent</span> |
+| root | `0` | `03` | <span class="caps-tag fam--bag">tree.bag.head</span> <span class="caps-tag fam--bag">tree.bag.count</span> |
+| bag | `7`, `8` | `1F` | <span class="caps-tag fam--bag">tree.bag.*</span> <span class="caps-tag fam--item">tree.item.*</span> <span class="caps-tag fam--link">tree.link.parent</span> |
+| leaf | `9`, `12`, `20`, `21` | `1C` | <span class="caps-tag fam--item">tree.item.*</span> <span class="caps-tag fam--link">tree.link.parent</span> |
 
 The bag `8` from the tree, as bytes. Gate `11` has bit 0 and bit 4, which
-names caps byte 3. Caps 3 `7C` has bits 2 to 6. The five words follow the
+names caps byte 3. Caps 3 `1F` has bits 0 to 4. The five words follow the
 prefix in bit order, bag first, then item, then link, so the place of each is
 fixed by which bits are set:
 
@@ -127,7 +127,7 @@ fixed by which bits are set:
     </div>
     <div class="caps-bytes__seg caps-bytes__seg--c3">
       <div class="caps-bytes__cells">
-        <span class="caps-bytes__cell"><b>7C</b><i>0111 1100</i></span>
+        <span class="caps-bytes__cell"><b>1F</b><i>0001 1111</i></span>
       </div>
       <div class="caps-bytes__cap">caps 3</div>
     </div>
@@ -174,7 +174,7 @@ fixed by which bits are set:
 ```
 
 The object is 48 bytes. The leaf `21` has only the item and link bits, caps 3
-`70`: the same three words, and no head and count in front of them.
+`1C`: the same three words, and no head and count in front of them.
 
 ```{raw} html
 <div class="caps-bytes">
@@ -187,7 +187,7 @@ The object is 48 bytes. The leaf `21` has only the item and link bits, caps 3
     </div>
     <div class="caps-bytes__seg caps-bytes__seg--c3">
       <div class="caps-bytes__cells">
-        <span class="caps-bytes__cell"><b>70</b><i>0111 0000</i></span>
+        <span class="caps-bytes__cell"><b>1C</b><i>0001 1100</i></span>
       </div>
       <div class="caps-bytes__cap">caps 3</div>
     </div>
@@ -221,7 +221,7 @@ The object is 48 bytes. The leaf `21` has only the item and link bits, caps 3
 </div>
 ```
 
-And the root, with only the bag bits, caps 3 `0C`:
+And the root, with only the bag bits, caps 3 `03`:
 
 ```{raw} html
 <div class="caps-bytes">
@@ -234,7 +234,7 @@ And the root, with only the bag bits, caps 3 `0C`:
     </div>
     <div class="caps-bytes__seg caps-bytes__seg--c3">
       <div class="caps-bytes__cells">
-        <span class="caps-bytes__cell"><b>0C</b><i>0000 1100</i></span>
+        <span class="caps-bytes__cell"><b>03</b><i>0000 0011</i></span>
       </div>
       <div class="caps-bytes__cap">caps 3</div>
     </div>
@@ -270,12 +270,19 @@ bag the version word.
 
 Everything in the tree is reached with three moves, and each reads one word:
 
-- **up** by `tree.link.parent` (bit 6): to the bag the object hangs under
-- **sideways** by `tree.item.next` (bit 5): to the next sibling, round the item ring
-- **down** by `tree.bag.head` (bit 2): to the first child of a bag
+- **up** by `tree.link.parent` (bit 4): to the bag the object hangs under
+- **sideways** by `tree.item.next` (bit 3): to the next sibling, round the item ring
+- **down** by `tree.bag.head` (bit 0): to the first child of a bag
 
 The {doc}`bag` page walks the whole tree with them. A walk needs no list of
 all objects and no depth counter.
+
+`tree.link.parent` is its own bit, so both shapes are allowed: a ring
+puts the parent word only on the head child and saves the words on the
+others (up from a non-head child walks `tree.item.prev` to the head
+first), or a ring writes the parent on every child for one-step ups.
+Which shape a tree uses is a contract of its type Impl — the band
+carries both without a rule of its own. See {doc}`link`.
 
 ## Finding a child by name
 
