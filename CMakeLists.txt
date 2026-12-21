@@ -1,13 +1,12 @@
 # The python seat of the new floor: the module pymergetic.rxf.core.
 #
-# The new tree (docs/specs/architecture/plan.md) has no C units yet —
-# the doors are written per the build order (Stage 0: headers only).
-# This CMake keeps the extension building from the old tree until the
-# new reader/writer passes the tests; the _old sources link, the old
-# bindings register, and the scheme test guards the migration.
+# The new tree (docs/specs/architecture/plan.md) has no bindings yet —
+# the build order is: Stage 0 headers (done), Stage 1 core doors.
+# This file is a placeholder that becomes real the moment the first
+# __bind__.cpp lands in the new tree. The old pre-caps tree is gone
+# (it lived in _old/ and was removed).
 #
-# When the first new leaf lands (intrinsic/core/…), it joins the sources
-# here and the corresponding _old file drops.
+# Build order: docs/specs/architecture/plan.md — Build order.
 
 cmake_minimum_required(VERSION 3.26)
 project(pymergetic_rxf LANGUAGES C CXX)
@@ -29,18 +28,9 @@ execute_process(
   COMMAND_ERROR_IS_FATAL ANY)
 find_package(nanobind CONFIG REQUIRED)
 
-# the old floor (quarantine): links while the new tree grows
-add_library(rxf_core STATIC ${RXF_PKG}/_old/arena/__impl__.c)
-target_include_directories(rxf_core PUBLIC ${RXF_SRC})
-target_compile_options(rxf_core PRIVATE -Wall -Wextra -Werror -Wconversion -Wshadow -Wpedantic)
-set_target_properties(rxf_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
-
-nanobind_add_module(core NB_STATIC
-  ${RXF_PKG}/_old/__bind__.cpp
-  ${RXF_PKG}/_old/ids/__bind__.cpp
-  ${RXF_PKG}/_old/object/__bind__.cpp
-  ${RXF_PKG}/_old/arena/__bind__.cpp)
-target_link_libraries(core PRIVATE rxf_core)
-target_include_directories(core PRIVATE ${RXF_SRC})
-# no -Wshadow here: nanobind's own headers trip it, and they are not ours
-target_compile_options(core PRIVATE -Wall -Wextra -Werror -Wconversion)
+# The new floor builds here once its first unit exists. Until then there is
+# nothing to compile: the extension module has no sources yet. When the
+# core doors land, they join like this:
+#
+#   add_library(rxf_core STATIC ${RXF_PKG}/intrinsic/core/__init__.c)
+#   nanobind_add_module(core NB_STATIC ${RXF_PKG}/intrinsic/core/__bind__.cpp)
