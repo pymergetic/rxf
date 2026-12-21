@@ -56,7 +56,13 @@ extern "C" {
  * slot number and Impl id) on the Impl; the binary holds only
  * the slot numbers (code.md — the alias table). */
 typedef struct {
-    uint8_t code[512]; /* the payload bytes (round 3's functions are small) */
+    /* the payload bytes. Round 8: the seat (the floor's smallest
+     * unit) emits past 512 — the scan's nested whiles fold eight
+     * byte loads per window and the root validation walks the
+     * whole header. 8192 holds the seat and the door bodies with
+     * room; the binary's payload length field carries whatever
+     * the unit needs. */
+    uint8_t code[8192];
     size_t code_len;   /* how many bytes were emitted */
     size_t entry;      /* the entry offset into the payload (code.binary.entry) */
     unsigned nslots;   /* how many slots the unit calls */

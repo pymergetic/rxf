@@ -65,14 +65,25 @@ static void emit_prologue(emitter_t *e, unsigned nlocals) {
     /* the room rounds up to 16: at a call the stack pointer must
      * sit 16-aligned (SysV) — the return address rides on top.
      * Without the round a bridge that uses aligned SSE loads
-     * (the python seat's eval loop) faults on movaps. */
+     * (the python seat's eval loop) faults on movaps. A deep
+     * frame (round 8: the seat's 42 locals) needs the imm32
+     * form — the imm8 sub truncates at 127. */
     unsigned room = nlocals * 8u;
     room = (room + 15u) & ~15u;
     if (room != 0u) {
-        put(e, 0x48u);          /* sub rsp, imm8 */
-        put(e, 0x83u);
-        put(e, 0xECu);
-        put(e, (uint8_t)room);
+        if (room <= 127u) {
+            put(e, 0x48u);      /* sub rsp, imm8 */
+            put(e, 0x83u);
+            put(e, 0xECu);
+            put(e, (uint8_t)room);
+        } else {
+            put(e, 0x48u);      /* sub rsp, imm32 */
+            put(e, 0x81u);
+            put(e, 0xECu);
+            for (unsigned b = 0; b < 4u; ++b) {
+                put(e, (uint8_t)(room >> (8u * b)));
+            }
+        }
     }
 }
 
@@ -85,13 +96,24 @@ static void emit_epilogue(emitter_t *e) {
     put(e, 0xC3u);              /* ret */
 }
 
-/* the local slot i lives at [rbp-8*(i+1)] */
+/* the local slot i lives at [rbp-8*(i+1)]. Round 8: a deep frame
+ * (the seat's 42 locals) pushes the spill slots past disp8's
+ * ±127 reach — the lea takes the disp32 form there. */
 static void emit_local_addr_rax(emitter_t *e, unsigned slot) {
-    /* lea rax, [rbp - disp8] — 48 8D 45 <disp> */
-    put(e, 0x48u);
-    put(e, 0x8Du);
-    put(e, 0x45u);
-    put(e, (uint8_t)(256u - 8u * (slot + 1u))); /* -8*(i+1) as the two's complement */
+    unsigned disp = 8u * (slot + 1u);
+    if (disp <= 127u) {
+        put(e, 0x48u); /* lea rax, [rbp - disp8] */
+        put(e, 0x8Du);
+        put(e, 0x45u);
+        put(e, (uint8_t)(256u - disp));
+    } else {
+        put(e, 0x48u); /* lea rax, [rbp - disp32] */
+        put(e, 0x8Du);
+        put(e, 0x85u);
+        for (unsigned i = 0; i < 4u; ++i) {
+            put(e, (uint8_t)((0u - disp) >> (8u * i)));
+        }
+    }
 }
 
 /* mov rax, [rax] — load the local's value */
@@ -249,6 +271,43 @@ static void emit_mov_rcx_local(emitter_t *e, unsigned slot) {
     put(e, 0x48u);             /* mov rcx, [rax] */
     put(e, 0x8Bu);
     put(e, 0x08u);
+}
+
+/* mov [rbp - disp], rax — the slot store. Round 8: the disp32
+ * form when the slot sits deeper than disp8 reaches. */
+static void emit_store_local_rax(emitter_t *e, unsigned slot) {
+    unsigned disp = 8u * (slot + 1u);
+    if (disp <= 127u) {
+        put(e, 0x48u); /* mov [rbp - disp8], rax */
+        put(e, 0x89u);
+        put(e, 0x45u);
+        put(e, (uint8_t)(256u - disp));
+    } else {
+        put(e, 0x48u); /* mov [rbp - disp32], rax */
+        put(e, 0x89u);
+        put(e, 0x85u);
+        for (unsigned i = 0; i < 4u; ++i) {
+            put(e, (uint8_t)((0u - disp) >> (8u * i)));
+        }
+    }
+}
+
+/* mov rcx, [rbp - disp] — the slot load into rcx. */
+static void emit_load_local_rcx(emitter_t *e, unsigned slot) {
+    unsigned disp = 8u * (slot + 1u);
+    if (disp <= 127u) {
+        put(e, 0x48u); /* mov rcx, [rbp - disp8] */
+        put(e, 0x8Bu);
+        put(e, 0x4Du);
+        put(e, (uint8_t)(256u - disp));
+    } else {
+        put(e, 0x48u); /* mov rcx, [rbp - disp32] */
+        put(e, 0x8Bu);
+        put(e, 0x8Du);
+        for (unsigned i = 0; i < 4u; ++i) {
+            put(e, (uint8_t)((0u - disp) >> (8u * i)));
+        }
+    }
 }
 
 /* ---- the jumps ----
@@ -612,12 +671,9 @@ static int emit_stmt(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
         if (eval_to_rax(e, fn, st->expr) != 0) {
             return -1;
         }
-        /* mov [rbp - disp], rax — the slot address is static:
-         * 48 89 45 <disp8> stores rax at [rbp+disp8] */
-        put(e, 0x48u);
-        put(e, 0x89u);
-        put(e, 0x45u);
-        put(e, (uint8_t)(256u - 8u * (st->local - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS + 1u)));
+        /* mov [rbp - disp], rax — the slot store (the disp32
+         * law when the frame is deep) */
+        emit_store_local_rax(e, st->local - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS);
         return 0;
     }
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_PSTORE: {
@@ -628,15 +684,11 @@ static int emit_stmt(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
         }
         /* the pointer's slot value into rcx — the prologue's law:
          * a parameter sits at [rbp-8*(nlocals+i+1)] (the spill),
-         * a local at [rbp-8*(i+1)] */
-        put(e, 0x48u);
-        put(e, 0x8Bu);
-        put(e, 0x4Du);
+         * a local at [rbp-8*(i+1)]; the disp32 law when deep */
         if (st->local < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS) {
-            put(e, (uint8_t)(256u - 8u * (fn->nlocals + st->local + 1u)));
+            emit_load_local_rcx(e, fn->nlocals + st->local);
         } else {
-            put(e, (uint8_t)(256u - 8u
-                             * (st->local - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS + 1u)));
+            emit_load_local_rcx(e, st->local - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS);
         }
         put(e, 0x48u);
         put(e, 0x89u);
@@ -1963,15 +2015,24 @@ int pymergetic_rxf_intrinsic_compiler_emit(
      * [rbp-8*(i+1)] for user local i, then the params below. */
     emit_prologue(&e, fn->nlocals + fn->nparams);
     for (unsigned i = 0; i < fn->nparams && i < 6u; ++i) {
-        /* mov [rbp - disp], reg — the slot i at -8*(nlocals+i+1) */
+        /* mov [rbp - disp], reg — the slot i at -8*(nlocals+i+1);
+         * the disp32 law when the frame is deep (round 8: the
+         * seat's 42 locals pushed the spill slots past disp8) */
         unsigned slot = fn->nlocals + i;
-        put(&e, 0x48u);
-        put(&e, 0x89u);
-        put(&e, 0x45u);
-        put(&e, (uint8_t)(256u - 8u * (slot + 1u)));
-        /* fix: the reg operand rides the modrm: 48 89 <45|modrm>
-         * reg<<3 — rebuild per register */
-        e.code[e.len - 2u] = (uint8_t)(0x45u | (ARG_REGS[i] << 3u));
+        unsigned disp = 8u * (slot + 1u);
+        if (disp <= 127u) {
+            put(&e, 0x48u);
+            put(&e, 0x89u);
+            put(&e, (uint8_t)(0x45u | (ARG_REGS[i] << 3u)));
+            put(&e, (uint8_t)(256u - disp));
+        } else {
+            put(&e, 0x48u);
+            put(&e, 0x89u);
+            put(&e, (uint8_t)(0x85u | (ARG_REGS[i] << 3u)));
+            for (unsigned b = 0; b < 4u; ++b) {
+                put(&e, (uint8_t)((0u - disp) >> (8u * b)));
+            }
+        }
     }
 
     /* the body */

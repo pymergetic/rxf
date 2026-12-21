@@ -101,6 +101,23 @@ static int at_type(parser_t *p) {
            || at_kw(p, "uint8_t") || at_kw(p, "uint16_t") || at_kw(p, "uint32_t");
 }
 
+/* skip a 'const' qualifier (round 8: the seat's image pointer
+ * is const — the qualifier names no run-time kind, the door
+ * value is a u64 either way). Call before at_type where a
+ * qualified type may stand. */
+static void skip_const(parser_t *p) {
+    if (p->err == 0 && p->tok.kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_IDENT) {
+        size_t i = 0u;
+        const char *word = "const";
+        while (i < p->tok.len && word[i] != '\0' && p->tok.text[i] == word[i]) {
+            ++i;
+        }
+        if (i == p->tok.len && word[i] == '\0') {
+            next(p);
+        }
+    }
+}
+
 /* the slot tables: a name is a parameter (0..5) or a local
  * (6..13); the answer is the slot index, -1 when unknown */
 static int slot_of(const pymergetic_rxf_intrinsic_compiler_function_t *fn,
@@ -519,7 +536,11 @@ static int parse_stmt(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t 
     /* TYPE '*'? IDENT ('=' expr)? ';' — a declaration. Round 7:
      * any door type, an optional pointer star, an optional
      * initialiser (an uninitialised local answers 0 — the frame
-     * holds every local from the prologue). */
+     * holds every local from the prologue). A 'const' qualifier
+     * rides in front (round 8: the seat's law names it). */
+    if (p->err == 0) {
+        skip_const(p);
+    }
     if (at_type(p)) {
         next(p);
         if (at_punct(p, '*')) {
@@ -655,13 +676,26 @@ static int parse_stmt(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t 
         fn->stmts[s].body_end = be;
         if (at_kw(p, "else")) {
             next(p);
-            uint16_t es = 0u;
-            uint16_t ee = 0u;
-            if (parse_block(p, fn, &es, &ee) != 0) {
-                return -1;
+            /* the C else-if chain (round 8: the seat's validation
+             * walks else-if ladders): an else takes a block or an
+             * if — the if is an implicit one-statement else block
+             * that owns its own range */
+            if (at_kw(p, "if")) {
+                int inner = parse_stmt(p, fn);
+                if (inner < 0) {
+                    return -1;
+                }
+                fn->stmts[s].else_start = (uint16_t)inner;
+                fn->stmts[s].else_end = (uint16_t)(inner + 1);
+            } else {
+                uint16_t es = 0u;
+                uint16_t ee = 0u;
+                if (parse_block(p, fn, &es, &ee) != 0) {
+                    return -1;
+                }
+                fn->stmts[s].else_start = es;
+                fn->stmts[s].else_end = ee;
             }
-            fn->stmts[s].else_start = es;
-            fn->stmts[s].else_end = ee;
         }
         return s;
     }
@@ -786,7 +820,9 @@ int pymergetic_rxf_intrinsic_compiler_parse(
     next(&p);
 
     /* the return type (any door type — a u64 at run time), then
-     * the name. Round 7: the doors return int and size_t too. */
+     * the name. Round 7: the doors return int and size_t too; a
+     * 'const' qualifier may ride in front (round 8). */
+    skip_const(&p);
     if (!at_type(&p)) {
         return -1;
     }
@@ -814,6 +850,7 @@ int pymergetic_rxf_intrinsic_compiler_parse(
     out->nargs_all = 0u;
     if (!at_punct(&p, ')')) {
         for (;;) {
+            skip_const(&p);
             if (!at_type(&p)) {
                 return -1;
             }

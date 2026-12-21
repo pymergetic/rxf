@@ -34,11 +34,22 @@
 extern "C" {
 #endif
 
-/* The stub's signature check: the few hundred bytes answer
- * whether a buffer holds the stub's shape (this is the HOST
- * face; the firmware bytes are the cross-emit round). The
- * answer names the entry offset the loader jumps to. */
-int pymergetic_rxf_intrinsic_bootstrap_seat_entry(size_t *out_entry);
+/* The seat's door: where the band starts inside the image —
+ * the stub's own law (find the magic), the answer the loader
+ * hands to init. The entry helper (the offset the loader jumps
+ * to) is a static inline below — the snippet law, one door per
+ * unit (code.md). */
+int pymergetic_rxf_intrinsic_bootstrap_seat_scan(
+    const uint8_t *image, size_t image_len, size_t *out_band_off
+);
+
+/* the stub's entry offset: the first instruction the hardware
+ * runs (the loader bytes in front of world.offset). A snippet —
+ * the host face and the emitted bytes answer the same constant. */
+static inline int pymergetic_rxf_intrinsic_bootstrap_seat_entry(size_t *out_entry) {
+    *out_entry = 0u;
+    return 0;
+}
 
 #ifdef __cplusplus
 } /* extern "C" */

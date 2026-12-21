@@ -76,9 +76,9 @@ typedef struct {
  * stack is part of the job — the parser refuses what does not
  * fit. */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS 6u   /* the SysV argument registers */
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_LOCALS 8u
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_NODES 128u
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_STMTS 64u
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_LOCALS 64u /* round 8: the seat's validation walk */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_NODES 512u /* round 8: the seat's validation walk */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_STMTS 128u /* round 8: the seat carries 50+ statements */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_CALLS 8u    /* the unit calls at most this many slots */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE 0xFFFFu
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_NONE 0xFFFFu

@@ -129,14 +129,36 @@ int pymergetic_rxf_intrinsic_compiler_lex(
         return 0;
     }
     if (is_digit(c)) {
-        /* a number: decimal, its suffix (u, U, l, L — the C
-         * spellings 0u, 8ull) rides after the digits and names
-         * no separate token; the value is the digits alone */
+        /* a number: decimal or hex (the 0x spellings — magic.md's
+         * stamp writes 0x216A6230667872ull), its suffix (u, U, l,
+         * L — the C spellings 0u, 8ull) rides after the digits and
+         * names no separate token; the value is the digits alone */
         size_t start = at;
         uint64_t value = 0u;
-        while (at < len && is_digit(text[at])) {
-            value = value * 10u + (uint64_t)(text[at] - (uint8_t)'0');
-            ++at;
+        if (at + 1u < len && text[at] == (uint8_t)'0'
+            && (text[at + 1u] == (uint8_t)'x' || text[at + 1u] == (uint8_t)'X')) {
+            at += 2u;
+            while (at < len
+                   && (is_digit(text[at])
+                       || (text[at] >= (uint8_t)'a' && text[at] <= (uint8_t)'f')
+                       || (text[at] >= (uint8_t)'A' && text[at] <= (uint8_t)'F'))) {
+                uint8_t d = text[at];
+                uint64_t v;
+                if (is_digit(d)) {
+                    v = (uint64_t)(d - (uint8_t)'0');
+                } else if (d >= (uint8_t)'a') {
+                    v = (uint64_t)(d - (uint8_t)'a') + 10u;
+                } else {
+                    v = (uint64_t)(d - (uint8_t)'A') + 10u;
+                }
+                value = value * 16u + v;
+                ++at;
+            }
+        } else {
+            while (at < len && is_digit(text[at])) {
+                value = value * 10u + (uint64_t)(text[at] - (uint8_t)'0');
+                ++at;
+            }
         }
         while (at < len
                && (text[at] == (uint8_t)'u' || text[at] == (uint8_t)'U'
