@@ -1,0 +1,281 @@
+# Plan — the tree of the new floor
+
+The old tree (arena/, object/, ids/, core.cpython-*.so …) belongs to an
+earlier architecture. What survives is the folder law of
+{doc}`module-layout` and the leaf law of {doc}`code`
+(*Filesystem and module path*): **the package is a folder, the leaf is
+a file** — wie bei Python. `__init__.c` / `__init__.h` are the texts of
+a *package*, never of a function; a function is `init.c` + `init.h`
+next to the `__init__` files, not a folder of its own. This page
+proposes the tree the new floor grows into — module by module, file by
+file — and how the small intrinsic units stay 100 % reusable in the
+external C/C++/nanobind/python world.
+
+## The law (unchanged)
+
+| spelling | rule |
+|---|---|
+| python module | `pymergetic.rxf.<path with dots>` |
+| C name | `pymergetic_rxf_<path with underscores>_<name>` |
+| C include (package) | `pymergetic/rxf/<path>/__init__.h` |
+| C include (leaf) | `pymergetic/rxf/<path>/<name>.h` |
+| package files | `__init__.h` (C face) · `__init__.hpp` (C++ face) · `__init__.c` (the unit *of the package itself*) · `__bind__.cpp` (python binding) · `__init__.py` (python face) |
+| leaf files | `<name>.h` (header of that function) · `<name>.c` (unit of that function) |
+
+A leaf and a package never share a name in one folder (`init.c` and
+`init/` exclude each other, like `init.py` and `init/` in python).
+Source files map 1:1 onto band objects: `<name>.c` is the Source,
+`<name>.h` is the Header of `pymergetic.rxf.<path>.<name>`.
+
+## Proposed tree
+
+```
+src/pymergetic/rxf/
+  __init__.py
+  __bind__.cpp
+  __bind__.hpp
+
+  types/                        # the type faces (band types, no code)
+    __init__.h                  # canonical C faces: u8..u64, i8..i64, bool,
+                                #   bytes, string, ref, none — the ABI
+                                #   of every call border
+    __init__.py
+    object.h                    # types.object — an object, its words
+    run.h                       # types.run — the stack exception
+    # (each type a leaf: __init__.h + <name>.h, never a folder)
+
+  access.h                      # NOT a module: the 5 snippet primitives
+                                # (byte_get/byte_set, word_read/word_write,
+                                #  bit_count, align_up, ptr_add) — static
+                                # helpers, header law of *Intrinsic and function*
+
+  intrinsic/                    # the floor package (9 cluster subpackages)
+    __init__.h                  # the C face of intrinsic itself
+    __init__.c                  # the unit of the package: cluster registry,
+                                #   slot ids, shared door glue
+    __init__.py
+    __bind__.cpp                # binds pymergetic.rxf.intrinsic.<leaf>
+
+    core/                        # the object doors (10 leaves)
+      __init__.h                 # shared: door signatures, cluster glue
+      __init__.c                 # unit of the package: static helpers all
+                                 #   doors share (header law)
+      __init__.py
+      init.c    init.h          # each door: one .c + one .h
+      call.c    call.h          # → pymergetic.rxf.intrinsic.core.call
+      measure.c measure.h
+      find.c    find.h
+      word_get.c word_get.h
+      word_set.c word_set.h
+      len_get.c len_get.h
+      bytes_get.c bytes_get.h
+      bytes_set.c bytes_set.h
+      make.c    make.h
+
+    index/                       # id & index machinery (4)
+      __init__.h  __init__.c  __init__.py
+      next.c    next.h         # mint ids (band.world.mint)
+      build.c   build.h
+      lookup.c  lookup.h
+      drop.c    drop.h
+
+    band/                        # band reader & writer (4)
+      __init__.h  __init__.c  __init__.py
+      open.c    open.h
+      walk.c    walk.h
+      write.c   write.h
+      save.c    save.h
+
+    alloc/                       # allocation & sections (4)
+      __init__.h  __init__.c  __init__.py
+      make.c    make.h
+      free.c    free.h
+      compact.c compact.h
+      of.c      of.h           # section weight arithmetic
+
+    edition/                     # version & editions (3)
+      __init__.h  __init__.c  __init__.py
+      make.c    make.h
+      move.c    move.h          # current_move
+      release.c release.h
+
+    compiler/                    # the compiler (4)
+      __init__.h  __init__.c  __init__.py
+      compile.c compile.h
+      lex.c    lex.h
+      parse.c  parse.h
+      emit.c   emit.h
+
+    bootstrap/                   # seat & band build (4)
+      __init__.h  __init__.c  __init__.py
+      seat.c   seat.h           # the loader stub
+      setup.c  setup.h
+      pack.c   pack.h
+      unpack.c unpack.h
+
+    compress/                    # LZ4 sealed bytes (2)
+      __init__.h  __init__.c  __init__.py
+      pack.c   pack.h
+      unpack.c unpack.h
+
+    run/                         # the async runner (5)
+      __init__.h  __init__.c  __init__.py
+      make.c    make.h
+      grow.c    grow.h
+      park.c    park.h
+      resume.c  resume.h
+      release.c release.h
+
+  arch/                          # arch objects (named leaves, no code)
+    __init__.h                   # declares the Faces x86_64/aarch64/wasm32
+    __init__.py
+
+  tools/                         # host tools (not on the band)
+    __init__.py
+    reader/                      # band_dump, band_verify
+      __init__.py
+    writer/                      # image_pack, image_check
+      __init__.py
+```
+
+## Reuse: small intrinsic units, 100 % reusable outside
+
+The doors are tiny compilation units — but each `<name>.c` includes
+only `<name>.h` (its own ABI) and the headers it calls. That makes
+each door reusable in **every** world without touching its source:
+
+| world | how it reuses the same `<name>.c` |
+|---|---|
+| **band** | `compile` reads `init.c`, writes Source/Header objects, emits PIC |
+| **C program** | the build compiles `init.c` + its headers into a host binary — the compiler-as-a-program *is* this, plus the tools |
+| **C++ / nanobind** | each package's `__bind__.cpp` includes the leaf headers directly (`#include "pymergetic/rxf/intrinsic/core/find.h"`), no C wrapper needed — the headers are plain C |
+| **python** | `__bind__.cpp` fills `pymergetic.rxf.intrinsic.core.<leaf>`, the `__init__.py` exports the names |
+
+The door sources never know which world includes them, because:
+
+1. **The header is the ABI** ({doc}`intrinsics` — *canonical types*): a
+   door's `<name>.h` declares its signature in the canonical types and
+   nothing else. No world-specific includes inside.
+2. **Slot numbers, not addresses**: inside the band, a door calls its
+   neighbours through slots (the alias table on its Impl). Outside the
+   band, the same door is linked with the host's symbol resolution.
+   The *source* is identical — only the binding differs (band alias
+   table vs. host linker), exactly the two binds of {doc}`code`.
+3. **`access.h` is world-free**: the five snippet primitives are
+   arithmetic, no libc, no builtins — they compile in a freestanding
+   firmware build as well as in a host shared library.
+4. **One unit per leaf** keeps the compile small: the host toolchain
+   compiles exactly the door it needs; the band compiler compiles
+   exactly the door it packages. No leaf drags another leaf in —
+   what a door calls sits in its *header includes*, and those are
+   the ABI headers of its callees, not their units.
+
+The package's `__init__.c` is the **only** unit with cluster glue
+(static helpers every door shares). A door that does not need the glue
+never includes it — a package whose doors are all snippet-small may
+omit `__init__.c` entirely and the law still holds.
+
+## Build order — how the floor comes together
+
+The floor builds itself in dependency order: each stage is the
+compiler of the next. Nothing below stage 3 needs a working compiler;
+stages 4 and 5 use the one just built.
+
+```
+Stage 0: access.h + types/          the snippet primitives, the ABI faces
+                                    (pure headers — nothing to compile)
+
+Stage 1: core doors                  measure, word_get/set, len_get,
+                                    bytes_get/set — the object vocabulary
+                                    (no band knowledge: pure byte/bit work
+                                    on a buffer, testable against the docs)
+
+Stage 2: band reader                  band.open, band.walk, find
+                                    (reads a band file, walks objects,
+                                    resolves names — needs the core doors)
+
+Stage 3: writer                       make, band.write, band.save,
+                                    index.build/lookup/next
+                                    (writes objects, builds the index,
+                                    saves a complete image)
+
+       ─── a band exists that carries its own sources ───
+
+Stage 4: bootstrap                    setup, pack, unpack, seat
+                                    (packs a host tool's work into an
+                                    image; seat = pre-built stub; setup
+                                    re-roots the image self-sufficiently)
+
+Stage 5: compiler                     lex, parse, emit, compile
+                                    (compiled EXTERNALLY first — cross-emit
+                                    for x86_64/aarch64/wasm32 — then the
+                                    same sources run from the band as
+                                    intrinsics; setup compiles the floor
+                                    from band objects)
+
+Stage 6: the rest                     edition, alloc (compact, free, of),
+                                    compress, run — every cluster that
+                                    needs the living band
+```
+
+**Why this order works:**
+
+- **Stages 0–3 are the boot-strapping minimum**: with them a host tool
+  (`tools/writer`) builds a band from scratch — the seed tree, the
+  objects, the index — and a reader (`tools/reader`) walks it back.
+  No compiler needed. This is where the first tests run: the docs
+  describe the band, the writer produces it, the reader walks it.
+- **Stage 4 packages**: with the reader/writer done, `pack` and
+  `unpack` are small wrappers around them — `pack` writes
+  `[seat][band]` for a target arch, `unpack` finds the magic and
+  answers the band. The `seat` stub is cross-compiled with the
+  external toolchain (the one chicken-and-egg exception — the pre-built
+  stub shipped in the image, everything above it rebuilds itself).
+- **Stage 5 compiles**: the compiler runs as a host program first
+  (it compiles the door sources — its own included — into binaries
+  per arch), then the same sources are band objects and `setup`
+  re-runs the whole floor from the band. From this point the
+  bootstrap chain works: `unpack → setup → init`.
+- **Stage 6 completes**: the remaining clusters (edition, alloc's
+  compaction half, compress, run) are the living-band machinery —
+  they need the full reader/writer/index to work and are built last
+  but are never a dependency of the first five stages.
+
+**The first build cycle** (from an empty tree to a self-hosting image):
+
+```
+1. write access.h + types/__init__.h + the core door sources
+2. write tools/writer (host program: uses the doors as C functions)
+3. tools/writer builds the seed band: module tree, Faces, Impls,
+   Sources, Headers, Binaries (cross-compiled with the host toolchain)
+4. write tools/reader (host program: walks the band, verifies)
+5. reader + writer pass against the docs (the seed is the test case)
+6. compiler sources written; compiled externally; binaries injected
+7. pack produces the image; seat cross-compiled; unpack opens it
+8. setup compiles the floor from band objects; init continues
+9. the band now builds itself: setup → compile → every door rebuilt
+   from its own source; the external toolchain retires
+```
+
+Each step is verifiable against the spec: the seed tree is the
+expected object count, `band_save` produces the image, `band_open`
+finds it back, and the bootstrap chain proves the whole floor.
+
+## Rules of placement
+
+1. **Package = folder, leaf = file.** `intrinsic/core/` is a package;
+   `intrinsic/core/find.c` is a leaf. `__init__.*` belongs to the
+   package, `<name>.*` to the leaf. A leaf never gets its own folder.
+2. **Door files map 1:1 onto band objects.** `find.c` is the Source,
+   `find.h` the Header of `pymergetic.rxf.intrinsic.core.find`.
+3. **`types/` has no code.** A type leaf is a header (`object.h`,
+   `run.h`) that declares the layout face — no `.c`, no binary, ever.
+4. **`access.h` is a header, not a module.** No band object, no
+   binding; included by every unit that touches bytes.
+5. **The old tree dies.** `arena/`, `object/`, `ids/`, `bootstrap/`,
+   `core.*.so`, `schema/` predate the architecture; they stay only
+   until the new reader passes the tests, then go.
+6. **`tools/` is off-band.** Python-only host utilities; they read and
+   write images from outside and are not part of the band's world.
+7. **`arch/` has no code.** The arch objects are named leaves of the
+   band; the package declares their Faces, nothing more.

@@ -1,45 +1,23 @@
-"""pymergetic.rxf: byte-band object skeleton (OLD FORMAT until caps rewrite).
+"""pymergetic.rxf: the floor of the new architecture.
 
-Live target docs: ``docs/specs/architecture/object/``. This package still
-encodes hold/ring/context. Build the extension with ``tools/build_ext.py``.
+Design docs: ``docs/specs/architecture/`` — the seed tree, the code
+story, the intrinsics list, the plan. This package is the band world:
+types, the intrinsics floor, arch, tools.
 
-Modules: ``arena``, ``object``, ``ids``, ``bootstrap``, ``schema``.
+``pymergetic.rxf._old`` holds the pre-caps implementation (arena,
+object, ids, bootstrap, schema) until the new reader/writer passes the
+tests; nothing here imports it.
+
+Modules:
+    types       the type faces — layout, no code
+    intrinsic   the floor: core/index/band/alloc/edition/compiler/
+                bootstrap/compress/run (one leaf per function)
+    arch        the architecture objects (named leaves)
+    tools       host utilities (reader, writer) — off-band
+
+Build order and file law: ``docs/specs/architecture/plan.md``.
 """
 
 from __future__ import annotations
 
-try:
-    from . import bootstrap, ids, object, schema
-    from .arena import FIXED_IDS, Arena, Object
-    from .object import (
-        BusyError,
-        ObjectError,
-        StaleViewError,
-        decode,
-        encode,
-        form_size,
-        status_name,
-        words,
-    )
-except ImportError as missing:  # pragma: no cover - extension not built
-    raise ImportError(
-        "pymergetic.rxf needs its extension module: python tools/build_ext.py (in packages/rxf)"
-    ) from missing
-
-__all__ = [
-    "FIXED_IDS",
-    "Arena",
-    "BusyError",
-    "Object",
-    "ObjectError",
-    "StaleViewError",
-    "bootstrap",
-    "decode",
-    "encode",
-    "form_size",
-    "ids",
-    "object",
-    "schema",
-    "status_name",
-    "words",
-]
+__all__ = []

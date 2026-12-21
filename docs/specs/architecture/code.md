@@ -38,7 +38,7 @@ never at a Face: the table pins the exact edition, the same way
 
 | | intrinsic | function |
 |---|---|---|
-| unit | C, `intrinsic/init.c` | none — a composed body |
+| unit | C, `intrinsic/core/init.c` | none — a composed body |
 | headers | its own `.h` | the headers of what it calls |
 | binaries | one per arch, from the compiler | none of its own |
 | calls | slots + alias table on the Impl | call steps in the band |
@@ -263,7 +263,9 @@ in bit order: include ids, then binary pairs, then alias pairs.
 
 ## Filesystem and module path
 
-The path is the name. A module is a folder and holds names. A type Face
+The path is the name. **A package is a folder, a leaf is a file** —
+`__init__.c` / `__init__.h` are the texts of a package, never of a
+function; a function is `<name>.c` + `<name>.h` beside them. A type Face
 holds layout on its Impl. A function Face holds a pair of files: the unit
 and the header of that function.
 
@@ -271,25 +273,25 @@ and the header of that function.
 |---|---|---|
 | module | `intrinsic/` | name node |
 | type | — | Face and Impl, layout |
-| function | `init.c`, `init.h` | Source and Header on the function Impl |
+| function | `init.c`, `init.h` (leaf files in the package) | Source and Header on the function Impl |
 
 `src/` drops away. `/` becomes `.`. The suffix `.c` or `.h` drops away.
 The file stem is the function name.
 
 ```
-src/pymergetic/rxf/intrinsic/init.c
+src/pymergetic/rxf/intrinsic/core/init.c
   → pymergetic.rxf.intrinsic.init     Source on the Impl
 
-src/pymergetic/rxf/intrinsic/init.h
+src/pymergetic/rxf/intrinsic/core/init.h
   → pymergetic.rxf.intrinsic.init     Header on the Impl
 
-src/pymergetic/rxf/intrinsic/word_get.h
-  → pymergetic.rxf.intrinsic.word_get Header on that Impl
+src/pymergetic/rxf/intrinsic/core/word_get.h
+  → pymergetic.rxf.intrinsic.core.word_get  Header on that Impl
 ```
 
 ```
-#include "pymergetic/rxf/intrinsic/word_get.h"
-  filesystem   src/pymergetic/rxf/intrinsic/word_get.h
+#include "pymergetic/rxf/intrinsic/core/word_get.h"
+  filesystem   src/pymergetic/rxf/intrinsic/core/word_get.h
   band         pymergetic.rxf.intrinsic.word_get
 ```
 
