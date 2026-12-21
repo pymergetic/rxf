@@ -19,11 +19,14 @@ pair behind the seal, a full round trip).
 Round 2 grew the subset to what a real door body needs: local
 variables, while, if/else, comparisons, byte loads/stores — the
 copy loop of `band.write` and the scan shape of `find` compile
-and run as proof. Round 3 adds **the call** (code.md — the alias
-table: the unit calls SLOTS, the binary holds only slot
-numbers, the bridge resolves them — and the re-point proof moves
-a slot to another target and the SAME BYTES answer differently),
-plus && || ! / % and the unary minus. The prologue spills the
+and run as proof. Round 3 added **the call** (the alias-table law, the re-point
+proof), round 4 the **band-side link**: `compiler.link` writes
+the Source object, the Impl (with the alias pairs and the binary
+pair after the last word, in bit order), and the Binary — and
+the proof runs the call THROUGH THE BAND: the slot resolves
+over the Impl's alias table, the binary pair picks the target,
+the payload runs — the re-point moves the slot and the same
+bytes answer differently. The prologue spills the
 SysV argument registers into frame slots. aarch64 and wasm32 are
 the cross-emit rounds to come. Proved on four seats: C11, C++20,
 nanobind and python.

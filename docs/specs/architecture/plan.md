@@ -234,8 +234,15 @@ Stage 5: compiler                     lex, parse, emit, compile
                                     shapes; round 3: the call through
                                     slots (the alias-table law, the
                                     re-point proof), && || ! / % neg;
-                                    aarch64/wasm32 are the cross-emit
-                                    rounds to come)
+                                    round 4: compiler.link — the
+                                    band-side wiring (Source object,
+                                    Impl with the alias pairs and the
+                                    binary pair after the last word,
+                                    Binary), the call resolves
+                                    THROUGH THE BAND and the re-point
+                                    moves a slot with the bytes
+                                    unchanged; aarch64/wasm32 are the
+                                    cross-emit rounds to come)
 
 Stage 6: the living band              edition, alloc (make, free, compact,
                                     of), compress, run — the machinery a
