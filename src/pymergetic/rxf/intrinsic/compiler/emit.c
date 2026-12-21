@@ -678,13 +678,480 @@ static int emit_stmt(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
     }
 }
 
+/* ------------------------------------------------------------------ */
+/* the wasm32 emitter (round 5)                                        */
+/* ------------------------------------------------------------------ */
+
+/* a wasm module is the payload: the PIC law by construction. The
+ * envelope: one function (i64 params -> i64), one export "f", the
+ * code with the locals group. The value stack carries the
+ * expressions (wasm's own law: the machine stack IS the value
+ * stack); the statements walk in order. */
+
+typedef struct {
+    uint8_t *code;
+    size_t len;
+    size_t cap;
+    int err;
+} wasm_t;
+
+static void wput(wasm_t *e, uint8_t b) {
+    if (e->len < e->cap) {
+        e->code[e->len++] = b;
+    } else {
+        e->err = -1;
+    }
+}
+
+/* a LEB128 unsigned */
+static void wleb(wasm_t *e, uint64_t v) {
+    for (;;) {
+        uint8_t b = (uint8_t)(v & 0x7Fu);
+        v >>= 7;
+        if (v != 0u) {
+            b |= 0x80u;
+        }
+        wput(e, b);
+        if (v == 0u) {
+            return;
+        }
+    }
+}
+
+/* a section: id, size (patched after), content */
+static size_t wsection_open(wasm_t *e, uint8_t id) {
+    wput(e, id);
+    /* the size: assume < 256 this round (round 5's functions are
+     * small) — one byte placeholder */
+    wput(e, 0u);
+    return e->len - 1u; /* where the size byte sits */
+}
+
+static void wsection_close(wasm_t *e, size_t size_at) {
+    e->code[size_at] = (uint8_t)(e->len - size_at - 1u);
+}
+
+/* the i64 constants */
+static void wi64_const(wasm_t *e, uint64_t v) {
+    wput(e, 0x42u); /* i64.const */
+    /* signed LEB128 */
+    for (;;) {
+        uint8_t b = (uint8_t)(v & 0x7Fu);
+        v >>= 7;
+        int done = ((v == 0u && (b & 0x40u) == 0u) || (v == 0x7FFFFFFFFFFFFFFFull && (b & 0x40u) != 0u));
+        if (!done) {
+            b |= 0x80u;
+        }
+        wput(e, b);
+        if (done) {
+            return;
+        }
+    }
+}
+
+/* the wasm local index of a slot: the parser numbers params 0..5
+ * and user locals from MAX_PARAMS (6) — the x86 frame law. Wasm
+ * numbers locals 0..nparams-1 (the params) then the user locals:
+ * the translate is slot - MAX_PARAMS + nparams. */
+static unsigned wlocal(const pymergetic_rxf_intrinsic_compiler_function_t *fn, unsigned slot) {
+    if (slot < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS) {
+        return slot; /* a param: the local index is its own */
+    }
+    return fn->nparams + (slot - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS);
+}
+
+static int emit_wasm_expr(wasm_t *e, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                          unsigned root);
+static int emit_wasm_stmt(wasm_t *e, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                          unsigned s);
+
+/* one expression node */
+static int emit_wasm_node(wasm_t *e, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                          const pymergetic_rxf_intrinsic_compiler_node_t *n) {
+    switch (n->kind) {
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NUMBER:
+        wi64_const(e, n->number);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_PARAM:
+        wput(e, 0x20u); /* local.get */
+        wleb(e, wlocal(fn, n->param));
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADD:
+        wput(e, 0x7Cu); /* i64.add */
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_SUB:
+        wput(e, 0x7Du); /* i64.sub */
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MUL:
+        wput(e, 0x7Eu); /* i64.mul */
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_DIV:
+        wput(e, 0x7Fu); /* i64.div_s */
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MOD:
+        wput(e, 0x81u); /* i64.rem_s */
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LT:
+        wput(e, 0x53u); /* i64.lt_s — the answer is i32; the consumer widens */
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_GT:
+        wput(e, 0x55u); /* i64.gt_s */
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LE:
+        wput(e, 0x57u); /* i64.le_s */
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_GE:
+        wput(e, 0x59u); /* i64.ge_s */
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_EQ:
+        wput(e, 0x51u); /* i64.eq */
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NE:
+        wput(e, 0x52u); /* i64.ne */
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_AND:
+        wput(e, 0x51u); /* i64.eq of eq? no — round 5: both sides are
+                          0/1 comparisons: i64.and = 0x71 */
+        wput(e, 0x71u);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_OR:
+        wput(e, 0x72u); /* i64.or */
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NOT:
+        wi64_const(e, 0u);
+        wput(e, 0x51u); /* eq 0: the honest not (0 -> 1, else 0); i32 */
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NEG:
+        wput(e, 0x7Du); /* 0 - x (the 0 rides under the operand) */
+        return 0;
+    default:
+        return -1;
+    }
+}
+
+/* an expression: the subtree in post-order (children first, the
+ * node last — the wasm value stack law) */
+static int emit_wasm_expr(wasm_t *e, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                          unsigned root) {
+    if (root >= fn->nnodes) {
+        return -1;
+    }
+    const pymergetic_rxf_intrinsic_compiler_node_t *n = &fn->nodes[root];
+    if (n->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_CALL) {
+        /* the call: wasm cannot call an outside bridge — the
+         * slots stay (the alias table names the target), but
+         * the wasm runtime resolves through its own instance
+         * imports. Round 5: a calling unit on wasm32 is refused
+         * (the import of the alias table is a later round). */
+        return -1;
+    }
+    /* the NEG: the operand order is 0 - x — the 0 rides the stack
+     * BEFORE the child (the child is already under us otherwise) */
+    if (n->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NEG) {
+        wi64_const(e, 0u);
+    }
+    if (n->left != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+        if (emit_wasm_expr(e, fn, n->left) != 0) {
+            return -1;
+        }
+    }
+    if (n->right != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+        if (emit_wasm_expr(e, fn, n->right) != 0) {
+            return -1;
+        }
+    }
+    return emit_wasm_node(e, fn, n);
+}
+
+/* a statement */
+/* the wasm statement walker: skips the ranges a compound owns
+ * (the x86 law — the body statements sit in the same array) */
+static int emit_wasm_stmts_range(wasm_t *e,
+                                 const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                                 unsigned start, unsigned end);
+
+/* widen: a comparison/NOT answers i32; a value consumer (assign,
+ * return) needs the i64 word — extend when the root says so */
+static void wwiden(wasm_t *e, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                   unsigned root) {
+    if (root >= fn->nnodes) {
+        return;
+    }
+    switch (fn->nodes[root].kind) {
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LT:
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_GT:
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LE:
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_GE:
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_EQ:
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NE:
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NOT:
+        wput(e, 0xADu); /* i64.extend_i32_u */
+        return;
+    default:
+        return;
+    }
+}
+
+static int emit_wasm_stmt(wasm_t *e, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                          unsigned s) {
+    const pymergetic_rxf_intrinsic_compiler_stmt_t *st = &fn->stmts[s];
+    switch (st->kind) {
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_DECL:
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_ASSIGN:
+        /* local x = expr: the expr, then local.set */
+        if (st->expr != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+            if (emit_wasm_expr(e, fn, st->expr) != 0) {
+                return -1;
+            }
+            wwiden(e, fn, st->expr);
+        } else {
+            wi64_const(e, 0u);
+        }
+        wput(e, 0x21u); /* local.set */
+        wleb(e, wlocal(fn, st->local));
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_RETURN:
+        if (st->expr != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+            if (emit_wasm_expr(e, fn, st->expr) != 0) {
+                return -1;
+            }
+            wwiden(e, fn, st->expr);
+        } else {
+            wi64_const(e, 0u);
+        }
+        wput(e, 0x0Bu); /* end the function body */
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE: {
+        /* block (the exit target) { loop { !cond -> br 2 (out);
+         * body; br 0 (continue) } } — the wasm loop law. The
+         * parser's condition says TRUE = continue: the exit is
+         * the INVERTED comparison (the x86 path inverts with je;
+         * wasm inverts by comparing the other way). */
+        wput(e, 0x02u); wput(e, 0x40u); /* block void */
+        wput(e, 0x03u); wput(e, 0x40u); /* loop void */
+        /* the inverted condition: evaluate both sides then the
+         * flipped comparison */
+        if (st->expr >= fn->nnodes) {
+            return -1;
+        }
+        const pymergetic_rxf_intrinsic_compiler_node_t *cond = &fn->nodes[st->expr];
+        if (cond->left != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+            if (emit_wasm_expr(e, fn, cond->left) != 0) {
+                return -1;
+            }
+        }
+        if (cond->right != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+            if (emit_wasm_expr(e, fn, cond->right) != 0) {
+                return -1;
+            }
+        }
+        /* the flipped comparison: lt<->ge, gt<->le, eq<->ne */
+        switch (cond->kind) {
+        case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LT:
+            wput(e, 0x59u); break; /* i >= n exits */
+        case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_GT:
+            wput(e, 0x57u); break; /* i <= n */
+        case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LE:
+            wput(e, 0x55u); break; /* i > n */
+        case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_GE:
+            wput(e, 0x53u); break; /* i < n */
+        case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_EQ:
+            wput(e, 0x52u); break; /* i != n */
+        case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NE:
+            wput(e, 0x51u); break; /* i == n */
+        default:
+            /* a non-comparison condition: emit it and test eq 0 */
+            if (emit_wasm_expr(e, fn, st->expr) != 0) {
+                return -1;
+            }
+            wi64_const(e, 0u);
+            wput(e, 0x51u); /* eq 0: true -> false -> exit */
+            break;
+        }
+        wput(e, 0x04u); wput(e, 0x40u); /* if void */
+        wput(e, 0x0Cu); wleb(e, 2u);      /* br 2 (out) */
+        wput(e, 0x0Bu);                   /* end if */
+        if (emit_wasm_stmts_range(e, fn, st->body_start, st->body_end) != 0) {
+            return -1;
+        }
+        wput(e, 0x0Cu); wleb(e, 0u);      /* br 0 (continue) */
+        wput(e, 0x0Bu);                   /* end loop */
+        wput(e, 0x0Bu);                   /* end block */
+        return 0;
+    }
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF: {
+        if (emit_wasm_expr(e, fn, st->expr) != 0) {
+            return -1;
+        }
+        wput(e, 0x04u); wput(e, 0x40u); /* if void */
+        if (emit_wasm_stmts_range(e, fn, st->body_start, st->body_end) != 0) {
+            return -1;
+        }
+        if (st->else_start != st->else_end) {
+            wput(e, 0x05u); /* else */
+            if (emit_wasm_stmts_range(e, fn, st->else_start, st->else_end) != 0) {
+                return -1;
+            }
+        }
+        wput(e, 0x0Bu); /* end if */
+        return 0;
+    }
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_STORE:
+        return -1; /* linear memory loads/stores: the next round */
+    default:
+        return -1;
+    }
+}
+
+static int emit_wasm_stmts_range(wasm_t *e,
+                                 const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                                 unsigned start, unsigned end) {
+    unsigned i = start;
+    while (i < end) {
+        if (emit_wasm_stmt(e, fn, i) != 0) {
+            return -1;
+        }
+        const pymergetic_rxf_intrinsic_compiler_stmt_t *st = &fn->stmts[i];
+        if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE
+            || st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF) {
+            unsigned next = i + 1u;
+            if (st->body_end > next) {
+                next = st->body_end;
+            }
+            if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF
+                && st->else_end > next) {
+                next = st->else_end;
+            }
+            i = next;
+        } else {
+            ++i;
+        }
+    }
+    return 0;
+}
+
+static int pymergetic_rxf_intrinsic_compiler_emit_wasm(
+    const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+    pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
+    pymergetic_rxf_intrinsic_compiler_emitted_t *out
+) {
+    (void)bridge;
+    wasm_t e;
+    e.code = out->code;
+    e.len = 0u;
+    e.cap = sizeof(out->code);
+    e.err = 0;
+
+    /* the module magic */
+    wput(&e, 0x00u); wput(&e, 0x61u); wput(&e, 0x73u); wput(&e, 0x6Du);
+    wput(&e, 0x01u); wput(&e, 0x00u); wput(&e, 0x00u); wput(&e, 0x00u);
+
+    /* the type section: one type (i64 x nparams -> i64) */
+    {
+        size_t at = wsection_open(&e, 0x01u);
+        wleb(&e, 1u);       /* one type */
+        wput(&e, 0x60u);     /* func */
+        wleb(&e, fn->nparams);
+        for (unsigned i = 0; i < fn->nparams; ++i) {
+            wput(&e, 0x7Eu); /* i64 */
+        }
+        wleb(&e, 1u);       /* one result */
+        wput(&e, 0x7Eu);     /* i64 */
+        wsection_close(&e, at);
+    }
+    /* the function section */
+    {
+        size_t at = wsection_open(&e, 0x03u);
+        wleb(&e, 1u);   /* one function */
+        wleb(&e, 0u);  /* type 0 */
+        wsection_close(&e, at);
+    }
+    /* the export section: "f" */
+    {
+        size_t at = wsection_open(&e, 0x07u);
+        wleb(&e, 1u);                     /* one export */
+        wput(&e, 0x01u);                   /* the name length */
+        wput(&e, (uint8_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_WASM_NAME);
+        wput(&e, 0x00u);                   /* kind: function */
+        wleb(&e, 0u);                      /* index 0 */
+        wsection_close(&e, at);
+    }
+    /* the code section */
+    {
+        size_t at = wsection_open(&e, 0x0Au);
+        wleb(&e, 1u);   /* one body */
+        /* the body: locals group (the user locals after the
+         * params), the statements, the implicit return 0 */
+        /* measure the body first? round 5 keeps it simple: the
+         * body size placeholder (one byte — small functions) */
+        size_t body_at = e.len;
+        wput(&e, 0u);
+        /* the locals: one group of nlocals i64 when any */
+        if (fn->nlocals != 0u) {
+            wleb(&e, 1u);
+            wleb(&e, fn->nlocals);
+            wput(&e, 0x7Eu);
+        } else {
+            wleb(&e, 0u);
+        }
+        /* the statements; a RETURN ends the body (its 0x0b
+         * closes the function) — the implicit return only when
+         * the body never returned. A compound statement owns its
+         * body (and else) ranges: the linear walk skips what the
+         * compound already emitted (the x86 law). */
+        int returned = 0;
+        unsigned i = 0u;
+        while (i < fn->nstmts) {
+            if (emit_wasm_stmt(&e, fn, i) != 0) {
+                return -1;
+            }
+            if (fn->stmts[i].kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_RETURN) {
+                returned = 1;
+            }
+            const pymergetic_rxf_intrinsic_compiler_stmt_t *st = &fn->stmts[i];
+            if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE
+                || st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF) {
+                unsigned next = i + 1u;
+                if (st->body_end > next) {
+                    next = st->body_end;
+                }
+                if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF
+                    && st->else_end > next) {
+                    next = st->else_end;
+                }
+                i = next;
+            } else {
+                ++i;
+            }
+        }
+        if (!returned) {
+            /* the implicit return: the stack must hold the answer */
+            wi64_const(&e, 0u);
+            wput(&e, 0x0Bu); /* end */
+        }
+        /* patch the body size */
+        e.code[body_at] = (uint8_t)(e.len - body_at - 1u);
+        wsection_close(&e, at);
+    }
+    if (e.err != 0) {
+        return -1;
+    }
+    out->code_len = e.len;
+    out->entry = 0u;       /* the export IS the entry */
+    out->nslots = 0u;      /* round 5: no calls on wasm32 */
+    return 0;
+}
+
 int pymergetic_rxf_intrinsic_compiler_emit(
     uint64_t arch_id, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
     pymergetic_rxf_intrinsic_compiler_emitted_t *out
 ) {
+    if (arch_id == PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32) {
+        return pymergetic_rxf_intrinsic_compiler_emit_wasm(fn, bridge, out);
+    }
     if (arch_id != PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64) {
-        return -1; /* round 3 knows x86_64; aarch64 and wasm32 are to come */
+        return -1; /* round 5 knows x86_64 and wasm32; aarch64 is to come */
     }
     emitter_t e;
     e.code = out->code;

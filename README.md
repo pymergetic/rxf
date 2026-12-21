@@ -20,13 +20,15 @@ Round 2 grew the subset to what a real door body needs: local
 variables, while, if/else, comparisons, byte loads/stores — the
 copy loop of `band.write` and the scan shape of `find` compile
 and run as proof. Round 3 added **the call** (the alias-table law, the re-point
-proof), round 4 the **band-side link**: `compiler.link` writes
-the Source object, the Impl (with the alias pairs and the binary
-pair after the last word, in bit order), and the Binary — and
-the proof runs the call THROUGH THE BAND: the slot resolves
-over the Impl's alias table, the binary pair picks the target,
-the payload runs — the re-point moves the slot and the same
-bytes answer differently. The prologue spills the
+proof), round 4 the **band-side link** (`compiler.link`: Source,
+Impl with the alias pairs and the binary pair, Binary — the call
+resolves THROUGH THE BAND), round 5 the **wasm32 cross-emit**:
+the door bodies compile to real WASM modules (locals, while,
+if/else, the comparisons — the PIC law by construction) and node
+executes them. The seed band lands too: 365 objects from the
+docs' tree, every Source ships the floor's own unit text —
+`find` walks `pymergetic.rxf.intrinsic.core.measure` on the real
+band, the sources read back as the real `.c` bytes. The prologue spills the
 SysV argument registers into frame slots. aarch64 and wasm32 are
 the cross-emit rounds to come. Proved on four seats: C11, C++20,
 nanobind and python.

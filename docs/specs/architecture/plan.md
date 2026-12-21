@@ -241,8 +241,14 @@ Stage 5: compiler                     lex, parse, emit, compile
                                     Binary), the call resolves
                                     THROUGH THE BAND and the re-point
                                     moves a slot with the bytes
-                                    unchanged; aarch64/wasm32 are the
-                                    cross-emit rounds to come)
+                                    unchanged; round 5: the wasm32
+                                    cross-emit — the door bodies
+                                    compile to real WASM modules
+                                    (locals, while, if/else, the
+                                    comparisons; PIC by construction),
+                                    node executes the proof;
+                                    aarch64 is the cross-emit round
+                                    to come)
 
 Stage 6: the living band              edition, alloc (make, free, compact,
                                     of), compress, run — the machinery a

@@ -33,6 +33,23 @@ extern "C" {
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64 41u
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32 42u
 
+/* the wasm32 emission: a WASM MODULE is the Binary's payload —
+ * the PIC law of the wasm arch (code.md — Binary: "the bytes
+ * hold no absolute address"; wasm enforces it by design: the
+ * module is position-independent by construction, the linear
+ * memory base is the runtime's). The emitted_t.code holds the
+ * module bytes; the entry is 0 (the module's single exported
+ * function IS the entry — the seat's wasm runtime resolves
+ * the export, not a word in the payload).
+ *
+ * Round 5 carries the module envelope: type (i64 x params ->
+ * i64), function, export "f", code — the door-body shapes of
+ * round 2 (locals, while/if over the comparisons, the byte
+ * loads/stores through linear memory need the memory section —
+ * a later round). The node runtime executes the proof. */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_WASM_NAME 'f'
+
+
 /* the emit buffer: the PIC bytes and where the entry sits. The
  * slot count names how many distinct callees the unit calls —
  * the caller writes the alias table (code.alias.count pairs of
