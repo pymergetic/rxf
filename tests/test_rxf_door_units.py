@@ -185,7 +185,7 @@ def test_the_door_runs_under_qemu() -> None:
         assert done.returncode == 0, f"build failed:\n{done.stderr}"
         elf = d / "release.elf"
         done = subprocess.run(
-            [str(driver), str(RELEASE_C), str(elf), "0", "16", "7", "0x403000", "3"],
+            [str(driver), str(RELEASE_C), str(elf), "0", "16", "7", "0x405000", "3"],
             capture_output=True,
             text=True,
             check=False,

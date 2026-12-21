@@ -1290,18 +1290,18 @@ static void aput(a64_t *e, uint32_t insn) {
 
 /* movz/movk: a 64-bit immediate */
 static void a64_mov_imm(a64_t *e, unsigned rd, uint64_t v) {
-    /* movz: sf=1 opc=10 100101 — the low 16, then movk the rest */
-    uint32_t hw = 0u;
-    /* the low half */
+    /* movz: sf=1 opc=10 100101 — the low 16, then movk the rest.
+     * The MOVK opcode is sf(1) opc(11) 100101 hw(2): the plain base
+     * 0xF2800000 carries NO hw — the field rides bits 22..21 per
+     * part (1=<<16, 2=<<32, 3=<<48). The four stamp parts verified
+     * against llvm-mc (movk x0, #0x3066, lsl #16 = c0 0c a6 f2). */
     aput(e, 0xD2800000u | ((uint32_t)(v & 0xFFFFu) << 5) | (uint32_t)rd);
-    for (hw = 1u; hw < 4u; ++hw) {
+    for (uint32_t hw = 1u; hw < 4u; ++hw) {
         uint32_t part = (uint32_t)((v >> (16 * hw)) & 0xFFFFu);
         if (part == 0u) {
             continue;
         }
-        aput(e, 0xF2A00000u | (part << 5) | (hw << 21) | (uint32_t)rd);
-        /* hw in bits 22..21: 1=<<16, 2=<<32, 3=<<48 — verified e0 a7 9f 9a
-         * shape via llvm-mc (movk x10, #0x5678, lsl #32 = 0a cf ca f2) */
+        aput(e, 0xF2800000u | (part << 5) | (hw << 21) | (uint32_t)rd);
     }
 }
 

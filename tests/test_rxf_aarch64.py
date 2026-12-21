@@ -286,7 +286,7 @@ def test_the_byte_loads_and_stores_run_under_qemu(exec_driver: Path) -> None:
             sum(pat[:10]) & 0xFF,
         ),
     ]
-    data_addr = 0x403000  # the driver's data page (the R+W segment)
+    data_addr = 0x405000  # the driver's data page (the R+W segment — aarch64_exec.c DATA_ADDR)
     with tempfile.TemporaryDirectory() as td:
         for text, arg1, want in cases:
             src = Path(td) / "byte.c"

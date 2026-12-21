@@ -38,12 +38,12 @@
 #define ELF_BASE     0x400000u
 #define ENTRY_ADDR   0x401000u
 #define FUNCTION_AT  0x401060u /* the launcher is 64 bytes (four args) */
-#define BRIDGE_ADDR  0x402000u
-#define DATA_ADDR    0x403000u
+#define BRIDGE_ADDR  0x404000u
+#define DATA_ADDR    0x405000u
 
 /* the aarch64 static image: the header page, the launcher+function
  * page, the bridge page, the data page — one PT_LOAD covers it all */
-#define IMAGE_SIZE 0x4000u
+#define IMAGE_SIZE 0x6000u
 
 /* movz/movk a 64-bit constant into a register (the emitter's law) */
 static void put64(uint8_t *at, unsigned rd, uint64_t v) {
@@ -75,7 +75,7 @@ int main(int argc, char **argv) {
         return 2;
     }
     FILE *t = fopen(argv[1], "rb");
-    static char text[4096];
+    static char text[65536]; /* round 8: the seat unit is 13k+ of text */
     size_t n = fread(text, 1, sizeof(text) - 1, t);
     text[n] = 0;
     fclose(t);
@@ -111,8 +111,8 @@ int main(int argc, char **argv) {
         fprintf(stderr, "emit failed\n");
         return 1;
     }
-    if (em.code_len + 64u > 0x1000u) {
-        fprintf(stderr, "the function does not fit its page\n");
+    if (em.code_len + 64u > 0x2000u) {
+        fprintf(stderr, "the function does not fit its pages\n");
         return 1;
     }
 
@@ -172,11 +172,18 @@ int main(int argc, char **argv) {
     /* bl FUNCTION_AT: the bl sits at ENTRY_ADDR+32, the target
      * 0x40 bytes from the entry — imm26 = 16 */
     put32(launch + 32u, 0x94000010u);
-    if (variant == 3u) {
+    if (variant == 3u || variant == 4u) {
         /* the store proof: after the door answers, load the u64
          * it stored at the data page — ldr x0, [x31-fixed addr]:
          * movz/movk x9, DATA_ADDR; ldr x0, [x9] */
-        put64(launch + 36u, 9u, DATA_ADDR); /* movz/movk x9 */
+        /* variant 3 reads the store target at DATA_ADDR (the door's
+         * fixed store page); variant 4 reads the SEAT's answer at
+         * the out pointer the caller baked (arg2) */
+        if (variant == 4u) {
+            put64(launch + 36u, 9u, arg2); /* movz/movk x9 = the out word */
+        } else {
+            put64(launch + 36u, 9u, DATA_ADDR); /* movz/movk x9 */
+        }
         put32(launch + 44u, 0xF9400120u);  /* ldr x0, [x9] (llvm: 20 01 40 f9) */
         put32(launch + 48u, 0xD2800BA8u);  /* mov x8, #93 (exit) */
         put32(launch + 52u, 0xD4000001u);  /* svc #0 */
@@ -228,6 +235,37 @@ int main(int argc, char **argv) {
     uint8_t *data = img + (DATA_ADDR - ELF_BASE);
     for (unsigned i = 0; i < 0x1000u; ++i) {
         data[i] = (uint8_t)((i * 7u + 3u) & 0xFFu);
+    }
+    if (variant == 4u) {
+        /* the seat proof (round 8): lay a minimal root band at the
+         * data page — the same shape the bootstrap tests build:
+         * gate 0x9d (anchor+caps2+caps3+ext), one ext byte 0x04
+         * (caps6), caps 21 31 03 9d, small fields (size.short +
+         * payload.long), ten words with the stamp last. The seat
+         * (scanning image=data, image_len=0x1000) must find the
+         * band at offset 0. */
+        uint64_t words[10] = {0u, 8u, 0u, 1u, 1u, 255u, 0u, 0u, 7u,
+                              0x216A6230667872ull};
+        data[0] = 0x9du;
+        data[1] = 0x04u;
+        data[2] = 0x21u;
+        data[3] = 0x31u;
+        data[4] = 0x03u;
+        data[5] = 0x9du;
+        data[6] = 120u; /* size.short: the payload at +120 */
+        for (unsigned i = 7u; i < 15u; ++i) {
+            data[i] = 0u; /* payload.long 8 bytes */
+        }
+        /* the words start where the header walk derives them: the
+         * prefix = header(6) + small fields (size.short 1 +
+         * payload.long 8 = 9) = 15, padded to 8 -> 24. Ten words
+         * ride at 24; the stamp is the last: data[24 + 9*8]. */
+        for (unsigned i = 0u; i < 10u * 8u; ++i) {
+            data[24u + i] = (uint8_t)(((const uint8_t *)words)[i]);
+        }
+        /* the out pointer for the seat's answer: a scratch word in
+         * the data page (past the band root: the root is 232 bytes,
+         * 0x200 is free) */
     }
 
     FILE *o = fopen(argv[2], "wb");
