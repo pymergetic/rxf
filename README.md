@@ -5,14 +5,15 @@ architecture docs: the seed tree, the code story, the intrinsics list
 and the build plan live under
 [`docs/specs/architecture/`](docs/specs/architecture/index.md).
 
-**Stage 4 is implemented**: the core doors, the band reader, the
-writer and the bootstrap — `bootstrap.pack`/`unpack` (the image
-ships as [seat][band], the scan finds the band inside loader
-bytes), `bootstrap.setup` (world.offset, the index pairs,
-freeze), `core.init` (the seat hand-off: bind
-pymergetic.rxf.intrinsic.init for the arch, pinned once) — the
-chain loader bytes → unpack → setup → init, proved on four
-seats: C11, C++20, nanobind and python.
+**Stage 5 is implemented** (round 1): the doors, the reader, the
+writer, the bootstrap and the compiler — `lex` (text to tokens),
+`parse` (tokens to the tree), `emit` (the tree to **real x86_64
+machine code**, PIC bytes the tests execute), `compile` (the
+one-shot: the Binary lands on the band, minted and walked back).
+The subset of round 1: a function of u64 parameters with a
+return expression of + - * over parameters, numbers and parens.
+aarch64 and wasm32 are the cross-emit rounds to come. Proved on
+four seats: C11, C++20, nanobind and python.
 
 ## Layout
 
