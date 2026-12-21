@@ -9,6 +9,7 @@
  * tests/test_rxf_band_writer.py in C11 and C++20.
  */
 
+#include "pymergetic/rxf/intrinsic/band/__init__.h"
 #include "pymergetic/rxf/intrinsic/band/open.h"
 #include "pymergetic/rxf/intrinsic/band/save.h"
 #include "pymergetic/rxf/intrinsic/band/walk.h"

@@ -6,11 +6,13 @@
  * by tests/test_rxf_bootstrap.py as C++20.
  */
 
-#include "pymergetic/rxf/intrinsic/band/open.h"
+#include "pymergetic/rxf/intrinsic/band/__init__.h"
 #include "pymergetic/rxf/intrinsic/band/write.h"
+#include "pymergetic/rxf/intrinsic/bootstrap/__init__.h"
 #include "pymergetic/rxf/intrinsic/bootstrap/pack.h"
 #include "pymergetic/rxf/intrinsic/bootstrap/setup.h"
 #include "pymergetic/rxf/intrinsic/bootstrap/unpack.h"
+#include "pymergetic/rxf/intrinsic/core/__init__.h"
 #include "pymergetic/rxf/intrinsic/core/call.h"
 #include "pymergetic/rxf/intrinsic/core/init.h"
 #include "pymergetic/rxf/intrinsic/core/make.h"

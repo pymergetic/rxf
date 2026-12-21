@@ -7,10 +7,10 @@
  * tests/test_rxf_band_writer.py as C++20.
  */
 
+#include "pymergetic/rxf/intrinsic/band/__init__.h"
 #include "pymergetic/rxf/intrinsic/band/open.h"
 #include "pymergetic/rxf/intrinsic/band/save.h"
 #include "pymergetic/rxf/intrinsic/band/write.h"
-#include "pymergetic/rxf/intrinsic/core/call.h"
 #include "pymergetic/rxf/intrinsic/core/find.h"
 #include "pymergetic/rxf/intrinsic/core/make.h"
 #include "pymergetic/rxf/intrinsic/index/lookup.h"

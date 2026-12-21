@@ -11,18 +11,17 @@
  */
 
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
+#include "pymergetic/rxf/intrinsic/core/bytes_get.h"
+#include "pymergetic/rxf/intrinsic/core/bytes_set.h"
+#include "pymergetic/rxf/intrinsic/core/len_get.h"
 #include "pymergetic/rxf/intrinsic/core/measure.h"
 #include "pymergetic/rxf/intrinsic/core/word_get.h"
 #include "pymergetic/rxf/intrinsic/core/word_set.h"
-#include "pymergetic/rxf/intrinsic/core/len_get.h"
-#include "pymergetic/rxf/intrinsic/core/bytes_get.h"
-#include "pymergetic/rxf/intrinsic/core/bytes_set.h"
 #include "pymergetic/rxf/types/object.h"
 
 #include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <string.h>
 
 static int failures;
 
