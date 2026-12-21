@@ -173,7 +173,7 @@ int main(void) {
     prove("uint64_t f(uint64_t a, uint64_t b) { return 2 + 3 * 4; }", 0u, 0u, 14u,
           "emit: the constants fold by evaluation (2 + 3*4)");
 
-    /* refused: an arch round 1 does not know */
+    /* round 6: aarch64 answers bytes (the cross-emit) */
     {
         pymergetic_rxf_intrinsic_compiler_function_t fn;
         const char *text = "uint64_t f(uint64_t a) { return a; }";
@@ -183,8 +183,21 @@ int main(void) {
             pymergetic_rxf_intrinsic_compiler_emit(
                 PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64, &fn, 0, &emitted
             )
-                == -1,
-            "emit: aarch64 is refused (round 1 knows x86_64)"
+                == 0,
+            "emit: aarch64 answers bytes (round 6 cross-emits)"
+        );
+        check(emitted.code_len > 0u, "emit: the aarch64 payload holds bytes");
+    }
+
+    /* refused: an arch nobody knows */
+    {
+        pymergetic_rxf_intrinsic_compiler_function_t fn;
+        const char *text = "uint64_t f(uint64_t a) { return a; }";
+        pymergetic_rxf_intrinsic_compiler_parse((const uint8_t *)text, strlen(text), &fn);
+        pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
+        check(
+            pymergetic_rxf_intrinsic_compiler_emit(99u, &fn, 0, &emitted) == -1,
+            "emit: an unknown arch refuses"
         );
     }
 

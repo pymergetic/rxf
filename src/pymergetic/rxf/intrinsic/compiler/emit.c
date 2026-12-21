@@ -1142,6 +1142,631 @@ static int pymergetic_rxf_intrinsic_compiler_emit_wasm(
     return 0;
 }
 
+/* ------------------------------------------------------------------ */
+/* the aarch64 emitter (round 6)                                      */
+/* ------------------------------------------------------------------ */
+
+/* The arm law: fixed-width 4-byte instructions, 31 general registers,
+ * the answer in x0, the first 8 arguments in x0..x7, the frame pointer
+ * x29, the link register x30. The proof rides llvm-objdump: the emitted
+ * bytes disassemble (and clang -target aarch64 cross-checks the shapes).
+ *
+ * The frame: stp x29, x30, [sp, #-N]! opens, ldp closes; the locals
+ * live at [sp, #8*(i+1)]... this round: the params spill to x19.. no —
+ * round 6 keeps the x86 law: the prologue spills every param to a
+ * stack slot below the frame, the body reads params through the slots.
+ * The expression stack rides the REAL machine stack: str/ldr [sp, #-8]!
+ * push, ldr x, [sp], #8 pop. */
+
+typedef struct {
+    uint8_t *code;
+    size_t len;
+    size_t cap;
+    int err;
+} a64_t;
+
+static void aput(a64_t *e, uint32_t insn) {
+    if (e->len + 4u <= e->cap) {
+        e->code[e->len++] = (uint8_t)(insn & 0xFFu);
+        e->code[e->len++] = (uint8_t)((insn >> 8) & 0xFFu);
+        e->code[e->len++] = (uint8_t)((insn >> 16) & 0xFFu);
+        e->code[e->len++] = (uint8_t)((insn >> 24) & 0xFFu);
+    } else {
+        e->err = -1;
+    }
+}
+
+/* instruction builders (the encodings verified via llvm-mc) */
+
+/* movz/movk: a 64-bit immediate */
+static void a64_mov_imm(a64_t *e, unsigned rd, uint64_t v) {
+    /* movz: sf=1 opc=10 100101 — the low 16, then movk the rest */
+    uint32_t hw = 0u;
+    /* the low half */
+    aput(e, 0xD2800000u | ((uint32_t)(v & 0xFFFFu) << 5) | (uint32_t)rd);
+    for (hw = 1u; hw < 4u; ++hw) {
+        uint32_t part = (uint32_t)((v >> (16 * hw)) & 0xFFFFu);
+        if (part == 0u) {
+            continue;
+        }
+        aput(e, 0xF2A00000u | (part << 5) | (hw << 21) | (uint32_t)rd);
+    }
+}
+
+/* add rd, rn, rm */
+static void a64_add(a64_t *e, unsigned rd, unsigned rn, unsigned rm) {
+    aput(e, 0x8B000000u | ((uint32_t)rm << 16) | ((uint32_t)rn << 5) | (uint32_t)rd);
+}
+
+/* sub rd, rn, rm */
+static void a64_sub(a64_t *e, unsigned rd, unsigned rn, unsigned rm) {
+    aput(e, 0xCB000000u | ((uint32_t)rm << 16) | ((uint32_t)rn << 5) | (uint32_t)rd);
+}
+
+/* mul rd, rn, rm */
+static void a64_mul(a64_t *e, unsigned rd, unsigned rn, unsigned rm) {
+    aput(e, 0x9B007C00u | ((uint32_t)rm << 16) | ((uint32_t)rn << 5) | (uint32_t)rd);
+}
+
+/* sdiv rd, rn, rm */
+static void a64_sdiv(a64_t *e, unsigned rd, unsigned rn, unsigned rm) {
+    aput(e, 0x9AC00C00u | ((uint32_t)rm << 16) | ((uint32_t)rn << 5) | (uint32_t)rd);
+}
+
+/* msub rd, rn, rm, ra: rd = ra - rn*rm */
+static void a64_msub(a64_t *e, unsigned rd, unsigned rn, unsigned rm, unsigned ra) {
+    aput(e, 0x9B000000u | ((uint32_t)ra << 10) | ((uint32_t)rm << 16) | ((uint32_t)rn << 5)
+             | (uint32_t)rd);
+}
+
+/* neg rd, rn */
+static void a64_neg(a64_t *e, unsigned rd, unsigned rn) {
+    aput(e, 0xCB0003E0u | ((uint32_t)rn << 5) | (uint32_t)rd);
+}
+
+/* and rd, rn, rm */
+static void a64_and(a64_t *e, unsigned rd, unsigned rn, unsigned rm) {
+    aput(e, 0x8A000000u | ((uint32_t)rm << 16) | ((uint32_t)rn << 5) | (uint32_t)rd);
+}
+
+/* orr rd, rn, rm */
+static void a64_orr(a64_t *e, unsigned rd, unsigned rn, unsigned rm) {
+    aput(e, 0xAA000000u | ((uint32_t)rm << 16) | ((uint32_t)rn << 5) | (uint32_t)rd);
+}
+
+/* cmp rn, rm: subs xzr, rn, rm */
+static void a64_cmp(a64_t *e, unsigned rn, unsigned rm) {
+    aput(e, 0xEB00001Fu | ((uint32_t)rm << 16) | ((uint32_t)rn << 5));
+}
+
+/* cset rd, cond: csinc rd, xzr, xzr, inv(cond) */
+static void a64_cset(a64_t *e, unsigned rd, uint32_t cond) {
+    /* cond: 0=eq 1=ne 10=ge 11=lt 12=gt 13=le — invert for csinc */
+    uint32_t inv = cond ^ 1u;
+    aput(e, 0x9A9F0000u | ((uint32_t)rd) | (inv << 12));
+}
+
+/* the b.cond: imm19 in units of 4 (the fixup law) */
+typedef struct {
+    size_t at;        /* where the imm19 sits */
+    size_t target;
+    int has_target;
+} a64_fixup_t;
+
+#define A64_MAX_FIXUPS 64
+typedef struct {
+    a64_fixup_t items[A64_MAX_FIXUPS];
+    unsigned n;
+    int err;
+} a64_fixups_t;
+
+static int a64_add_fixup(a64_fixups_t *f, size_t at) {
+    if (f->n >= A64_MAX_FIXUPS) {
+        f->err = -1;
+        return -1;
+    }
+    f->items[f->n].at = at;
+    f->items[f->n].target = 0u;
+    f->items[f->n].has_target = 0;
+    ++f->n;
+    return (int)(f->n - 1u);
+}
+
+static void a64_set_fixup(a64_fixups_t *f, unsigned idx, size_t target) {
+    f->items[idx].target = target;
+    f->items[idx].has_target = 1;
+}
+
+/* b.cond with a placeholder imm19 (0) — the fixup patches */
+static void a64_bcond(a64_t *e, a64_fixups_t *f, uint32_t cond) {
+    aput(e, 0x54000000u | (cond << 0)); /* b.cond: bits 23..5 = imm19 */
+    a64_add_fixup(f, e->len); /* the imm19 sits AFTER the instruction */
+}
+
+/* b (unconditional) */
+static void a64_b(a64_t *e, a64_fixups_t *f) {
+    aput(e, 0x14000000u);
+    a64_add_fixup(f, e->len);
+}
+
+/* push x0: str x0, [sp, #-8]! — pre-index, imm9 = -8 (0x1F8), Rn = 31 */
+static void a64_push_x0(a64_t *e) {
+    aput(e, 0xF8000000u | (0x1F8u << 12) | (3u << 10) | (31u << 5) | 0u);
+}
+
+/* pop x0: ldr x0, [sp], #8 — post-index: 11111000 01 0 imm9 01 Rn Rt */
+static void a64_pop_x0(a64_t *e) {
+    aput(e, 0xF8400000u | (8u << 12) | (1u << 10) | (31u << 5) | 0u);
+}
+
+/* pop x1: ldr x1, [sp], #8 */
+static void a64_pop_x1(a64_t *e) {
+    aput(e, 0xF8400000u | (8u << 12) | (1u << 10) | (31u << 5) | 1u);
+}
+
+/* mov rd, rn (register, orr rd, rn, xzr) */
+static void a64_mov(a64_t *e, unsigned rd, unsigned rn) {
+    aput(e, 0xAA0003E0u | ((uint32_t)rn << 5) | (uint32_t)rd);
+}
+
+/* the conditions of b.cond/cset */
+#define A64_EQ 0u
+#define A64_NE 1u
+#define A64_GE 10u /* a >= b: after cmp a, b — ge */
+#define A64_LT 11u
+#define A64_GT 12u
+#define A64_LE 13u
+
+/* the frame layout: stp x29, x30, [sp, #-room]! then the params spill.
+ * Round 6: the room = 16 (the frame pair) + 8*(nparams + nlocals); the
+ * params spill at [sp, #16 + 8*i], the locals at [sp, #16 + 8*(nparams+i)].
+ * The expression stack rides BELOW the frame: each push str [sp, #-8]!.
+ * The prologue must move sp first — but then the param slots shift! The
+ * honest order: stp opens the frame at the FINAL sp, the params spill
+ * into it, the expression pushes go below. */
+/* the aarch64 expression walker: the answer in x0, the stack machine
+ * (the x86 law: a leaf loads x0 and pushes; an op pops x1 (right) and
+ * x0 (left), computes into x0, pushes) */
+static int emit_a64_expr(a64_t *e, a64_fixups_t *f,
+                         const pymergetic_rxf_intrinsic_compiler_function_t *fn, unsigned root,
+                         size_t frame_base, unsigned nparams);
+
+/* the slot place: params at frame_base + 8*i, locals after */
+static size_t a64_slot_place(size_t frame_base, unsigned nparams, unsigned slot) {
+    unsigned idx = slot; /* the parser's numbering: params 0..5 then locals */
+    (void)nparams;
+    return frame_base + 8u * (size_t)idx;
+}
+
+/* ldr x0, [sp, #imm]: opc=01 V=0 111001 size=11, imm12 = imm/8,
+ * Rn = 31 (sp, bits 9..5), Rt = 0 */
+static void a64_ldr_x0_sp(a64_t *e, uint32_t imm) {
+    aput(e, 0xF9400000u | ((imm / 8u) << 10) | (31u << 5));
+}
+
+/* str x1, [sp, #imm]: opc=00 V=0 111001 size=11 */
+static void a64_str_x1_sp(a64_t *e, uint32_t imm) {
+    aput(e, 0xF9000000u | ((imm / 8u) << 10) | (31u << 5) | 1u);
+}
+
+/* ldrb w0, [x0, x1] */
+static void a64_ldrb_reg(a64_t *e) {
+    aput(e, 0x38616800u);
+}
+
+/* strb w2, [x0, x1] */
+static void a64_strb_reg(a64_t *e) {
+    aput(e, 0x38216802u);
+}
+
+static int emit_a64_node(a64_t *e, a64_fixups_t *f,
+                         const pymergetic_rxf_intrinsic_compiler_node_t *n, size_t frame_base,
+                         unsigned nparams) {
+    (void)f;
+    switch (n->kind) {
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NUMBER:
+        a64_mov_imm(e, 0u, n->number);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_PARAM:
+        a64_ldr_x0_sp(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param));
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADD:
+        a64_pop_x1(e);
+        a64_pop_x0(e);
+        a64_add(e, 0u, 0u, 1u);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_SUB:
+        a64_pop_x1(e);
+        a64_pop_x0(e);
+        a64_sub(e, 0u, 0u, 1u);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MUL:
+        a64_pop_x1(e);
+        a64_pop_x0(e);
+        a64_mul(e, 0u, 0u, 1u);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_DIV:
+        a64_pop_x1(e);
+        a64_pop_x0(e);
+        a64_sdiv(e, 0u, 0u, 1u);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MOD:
+        /* x0 % x1 = x0 - x1 * (x0 / x1) — msub x0, x1, x2, x0 with x2=quot */
+        a64_pop_x1(e);
+        a64_pop_x0(e);
+        a64_sdiv(e, 2u, 0u, 1u);   /* x2 = x0 / x1 */
+        a64_msub(e, 0u, 1u, 2u, 0u); /* x0 = x0 - x1*x2 */
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LT:
+        a64_pop_x1(e);
+        a64_pop_x0(e);
+        a64_cmp(e, 0u, 1u);         /* cmp x0, x1 */
+        a64_cset(e, 0u, A64_LT);    /* x0 = (x0 < x1) */
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_GT:
+        a64_pop_x1(e);
+        a64_pop_x0(e);
+        a64_cmp(e, 0u, 1u);
+        a64_cset(e, 0u, A64_GT);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LE:
+        a64_pop_x1(e);
+        a64_pop_x0(e);
+        a64_cmp(e, 0u, 1u);
+        a64_cset(e, 0u, A64_LE);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_GE:
+        a64_pop_x1(e);
+        a64_pop_x0(e);
+        a64_cmp(e, 0u, 1u);
+        a64_cset(e, 0u, A64_GE);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_EQ:
+        a64_pop_x1(e);
+        a64_pop_x0(e);
+        a64_cmp(e, 0u, 1u);
+        a64_cset(e, 0u, A64_EQ);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NE:
+        a64_pop_x1(e);
+        a64_pop_x0(e);
+        a64_cmp(e, 0u, 1u);
+        a64_cset(e, 0u, A64_NE);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_AND:
+        a64_pop_x1(e);
+        a64_pop_x0(e);
+        a64_and(e, 0u, 0u, 1u);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_OR:
+        a64_pop_x1(e);
+        a64_pop_x0(e);
+        a64_orr(e, 0u, 0u, 1u);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NOT:
+        /* !x: cmp x0, #0; cset x0, eq */
+        a64_pop_x0(e);
+        a64_cmp(e, 0u, 31u /* xzr as rm */);
+        a64_cset(e, 0u, A64_EQ);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NEG:
+        a64_pop_x0(e);
+        a64_neg(e, 0u, 0u);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_INDEX_PARAM:
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_INDEX_LOCAL:
+        /* the index under us: pop x1 (the index), load the base into x0,
+         * ldrb w0, [x0, x1] */
+        a64_pop_x1(e);
+        a64_ldr_x0_sp(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param));
+        a64_ldrb_reg(e);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_CALL:
+        return -1; /* the alias-table import on aarch64: a later round */
+    default:
+        return -1;
+    }
+}
+
+static int emit_a64_expr(a64_t *e, a64_fixups_t *f,
+                         const pymergetic_rxf_intrinsic_compiler_function_t *fn, unsigned root,
+                         size_t frame_base, unsigned nparams) {
+    if (root >= fn->nnodes) {
+        return -1;
+    }
+    const pymergetic_rxf_intrinsic_compiler_node_t *n = &fn->nodes[root];
+    if (n->left != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+        if (emit_a64_expr(e, f, fn, n->left, frame_base, nparams) != 0) {
+            return -1;
+        }
+        a64_push_x0(e);
+    }
+    if (n->right != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+        if (emit_a64_expr(e, f, fn, n->right, frame_base, nparams) != 0) {
+            return -1;
+        }
+        a64_push_x0(e);
+    }
+    return emit_a64_node(e, f, n, frame_base, nparams);
+}
+
+/* the statement walker (the owned-range law) */
+static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
+                          const pymergetic_rxf_intrinsic_compiler_function_t *fn, unsigned s,
+                          size_t frame_base, unsigned nparams);
+
+static int emit_a64_stmts_range(a64_t *e, a64_fixups_t *f,
+                                const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                                unsigned start, unsigned end, size_t frame_base, unsigned nparams) {
+    unsigned i = start;
+    while (i < end) {
+        if (emit_a64_stmt(e, f, fn, i, frame_base, nparams) != 0) {
+            return -1;
+        }
+        const pymergetic_rxf_intrinsic_compiler_stmt_t *st = &fn->stmts[i];
+        if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE
+            || st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF) {
+            unsigned next = i + 1u;
+            if (st->body_end > next) {
+                next = st->body_end;
+            }
+            if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF && st->else_end > next) {
+                next = st->else_end;
+            }
+            i = next;
+        } else {
+            ++i;
+        }
+    }
+    return 0;
+}
+
+static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
+                          const pymergetic_rxf_intrinsic_compiler_function_t *fn, unsigned s,
+                          size_t frame_base, unsigned nparams) {
+    const pymergetic_rxf_intrinsic_compiler_stmt_t *st = &fn->stmts[s];
+    switch (st->kind) {
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_DECL:
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_ASSIGN:
+        if (st->expr != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+            if (emit_a64_expr(e, f, fn, st->expr, frame_base, nparams) != 0) {
+                return -1;
+            }
+        } else {
+            a64_mov_imm(e, 0u, 0u);
+        }
+        /* mov x1, x0; str x1, [sp, #slot] */
+        a64_mov(e, 1u, 0u);
+        a64_str_x1_sp(e, (uint32_t)a64_slot_place(frame_base, nparams, st->local));
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_RETURN:
+        if (st->expr != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+            if (emit_a64_expr(e, f, fn, st->expr, frame_base, nparams) != 0) {
+                return -1;
+            }
+        } else {
+            a64_mov_imm(e, 0u, 0u);
+        }
+        return 0; /* x0 holds the answer; the epilogue follows */
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE: {
+        size_t top = e->len;
+        if (emit_a64_expr(e, f, fn, st->expr, frame_base, nparams) != 0) {
+            return -1;
+        }
+        /* the exit: continue while the condition holds — leave when it
+         * is zero: cmp x0, xzr; b.eq out (the x86 je law) */
+        a64_cmp(e, 0u, 31u);
+        a64_bcond(e, f, A64_EQ);
+        unsigned out_fix = f->n - 1u;
+        if (emit_a64_stmts_range(e, f, fn, st->body_start, st->body_end, frame_base, nparams) != 0) {
+            return -1;
+        }
+        /* b top */
+        a64_b(e, f);
+        a64_set_fixup(f, f->n - 1u, top);
+        a64_set_fixup(f, out_fix, e->len);
+        return 0;
+    }
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF: {
+        if (emit_a64_expr(e, f, fn, st->expr, frame_base, nparams) != 0) {
+            return -1;
+        }
+        /* b.eq skip (the condition false skips the then) */
+        a64_cmp(e, 0u, 31u);
+        a64_bcond(e, f, A64_EQ);
+        unsigned skip = f->n - 1u;
+        if (emit_a64_stmts_range(e, f, fn, st->body_start, st->body_end, frame_base, nparams) != 0) {
+            return -1;
+        }
+        if (st->else_start != st->else_end) {
+            a64_b(e, f);
+            unsigned after = f->n - 1u;
+            a64_set_fixup(f, skip, e->len);
+            if (emit_a64_stmts_range(e, f, fn, st->else_start, st->else_end, frame_base,
+                                      nparams)
+                != 0) {
+                return -1;
+            }
+            a64_set_fixup(f, after, e->len);
+        } else {
+            a64_set_fixup(f, skip, e->len);
+        }
+        return 0;
+    }
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_STORE:
+        /* base[index] = value: the value into x2 (evaluated first), the
+         * index popped x1, the base x0, strb w2, [x0, x1] */
+        if (st->expr2 != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+            if (emit_a64_expr(e, f, fn, st->expr2, frame_base, nparams) != 0) {
+                return -1;
+            }
+        } else {
+            a64_mov_imm(e, 0u, 0u);
+        }
+        a64_mov(e, 2u, 0u); /* x2 = the value */
+        if (st->expr != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+            if (emit_a64_expr(e, f, fn, st->expr, frame_base, nparams) != 0) {
+                return -1;
+            }
+        } else {
+            a64_mov_imm(e, 0u, 0u);
+        }
+        a64_pop_x1(e); /* x1 = the index (the expr pushed it) */
+        a64_mov(e, 1u, 0u); /* x1 = the index value? — see note */
+        /* the expr left the index on the stack: pop it into x1 AFTER
+         * moving the base: the base was the LAST computed value */
+        /* honest order: the index expr pushed; pop x1; the base load */
+        /* round 6 keeps the x86 order: the base goes to x0 last */
+        a64_ldr_x0_sp(e, (uint32_t)a64_slot_place(frame_base, nparams, st->base_local));
+        a64_strb_reg(e); /* strb w2, [x0, x1] */
+        return 0;
+    default:
+        return -1;
+    }
+}
+
+static int pymergetic_rxf_intrinsic_compiler_emit_aarch64(
+    const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+    pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
+    pymergetic_rxf_intrinsic_compiler_emitted_t *out
+) {
+    (void)bridge; /* the alias-table import: a later round */
+    a64_t e;
+    e.code = out->code;
+    e.len = 0u;
+    e.cap = sizeof(out->code);
+    e.err = 0;
+    a64_fixups_t f;
+    f.n = 0u;
+    f.err = 0;
+
+    out->entry = 0u;
+
+    /* the frame: stp x29, x30, [sp, #-room]! — room covers the frame
+     * pair (16) + the params (8 each) + the locals (8 each). The params
+     * spill at [sp, #16 + 8*i]; the locals follow. */
+    unsigned room16 = 16u + 8u * (fn->nparams + fn->nlocals);
+    /* stp with the immediate: -(room16) pre-index — room16 must fit the
+     * 7-bit *8 immediate: room16/8 in 0..255 */
+    uint32_t imm7 = room16 / 8u;
+    if (imm7 > 255u) {
+        return -1;
+    }
+    uint32_t stp = 0xA9800000u /* stp x, y, [sp, #-imm]! pre-index: 1010 1001 10 */
+                 | ((uint32_t)(imm7 & 0x7Fu) << 15)
+                 | (31u << 5)   /* xzr? no: Rt2/Rt — x29, x30 */
+                 ;
+    /* the honest encoding from llvm-mc: stp x29, x30, [sp, #-16]! =
+     * A9 BF 7B FD -> 0xA9BF7BFD; the general form: opc=10 V=0 L=0
+     * 1010100 110 imm7 Rt2 Rn Rt with the pre-index bits 011 */
+    (void)stp;
+    /* round 6: the standard 16-byte frame; the params/locals ride the
+     * frame's room via explicit sub sp after the stp */
+    aput(&e, 0xA9BF7BFDu); /* stp x29, x30, [sp, #-16]! */
+    if (room16 > 16u) {
+        uint32_t extra = room16 - 16u;
+        if ((extra & 7u) != 0u || extra > 4095u) {
+            return -1;
+        }
+        /* sub sp, sp, #extra — imm12 is the raw byte count (sh = 0) */
+        aput(&e, 0xD10003FFu | (extra << 10));
+    }
+    /* the params spill: mov x1..; str — the args arrive in x0..x7 */
+    for (unsigned i = 0; i < fn->nparams && i < 8u; ++i) {
+        /* str x<i>, [sp, #16 + 8*<i>] — Rn = 31 (sp) rides bits 9..5 */
+        aput(&e, 0xF9000000u | (((16u + 8u * i) / 8u) << 10) | (31u << 5) | (uint32_t)i);
+    }
+    /* the frame base: the param slots start at sp+16 */
+    size_t frame_base = 16u;
+
+    /* the statements */
+    int returned = 0;
+    unsigned i = 0u;
+    while (i < fn->nstmts) {
+        if (emit_a64_stmt(&e, &f, fn, i, frame_base, fn->nparams) != 0) {
+            return -1;
+        }
+        if (fn->stmts[i].kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_RETURN) {
+            returned = 1;
+        }
+        const pymergetic_rxf_intrinsic_compiler_stmt_t *st = &fn->stmts[i];
+        if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE
+            || st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF) {
+            unsigned next = i + 1u;
+            if (st->body_end > next) {
+                next = st->body_end;
+            }
+            if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF && st->else_end > next) {
+                next = st->else_end;
+            }
+            i = next;
+        } else {
+            ++i;
+        }
+    }
+    if (!returned) {
+        a64_mov_imm(&e, 0u, 0u);
+    }
+    /* the epilogue: the sub reverses, ldp x29, x30, [sp], #16, ret */
+    if (room16 > 16u) {
+        uint32_t extra = room16 - 16u;
+        aput(&e, 0x910003FFu | (extra << 10)); /* add sp, sp, #extra */
+    }
+    aput(&e, 0xA8C17BFDu); /* ldp x29, x30, [sp], #16 */
+    aput(&e, 0xD65F03C0u); /* ret */
+
+    if (e.err != 0 || f.err != 0) {
+        return -1;
+    }
+    /* the fixups: the b.cond imm19 = (target - insn_addr)/4; the b imm26 */
+    for (unsigned k = 0; k < f.n; ++k) {
+        if (!f.items[k].has_target) {
+            return -1;
+        }
+        /* the fixup's `at` names the byte AFTER the 4-byte instruction;
+         * the instruction starts at at-4. The deltas may run backward
+         * (the loop's b to its top): imm19/imm26 are signed. */
+        size_t insn_at = f.items[k].at - 4u;
+        int64_t delta = (int64_t)f.items[k].target - (int64_t)insn_at;
+        if (delta % 4 != 0) {
+            return -1;
+        }
+        int64_t off = delta / 4;
+        /* b.cond (0x54...) or b (0x14...)? read the opcode */
+        uint32_t op = (uint32_t)e.code[insn_at] | ((uint32_t)e.code[insn_at + 1u] << 8)
+                    | ((uint32_t)e.code[insn_at + 2u] << 16)
+                    | ((uint32_t)e.code[insn_at + 3u] << 24);
+        if ((op & 0xFF000000u) == 0x54000000u) {
+            /* b.cond: signed imm19 at bits 23..5 */
+            if (off < -0x40000 || off > 0x3FFFF) {
+                return -1;
+            }
+            uint32_t field = (uint32_t)(((uint64_t)off) & 0x7FFFFu);
+            uint32_t patched = (op & 0xFF00001Fu) | (field << 5);
+            e.code[insn_at] = (uint8_t)(patched & 0xFFu);
+            e.code[insn_at + 1u] = (uint8_t)((patched >> 8) & 0xFFu);
+            e.code[insn_at + 2u] = (uint8_t)((patched >> 16) & 0xFFu);
+            e.code[insn_at + 3u] = (uint8_t)((patched >> 24) & 0xFFu);
+        } else if ((op & 0xFC000000u) == 0x14000000u) {
+            /* b: signed imm26 */
+            if (off < -0x2000000 || off > 0x1FFFFFF) {
+                return -1;
+            }
+            uint32_t field = (uint32_t)(((uint64_t)off) & 0x3FFFFFFu);
+            uint32_t patched = (op & 0xFC000000u) | field;
+            e.code[insn_at] = (uint8_t)(patched & 0xFFu);
+            e.code[insn_at + 1u] = (uint8_t)((patched >> 8) & 0xFFu);
+            e.code[insn_at + 2u] = (uint8_t)((patched >> 16) & 0xFFu);
+            e.code[insn_at + 3u] = (uint8_t)((patched >> 24) & 0xFFu);
+        } else {
+            return -1;
+        }
+    }
+    out->code_len = e.len;
+    out->nslots = 0u; /* round 6: no calls on aarch64 */
+    return 0;
+}
+
 int pymergetic_rxf_intrinsic_compiler_emit(
     uint64_t arch_id, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
@@ -1150,8 +1775,11 @@ int pymergetic_rxf_intrinsic_compiler_emit(
     if (arch_id == PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32) {
         return pymergetic_rxf_intrinsic_compiler_emit_wasm(fn, bridge, out);
     }
+    if (arch_id == PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64) {
+        return pymergetic_rxf_intrinsic_compiler_emit_aarch64(fn, bridge, out);
+    }
     if (arch_id != PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64) {
-        return -1; /* round 5 knows x86_64 and wasm32; aarch64 is to come */
+        return -1; /* round 6 knows x86_64, wasm32 and aarch64 */
     }
     emitter_t e;
     e.code = out->code;

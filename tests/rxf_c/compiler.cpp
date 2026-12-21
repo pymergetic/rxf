@@ -35,7 +35,8 @@ int main() {
 
     cmp::emitted_t emitted;
     check(cmp::emit(cmp::arch_x86_64, fn, emitted) == 0, "emit: x86_64 answers bytes");
-    check(cmp::emit(cmp::arch_aarch64, fn, emitted) == -1, "emit: aarch64 is refused (round 1)");
+    check(cmp::emit(cmp::arch_aarch64, fn, emitted) == 0, "emit: aarch64 answers bytes (round 6)");
+    check(emitted.code_len > 0, "emit: the aarch64 payload holds bytes");
 
     /* reparse + emit fresh (the refused call may not clobber) */
     cmp::parse((const uint8_t *)text, std::strlen(text), fn);
