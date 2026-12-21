@@ -332,7 +332,7 @@ def test_the_slot_call_and_the_alias_repointing(exec_driver: Path) -> None:
         # variant 0: the bridge answers slot*10 + a1 — g(3)=3, g(4)=4 -> 7
         elf0 = Path(td) / "call0.elf"
         done = subprocess.run(
-            [str(exec_driver), str(src), str(elf0), "3", "4", "0"],
+            [str(exec_driver), str(src), str(elf0), "3", "4", "0", "0", "0"],
             capture_output=True, text=True, check=False,
         )
         assert done.returncode == 0, done.stderr
@@ -340,7 +340,7 @@ def test_the_slot_call_and_the_alias_repointing(exec_driver: Path) -> None:
         # variant 1: the bridge answers slot*10 + a1 + 100 — 103+104=207
         elf1 = Path(td) / "call1.elf"
         done = subprocess.run(
-            [str(exec_driver), str(src), str(elf1), "3", "4", "1"],
+            [str(exec_driver), str(src), str(elf1), "3", "4", "0", "0", "1"],
             capture_output=True, text=True, check=False,
         )
         assert done.returncode == 0, done.stderr

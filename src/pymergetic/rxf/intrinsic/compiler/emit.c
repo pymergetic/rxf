@@ -62,7 +62,12 @@ static void emit_prologue(emitter_t *e, unsigned nlocals) {
     put(e, 0x48u);              /* mov rbp, rsp */
     put(e, 0x89u);
     put(e, 0xE5u);
+    /* the room rounds up to 16: at a call the stack pointer must
+     * sit 16-aligned (SysV) — the return address rides on top.
+     * Without the round a bridge that uses aligned SSE loads
+     * (the python seat's eval loop) faults on movaps. */
     unsigned room = nlocals * 8u;
+    room = (room + 15u) & ~15u;
     if (room != 0u) {
         put(e, 0x48u);          /* sub rsp, imm8 */
         put(e, 0x83u);
@@ -355,6 +360,35 @@ static int emit_expr(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
         }
         emit_push_rax(e);
         return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADDR: {
+        /* &slot (round 7): the address of the frame slot — a
+         * pointer is a u64 (code.md). The prologue's law: a
+         * parameter spills to [rbp-8*(nlocals+i+1)], a local sits
+         * at [rbp-8*(i+1)] — the lea names the same disp. */
+        if (n->param < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS) {
+            put(e, 0x48u); /* lea rax, [rbp+disp8] */
+            put(e, 0x8Du);
+            put(e, 0x45u);
+            put(e, (uint8_t)(256u - 8u * (fn->nlocals + n->param + 1u)));
+        } else {
+            emit_local_addr_rax(e, n->param - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS);
+        }
+        emit_push_rax(e);
+        return 0;
+    }
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_DEREF: {
+        /* *slot (round 7): load the u64 the pointer names */
+        if (n->param < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS) {
+            emit_load_local_rax(e, fn->nlocals + n->param);
+        } else {
+            emit_load_local_rax(e, n->param - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS);
+        }
+        put(e, 0x48u); /* mov rax, [rax] */
+        put(e, 0x8Bu);
+        put(e, 0x00u);
+        emit_push_rax(e);
+        return 0;
+    }
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADD:
         emit_pop_rcx(e);
         emit_pop_rax(e);
@@ -584,6 +618,29 @@ static int emit_stmt(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
         put(e, 0x89u);
         put(e, 0x45u);
         put(e, (uint8_t)(256u - 8u * (st->local - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS + 1u)));
+        return 0;
+    }
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_PSTORE: {
+        /* *ptr = expr (round 7): the value into rax, the pointer
+         * slot into rcx, mov [rcx], rax */
+        if (eval_to_rax(e, fn, st->expr) != 0) {
+            return -1;
+        }
+        /* the pointer's slot value into rcx — the prologue's law:
+         * a parameter sits at [rbp-8*(nlocals+i+1)] (the spill),
+         * a local at [rbp-8*(i+1)] */
+        put(e, 0x48u);
+        put(e, 0x8Bu);
+        put(e, 0x4Du);
+        if (st->local < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS) {
+            put(e, (uint8_t)(256u - 8u * (fn->nlocals + st->local + 1u)));
+        } else {
+            put(e, (uint8_t)(256u - 8u
+                             * (st->local - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS + 1u)));
+        }
+        put(e, 0x48u);
+        put(e, 0x89u);
+        put(e, 0x01u); /* mov [rcx], rax */
         return 0;
     }
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_STORE: {
@@ -1366,6 +1423,11 @@ static void a64_str_x1_x29(a64_t *e, uint32_t imm) {
     aput(e, 0xF9000000u | ((imm / 8u) << 10) | (29u << 5) | 1u);
 }
 
+/* ldr x1, [x29, #imm] — the pointer load of the PSTORE path */
+static void a64_ldr_x1_x29(a64_t *e, uint32_t imm) {
+    aput(e, 0xF9400000u | ((imm / 8u) << 10) | (29u << 5) | 1u);
+}
+
 /* ldrb w0, [x0, x1] */
 static void a64_ldrb_reg(a64_t *e) {
     aput(e, 0x38616800u);
@@ -1478,6 +1540,24 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
         a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param));
         a64_ldrb_reg(e);
         return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADDR: {
+        /* &slot (round 7): the frame slot's address — x29 plus the
+         * slot place (a pointer is a u64, code.md) */
+        size_t place = a64_slot_place(frame_base, nparams, n->param);
+        a64_mov_imm(e, 0u, (uint64_t)place);
+        /* add x0, x29, x0: ADD (shifted register) sf=1 — the Rn
+         * field is x29 (29): 0x8B000000 | rm<<16 | rn<<5 | rd with
+         * rm = x0, rn = x29, rd = x0 (llvm: 00 03 00 8b) */
+        aput(e, 0x8B000000u | (0u << 16) | (29u << 5) | 0u);
+        return 0;
+    }
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_DEREF: {
+        /* *slot (round 7): load the pointer's u64, then the u64 it
+         * names: ldr x0, [x0] */
+        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param));
+        aput(e, 0xF9400000u | (0u << 10) | (0u << 5) | 0u); /* ldr x0, [x0] */
+        return 0;
+    }
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_CALL: {
         /* the call (code.md — the alias table): the binary holds only
          * the slot number. The walker already evaluated and pushed the
@@ -1599,6 +1679,8 @@ static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
     switch (st->kind) {
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_DECL:
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_ASSIGN:
+        /* a DECL without an initialiser stores 0 (round 7: the
+         * frame holds every local from the prologue) */
         if (st->expr != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
             if (emit_a64_expr(e, f, fn, st->expr, frame_base, nparams) != 0) {
                 return -1;
@@ -1623,6 +1705,22 @@ static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
         aput(e, 0xA8C17BFDu); /* ldp x29, x30, [sp], #16 */
         aput(e, 0xD65F03C0u); /* ret */
         return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_PSTORE: {
+        /* *ptr = expr (round 7): the value into x0, the pointer
+         * slot into x1, str x0, [x1] */
+        if (st->expr != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+            if (emit_a64_expr(e, f, fn, st->expr, frame_base, nparams) != 0) {
+                return -1;
+            }
+        } else {
+            a64_mov_imm(e, 0u, 0u);
+        }
+        /* the pointer slot value into x1 through the two-window place */
+        a64_ldr_x1_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, st->local));
+        /* str x0, [x1]: 11111001 00 imm12 00 Rn Rt — imm12 = 0 */
+        aput(e, 0xF9000000u | (0u << 10) | (1u << 5) | 0u);
+        return 0;
+    }
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE: {
         size_t top = e->len;
         if (emit_a64_expr(e, f, fn, st->expr, frame_base, nparams) != 0) {

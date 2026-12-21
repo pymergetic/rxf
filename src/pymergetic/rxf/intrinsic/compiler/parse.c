@@ -4,10 +4,15 @@
  * package face and the lex door (a door calls its neighbour
  * through its header — the header law of code.md).
  *
- * The grammar of round 3:
+ * The grammar of round 3 (round 7 widens the types):
  *
- *   function := 'uint64_t' IDENT '(' params ')' block
- *   params   := 'uint64_t' IDENT (',' 'uint64_t' IDENT)* | empty
+ *   function := TYPE IDENT '(' params ')' block
+ *   params   := TYPE '*'? IDENT (',' TYPE '*'? IDENT)* | empty
+ *
+ * TYPE is any door type keyword (uint64_t, int, size_t, uint8_t,
+ * uint16_t, uint32_t) — every door value is a u64 (code.md: a
+ * pointer is a u64), the star of a pointer parameter is the
+ * spelling, not a separate kind.
  *   block    := '{' stmt* '}'
  *   stmt     := 'uint64_t' IDENT '=' expr ';'
  *             | IDENT '=' expr ';'
@@ -86,6 +91,14 @@ static int at_kw(parser_t *p, const char *kw) {
 /* is the lookahead an identifier? (answers it in out when not NULL) */
 static int at_ident(parser_t *p) {
     return p->err == 0 && p->tok.kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_IDENT;
+}
+
+/* is the lookahead a door type keyword? (round 7: every door
+ * value is a u64 — int, size_t and the fixed widths name the
+ * same slot kind) */
+static int at_type(parser_t *p) {
+    return at_kw(p, "uint64_t") || at_kw(p, "int") || at_kw(p, "size_t")
+           || at_kw(p, "uint8_t") || at_kw(p, "uint16_t") || at_kw(p, "uint32_t");
 }
 
 /* the slot tables: a name is a parameter (0..5) or a local
@@ -195,8 +208,48 @@ static int call_slot(pymergetic_rxf_intrinsic_compiler_function_t *fn, const cha
     return (int)(fn->ncalls - 1u);
 }
 
-/* the unary level: !x, -x, else the factor */
+/* the unary level: !x, -x, &x, *x, else the factor. Round 7:
+ * the address-of answers the slot's ADDRESS (a pointer is a u64,
+ * code.md); the deref loads the u64 the pointer names. */
 static int parse_unary(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn) {
+    if (at_punct(p, '&')) {
+        next(p);
+        if (!at_ident(p)) {
+            return -1; /* the address-of names a slot */
+        }
+        char name[PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
+        size_t name_len = p->tok.len;
+        for (size_t i = 0; i < name_len; ++i) {
+            name[i] = p->tok.text[i];
+        }
+        next(p);
+        int slot = slot_of(fn, name, name_len);
+        if (slot < 0) {
+            return -1; /* the address-of names a parameter or a local */
+        }
+        return add_node(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADDR, (uint8_t)slot, 0u,
+                        PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE,
+                        PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE);
+    }
+    if (at_punct(p, '*')) {
+        next(p);
+        if (!at_ident(p)) {
+            return -1; /* the deref names a slot */
+        }
+        char name[PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
+        size_t name_len = p->tok.len;
+        for (size_t i = 0; i < name_len; ++i) {
+            name[i] = p->tok.text[i];
+        }
+        next(p);
+        int slot = slot_of(fn, name, name_len);
+        if (slot < 0) {
+            return -1; /* the deref names a parameter or a local */
+        }
+        return add_node(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_DEREF, (uint8_t)slot, 0u,
+                        PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE,
+                        PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE);
+    }
     if (at_punct(p, '!')) {
         next(p);
         int inner = parse_unary(p, fn);
@@ -463,9 +516,15 @@ static int parse_stmt(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t 
     if (p->err != 0) {
         return -1;
     }
-    /* 'uint64_t' IDENT '=' expr ';' — a declaration */
-    if (at_kw(p, "uint64_t")) {
+    /* TYPE '*'? IDENT ('=' expr)? ';' — a declaration. Round 7:
+     * any door type, an optional pointer star, an optional
+     * initialiser (an uninitialised local answers 0 — the frame
+     * holds every local from the prologue). */
+    if (at_type(p)) {
         next(p);
+        if (at_punct(p, '*')) {
+            next(p); /* a pointer local: the star rides the spelling */
+        }
         if (!at_ident(p)) {
             return -1;
         }
@@ -475,9 +534,6 @@ static int parse_stmt(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t 
             name[i] = p->tok.text[i];
         }
         next(p);
-        if (!at_punct(p, '=')) {
-            return -1; /* round 2: every declaration initialises */
-        }
         int s = add_stmt(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_DECL);
         if (s < 0) {
             return -1;
@@ -488,11 +544,52 @@ static int parse_stmt(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t 
         /* the local's slot: the last one added */
         fn->stmts[s].local =
             (uint8_t)(fn->nlocals - 1u + PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS);
+        if (at_punct(p, '=')) {
+            next(p);
+            int e = parse_expr(p, fn);
+            if (e < 0) {
+                return -1;
+            }
+            fn->stmts[s].expr = (uint16_t)e;
+        } else {
+            fn->stmts[s].expr = PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE;
+        }
+        if (!at_punct(p, ';')) {
+            return -1;
+        }
+        next(p);
+        return s;
+    }
+    /* '*' IDENT '=' expr ';' — a word store through a pointer
+     * (round 7: the out-parameter law of the doors). */
+    if (at_punct(p, '*')) {
+        next(p);
+        if (!at_ident(p)) {
+            return -1;
+        }
+        char name[PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
+        size_t name_len = p->tok.len;
+        for (size_t i = 0; i < name_len; ++i) {
+            name[i] = p->tok.text[i];
+        }
+        int slot = slot_of(fn, name, name_len);
+        if (slot < 0) {
+            return -1; /* the store names a parameter or a local */
+        }
+        next(p);
+        if (!at_punct(p, '=')) {
+            return -1;
+        }
         next(p);
         int e = parse_expr(p, fn);
         if (e < 0) {
             return -1;
         }
+        int s = add_stmt(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_PSTORE);
+        if (s < 0) {
+            return -1;
+        }
+        fn->stmts[s].local = (uint8_t)slot;
         fn->stmts[s].expr = (uint16_t)e;
         if (!at_punct(p, ';')) {
             return -1;
@@ -688,8 +785,9 @@ int pymergetic_rxf_intrinsic_compiler_parse(
     p.err = 0;
     next(&p);
 
-    /* uint64_t name(...) */
-    if (!at_kw(&p, "uint64_t")) {
+    /* the return type (any door type — a u64 at run time), then
+     * the name. Round 7: the doors return int and size_t too. */
+    if (!at_type(&p)) {
         return -1;
     }
     next(&p);
@@ -716,10 +814,14 @@ int pymergetic_rxf_intrinsic_compiler_parse(
     out->nargs_all = 0u;
     if (!at_punct(&p, ')')) {
         for (;;) {
-            if (!at_kw(&p, "uint64_t")) {
+            if (!at_type(&p)) {
                 return -1;
             }
             next(&p);
+            if (at_punct(&p, '*')) {
+                /* a pointer parameter: the star rides the spelling */
+                next(&p);
+            }
             if (!at_ident(&p)) {
                 return -1;
             }

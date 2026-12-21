@@ -4,6 +4,17 @@
  * package face. Plain arithmetic, no libc — the snippet law.
  *
  * The keywords of round 2: uint64_t, return, while, if, else.
+ *
+ * Round 7 (the door-shape round): the lexer skips what a real
+ * unit carries before its law — the block comment (a star-slash
+ * pair, no nesting), the line comment (two slashes) and the
+ * preprocessor line (a hash at the line start; includes ride the
+ * header law, the compiler never reads them: the unit text names
+ * the door, the Impl include list names the headers — code.md).
+ * The types of the doors join the keywords: int, size_t, uint8_t,
+ * uint16_t, uint32_t (a pointer spelling names the type then the
+ * star operator; the parser treats every door value as a u64 —
+ * code.md: a pointer is a u64).
  */
 #include "pymergetic/rxf/intrinsic/compiler/lex.h"
 
@@ -38,10 +49,43 @@ int pymergetic_rxf_intrinsic_compiler_lex(
     size_t len = cursor->text_len;
     size_t at = cursor->pos;
 
-    /* skip whitespace */
-    while (at < len && (text[at] == (uint8_t)' ' || text[at] == (uint8_t)'\n'
-                        || text[at] == (uint8_t)'\t' || text[at] == (uint8_t)'\r')) {
-        ++at;
+    /* skip whitespace, comments and preprocessor lines — the
+     * round 7 law: what a real unit carries before its law is
+     * not of the grammar */
+    for (;;) {
+        while (at < len && (text[at] == (uint8_t)' ' || text[at] == (uint8_t)'\n'
+                            || text[at] == (uint8_t)'\t' || text[at] == (uint8_t)'\r')) {
+            ++at;
+        }
+        if (at + 1u < len && text[at] == (uint8_t)'/' && text[at + 1u] == (uint8_t)'*') {
+            /* the block comment: ends at the closing star-slash */
+            at += 2u;
+            while (at + 1u < len
+                   && !(text[at] == (uint8_t)'*' && text[at + 1u] == (uint8_t)'/')) {
+                ++at;
+            }
+            if (at + 1u >= len) {
+                return -1; /* the comment never closes */
+            }
+            at += 2u;
+            continue;
+        }
+        if (at + 1u < len && text[at] == (uint8_t)'/' && text[at + 1u] == (uint8_t)'/') {
+            /* the line comment: ends at the newline */
+            while (at < len && text[at] != (uint8_t)'\n') {
+                ++at;
+            }
+            continue;
+        }
+        if (text[at] == (uint8_t)'#') {
+            /* the preprocessor line (an include, a define): the
+             * compiler never reads it — skip to the newline */
+            while (at < len && text[at] != (uint8_t)'\n') {
+                ++at;
+            }
+            continue;
+        }
+        break;
     }
     if (at >= len) {
         out->kind = PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_END;
@@ -70,21 +114,33 @@ int pymergetic_rxf_intrinsic_compiler_lex(
         out->text[n] = '\0';
         out->len = n;
         out->value = 0u;
-        /* the keywords of the subset (round 2) */
+        /* the keywords of the subset (round 2) and the door
+         * types (round 7): every door value is a u64 — a pointer
+         * is a u64 (code.md); int, size_t and the fixed widths
+         * name the same slot kind */
         if (spells(out->text, n, "uint64_t") || spells(out->text, n, "return")
             || spells(out->text, n, "while") || spells(out->text, n, "if")
-            || spells(out->text, n, "else")) {
+            || spells(out->text, n, "else") || spells(out->text, n, "int")
+            || spells(out->text, n, "size_t") || spells(out->text, n, "uint8_t")
+            || spells(out->text, n, "uint16_t") || spells(out->text, n, "uint32_t")) {
             out->kind = PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_KEYWORD;
         }
         cursor->pos = at;
         return 0;
     }
     if (is_digit(c)) {
-        /* a number: decimal */
+        /* a number: decimal, its suffix (u, U, l, L — the C
+         * spellings 0u, 8ull) rides after the digits and names
+         * no separate token; the value is the digits alone */
         size_t start = at;
         uint64_t value = 0u;
         while (at < len && is_digit(text[at])) {
             value = value * 10u + (uint64_t)(text[at] - (uint8_t)'0');
+            ++at;
+        }
+        while (at < len
+               && (text[at] == (uint8_t)'u' || text[at] == (uint8_t)'U'
+                   || text[at] == (uint8_t)'l' || text[at] == (uint8_t)'L')) {
             ++at;
         }
         out->kind = PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_NUMBER;
@@ -122,7 +178,8 @@ int pymergetic_rxf_intrinsic_compiler_lex(
             return 0;
         }
     }
-    /* the one-byte punctuation: ( ) { } [ ] , ; + - * = < > ! / % */
+    /* the one-byte punctuation: ( ) { } [ ] , ; + - * = < > ! / % &
+     * (the & alone is the address-of; && is the two-byte and) */
     out->kind = PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_PUNCT;
     out->text[0] = (char)c;
     out->text[1] = '\0';

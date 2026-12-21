@@ -15,12 +15,31 @@
 
 #include <nanobind/nanobind.h>
 
+#include <Python.h>
 #include <cstdint>
 #include <cstring>
 
 namespace nb = nanobind;
 
 namespace pymergetic::rxf::intrinsic::compiler {
+
+/* the python bridge (round 7): the callable the test hands rides
+ * a static holder; the trampoline forwards the slot and the
+ * arguments. One bridge at a time — the emit call is synchronous. */
+static nb::handle bridge_holder;
+
+static uint64_t pymergetic_rxf_intrinsic_compiler_bridge_trampoline(
+    uint64_t slot, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6
+) {
+    /* the GIL: the emitted code runs through ctypes/mmap without
+     * it — the python call needs it held */
+    PyGILState_STATE gil = PyGILState_Ensure();
+    nb::object fn = nb::borrow(bridge_holder);
+    nb::object got = fn(slot, a1, a2, a3, a4, a5, a6);
+    uint64_t answer = nb::cast<uint64_t>(got);
+    PyGILState_Release(gil);
+    return answer;
+}
 
 void __bind__(nb::module_ &cmp_m) {
     cmp_m.doc() = "The compiler of pymergetic.rxf: lex, parse, emit, compile.";
@@ -48,6 +67,17 @@ void __bind__(nb::module_ &cmp_m) {
                 params.append(nb::str(fn.params[i]));
             }
             out["params"] = params;
+            nb::list locals;
+            for (unsigned i = 0; i < fn.nlocals; ++i) {
+                locals.append(nb::str(fn.locals[i]));
+            }
+            out["locals"] = locals;
+            nb::list calls;
+            for (unsigned i = 0; i < fn.ncalls; ++i) {
+                calls.append(nb::str(fn.calls[i]));
+            }
+            out["calls"] = calls;
+            out["nstmts"] = (uint64_t)fn.nstmts;
             nb::list nodes;
             for (unsigned i = 0; i < fn.nnodes; ++i) {
                 nb::dict n;
@@ -64,10 +94,14 @@ void __bind__(nb::module_ &cmp_m) {
         " None on a syntax error."
     );
 
-    /* emit: the tree to PIC bytes for an arch */
+    /* emit: the tree to PIC bytes for an arch. The bridge carries
+     * the calls (round 7): a python Callable resolves every slot —
+     * bridge(slot, a1..a5) answers the callee's u64. Without one a
+     * unit that calls refuses (code.md — the binary holds only the
+     * slot number, the bridge resolves it). */
     cmp_m.def(
         "emit",
-        [](nb::bytes &text, nb::handle arch_id) -> nb::object {
+        [](nb::bytes &text, nb::handle arch_id, nb::handle bridge) -> nb::object {
             pymergetic_rxf_intrinsic_compiler_function_t fn;
             if (pymergetic_rxf_intrinsic_compiler_parse(
                     reinterpret_cast<const uint8_t *>(text.data()), text.size(), &fn
@@ -75,21 +109,30 @@ void __bind__(nb::module_ &cmp_m) {
                 != 0) {
                 return nb::none();
             }
+            pymergetic_rxf_intrinsic_compiler_bridge_t cb = 0;
+            if (!bridge.is_none()) {
+                if (!PyCallable_Check(bridge.ptr())) {
+                    return nb::none(); /* the bridge must be callable */
+                }
+                bridge_holder = bridge;
+                cb = pymergetic_rxf_intrinsic_compiler_bridge_trampoline;
+            }
             pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
             if (pymergetic_rxf_intrinsic_compiler_emit(
-                    nb::cast<uint64_t>(arch_id), &fn, 0, &emitted
+                    nb::cast<uint64_t>(arch_id), &fn, cb, &emitted
                 )
                 != 0) {
-                return nb::none(); /* the arch is not known, the text does
-                                     not parse, or the unit calls (the
-                                     python seat has no bridge yet) */
+                return nb::none();
             }
             return nb::bytes(emitted.code, emitted.code_len);
         },
         nb::arg("text"),
         nb::arg("arch_id"),
-        "The PIC bytes of one function for an arch (round 1: x86_64). None when the"
-        " arch is not known or the text does not parse."
+        nb::arg("bridge") = nb::none(),
+        "The PIC bytes of one function for an arch. The bridge (a Callable) resolves"
+        " the slots of a calling unit: bridge(slot, a1..a5) answers the callee's u64."
+        " None when the arch is not known, the text does not parse or a calling unit"
+        " has no bridge."
     );
 
     /* compile: the one-shot — lay the Binary onto the band */

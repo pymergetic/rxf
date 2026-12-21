@@ -37,7 +37,7 @@
 /* the fixed image law */
 #define ELF_BASE     0x400000u
 #define ENTRY_ADDR   0x401000u
-#define FUNCTION_AT  0x401020u /* the launcher is 32 bytes */
+#define FUNCTION_AT  0x401060u /* the launcher is 64 bytes (four args) */
 #define BRIDGE_ADDR  0x402000u
 #define DATA_ADDR    0x403000u
 
@@ -69,7 +69,9 @@ static void put32(uint8_t *at, uint32_t insn) {
 
 int main(int argc, char **argv) {
     if (argc < 5) {
-        fprintf(stderr, "usage: %s <text.c> <out.elf> <arg0> <arg1> [bridge-variant]\n", argv[0]);
+        fprintf(stderr, "usage: %s <text.c> <out.elf> <arg0> <arg1> [arg2] [arg3]"
+                        " [bridge-variant]\n",
+                argv[0]);
         return 2;
     }
     FILE *t = fopen(argv[1], "rb");
@@ -79,9 +81,17 @@ int main(int argc, char **argv) {
     fclose(t);
     uint64_t arg0 = strtoull(argv[3], 0, 0);
     uint64_t arg1 = strtoull(argv[4], 0, 0);
+    uint64_t arg2 = 0u;
+    uint64_t arg3 = 0u;
+    if (argc > 6) {
+        arg2 = strtoull(argv[5], 0, 0);
+    }
+    if (argc > 7) {
+        arg3 = strtoull(argv[6], 0, 0);
+    }
     unsigned variant = 0u;
-    if (argc > 5) {
-        variant = (unsigned)strtoul(argv[5], 0, 0);
+    if (argc >= 8) {
+        variant = (unsigned)strtoul(argv[7], 0, 0);
     }
 
     pymergetic_rxf_intrinsic_compiler_function_t fn;
@@ -101,7 +111,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "emit failed\n");
         return 1;
     }
-    if (em.code_len + 32u > 0x1000u) {
+    if (em.code_len + 64u > 0x1000u) {
         fprintf(stderr, "the function does not fit its page\n");
         return 1;
     }
@@ -151,17 +161,35 @@ int main(int argc, char **argv) {
     ph->p_memsz = 0x1000u;
     ph->p_align = 0x1000u;
 
-    /* the launcher (32 bytes at the entry): the arguments, the call,
-     * the exit gate */
+    /* the launcher (64 bytes at the entry): the four baked
+     * arguments (round 7: the door seats carry four parameters),
+     * the call, the exit gate */
     uint8_t *launch = img + (ENTRY_ADDR - ELF_BASE);
     put64(launch + 0u, 0u, arg0);   /* movz/movk x0 */
     put64(launch + 8u, 1u, arg1);   /* movz/movk x1 */
-    /* bl FUNCTION_AT: the bl sits at ENTRY_ADDR+16, the target 16
-     * bytes on — imm26 = 4 */
-    put32(launch + 16u, 0x94000004u);
-    put32(launch + 20u, 0xD2800BA8u); /* mov x8, #93 (exit) */
-    put32(launch + 24u, 0xD4000001u); /* svc #0 */
-    put32(launch + 28u, 0xD503201Fu); /* nop (the pad) */
+    put64(launch + 16u, 2u, arg2);  /* movz/movk x2 */
+    put64(launch + 24u, 3u, arg3);  /* movz/movk x3 */
+    /* bl FUNCTION_AT: the bl sits at ENTRY_ADDR+32, the target
+     * 0x40 bytes from the entry — imm26 = 16 */
+    put32(launch + 32u, 0x94000010u);
+    if (variant == 3u) {
+        /* the store proof: after the door answers, load the u64
+         * it stored at the data page — ldr x0, [x31-fixed addr]:
+         * movz/movk x9, DATA_ADDR; ldr x0, [x9] */
+        put64(launch + 36u, 9u, DATA_ADDR); /* movz/movk x9 */
+        put32(launch + 44u, 0xF9400120u);  /* ldr x0, [x9] (llvm: 20 01 40 f9) */
+        put32(launch + 48u, 0xD2800BA8u);  /* mov x8, #93 (exit) */
+        put32(launch + 52u, 0xD4000001u);  /* svc #0 */
+        for (unsigned i = 56u; i < 64u; i += 4u) {
+            put32(launch + i, 0xD503201Fu);
+        }
+    } else {
+        put32(launch + 36u, 0xD2800BA8u); /* mov x8, #93 (exit) */
+        put32(launch + 40u, 0xD4000001u); /* svc #0 */
+        for (unsigned i = 44u; i < 64u; i += 4u) {
+            put32(launch + i, 0xD503201Fu); /* the nop pad to 64 */
+        }
+    }
 
     /* the function: the emitted bytes verbatim */
     memcpy(img + (FUNCTION_AT - ELF_BASE), em.code, em.code_len);
@@ -169,17 +197,30 @@ int main(int argc, char **argv) {
     /* the bridge at BRIDGE_ADDR — the variant selects its law:
      *   0: slot*10 + a1
      *   1: slot*10 + a1 + 100
+     *   2: the lookup law (round 7's door proof): write a3*1000
+     *       through the pointer in a4, answer 0
      * (the same function bytes; the slot resolves through this
      * table, never through the bytes) */
     uint8_t *gate = img + (BRIDGE_ADDR - ELF_BASE);
-    put32(gate + 0u, 0xD2801400u);  /* mov x10, #10 */
-    put32(gate + 4u, 0x9B0A7C00u);  /* mul x0, x0, x10 */
-    put32(gate + 8u, 0x8B010000u);  /* add x0, x0, x1 */
-    if (variant == 1u) {
-        put32(gate + 12u, 0x91019000u); /* add x0, x0, #100 */
+    if (variant == 2u || variant == 3u) { /* the lookup law */
+        /* the lookup law: *(u64*)x4 = x3 * 1000; return 0.
+         * mov x10, #1000; mul x5, x3, x10; str x5, [x4];
+         * mov x0, #0; ret */
+        put32(gate + 0u, 0xD2807D0Au);  /* mov x10, #1000 (llvm: 0a 7d 80 d2) */
+        put32(gate + 4u, 0x9B0A7C65u);  /* mul x5, x3, x10 (llvm: 65 7c 0a 9b) */
+        put32(gate + 8u, 0xF9000085u);  /* str x5, [x4] (llvm: 85 00 00 f9) */
+        put32(gate + 12u, 0xD2800000u); /* mov x0, #0 */
         put32(gate + 16u, 0xD65F03C0u); /* ret */
     } else {
-        put32(gate + 12u, 0xD65F03C0u); /* ret */
+        put32(gate + 0u, 0xD2801400u);  /* mov x10, #10 */
+        put32(gate + 4u, 0x9B0A7C00u);  /* mul x0, x0, x10 */
+        put32(gate + 8u, 0x8B010000u);  /* add x0, x0, x1 */
+        if (variant == 1u) {
+            put32(gate + 12u, 0x91019000u); /* add x0, x0, #100 */
+            put32(gate + 16u, 0xD65F03C0u); /* ret */
+        } else {
+            put32(gate + 12u, 0xD65F03C0u); /* ret */
+        }
     }
 
     /* the data page: byte i = (i*7 + 3) & 0xFF — the known pattern the

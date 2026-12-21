@@ -104,6 +104,10 @@ typedef struct {
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_DIV 17u          /* a / b */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MOD 18u          /* a % b */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NEG 19u          /* -a */
+/* round 7 (the door shape): a pointer is a u64 (code.md) — the
+ * address-of and the deref are value words like any other */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADDR 20u  /* &param or &local */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_DEREF 21u  /* *param or *local: a u64 load */
 
 /* the expression node: `param` doubles as the base slot index of
  * an INDEX_* node and the SLOT index of a CALL node; `number` is
@@ -124,6 +128,9 @@ typedef struct {
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE 3u   /* while (e) block */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF 4u      /* if (e) block (else block)? */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_RETURN 5u /* return e?; */
+/* round 7: a word store through a pointer parameter — *out = e;
+ * `local` names the pointer's slot */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_PSTORE 6u  /* *IDENT = expr; */
 
 /* the statement: what it says, with the expression roots and
  * block ranges it needs. A range [start, end) names statements
