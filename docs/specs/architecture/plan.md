@@ -4,7 +4,7 @@
 The snippet primitives, the ABI faces and the six byte/bit doors
 (measure, word_get, word_set, len_get, bytes_get, bytes_set) are
 real units, proved on all four seats: C11, C++20, nanobind,
-python. The next stage is the band reader.
+python. The next stage is the band reader (Stage 2).
 ```
 
 The old tree (arena/, object/, ids/, core.cpython-*.so …) belongs to an
@@ -201,17 +201,20 @@ Stage 2: band reader                  band.open, band.walk, find
                                     (reads a band file, walks objects,
                                     resolves names — needs the core doors)
 
-Stage 3: writer                       make, band.write, band.save,
+Stage 3: writer                       make, call, band.write, band.save,
                                     index.build/lookup/next
                                     (writes objects, builds the index,
-                                    saves a complete image)
+                                    saves a complete image; call joins
+                                    here — it binds slot → Impl →
+                                    binary, which needs the index)
 
        ─── a band exists that carries its own sources ───
 
-Stage 4: bootstrap                    setup, pack, unpack, seat
+Stage 4: bootstrap                    init, setup, pack, unpack, seat
                                     (packs a host tool's work into an
                                     image; seat = pre-built stub; setup
-                                    re-roots the image self-sufficiently)
+                                    re-roots the image self-sufficiently;
+                                    init is the hand-off the chain ends in)
 
 Stage 5: compiler                     lex, parse, emit, compile
                                     (compiled EXTERNALLY first — cross-emit
@@ -220,9 +223,9 @@ Stage 5: compiler                     lex, parse, emit, compile
                                     intrinsics; setup compiles the floor
                                     from band objects)
 
-Stage 6: the rest                     edition, alloc (compact, free, of),
-                                    compress, run — every cluster that
-                                    needs the living band
+Stage 6: the living band              edition, alloc (make, free, compact,
+                                    of), compress, run — the machinery a
+                                    band needs once it lives
 ```
 
 **Why this order works:**
@@ -244,9 +247,14 @@ Stage 6: the rest                     edition, alloc (compact, free, of),
   re-runs the whole floor from the band. From this point the
   bootstrap chain works: `unpack → setup → init`.
 - **Stage 6 completes**: the remaining clusters (edition, alloc's
-  compaction half, compress, run) are the living-band machinery —
-  they need the full reader/writer/index to work and are built last
-  but are never a dependency of the first five stages.
+  placement half, compress, run) are the living-band machinery —
+  they need the full reader/writer/index to work and are built last.
+  Two of them are what the **second compiler round** needs: a
+  rebuild in a living band writes a new Impl beside the old
+  (`edition.make`) and places it between objects that already stand
+  (`alloc.make`) — the first round against a fresh band needs
+  neither, because the seed ships every Impl once and `band.write`
+  lays onto fresh space.
 
 **The first build cycle** (from an empty tree to a self-hosting image):
 
@@ -260,8 +268,10 @@ Stage 6: the rest                     edition, alloc (compact, free, of),
 6. compiler sources written; compiled externally; binaries injected
 7. pack produces the image; seat cross-compiled; unpack opens it
 8. setup compiles the floor from band objects; init continues
-9. the band now builds itself: setup → compile → every door rebuilt
-   from its own source; the external toolchain retires
+9. the band now builds itself — and from here every rebuild is a
+   LIVING-band round: edition.make writes the new Impl beside the
+   old, alloc.make places it, the index rebinds, current moves;
+   the external toolchain retires
 ```
 
 Each step is verifiable against the spec: the seed tree is the
