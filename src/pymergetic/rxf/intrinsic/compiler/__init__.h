@@ -11,8 +11,14 @@
  * nothing here compiles into a unit of its own.
  *
  * The language is the snippet C of the floor (intrinsics.md —
- * The canonical accessors: no libc, no builtins). Round 2
- * carries the subset a real door body needs:
+ * The canonical accessors: no libc, no builtins). Round 3 adds
+ * the call (code.md — the alias table: the unit calls slots,
+ * never ids; every distinct callee name gets one slot, the CALL
+ * nodes carry the slot index, the Impl's code.alias.count pairs
+ * (slot, Impl id) name the targets — the binary holds only slot
+ * numbers) and the logic words a door body speaks: && || !
+ * over the comparisons, / % and the unary minus. Round 2
+ * carried the subset a real door body needs:
  *
  *   uint64_t copy(uint64_t dst, uint64_t src, uint64_t n) {
  *       uint64_t i = 0;
@@ -73,6 +79,7 @@ typedef struct {
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_LOCALS 8u
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_NODES 128u
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_STMTS 64u
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_CALLS 8u    /* the unit calls at most this many slots */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE 0xFFFFu
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_NONE 0xFFFFu
 
@@ -90,9 +97,18 @@ typedef struct {
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NE 10u      /* a != b */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_INDEX_PARAM 11u /* param[expr]: a byte load */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_INDEX_LOCAL 12u /* local[expr]: a byte load */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_CALL 13u        /* name(args): a slot call */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_AND 14u          /* a && b */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_OR 15u           /* a || b */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NOT 16u           /* !a */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_DIV 17u          /* a / b */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MOD 18u          /* a % b */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NEG 19u          /* -a */
 
 /* the expression node: `param` doubles as the base slot index of
- * an INDEX_* node; `number` is the value of a NUMBER node. */
+ * an INDEX_* node and the SLOT index of a CALL node; `number` is
+ * the value of a NUMBER node. A CALL's children are its argument
+ * expressions (post-order, left to right), its right the count. */
 typedef struct {
     uint8_t kind;    /* NODE_*: what it is */
     uint8_t param;   /* NODE_PARAM / INDEX_*: the slot index */
@@ -135,6 +151,20 @@ typedef struct {
     pymergetic_rxf_intrinsic_compiler_stmt_t stmts[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_STMTS];
     unsigned nnodes;                                         /* how many tree nodes */
     pymergetic_rxf_intrinsic_compiler_node_t nodes[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_NODES];
+    /* the call table (code.md — the alias table): the unit calls
+     * slots, never ids. Every distinct callee name gets one
+     * slot; the CALL node carries the slot index (its `param`),
+     * the first argument root in `left`, the argument count in
+     * `right`. The Impl's code.alias.count pairs (slot, Impl
+     * id) name the targets — the binary holds only the slot
+     * numbers. */
+    unsigned ncalls;                                         /* how many slots the unit calls */
+    char calls[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_CALLS][PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
+    /* the flat argument roots of every CALL node: the CALL's
+     * `number` field names its first index here; `right` the
+     * count. The arguments are complete subtrees. */
+    unsigned nargs_all;                    /* how many arg roots the table holds */
+    uint16_t call_args[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS * PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_CALLS];
 } pymergetic_rxf_intrinsic_compiler_function_t;
 
 #ifdef __cplusplus

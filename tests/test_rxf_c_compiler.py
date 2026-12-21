@@ -87,6 +87,15 @@ def test_the_round2_c11_seat() -> None:
     build_and_run(gcc, C11_FLAGS, HERE / "rxf_c" / "compiler_round2.c")
 
 
+def test_the_round3_c11_seat() -> None:
+    """Round 3: the call through the alias table (the re-point proof),
+    the logic words, div/mod, neg — compiled and executed."""
+    gcc = shutil.which("gcc")
+    if gcc is None:
+        pytest.skip("gcc is not installed")
+    build_and_run(gcc, C11_FLAGS, HERE / "rxf_c" / "compiler_round3.c")
+
+
 def test_the_cpp20_seat() -> None:
     """The C++ face: the namespace faces over C-compiled units."""
     gxx = shutil.which("g++")

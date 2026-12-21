@@ -77,10 +77,12 @@ void __bind__(nb::module_ &cmp_m) {
             }
             pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
             if (pymergetic_rxf_intrinsic_compiler_emit(
-                    nb::cast<uint64_t>(arch_id), &fn, &emitted
+                    nb::cast<uint64_t>(arch_id), &fn, 0, &emitted
                 )
                 != 0) {
-                return nb::none();
+                return nb::none(); /* the arch is not known, the text does
+                                     not parse, or the unit calls (the
+                                     python seat has no bridge yet) */
             }
             return nb::bytes(emitted.code, emitted.code_len);
         },

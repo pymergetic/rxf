@@ -33,18 +33,40 @@ extern "C" {
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64 41u
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32 42u
 
-/* the emit buffer: the PIC bytes and where the entry sits */
+/* the emit buffer: the PIC bytes and where the entry sits. The
+ * slot count names how many distinct callees the unit calls —
+ * the caller writes the alias table (code.alias.count pairs of
+ * slot number and Impl id) on the Impl; the binary holds only
+ * the slot numbers (code.md — the alias table). */
 typedef struct {
-    uint8_t code[256]; /* the payload bytes (round 1's functions are small) */
+    uint8_t code[512]; /* the payload bytes (round 3's functions are small) */
     size_t code_len;   /* how many bytes were emitted */
     size_t entry;      /* the entry offset into the payload (code.binary.entry) */
+    unsigned nslots;   /* how many slots the unit calls */
 } pymergetic_rxf_intrinsic_compiler_emitted_t;
 
-/* Emit the function for an arch. Returns 0 on success; -1 when
- * the arch is not one the emitter knows (round 1: x86_64) or the
- * tree does not fit the buffer. out answers the bytes. */
+/* the call bridge of the host seats: the emitted CALL loads the
+ * slot number into rdi and the arguments into the SysV registers
+ * and jumps here — the bridge (the test's dispatcher) resolves
+ * the slot through the alias table and jumps to the target's
+ * entry. The firmware seat resolves through the band itself
+ * (core.call's law); the bridge is the host proof of the same
+ * law: the binary holds no address, only the slot. */
+typedef uint64_t (*pymergetic_rxf_intrinsic_compiler_bridge_t)(
+    uint64_t slot, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6
+);
+
+/* Emit the function for an arch. The bridge carries the calls:
+ * every CALL loads its slot and the arguments and enters the
+ * bridge; the bridge answers the callee's result. A NULL bridge
+ * refuses a unit that calls. Returns 0 on success; -1 when the
+ * arch is not one the emitter knows (round 3: x86_64), a call
+ * has no bridge, or the tree does not fit the buffer. out
+ * answers the bytes and the slot count (the alias table the
+ * caller writes on the Impl). */
 int pymergetic_rxf_intrinsic_compiler_emit(
     uint64_t arch_id, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+    pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
     pymergetic_rxf_intrinsic_compiler_emitted_t *out
 );
 
@@ -53,13 +75,14 @@ int pymergetic_rxf_intrinsic_compiler_emit(
 
 namespace pymergetic::rxf::intrinsic::compiler {
 using emitted_t = pymergetic_rxf_intrinsic_compiler_emitted_t;
+using bridge_t = pymergetic_rxf_intrinsic_compiler_bridge_t;
 
 inline constexpr uint64_t arch_x86_64 = PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64;
 inline constexpr uint64_t arch_aarch64 = PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64;
 inline constexpr uint64_t arch_wasm32 = PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32;
 
 static inline int emit(uint64_t arch_id, const function_t &fn, emitted_t &out) {
-    return pymergetic_rxf_intrinsic_compiler_emit(arch_id, &fn, &out);
+    return pymergetic_rxf_intrinsic_compiler_emit(arch_id, &fn, 0, &out);
 }
 } /* namespace pymergetic::rxf::intrinsic::compiler */
 #endif /* __cplusplus */

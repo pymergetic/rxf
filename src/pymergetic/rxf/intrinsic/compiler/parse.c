@@ -4,7 +4,7 @@
  * package face and the lex door (a door calls its neighbour
  * through its header — the header law of code.md).
  *
- * The grammar of round 2:
+ * The grammar of round 3:
  *
  *   function := 'uint64_t' IDENT '(' params ')' block
  *   params   := 'uint64_t' IDENT (',' 'uint64_t' IDENT)* | empty
@@ -15,11 +15,22 @@
  *             | 'while' '(' expr ')' block
  *             | 'if' '(' expr ')' block ('else' block)?
  *             | 'return' expr? ';'
- *   expr     := cmp
+ *   expr     := or
+ *   or       := and ('||' and)*
+ *   and      := cmp ('&&' cmp)*
  *   cmp      := add (('=='|'!='|'<'|'>'|'<='|'>=') add)?   (non-associative)
  *   add      := term (('+'|'-') term)*
- *   term     := factor ('*' factor)*
- *   factor   := NUMBER | IDENT ('[' expr ']')? | '(' expr ')'
+ *   term     := unary (('*'|'/'|'%') unary)*
+ *   unary    := '!' unary | '-' unary | factor
+ *   factor   := NUMBER | IDENT ('[' expr ']')? '(' args ')'? | '(' expr ')'
+ *
+ * IDENT '(' args ')' is a CALL (code.md — the alias table): the
+ * name is not a parameter or a local, so it names a callee; the
+ * parser allots the callee a slot in the call table (the first
+ * call allots slot 0, the next new name slot 1, ...) and the
+ * CALL node carries the slot index and the argument count. The
+ * binary holds only slot numbers — the Impl's code.alias.count
+ * pairs name the targets.
  *
  * IDENT '[' expr ']' without a store is a byte load (an INDEX
  * node). Expressions are post-order nodes; statements point at
@@ -152,6 +163,58 @@ static int add_stmt(pymergetic_rxf_intrinsic_compiler_function_t *fn, uint8_t ki
 }
 
 static int parse_expr(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn);
+static int parse_factor(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn);
+
+/* the call table (code.md — the alias table): a callee name gets
+ * its slot on first call; answers the slot index, -1 when the
+ * table is full. */
+static int call_slot(pymergetic_rxf_intrinsic_compiler_function_t *fn, const char *name,
+                     size_t name_len) {
+    for (unsigned i = 0; i < fn->ncalls; ++i) {
+        size_t j = 0u;
+        while (j < name_len && fn->calls[i][j] == name[j] && fn->calls[i][j] != '\0') {
+            ++j;
+        }
+        if (j == name_len && fn->calls[i][j] == '\0') {
+            return (int)i; /* the name has its slot */
+        }
+    }
+    if (fn->ncalls >= PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_CALLS) {
+        return -1;
+    }
+    if (name_len >= PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX) {
+        return -1;
+    }
+    for (size_t i = 0; i < name_len; ++i) {
+        fn->calls[fn->ncalls][i] = name[i];
+    }
+    fn->calls[fn->ncalls][name_len] = '\0';
+    ++fn->ncalls;
+    return (int)(fn->ncalls - 1u);
+}
+
+/* the unary level: !x, -x, else the factor */
+static int parse_unary(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn) {
+    if (at_punct(p, '!')) {
+        next(p);
+        int inner = parse_unary(p, fn);
+        if (inner < 0) {
+            return -1;
+        }
+        return add_node(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NOT, 0u, 0u, (uint16_t)inner,
+                        PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE);
+    }
+    if (at_punct(p, '-')) {
+        next(p);
+        int inner = parse_unary(p, fn);
+        if (inner < 0) {
+            return -1;
+        }
+        return add_node(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NEG, 0u, 0u, (uint16_t)inner,
+                        PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE);
+    }
+    return parse_factor(p, fn);
+}
 
 static int parse_factor(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn) {
     if (p->err != 0) {
@@ -165,13 +228,57 @@ static int parse_factor(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_
                         PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE);
     }
     if (at_ident(p)) {
-        /* a name: a parameter, a local — or a byte load base */
+        /* a name: a parameter, a local, a callee — or a byte load base */
         char name[PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
         size_t name_len = p->tok.len;
         for (size_t i = 0; i < name_len; ++i) {
             name[i] = p->tok.text[i];
         }
         next(p);
+        if (at_punct(p, '(')) {
+            /* IDENT '(' args ')': a call (code.md — the alias
+             * table: the binary holds only slot numbers). The
+             * argument roots land in the flat call_args table;
+             * the CALL node carries its first index there. */
+            int slot = slot_of(fn, name, name_len);
+            if (slot >= 0) {
+                return -1; /* a parameter is not a callee */
+            }
+            int cs = call_slot(fn, name, name_len);
+            if (cs < 0) {
+                return -1; /* the call table is full */
+            }
+            next(p);
+            unsigned first_arg = fn->nargs_all;
+            if (!at_punct(p, ')')) {
+                for (;;) {
+                    if (fn->nargs_all
+                        >= PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS
+                              * PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_CALLS) {
+                        return -1;
+                    }
+                    int a = parse_expr(p, fn);
+                    if (a < 0) {
+                        return -1;
+                    }
+                    fn->call_args[fn->nargs_all] = (uint16_t)a;
+                    ++fn->nargs_all;
+                    if (at_punct(p, ',')) {
+                        next(p);
+                        continue;
+                    }
+                    break;
+                }
+            }
+            if (!at_punct(p, ')')) {
+                return -1;
+            }
+            next(p);
+            unsigned nargs = fn->nargs_all - first_arg;
+            return add_node(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_CALL, (uint8_t)cs,
+                            (uint64_t)first_arg, PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE,
+                            (uint16_t)nargs);
+        }
         if (at_punct(p, '[')) {
             /* IDENT '[' expr ']': a byte load */
             int base = slot_of(fn, name, name_len);
@@ -224,18 +331,27 @@ static int parse_factor(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_
 }
 
 static int parse_term(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn) {
-    int left = parse_factor(p, fn);
+    int left = parse_unary(p, fn);
     if (left < 0) {
         return -1;
     }
-    while (at_punct(p, '*')) {
+    for (;;) {
+        uint8_t kind = 0xFFu;
+        if (at_punct(p, '*')) {
+            kind = (uint8_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MUL;
+        } else if (at_punct(p, '/')) {
+            kind = (uint8_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_DIV;
+        } else if (at_punct(p, '%')) {
+            kind = (uint8_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MOD;
+        } else {
+            break;
+        }
         next(p);
-        int right = parse_factor(p, fn);
+        int right = parse_unary(p, fn);
         if (right < 0) {
             return -1;
         }
-        left = add_node(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MUL, 0u, 0u, (uint16_t)left,
-                        (uint16_t)right);
+        left = add_node(fn, kind, 0u, 0u, (uint16_t)left, (uint16_t)right);
         if (left < 0) {
             return -1;
         }
@@ -264,12 +380,12 @@ static int parse_add(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *
     return left;
 }
 
-static int parse_expr(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn) {
+/* the comparison level: non-associative, one per expression */
+static int parse_cmp(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn) {
     int left = parse_add(p, fn);
     if (left < 0) {
         return -1;
     }
-    /* the comparisons: non-associative, one per expression */
     uint8_t kind = 0xFFu;
     if (at_punct2(p, '=', '=')) {
         kind = (uint8_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_EQ;
@@ -291,6 +407,48 @@ static int parse_expr(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t 
             return -1;
         }
         return add_node(fn, kind, 0u, 0u, (uint16_t)left, (uint16_t)right);
+    }
+    return left;
+}
+
+/* the and level: a && b (short-circuit is round 3's honest form:
+ * both evaluate, 0/1 answers — the door bodies want the value) */
+static int parse_and(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn) {
+    int left = parse_cmp(p, fn);
+    if (left < 0) {
+        return -1;
+    }
+    while (at_punct2(p, '&', '&')) {
+        next(p);
+        int right = parse_cmp(p, fn);
+        if (right < 0) {
+            return -1;
+        }
+        left = add_node(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_AND, 0u, 0u, (uint16_t)left,
+                        (uint16_t)right);
+        if (left < 0) {
+            return -1;
+        }
+    }
+    return left;
+}
+
+static int parse_expr(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn) {
+    int left = parse_and(p, fn);
+    if (left < 0) {
+        return -1;
+    }
+    while (at_punct2(p, '|', '|')) {
+        next(p);
+        int right = parse_and(p, fn);
+        if (right < 0) {
+            return -1;
+        }
+        left = add_node(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_OR, 0u, 0u, (uint16_t)left,
+                        (uint16_t)right);
+        if (left < 0) {
+            return -1;
+        }
     }
     return left;
 }
@@ -552,6 +710,8 @@ int pymergetic_rxf_intrinsic_compiler_parse(
     out->nlocals = 0u;
     out->nstmts = 0u;
     out->nnodes = 0u;
+    out->ncalls = 0u;
+    out->nargs_all = 0u;
     if (!at_punct(&p, ')')) {
         for (;;) {
             if (!at_kw(&p, "uint64_t")) {

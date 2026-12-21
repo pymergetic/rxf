@@ -227,8 +227,11 @@ Stage 5: compiler                     lex, parse, emit, compile
                                     expression subset, x86_64 emit; round 2:
                                     locals, while, if/else, comparisons,
                                     byte loads/stores — the door-body
-                                    shapes; aarch64/wasm32 are the
-                                    cross-emit rounds to come)
+                                    shapes; round 3: the call through
+                                    slots (the alias-table law, the
+                                    re-point proof), && || ! / % neg;
+                                    aarch64/wasm32 are the cross-emit
+                                    rounds to come)
 
 Stage 6: the living band              edition, alloc (make, free, compact,
                                     of), compress, run — the machinery a

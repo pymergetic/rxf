@@ -100,13 +100,17 @@ int pymergetic_rxf_intrinsic_compiler_lex(
         return 0;
     }
     /* punctuation: the one-byte and two-byte operators.
-     * Two-byte: == != <= >= (an = alone is assignment). */
+     * Two-byte: == != <= >= && || (an = alone is assignment, a
+     * & or | alone is not of the subset — refused by the parser
+     * as an unknown expression). */
     out->value = 0u;
     if (at + 1u < len) {
         uint8_t d = text[at + 1u];
         if ((c == (uint8_t)'=' && d == (uint8_t)'=') || (c == (uint8_t)'!' && d == (uint8_t)'=')
             || (c == (uint8_t)'<' && d == (uint8_t)'=')
-            || (c == (uint8_t)'>' && d == (uint8_t)'=')) {
+            || (c == (uint8_t)'>' && d == (uint8_t)'=')
+            || (c == (uint8_t)'&' && d == (uint8_t)'&')
+            || (c == (uint8_t)'|' && d == (uint8_t)'|')) {
             out->kind = PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_PUNCT;
             out->text[0] = (char)c;
             out->text[1] = (char)d;
@@ -116,7 +120,7 @@ int pymergetic_rxf_intrinsic_compiler_lex(
             return 0;
         }
     }
-    /* the one-byte punctuation: ( ) { } [ ] , ; + - * = < > */
+    /* the one-byte punctuation: ( ) { } [ ] , ; + - * = < > ! / % */
     out->kind = PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_PUNCT;
     out->text[0] = (char)c;
     out->text[1] = '\0';

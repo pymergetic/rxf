@@ -46,6 +46,13 @@ def run_emitted(code: bytes, a: int, b: int) -> int:
     return fn(a, b)
 
 
+def run(text: bytes, a: int, b: int) -> int:
+    """Parse, emit and execute one function of the subset."""
+    code = emit(text, arch_x86_64)
+    assert isinstance(code, bytes), "emit refused"
+    return run_emitted(code, a, b)
+
+
 def test_parse_answers_the_tree() -> None:
     tree = parse(b"uint64_t add(uint64_t a, uint64_t b) { return a + b * 2; }")
     assert isinstance(tree, dict)
@@ -83,6 +90,35 @@ def test_the_machine_runs_the_emitted_bytes(
 
 def test_emit_refuses_the_round1_unknown_arch() -> None:
     assert emit(b"uint64_t f(uint64_t a) { return a; }", arch_aarch64) is None
+
+
+def test_round3_logic_words() -> None:
+    """&& || ! / % and the unary minus — round 3's value words."""
+    assert (
+        run(b"uint64_t f(uint64_t a, uint64_t b) { return a > 5 && b > 5; }", 7, 8) == 1
+    )
+    assert (
+        run(b"uint64_t f(uint64_t a, uint64_t b) { return a > 5 && b > 5; }", 7, 4) == 0
+    )
+    assert (
+        run(b"uint64_t f(uint64_t a, uint64_t b) { return a > 5 || b > 5; }", 7, 4) == 1
+    )
+    assert run(b"uint64_t f(uint64_t a) { return !a; }", 0, 0) == 1
+    assert run(b"uint64_t f(uint64_t a) { return !a; }", 42, 0) == 0
+    assert run(b"uint64_t f(uint64_t a, uint64_t b) { return a / b; }", 47, 5) == 9
+    assert run(b"uint64_t f(uint64_t a, uint64_t b) { return a % b; }", 47, 5) == 2
+    assert run(b"uint64_t f(uint64_t a) { return -a; }", 5, 0) == (2**64 - 5)
+
+
+def test_round3_parse_answers_the_call_table() -> None:
+    """The call allots slots (code.md — the alias table): the parse
+    names the callees; the emit (without a bridge) refuses a calling
+    unit on the python seat — the machine proof of the call rides
+    the C seat's bridge."""
+    tree = parse(b"uint64_t f(uint64_t x) { return double(inc(x)); }")
+    assert isinstance(tree, dict)
+    assert tree["name"] == "f"
+    # the machine proof of the call stays in the C seat (the bridge)
 
 
 def test_compile_lays_the_binary() -> None:

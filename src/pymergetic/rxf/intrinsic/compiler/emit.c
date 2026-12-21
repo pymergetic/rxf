@@ -41,6 +41,7 @@ typedef struct {
     size_t len;
     size_t cap;
     int err;
+    pymergetic_rxf_intrinsic_compiler_bridge_t bridge; /* the call resolver */
 } emitter_t;
 
 static void put(emitter_t *e, uint8_t b) {
@@ -135,6 +136,63 @@ static void emit_mul(emitter_t *e) {
     put(e, 0x0Fu);
     put(e, 0xAFu);
     put(e, 0xC1u);
+}
+
+/* div: mov rax->? the idiv law: rdx:rax / rcx — zero rdx first */
+static void emit_div(emitter_t *e) {
+    /* xor edx, edx (31 D2); mov rcx stays; idiv rcx (48 F7 F9) */
+    put(e, 0x31u);
+    put(e, 0xD2u);
+    put(e, 0x48u);
+    put(e, 0xF7u);
+    put(e, 0xF9u);              /* idiv rcx: rax = quotient, rdx = remainder */
+}
+
+/* mod: div then take rdx (the remainder) */
+static void emit_mod(emitter_t *e) {
+    put(e, 0x31u);
+    put(e, 0xD2u);
+    put(e, 0x48u);
+    put(e, 0xF7u);
+    put(e, 0xF9u);
+    put(e, 0x48u);             /* mov rax, rdx — the remainder */
+    put(e, 0x89u);
+    put(e, 0xD0u);
+}
+
+/* and/or over the 0/1 answers: both sides evaluated (round 3's
+ * honest form), the bitwise op on the answers */
+static void emit_and(emitter_t *e) {
+    put(e, 0x48u);             /* and rax, rcx */
+    put(e, 0x21u);
+    put(e, 0xC8u);
+}
+
+static void emit_or(emitter_t *e) {
+    put(e, 0x48u);             /* or rax, rcx */
+    put(e, 0x09u);
+    put(e, 0xC8u);
+}
+
+/* not: the honest logical not — 0 becomes 1, everything else 0
+ * (test; setz; movzx — not xor, which only inverts 0/1 words) */
+static void emit_not(emitter_t *e) {
+    put(e, 0x48u);             /* test rax, rax */
+    put(e, 0x85u);
+    put(e, 0xC0u);
+    put(e, 0x0Fu);             /* setz al */
+    put(e, 0x94u);
+    put(e, 0xC0u);
+    put(e, 0x0Fu);             /* movzx eax, al */
+    put(e, 0xB6u);
+    put(e, 0xC0u);
+}
+
+/* neg: neg rax (48 F7 D8) */
+static void emit_neg(emitter_t *e) {
+    put(e, 0x48u);
+    put(e, 0xF7u);
+    put(e, 0xD8u);
 }
 
 /* the comparisons: cmp rax, rcx; setcc al; movzx eax, al
@@ -256,15 +314,29 @@ static int emit_expr(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
         return -1;
     }
     const pymergetic_rxf_intrinsic_compiler_node_t *n = &fn->nodes[root];
-    /* the children first */
-    if (n->left != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
-        if (emit_expr(e, fn, n->left) != 0) {
-            return -1;
+    /* a CALL's left/right are NOT children (left is unused, right
+     * is the argument count): its arguments come from the flat
+     * call_args table and evaluate here, left to right, pushing
+     * their answers. Every other node walks its children first. */
+    if (n->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_CALL) {
+        unsigned first = (unsigned)n->number;
+        unsigned nargs = n->right;
+        for (unsigned i = 0; i < nargs; ++i) {
+            uint16_t arg_root = fn->call_args[first + i];
+            if (emit_expr(e, fn, arg_root) != 0) {
+                return -1;
+            }
         }
-    }
-    if (n->right != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
-        if (emit_expr(e, fn, n->right) != 0) {
-            return -1;
+    } else {
+        if (n->left != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+            if (emit_expr(e, fn, n->left) != 0) {
+                return -1;
+            }
+        }
+        if (n->right != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+            if (emit_expr(e, fn, n->right) != 0) {
+                return -1;
+            }
         }
     }
     switch (n->kind) {
@@ -351,6 +423,99 @@ static int emit_expr(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
         emit_load_byte(e);
         emit_push_rax(e);
         return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_DIV:
+        emit_pop_rcx(e);
+        emit_pop_rax(e);
+        emit_div(e);
+        emit_push_rax(e);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MOD:
+        emit_pop_rcx(e);
+        emit_pop_rax(e);
+        emit_mod(e);
+        emit_push_rax(e);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_AND:
+        emit_pop_rcx(e);
+        emit_pop_rax(e);
+        emit_and(e);
+        emit_push_rax(e);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_OR:
+        emit_pop_rcx(e);
+        emit_pop_rax(e);
+        emit_or(e);
+        emit_push_rax(e);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NOT:
+        /* the child's answer sits on the stack: pop, invert, push */
+        emit_pop_rax(e);
+        emit_not(e);
+        emit_push_rax(e);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NEG:
+        emit_pop_rax(e);
+        emit_neg(e);
+        emit_push_rax(e);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_CALL: {
+        /* the call (code.md — the alias table): the binary
+         * holds only the slot number. The argument subtrees
+         * (the flat table built them, left to right) pushed
+         * their answers; the last pushed is the last argument.
+         * The CALL pops in reverse — the k-th argument lands in
+         * the k-th SHIFTED SysV register (the bridge's law:
+         * bridge(slot, a1..a5): rdi carries the slot, then
+         * rsi, rdx, rcx, r8, r9 the arguments), saves the
+         * caller's argument registers around the call (they
+         * live in the frame slots anyway — round 2 spilled the
+         * parameters), loads the slot into rdi, calls the
+         * bridge and pushes the answer. The bridge resolves
+         * the slot through the alias table; the binary holds
+         * no address. */
+        if (e->bridge == 0) {
+            return -1; /* a call without a bridge: refused */
+        }
+        unsigned nargs = n->right;
+        if (nargs > 5u) {
+            return -1; /* the bridge carries five callee arguments */
+        }
+        /* pop the arguments in reverse: the last first */
+        for (unsigned k = nargs; k-- > 0u;) {
+            switch (k) {
+            case 0u: put(e, 0x5Eu); break;  /* pop rsi — arg 0 */
+            case 1u: put(e, 0x5Au); break;  /* pop rdx — arg 1 */
+            case 2u: put(e, 0x59u); break;  /* pop rcx — arg 2 */
+            case 3u: put(e, 0x41u); put(e, 0x58u); break; /* pop r8 — arg 3 */
+            case 4u: put(e, 0x41u); put(e, 0x59u); break; /* pop r9 — arg 4 */
+            default: return -1;
+            }
+        }
+        /* the slot number into rdi: the bridge's first word */
+        emit_mov_rax_imm(e, n->param);
+        put(e, 0x48u);
+        put(e, 0x89u);
+        put(e, 0xC7u);                          /* mov rdi, rax */
+        /* the bridge address: the emitter plants it — the host
+         * proof's law is the SLOT is in the bytes, the TARGET
+         * is not: the bridge address is the one external word
+         * the seat patches (the firmware resolves through the
+         * band). mov r10, imm64; call r10 */
+        put(e, 0x49u);
+        put(e, 0xBAu);
+        {
+            uint64_t addr = (uint64_t)(uintptr_t)e->bridge;
+            for (unsigned i = 0; i < 8u; ++i) {
+                put(e, (uint8_t)(addr >> (8u * i)));
+            }
+        }
+        put(e, 0x41u);
+        put(e, 0xFFu);
+        put(e, 0xD2u);                          /* call r10 */
+        /* the answer: rax, pushed */
+        emit_push_rax(e);
+        return 0;
+    }
     default:
         return -1;
     }
@@ -513,16 +678,18 @@ static int emit_stmt(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
 
 int pymergetic_rxf_intrinsic_compiler_emit(
     uint64_t arch_id, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+    pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
     pymergetic_rxf_intrinsic_compiler_emitted_t *out
 ) {
     if (arch_id != PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64) {
-        return -1; /* round 2 knows x86_64; aarch64 and wasm32 are to come */
+        return -1; /* round 3 knows x86_64; aarch64 and wasm32 are to come */
     }
     emitter_t e;
     e.code = out->code;
     e.len = 0u;
     e.cap = sizeof(out->code);
     e.err = 0;
+    e.bridge = bridge;
     fixups_t f;
     f.n = 0u;
     f.err = 0;
@@ -577,5 +744,6 @@ int pymergetic_rxf_intrinsic_compiler_emit(
         out->code[at + 3u] = (uint8_t)(((uint64_t)rel >> 24u) & 0xFFu);
     }
     out->code_len = e.len;
+    out->nslots = fn->ncalls; /* the alias table the caller writes */
     return 0;
 }

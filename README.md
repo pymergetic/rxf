@@ -10,15 +10,17 @@ writer, the bootstrap and the compiler — `lex` (text to tokens),
 `parse` (tokens to the tree), `emit` (the tree to **real x86_64
 machine code**, PIC bytes the tests execute), `compile` (the
 one-shot: the Binary lands on the band, minted and walked back).
-Round 2 grows the subset to what a real door body needs: local
-variables with assignment, while and if/else over the
-comparisons (== != < > <= >=), byte loads and stores through
-`name[expr]` — the copy loop of `band.write` and the scan shape
-of `find` compile and run as proof. The prologue spills the
-SysV argument registers into frame slots (the body never reads a
-parameter register — the byte paths take rcx/rdx as scratch).
-aarch64 and wasm32 are the cross-emit rounds to come. Proved on
-four seats: C11, C++20, nanobind and python.
+Round 2 grew the subset to what a real door body needs: local
+variables, while, if/else, comparisons, byte loads/stores — the
+copy loop of `band.write` and the scan shape of `find` compile
+and run as proof. Round 3 adds **the call** (code.md — the alias
+table: the unit calls SLOTS, the binary holds only slot
+numbers, the bridge resolves them — and the re-point proof moves
+a slot to another target and the SAME BYTES answer differently),
+plus && || ! / % and the unary minus. The prologue spills the
+SysV argument registers into frame slots. aarch64 and wasm32 are
+the cross-emit rounds to come. Proved on four seats: C11, C++20,
+nanobind and python.
 
 ## Layout
 
