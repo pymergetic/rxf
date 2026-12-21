@@ -11,8 +11,8 @@
  * Naming (docs/specs/architecture/module-layout.md): the file is
  * the path — every name below carries the prefix of this folder.
  */
-#ifndef PYMERGETIC_RXF_INTRINSIC_INDEX_INIT_H
-#define PYMERGETIC_RXF_INTRINSIC_INDEX_INIT_H
+#ifndef PYMERGETIC_RXF_INTRINSIC_INDEX_PACKAGE_H
+#define PYMERGETIC_RXF_INTRINSIC_INDEX_PACKAGE_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -33,4 +33,4 @@ inline constexpr size_t pair_bytes = PYMERGETIC_RXF_INTRINSIC_INDEX_PAIR_BYTES;
 } /* namespace pymergetic::rxf::intrinsic::index */
 #endif /* __cplusplus */
 
-#endif /* PYMERGETIC_RXF_INTRINSIC_INDEX_INIT_H */
+#endif /* PYMERGETIC_RXF_INTRINSIC_INDEX_PACKAGE_H */

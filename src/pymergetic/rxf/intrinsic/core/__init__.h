@@ -22,8 +22,8 @@
  * pymergetic::rxf::intrinsic::core::<name>. Same path in the image
  * and on the host.
  */
-#ifndef PYMERGETIC_RXF_INTRINSIC_CORE_INIT_H
-#define PYMERGETIC_RXF_INTRINSIC_CORE_INIT_H
+#ifndef PYMERGETIC_RXF_INTRINSIC_CORE_PACKAGE_H
+#define PYMERGETIC_RXF_INTRINSIC_CORE_PACKAGE_H
 
 #include "pymergetic/rxf/types/object.h"
 
@@ -613,4 +613,4 @@ static inline int word_place(const layout_t &lay, unsigned caps_k, uint8_t bit, 
 } /* namespace pymergetic::rxf::intrinsic::core */
 #endif /* __cplusplus */
 
-#endif /* PYMERGETIC_RXF_INTRINSIC_CORE_INIT_H */
+#endif /* PYMERGETIC_RXF_INTRINSIC_CORE_PACKAGE_H */

@@ -44,6 +44,10 @@ add_library(rxf_floor STATIC
   ${RXF_PKG}/intrinsic/index/lookup.c
   ${RXF_PKG}/intrinsic/index/next.c
   ${RXF_PKG}/intrinsic/index/build.c
+  ${RXF_PKG}/intrinsic/core/init.c
+  ${RXF_PKG}/intrinsic/bootstrap/pack.c
+  ${RXF_PKG}/intrinsic/bootstrap/unpack.c
+  ${RXF_PKG}/intrinsic/bootstrap/setup.c
 )
 target_include_directories(rxf_floor PUBLIC ${RXF_SRC})
 target_compile_options(rxf_floor PRIVATE
@@ -53,7 +57,8 @@ nanobind_add_module(core NB_STATIC
   ${RXF_PKG}/__bind__.cpp
   ${RXF_PKG}/intrinsic/core/__bind__.cpp
   ${RXF_PKG}/intrinsic/band/__bind__.cpp
-  ${RXF_PKG}/intrinsic/index/__bind__.cpp)
+  ${RXF_PKG}/intrinsic/index/__bind__.cpp
+  ${RXF_PKG}/intrinsic/bootstrap/__bind__.cpp)
 target_link_libraries(core PRIVATE rxf_floor)
 target_include_directories(core PRIVATE ${RXF_SRC})
 

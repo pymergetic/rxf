@@ -17,6 +17,7 @@
 #include "pymergetic/rxf/intrinsic/core/bytes_get.h"
 #include "pymergetic/rxf/intrinsic/core/call.h"
 #include "pymergetic/rxf/intrinsic/core/find.h"
+#include "pymergetic/rxf/intrinsic/core/init.h"
 #include "pymergetic/rxf/intrinsic/core/make.h"
 #include "pymergetic/rxf/intrinsic/core/bytes_set.h"
 #include "pymergetic/rxf/intrinsic/core/len_get.h"
@@ -281,6 +282,34 @@ void __bind__(nb::module_ &core_m) {
         nb::arg("band"),
         nb::arg("binary_id"),
         "Unpin a Binary: code.use.count -1 (the way back). None when the pin is not there."
+    );
+
+    /* init: the seat hand-off — bind pymergetic.rxf.intrinsic.init
+     * for the arch and pin it once */
+    core_m.def(
+        "init",
+        [](nb::bytearray &band, nb::handle arch_id) -> nb::object {
+            pymergetic_rxf_intrinsic_core_call_t bind;
+            uint64_t pin = 0;
+            if (pymergetic_rxf_intrinsic_core_init(
+                    static_cast<uint8_t *>(band.data()), band.size(),
+                    nb::cast<uint64_t>(arch_id), &bind, &pin
+                )
+                != 0) {
+                return nb::none();
+            }
+            nb::dict out;
+            out["impl_id"] = nb::int_(bind.impl_id);
+            out["binary_id"] = nb::int_(bind.binary_id);
+            out["arch_id"] = nb::int_(bind.arch_id);
+            out["entry"] = nb::int_(bind.entry);
+            out["pin"] = nb::int_(pin);
+            return out;
+        },
+        nb::arg("band"),
+        nb::arg("arch_id"),
+        "The seat hand-off: bind pymergetic.rxf.intrinsic.init for the arch, pin it once."
+        " None when the path does not resolve."
     );
 
     /* make: write an object from a spec.

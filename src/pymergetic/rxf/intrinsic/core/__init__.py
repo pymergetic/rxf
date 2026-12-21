@@ -3,9 +3,9 @@
 Stage 1 (docs/specs/architecture/plan.md — Build order) carried the
 six byte/bit doors: measure, word_get, word_set, len_get,
 bytes_get, bytes_set. Stage 2 added find (the name walk). Stage 3
-adds make (write an object from a spec) and call (the bind: name
-→ Impl → binary → entry, with pin). init (the seat hand-off) is
-Stage 4.
+added make and call (the bind with pin). Stage 4 adds init (the
+seat hand-off: resolve the arch, name the binary, make the first
+call — pinned once, never unpinned).
 
 The python face exports what the binding of this package has and
 nothing else (tests/test_rxf_scheme.py holds the law): the
@@ -29,6 +29,7 @@ call_live = _core.call_live
 call_pin = _core.call_pin
 call_unpin = _core.call_unpin
 find = _core.find
+init = _core.init
 len_get = _core.len_get
 len_name = _core.len_name
 len_payload = _core.len_payload
@@ -50,6 +51,7 @@ __all__ = [
     "call_pin",
     "call_unpin",
     "find",
+    "init",
     "len_get",
     "len_name",
     "len_payload",

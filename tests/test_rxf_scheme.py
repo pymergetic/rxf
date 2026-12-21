@@ -130,7 +130,15 @@ def test_a_header_defines_its_names_under_the_prefix_of_its_own_folder() -> None
     """The names a header declares (a typedef, a struct, an enumerator, a function) carry the path of its folder."""
     wrong: list[str] = []
     declaration = re.compile(
-        r"^(?:typedef\s+\w[\w\s\*]*\s+|\}\s*|enum\s+\{?\s*|(?:static\s+inline\s+)?[\w\*\s]+?\s+)(pymergetic_rxf_[a-z0-9_]+)\s*(?:;|\(|=|,)",
+        # a declaration starts a line with a type word (never with
+        # whitespace — an indented call is no declaration — and
+        # never with a call keyword: `return name(` calls, it
+        # does not declare)
+        r"^(?:typedef\s+\w[\w\s\*]*\s+"
+        r"|\}\s*"
+        r"|enum\s+\{?\s*"
+        r"|(?:static\s+inline\s+)?(?!return\b|if\b|for\b|while\b|switch\b)[A-Za-z_][\w\s\*]*?[\s\*]+\s*)"
+        r"(pymergetic_rxf_[a-z0-9_]+)\s*(?:;|\(|=|,)",
         re.MULTILINE,
     )
     for folder in folders():

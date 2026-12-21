@@ -11,8 +11,8 @@
  * Naming (docs/specs/architecture/module-layout.md): the file is
  * the path — every name below carries the prefix of this folder.
  */
-#ifndef PYMERGETIC_RXF_TYPES_INIT_H
-#define PYMERGETIC_RXF_TYPES_INIT_H
+#ifndef PYMERGETIC_RXF_TYPES_PACKAGE_H
+#define PYMERGETIC_RXF_TYPES_PACKAGE_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -69,4 +69,4 @@ using ref_t = pymergetic_rxf_types_ref_t;
 } /* namespace pymergetic::rxf::types */
 #endif /* __cplusplus */
 
-#endif /* PYMERGETIC_RXF_TYPES_INIT_H */
+#endif /* PYMERGETIC_RXF_TYPES_PACKAGE_H */

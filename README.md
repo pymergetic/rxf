@@ -5,13 +5,14 @@ architecture docs: the seed tree, the code story, the intrinsics list
 and the build plan live under
 [`docs/specs/architecture/`](docs/specs/architecture/index.md).
 
-**Stage 3 is implemented**: the core doors and the band reader,
-plus the writer — `make` (write an object from a spec), `call`
-(the bind: name → Impl → binary → entry, with pin),
-`band.write`/`band.save` (lay and freeze), `index.lookup/next/
-build` (the id→offset fast door, the id frontier, the pairs) —
-the whole write-read cycle, proved on four seats: C11, C++20,
-nanobind and python.
+**Stage 4 is implemented**: the core doors, the band reader, the
+writer and the bootstrap — `bootstrap.pack`/`unpack` (the image
+ships as [seat][band], the scan finds the band inside loader
+bytes), `bootstrap.setup` (world.offset, the index pairs,
+freeze), `core.init` (the seat hand-off: bind
+pymergetic.rxf.intrinsic.init for the arch, pinned once) — the
+chain loader bytes → unpack → setup → init, proved on four
+seats: C11, C++20, nanobind and python.
 
 ## Layout
 

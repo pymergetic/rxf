@@ -9,6 +9,7 @@
 #include "pymergetic/rxf/__bind__.hpp"
 
 #include "pymergetic/rxf/intrinsic/band/__bind__.hpp"
+#include "pymergetic/rxf/intrinsic/bootstrap/__bind__.hpp"
 #include "pymergetic/rxf/intrinsic/core/__bind__.hpp"
 #include "pymergetic/rxf/intrinsic/index/__bind__.hpp"
 
@@ -24,4 +25,6 @@ NB_MODULE(core, m) {
     pymergetic::rxf::intrinsic::band::__bind__(band_m);
     nb::module_ index_m = intrinsic_m.def_submodule("index", "the id & index machinery");
     pymergetic::rxf::intrinsic::index::__bind__(index_m);
+    nb::module_ boot_m = intrinsic_m.def_submodule("bootstrap", "the seat & band build");
+    pymergetic::rxf::intrinsic::bootstrap::__bind__(boot_m);
 }

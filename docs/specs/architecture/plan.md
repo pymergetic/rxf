@@ -1,13 +1,13 @@
 # Plan — the tree of the new floor
 
-```{admonition} Status: Stage 0–3 implemented
+```{admonition} Status: Stage 0–4 implemented
 The snippet primitives, the ABI faces, the six byte/bit doors,
-the band reader (band.open, band.walk, core.find) and the writer
-(core.make, core.call, band.write, band.save, index.lookup/
-next/build) are real units, proved on all four seats: C11, C++20,
-nanobind, python — the whole write-read cycle runs. The next
-stage is the bootstrap (Stage 4: init, setup, pack, unpack,
-seat).
+the band reader, the writer and the bootstrap (bootstrap.pack/
+unpack/setup, core.init — the seat hand-off) are real units,
+proved on all four seats: C11, C++20, nanobind, python — the
+chain loader bytes → unpack → setup → init runs on a packed
+image. The next stage is the compiler (Stage 5: lex, parse,
+emit, compile).
 ```
 
 The old tree (arena/, object/, ids/, core.cpython-*.so …) belongs to an
@@ -217,7 +217,7 @@ Stage 4: bootstrap                    init, setup, pack, unpack, seat
                                     (packs a host tool's work into an
                                     image; seat = pre-built stub; setup
                                     re-roots the image self-sufficiently;
-                                    init is the hand-off the chain ends in)
+                                    init is the hand-off the chain ends in) ✓
 
 Stage 5: compiler                     lex, parse, emit, compile
                                     (compiled EXTERNALLY first — cross-emit

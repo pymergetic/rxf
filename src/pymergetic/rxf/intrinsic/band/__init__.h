@@ -11,8 +11,8 @@
  * Naming (docs/specs/architecture/module-layout.md): the file is
  * the path — every name below carries the prefix of this folder.
  */
-#ifndef PYMERGETIC_RXF_INTRINSIC_BAND_INIT_H
-#define PYMERGETIC_RXF_INTRINSIC_BAND_INIT_H
+#ifndef PYMERGETIC_RXF_INTRINSIC_BAND_PACKAGE_H
+#define PYMERGETIC_RXF_INTRINSIC_BAND_PACKAGE_H
 
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
 
@@ -65,4 +65,4 @@ inline constexpr uint64_t magic = PYMERGETIC_RXF_INTRINSIC_BAND_MAGIC;
 } /* namespace pymergetic::rxf::intrinsic::band */
 #endif /* __cplusplus */
 
-#endif /* PYMERGETIC_RXF_INTRINSIC_BAND_INIT_H */
+#endif /* PYMERGETIC_RXF_INTRINSIC_BAND_PACKAGE_H */
