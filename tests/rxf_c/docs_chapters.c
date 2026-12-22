@@ -30,7 +30,6 @@
 #include "pymergetic/rxf/intrinsic/core/make.h"
 #include "pymergetic/rxf/intrinsic/core/word_get.h"
 #include "pymergetic/rxf/intrinsic/core/word_set.h"
-#include "pymergetic/rxf/intrinsic/flow/__init__.h"
 #include "pymergetic/rxf/intrinsic/flow/lower.h"
 #include "pymergetic/rxf/intrinsic/index/lookup.h"
 #include "pymergetic/rxf/types/object.h"
