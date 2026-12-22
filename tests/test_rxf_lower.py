@@ -290,7 +290,7 @@ def build_lower_band() -> tuple[bytearray, int, int, int]:
                 (3, C3_BAG_COUNT, 1),
                 (6, C6_BORDER_WEIGHT, 255),
                 (6, C6_WORLD_OFFSET, 0),
-                (6, C6_WORLD_MINT, 25),
+                (6, C6_WORLD_MINT, 32),
                 (6, C6_WORLD_SIZE, 0),
                 (6, C6_MAGIC, MAGIC),
             ],
@@ -360,6 +360,30 @@ def build_lower_band() -> tuple[bytearray, int, int, int]:
     impl_node(5, 19, 21, width=2)
     impl_node(6, 19, 22, width=4)
     impl_node(24, 19, 23, width=1)
+
+    # round 17 — the class catalog Face: pymergetic.rxf.types.class
+    # (the seed's Face 34 — the class build pins its Impl's
+    # type.face to it; the seed wiring lands this round and the
+    # tour band carries the same shape the seed will)
+    face_node(25, b"class", 3, 26)
+    impl_node(26, 3, 25)
+    ring_into(band, offsets, 3, 25)
+
+    # round 17 — the templates tree (language.md — the template
+    # doors): pymergetic.rxf.templates with the option and list
+    # Faces — the import resolves (the import IS the version
+    # requirement), and the INSTANTIATED types (option<packet>)
+    # lay under the module at lowering (same arguments, same
+    # object — lower.c's tmpl law). The tour band carries the
+    # stub Faces the seed's templates tree will ship.
+    module_node(27, b"templates", 2, 28, 2)
+    ring_into(band, offsets, 2, 27)
+    face_node(28, b"option", 27, 29)
+    face_node(30, b"list", 27, 31)
+    impl_node(29, 27, 28)
+    impl_node(31, 27, 30)
+    ring_into(band, offsets, 27, 28)
+    ring_into(band, offsets, 27, 30)
 
     # the item ring of uint's two Faces: u16.prev = u32, u16.next = u32
     # (the bag walk goes sideways through item.next). The offsets
@@ -557,28 +581,22 @@ def test_lower_lays_the_subset() -> None:
 
 
 def test_lower_refuses_the_cut_constructs() -> None:
-    """Every construct outside the tour refuses with the word
-    that names it — the round 16 cut is a refusal, never a
-    half-lowering. The cut (lower.h): class, template
-    INSTANTIATION (Fn<> in a type position), the constructor call
-    and the copy builtin (the instance-allocation shapes of the
-    sample's make/duplicate — the driver strips those defs), an
-    unresolved import (the net.slip law: the import IS the version
-    requirement, the band without the module refuses)."""
+    """Every construct outside the subset refuses with the word
+    that names it — never a half-lowering. Round 17 GREW the
+    subset: class, template instantiation, the constructor call
+    and the copy builtin LOWER now (their proofs ride the tour
+    tests); the honest refusals that remain: an unresolved
+    import (the net.slip law: the import IS the version
+    requirement, the band without the module refuses) and an
+    unknown statement shape."""
     cases = [
-        (b"from pymergetic.rxf.templates import Option\n", REFUSE_NAME),
-        (b"class Echo:\n    u32 x\n", REFUSE_CLASS),
-        # the template instantiation in a type position
-        (
-            b"def Option<Packet> f(u32 p) recursion none:\n    return p\n",
-            REFUSE_TEMPLATE,
-        ),
         # an unresolved import: the net.slip law
         (b"from pymergetic.rxf.net.slip import slip\n", REFUSE_NAME),
-        # the constructor call: the instantiation shape
+        # an unknown statement: the expression grammar refuses
+        # (two operands, no operator — the SYNTAX word)
         (
-            b"struct Packet:\n    u32 src\n\ndef Packet make(u32 src) recursion none:\n    Packet p = Packet(src, src)\n    return p\n",
-            REFUSE_NAME,
+            b"from pymergetic.rxf.types.uint import u32\ndef f(u32 p) recursion none:\n    frobnicate p\n    return p\n",
+            REFUSE_SYNTAX,
         ),
     ]
     for text, want in cases:

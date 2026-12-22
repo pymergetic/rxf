@@ -1,17 +1,21 @@
-/* The FULL TOUR on the C seats: the round 16 proofs of
+/* The FULL TOUR on the C seats: the round 17 proofs of
  * flow.lower/flow.print (docs/specs/architecture/language.md).
  *
- * The driver-fed equivalent of docs/samples/echo.rx (lower.h —
- * the tour's honest cut: the Option import, the net.slip import,
- * the class block, make/duplicate strip; everything else verbatim)
- * lowers, RUNS and prints: checksum's while loop answers the
- * Fletcher-16 style value through the branch back, flags_of's
- * elif chain answers per branch, length_of refuses TooLong past
- * the MTU, hop's tail recursion answers the budget riding the
- * continuation — all pure band (answer_for NULL: the operator
- * slots through the alias table, the calls through the live
- * bind). The print mirror prints the constructs back and the
- * round trip holds on the objects.
+ * THE COMPLETE docs/samples/echo.rx — every line, no driver cuts
+ * (round 17): the Option import, the class Echo block (the
+ * markers, the defaults, the nested Stats class, the methods
+ * swap/handle with the nested def span), make (the constructor
+ * call) and duplicate (the copy builtin) all lower now. The
+ * proofs: the class lays its layout words and the class
+ * catalog pin; handle() RUNS on a made Echo instance (a Stats
+ * instance spliced into the stats field) through the operator
+ * doors and the live bind — the method call self.swap(p)
+ * rides the argv bind, the enum branch compares the member's
+ * word, the WINDOW guard reads the class default; make builds
+ * the Packet through the ctor (the instance with the defaults,
+ * the args written at run time); duplicate answers the same
+ * reference (the shallow copy). The print mirror prints the
+ * whole tour back and the printer stays idempotent.
  *
  * Mirrors tests/test_rxf_tour.py. Built and run by
  * tests/test_rxf_tour_c.py in C11 and C++20.
@@ -66,10 +70,11 @@ static void word_put(
     ++*w;
 }
 
-/* THE DRIVER FEED (lower.h — the tour's honest cut): echo.rx
- * minus the still-refused constructs, everything else verbatim.
- * The # comment line is presentation (never lowered); the blank
- * lines inside the docstring join its payload. */
+/* THE COMPLETE docs/samples/echo.rx (round 17 — no driver cuts):
+ * the Option import, the class Echo block, make/duplicate —
+ * every line of the sample verbatim. The # comment line is
+ * presentation (never lowered); the blank lines inside the
+ * docstring join its payload. */
 static const char TOUR[] =
     "\"\"\"Echo: bounce a packet back to where it came from.\n"
     "\n"
@@ -81,12 +86,15 @@ static const char TOUR[] =
     "\"\"\"\n"
     "\n"
     "from pymergetic.rxf.types.uint import u8, u16, u32\n"
+    "from pymergetic.rxf.templates import Option\n"
     "\n"
     "u16 MTU = 1500\n"
     "\"\"\"Largest payload in bytes.\"\"\"\n"
     "\n"
     "## The window check below is the MTU guard: notes are objects, children\n"
     "## of this module, and print back at their place in the bag.\n"
+    "\n"
+    "# a single hash is presentation only: the printer never writes it back\n"
     "\n"
     "enum Dir:\n"
     "    \"\"\"Where a packet is headed.\"\"\"\n"
@@ -99,6 +107,56 @@ static const char TOUR[] =
     "    u32 dst\n"
     "    u16 length\n"
     "    u8 direction\n"
+    "\n"
+    "class Echo:\n"
+    "    \"\"\"Swaps source and destination and sends the packet on.\"\"\"\n"
+    "    static u32 created = 0\n"
+    "    const u16 WINDOW = 8\n"
+    "    u32 count = 0\n"
+    "    Option<Packet> last = none\n"
+    "\n"
+    "    class Stats:\n"
+    "        \"\"\"Counters kept by one echo.\"\"\"\n"
+    "        u32 seen = 0\n"
+    "        u32 span_total = 0\n"
+    "        weak Echo owner\n"
+    "\n"
+    "    Stats stats\n"
+    "\n"
+    "    def swap(Echo self, Packet p):\n"
+    "        \"\"\"Swap the two addresses in place.\"\"\"\n"
+    "        u32 tmp = p.src\n"
+    "        p.src = p.dst\n"
+    "        p.dst = tmp\n"
+    "\n"
+    "    def Option<Packet> handle(Echo self, Packet p) recursion none:\n"
+    "        \"\"\"Bounce p unless it is empty, too long, or the window is full.\"\"\"\n"
+    "        def u32 span(Packet q):\n"
+    "            \"\"\"A nested def is a node, not a closure.\"\"\"\n"
+    "            return q.dst - q.src\n"
+    "        self.stats.seen += 1\n"
+    "        self.stats.span_total += span(p)\n"
+    "        if p.length == 0:\n"
+    "            return none\n"
+    "        if p.length > MTU:\n"
+    "            refuse TooLong\n"
+    "        if self.count >= self.WINDOW:\n"
+    "            return none\n"
+    "        if p.direction == Dir.upstream:\n"
+    "            self.swap(p)\n"
+    "        self.count += 1\n"
+    "        self.last = p\n"
+    "        return p\n"
+    "\n"
+    "def Packet make(u32 src, u32 dst, u8 direction):\n"
+    "    \"\"\"The constructor call: fields in declaration order.\"\"\"\n"
+    "    Packet p = Packet(src, dst, 0, direction)\n"
+    "    return p\n"
+    "\n"
+    "def Packet duplicate(Packet p):\n"
+    "    \"\"\"A shallow copy: the words copied, the refs shared.\"\"\"\n"
+    "    Packet q = copy(p)\n"
+    "    return q\n"
     "\n"
     "def u16 length_of(Packet p) recursion none:\n"
     "    \"\"\"The wire length, refused past the MTU.\"\"\"\n"
@@ -176,16 +234,16 @@ static int build_band(
         pymergetic_rxf_intrinsic_core_make_t spec;
         memset(&spec, 0, sizeof(spec));
         spec.len.payload_long = 1;
-        spec.len.payload_bytes = 512u * 16u;
+        spec.len.payload_bytes = 1024u * 16u;
         unsigned w = 0u;
         word_put(&spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, 0u);
-        word_put(&spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE, 512u);
+        word_put(&spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE, 1024u);
         word_put(&spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT, 0u);
         word_put(&spec, &w, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD, 1u);
         word_put(&spec, &w, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, 1u);
         word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_BORDER_WEIGHT, 255u);
         word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_OFFSET, 0u);
-        word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_MINT, 25u);
+        word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_MINT, 32u);
         word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_SIZE, 0u);
         word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_MAGIC_VALUE, 0x216A6230667872ull);
         spec.nwords = w;
@@ -193,7 +251,7 @@ static int build_band(
         if (pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len) != 0) {
             return -1;
         }
-        static uint8_t buf[16384];
+        static uint8_t buf[32 * 1024];
         if (obj_len > sizeof(buf)) {
             return -1;
         }
@@ -206,7 +264,8 @@ static int build_band(
         }
     }
 
-    /* the tree nodes: modules, the scalar Faces and Impls, the tour module */
+    /* the tree nodes: modules, the scalar Faces and Impls, the
+     * class catalog Face, the templates tree, the tour module */
     typedef struct {
         uint64_t id;
         const char *name;
@@ -225,9 +284,21 @@ static int build_band(
         {5u, 0, 19u, 2, 21u},
         {6u, 0, 19u, 2, 22u},
         {24u, 0, 19u, 2, 23u},
+        /* round 17 — the class catalog Face (pymergetic.rxf.types.class):
+         * the class build pins its Impl's type.face to it */
+        {25u, "class", 3u, 1, 26u},
+        {26u, 0, 3u, 2, 25u},
+        /* round 17 — the templates tree (the band-lays-it law: the
+         * import pymergetic.rxf.templates resolves; the instantiated
+         * types lay under the module at lowering) */
+        {27u, "templates", 2u, 0, 0u},
+        {28u, "option", 27u, 1, 29u},
+        {29u, 0, 27u, 2, 28u},
+        {30u, "list", 27u, 1, 31u},
+        {31u, 0, 27u, 2, 30u},
         {7u, "tour", 0u, 0, 0u},
     };
-    size_t offs[32] = {0u};
+    size_t offs[40] = {0u};
 
     for (unsigned i = 0u; i < sizeof(nodes) / sizeof(nodes[0]); ++i) {
         const node_spec_t *n = &nodes[i];
@@ -253,6 +324,15 @@ static int build_band(
             } else if (n->id == 19u) {
                 head = 21u;
                 count = 3u; /* u16, u32, u8 */
+            } else if (n->id == 3u) {
+                head = 19u;
+                count = 2u; /* uint + the class catalog Face */
+            } else if (n->id == 2u) {
+                head = 3u;
+                count = 2u; /* types + the templates tree */
+            } else if (n->id == 27u) {
+                head = 28u;
+                count = 2u; /* option + list */
             }
             word_put(&lspec, &w, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD, head);
             word_put(&lspec, &w, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, count);
@@ -303,6 +383,65 @@ static int build_band(
         return -1;
     }
 
+    /* THE RINGS: the types ring carries uint + the class Face; the
+     * rxf ring carries types + templates (the find walks them); the
+     * templates ring carries option + list */
+    {
+        /* types: uint <-> class (closed) */
+        if (pymergetic_rxf_intrinsic_core_word_set(
+                band + offs[19], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV, 25u
+            )
+            != 0
+            || pymergetic_rxf_intrinsic_core_word_set(
+                   band + offs[19], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, 25u
+               )
+                != 0
+            || pymergetic_rxf_intrinsic_core_word_set(
+                   band + offs[25], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV, 19u
+               )
+                != 0
+            || pymergetic_rxf_intrinsic_core_word_set(
+                   band + offs[25], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, 19u
+               )
+                != 0
+            /* rxf: types <-> templates */
+            || pymergetic_rxf_intrinsic_core_word_set(
+                   band + offs[3], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV, 27u
+               )
+                != 0
+            || pymergetic_rxf_intrinsic_core_word_set(
+                   band + offs[3], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, 27u
+               )
+                != 0
+            || pymergetic_rxf_intrinsic_core_word_set(
+                   band + offs[27], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV, 3u
+               )
+                != 0
+            || pymergetic_rxf_intrinsic_core_word_set(
+                   band + offs[27], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, 3u
+               )
+                != 0
+            /* templates: option <-> list */
+            || pymergetic_rxf_intrinsic_core_word_set(
+                   band + offs[28], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV, 30u
+               )
+                != 0
+            || pymergetic_rxf_intrinsic_core_word_set(
+                   band + offs[28], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, 30u
+               )
+                != 0
+            || pymergetic_rxf_intrinsic_core_word_set(
+                   band + offs[30], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV, 28u
+               )
+                != 0
+            || pymergetic_rxf_intrinsic_core_word_set(
+                   band + offs[30], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, 28u
+               )
+                != 0) {
+            return -1;
+        }
+    }
+
     /* THE OP CLUSTER (round 15's wiring — the same law the lower seat
      * lays): intrinsic(8) -> op(9) under rxf(2), every door a Face +
      * Impl + Binary whose payload is the door's own unit text emitted
@@ -313,7 +452,7 @@ static int build_band(
             )
             != 0
             || pymergetic_rxf_intrinsic_core_word_set(
-                   band + offs[2], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, 2u
+                   band + offs[2], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, 3u
                )
                 != 0) {
             return -1;

@@ -25,9 +25,12 @@ Impl with the alias pairs and the binary pair, Binary — the call
 resolves THROUGH THE BAND), round 5 the **wasm32 cross-emit**:
 the door bodies compile to real WASM modules (locals, while,
 if/else, the comparisons — the PIC law by construction) and node
-executes them. The seed band lands too: 370 objects from the
-docs' tree (365 plus the four section borders and the round-S2
-borders module that holds them), every Source ships the floor's own unit text —
+executes them. The seed band lands too: 483 objects from the
+docs' tree (the round-17 op cluster's module and 16 door Faces
+with their Impls, Sources, Headers and three binaries per arch
+join the 370 of round S2 — the genesis lowers against the
+shipped operator doors), every Source ships the floor's own unit
+text —
 `find` walks `pymergetic.rxf.intrinsic.core.measure` on the real
 band, the sources read back as the real `.c` bytes. The prologue spills the
 SysV argument registers into frame slots. aarch64 and wasm32 are

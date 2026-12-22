@@ -793,3 +793,42 @@ def test_parse_blocks_lowers_the_list_template() -> None:
             seen += 1
         cur = word_get(band4, coff, 3, C3_ITEM_NEXT)
     assert seen == 1, "same arguments, same object — the second def finds the first"
+
+
+def test_the_full_tour_prints_relowers_and_stays_idempotent() -> None:
+    """ROUND 17'S PRINT LAW on the FULL text: the print door prints
+    the whole tour (the class block with markers/defaults/nested
+    class/methods, the nested def inside handle, the ctor call, the
+    copy builtin, the enum member path), the printed text RE-LOWERS,
+    and the printer is idempotent on its own output (byte for byte).
+    The same-STREAMS law stays pinned on the stripped tour (the
+    round-16 tests): the full tour's canonical text re-spells the
+    compound folds (`+=` as `= x + 1`), the mint order of the
+    fold temps shifts — the honest delta this round documents."""
+    band, module_id, _made = _lower_text(TOUR)
+    printed = fprint(band, module_id)
+    assert printed is not None and printed["refuse"] == 0, "the full tour prints"
+    text = printed["text"].decode()
+
+    # the canonical spellings the round 17 constructs demand
+    assert "class Echo:" in text
+    assert "static u32 created = 0" in text, "the static marker + default"
+    assert "const u16 WINDOW = 8" in text, "the const marker + default"
+    assert "Option<Packet> last = none" in text, "the template field + the none default"
+    assert "class Stats:" in text, "the nested class block"
+    assert "weak Echo owner" in text, "the weak marker"
+    assert "def swap(Echo self, Packet p)" in text, "the method head inside the class"
+    assert "def span(Packet q)" in text, "the nested def inside handle"
+    assert "Packet p = Packet(src, dst, 0, direction)" in text, "the ctor call"
+    assert "return p" in text, "the ctor's local reads back"
+    assert "Dir.upstream" in text, "the enum member path keeps its base"
+    assert "return none" in text, "the none value spells none"
+
+    # the printed text re-lowers
+    band2, module_id2, made2 = _lower_text(printed["text"])
+    assert made2["nobjects"] >= 170, "the re-lowered tour lays the family"
+
+    # the printer is idempotent on its own output
+    printed2 = fprint(band2, module_id2)
+    assert printed2 is not None and printed2["refuse"] == 0
+    assert printed2["text"] == printed["text"], "print(lower(print(O))) == print(O) as text"

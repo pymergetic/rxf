@@ -22,17 +22,16 @@
  *                            the band's tree does not hold
  *                            refuses with REFUSE_NAME (the honest
  *                            law: the import IS the version
- *                            requirement). THE TOUR'S ONE
- *                            EXCEPTION — net.slip: echo.rx's line
- *                            `from pymergetic.rxf.net.slip import
- *                            slip` names a module this band's
- *                            tree does not carry; the SAMPLE is
- *                            the driver-fed equivalent (the
- *                            driver strips the slip line and
- *                            feeds the rest verbatim) — the door
- *                            keeps refusing an unresolved import;
- *                            the tests build a stub-free feed, no
- *                            band stub was added for it.
+ *                            requirement). The import NAME
+ *                            resolves through the tree's
+ *                            LOWERCASE spelling (round 17 — the
+ *                            naming law: Option in text,
+ *                            pymergetic.rxf.templates.option in
+ *                            the band). Round 16's net.slip note
+ *                            retires: the round 17 sample no
+ *                            longer names net.slip; the door
+ *                            keeps refusing an unresolved
+ *                            import.
  *   TYPE NAME = NUMBER       a named value object under the
  *                            module (type.face = the scalar's
  *                            Face, the number as the payload
@@ -125,11 +124,70 @@
  *                            entry per live call, popped at the
  *                            return — run.h)
  *
- * REFUSED (the status word names the construct): class, template
- * INSTANTIATION (Option<T>, Fn<T> in a type position), unknown
+ * REFUSED (the status word names the construct): unknown
  * statements, unknown types, unknown names, syntax errors,
  * overflows of the fixed caps, a module without bag words, and
- * room.
+ * room. ROUND 17 GREW THE SUBSET — class, template
+ * instantiation, the constructor call and the copy builtin all
+ * LOWER now (the laws below); the honest refusals that remain
+ * name the shape that spelled them.
+ *
+ * ROUND 17 — THE CLASS LAW: `class Name:` lays a type Face (the
+ * lowercase name) + its first Impl carrying layout.width +
+ * layout.field.count + the field pairs, and the Impl's
+ * type.face prefix names pymergetic.rxf.types.class (the seed's
+ * catalog Face — what an object IS). The fields: markers
+ * (const 1 / static 2 / weak 4 on layout.marker) and DEFAULTS
+ * (a `default.<field>` value object under the Impl holds the
+ * declared word — the constructor-as-make data; a `none`
+ * default carries the none value object's word). The width law:
+ * a scalar field rides its width, a class/struct-typed field is
+ * a REFERENCE (an id word of 8 bytes — the reference law: a
+ * typed slot holds the instance's id). A NESTED `class N:` lays
+ * a Face under the OUTER class's Impl (the tree law), its Impl
+ * carrying the class pin too; methods (`def`) lay as def Faces
+ * under the class Impl — the method's `self` types to the class
+ * Face and rides the argv bind like every parameter. A nested
+ * `def` inside a def body pre-mints its Face (the id order)
+ * and lays under the OUTER def's Impl.
+ *
+ * ROUND 17 — THE TEMPLATE LAW (language.md — the template
+ * doors): `Option<Packet>` in a TYPE position (a field, a param)
+ * resolves through the shared type resolver: the first use lays
+ * the INSTANTIATED type — a Face named by the argument types
+ * (option<packet>, the lowercase spelling) whose Impl carries
+ * the parameter type's Face id in layout.ref.face — the second
+ * use finds the SAME object (same arguments, same object; the
+ * lowering's spelling table pins it). The import
+ * pymergetic.rxf.templates resolves against the band's tree
+ * (the band-lays-it law: the tour band carries the templates
+ * module with option/list stub Faces; the seed's templates tree
+ * ships the same shape). `none` in an expression lowers as the
+ * none VALUE OBJECT — a module child auto-laid on first use
+ * (the empty Option the genesis ships; its word carries the
+ * high-bit marker, never an id).
+ *
+ * ROUND 17 — THE INSTANCE LAW (the constructor-as-make): a
+ * constructor call `Type(args)` whose callee names a module
+ * type lowers to an INSTANCE OBJECT — a value object under the
+ * def's Impl whose payload IS the type's field defaults (the
+ * type.face prefix names the constructed type's Face) — plus
+ * field.set steps writing the ARGS into the instance's fields
+ * at run time; the stream speaks a HOLDER literal temp (its
+ * word IS the instance's id — the reference law), the DECL's
+ * value.copy lands the id in the local. `copy(x)` — the copy
+ * BUILTIN — lowers to a value.copy slot call (the shallow
+ * copy: the words copied, the refs shared). A METHOD CALL
+ * `self.method(args)` lowers to a call step on the method's
+ * Face with the BASE as the first argv word (self rides the
+ * argv bind — flow.md). A bare call line (an expression
+ * statement) lowers its call and drops the answer.
+ *
+ * ROUND 17 — THE REFERENCE CAP (run.h's law): a field typed to
+ * a class/struct holds the INSTANCE ID — the runner caps every
+ * field read/write at 8 bytes (an id word); the type Impl's
+ * layout.width names the INSTANCE's width, never the
+ * reference's.
  *
  * THE OPERATOR SLOTS (language.md — the operator doors): the
  * body's operators lower to call steps whose target word carries

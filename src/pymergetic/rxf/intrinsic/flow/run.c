@@ -298,7 +298,17 @@ static int field_place(
      * Impl's layout.width answers the width. When the ref rides
      * unresolved (a test tree without the scalar width), the
      * width falls to the instance's whole word — the honest
-     * stand-in the caller's tree decides. */
+     * stand-in the caller's tree decides.
+     *
+     * ROUND 17 — THE REFERENCE CAP: a field typed to a class or
+     * a struct holds the INSTANCE ID (the reference law:
+     * language.md — a typed slot holds the instance's id), an
+     * id word of 8 bytes — the type Impl's layout.width names
+     * the INSTANCE's width, never the reference's. The reader
+     * caps the width at 8: a scalar's width rides through
+     * (1/2/4/8), a reference reads its id word; a field wider
+     * than a word (an inline instance value) is not this
+     * round's law. */
     uint64_t width = 8u;
     if ((fc5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_REF_FACE) != 0u
         && pymergetic_rxf_intrinsic_core_word_place(
@@ -350,6 +360,15 @@ static int field_place(
                                     ),
                                     8u
                                 );
+                                /* THE REFERENCE CAP: an id word is
+                                 * the widest field read (the law
+                                 * above — a reference holds the
+                                 * instance id, an inline value
+                                 * wider than a word is not this
+                                 * round's law) */
+                                if (width > 8u) {
+                                    width = 8u;
+                                }
                             }
                         }
                     }

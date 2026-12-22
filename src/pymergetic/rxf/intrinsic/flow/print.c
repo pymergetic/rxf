@@ -186,6 +186,104 @@ static int scalar_of_field(
 }
 
 /* ------------------------------------------------------------------ */
+/* round 17 — the field TYPE spelling: the ref.face's text side        */
+/*                                                                     */
+/* The field object's layout.ref.face names the declared type's Face:  */
+/* a scalar (u16 — the name as-is), a struct/class (CamelCase — the   */
+/* first byte up), a template instantiation (Option<Packet> — the    */
+/* lowercase spelling `option<packet>` becomes Template<Arg>: the      */
+/* CamelCase of the whole name, the argument CamelCased inside the     */
+/* <>). The spelling rides the ref FACE's name (the ref.impl of an    */
+/* instantiated type carries the parameter reference, not a width).   */
+/* ------------------------------------------------------------------ */
+static int type_spelling_of(
+    const uint8_t *band, size_t band_len, size_t fld_off,
+    const pymergetic_rxf_intrinsic_core_layout_t *fld_lay, char *out, size_t cap
+) {
+    uint64_t ref_face = 0u;
+    if (caps_word(
+            band, fld_off, fld_lay, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_REF_FACE,
+            &ref_face
+        )
+        != 0) {
+        return -1;
+    }
+    size_t toff = 0u;
+    pymergetic_rxf_intrinsic_core_layout_t tlay;
+    if (obj_at(band, band_len, ref_face, &toff, &tlay) != 0) {
+        return -1;
+    }
+    uint8_t tbuf[64];
+    if (name_of(band, toff, &tlay, tbuf, sizeof(tbuf)) != 0) {
+        return -1;
+    }
+    size_t nlen = tlay.name_bytes;
+    if (nlen == 0u || nlen >= cap) {
+        return -1;
+    }
+    /* a scalar: the name as-is (u16) */
+    if ((nlen == 2u || nlen == 3u) && (tbuf[0] == (uint8_t)'u' || tbuf[0] == (uint8_t)'i'
+                                       || tbuf[0] == (uint8_t)'f')
+        && tbuf[1] >= (uint8_t)'0' && tbuf[1] <= (uint8_t)'9') {
+        for (size_t i = 0u; i < nlen; ++i) {
+            out[i] = (char)tbuf[i];
+        }
+        out[nlen] = '\0';
+        return 0;
+    }
+    /* a template instantiation: option<packet> -> Option<Packet>
+     * — the CamelCase of the whole spelling, the argument
+     * CamelCased inside the <> */
+    {
+        int has_lt = 0;
+        size_t lt_at = 0u;
+        for (size_t i = 0u; i < nlen; ++i) {
+            if (tbuf[i] == (uint8_t)'<') {
+                has_lt = 1;
+                lt_at = i;
+                break;
+            }
+        }
+        if (has_lt != 0) {
+            size_t at = 0u;
+            /* the template name: CamelCase */
+            for (size_t i = 0u; i < lt_at && at + 1u < cap; ++i) {
+                uint8_t c = tbuf[i];
+                if (i == 0u && c >= (uint8_t)'a' && c <= (uint8_t)'z') {
+                    c = (uint8_t)(c - 32u);
+                }
+                out[at++] = (char)c;
+            }
+            out[at++] = '<';
+            /* the argument: CamelCase */
+            for (size_t i = lt_at + 1u; i < nlen && at + 1u < cap; ++i) {
+                if (tbuf[i] == (uint8_t)'>') {
+                    break;
+                }
+                uint8_t c = tbuf[i];
+                if (i == lt_at + 1u && c >= (uint8_t)'a' && c <= (uint8_t)'z') {
+                    c = (uint8_t)(c - 32u);
+                }
+                out[at++] = (char)c;
+            }
+            out[at++] = '>';
+            out[at] = '\0';
+            return 0;
+        }
+    }
+    /* a struct/class: CamelCase the first byte */
+    for (size_t i = 0u; i < nlen; ++i) {
+        uint8_t c = tbuf[i];
+        if (i == 0u && c >= (uint8_t)'a' && c <= (uint8_t)'z') {
+            c = (uint8_t)(c - 32u);
+        }
+        out[i] = (char)c;
+    }
+    out[nlen] = '\0';
+    return 0;
+}
+
+/* ------------------------------------------------------------------ */
 /* the frame resolution of a def (the stream de-lowering's symbols)     */
 /* ------------------------------------------------------------------ */
 
@@ -196,6 +294,7 @@ typedef struct {
 } frame_sym_t;
 
 #define PRINT_MAX_FRAMES 64u
+#define LOWER_MAX_PARAMS_CTOR 8u /* round 17 — the ctor call's field.set count cap */
 
 /* collect the def Impl's frame children (the bag): the named ones
  * are the params/locals the stream's argv words reference */
@@ -425,11 +524,82 @@ static int fold_print(fold_t *f, const uint64_t *words, size_t words_n, size_t a
             return -1;
         }
         if (vlay.name_bytes != 0u) {
-            /* a named module object: the name IS the text (MTU,
-             * Dir.upstream's member) */
+            /* a named module object: the name IS the text (MTU)
+             * — EXCEPT an enum member: its canonical text spells
+             * the member PATH (Dir.upstream — the base is the
+             * member's parent chain: the member object's parent
+             * is the enum's Impl, the Impl's bind names the enum
+             * Face; the CamelCase text side + '.' + the name) */
             uint8_t vbuf[64];
             if (name_of(f->band, voff, &vlay, vbuf, sizeof(vbuf)) != 0) {
                 return -1;
+            }
+            /* the enum member check: the parent object carries
+             * version.impl.bind to a Face whose Impl (this
+             * parent) holds NAMED PAYLOAD-CARRYING children —
+             * the member rides an enum (the enum Face itself
+             * carries no field count) */
+            {
+                uint64_t parent_id = 0u;
+                int is_member = 0;
+                if (caps_word(
+                        f->band, voff, &vlay, 3u,
+                        PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_LINK_PARENT, &parent_id
+                    )
+                    == 0) {
+                    size_t poff2 = 0u;
+                    pymergetic_rxf_intrinsic_core_layout_t play2;
+                    if (obj_at(f->band, f->band_len, parent_id, &poff2, &play2) == 0) {
+                        uint8_t pc5 = pymergetic_rxf_intrinsic_core_caps_get(
+                            &play2.header, 5u
+                        );
+                        if ((pc5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT)
+                            == 0u
+                            && play2.payload_bytes == 0u) {
+                            /* the Impl of an enum: NO payload (a
+                             * def's Impl carries its step stream),
+                             * NO field count (a struct/class);
+                             * named payload-carrying children —
+                             * the member rides it */
+                            uint64_t bind_face = 0u;
+                            if (caps_word(
+                                    f->band, poff2, &play2, 4u,
+                                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_BIND,
+                                    &bind_face
+                                )
+                                == 0) {
+                                is_member = 1;
+                                /* the enum Face's name: CamelCase
+                                 * + '.' + the member name */
+                                size_t eoff2 = 0u;
+                                pymergetic_rxf_intrinsic_core_layout_t elay2;
+                                if (obj_at(f->band, f->band_len, bind_face, &eoff2, &elay2)
+                                    == 0) {
+                                    uint8_t ebuf[64];
+                                    if (name_of(
+                                            f->band, eoff2, &elay2, ebuf, sizeof(ebuf)
+                                        )
+                                        == 0) {
+                                        if (elay2.name_bytes > 0u
+                                            && ebuf[0] >= (uint8_t)'a'
+                                            && ebuf[0] <= (uint8_t)'z') {
+                                            sink_byte(
+                                                f->s, (uint8_t)(ebuf[0] - 32u)
+                                            );
+                                            sink_bytes(
+                                                f->s, ebuf + 1u, elay2.name_bytes - 1u
+                                            );
+                                        } else {
+                                            sink_bytes(f->s, ebuf, elay2.name_bytes);
+                                        }
+                                        sink_byte(f->s, (uint8_t)'.');
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                (void)is_member;
             }
             sink_bytes(f->s, vbuf, vlay.name_bytes);
             *out_next = at;
@@ -476,7 +646,20 @@ static int fold_print(fold_t *f, const uint64_t *words, size_t words_n, size_t a
         return 0;
     }
     if (target == PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_VALUE_COPY && argc == 1u) {
-        /* a copy of a named module object: the const/member's name */
+        /* a copy step — TWO shapes (round 17): a copy of a
+         * FRAME (a param, a local) spells the COPY BUILTIN
+         * `copy(x)` — the re-lower lays the builtin's own step
+         * chain; a copy of a MODULE OBJECT (a const, an enum
+         * member, the none value) spells the bare NAME — the
+         * source object IS the text */
+        const char *src_frame = fold_frame_name(f, args[0]);
+        if (src_frame != 0) {
+            sink_str(f->s, "copy(");
+            sink_str(f->s, src_frame);
+            sink_byte(f->s, (uint8_t)')');
+            *out_next = step_pc + 5u;
+            return 0;
+        }
         size_t coff = 0u;
         pymergetic_rxf_intrinsic_core_layout_t clay;
         if (obj_at(f->band, f->band_len, args[0], &coff, &clay) != 0) {
@@ -634,7 +817,7 @@ static void sink_indent(sink_t *s, int nest) {
  */
 static uint64_t stream_print(
     const uint8_t *band, size_t band_len, const uint64_t *words, size_t words_n,
-    frame_sym_t *frames, unsigned nframes, sink_t *s
+    frame_sym_t *frames, unsigned nframes, sink_t *s, int nest_base
 ) {
     size_t pc = 0u;
     int first = 1;
@@ -651,7 +834,7 @@ static uint64_t stream_print(
     } region_t;
     region_t regions[16];
     unsigned nregions = 0u;
-    int nest = 1;
+    int nest = nest_base;
     int declared[PRINT_MAX_FRAMES];
     for (unsigned di = 0u; di < nframes; ++di) {
         declared[di] = 0;
@@ -810,17 +993,31 @@ static uint64_t stream_print(
                         int has_obj =
                             (obj_at(band, band_len, src, &soff, &slay) == 0) ? 1 : 0;
                         if (!fed && has_obj && slay.name_bytes != 0u) {
-                            /* the refuse word: a module child the
-                             * stream never fed */
+                            /* the refuse word / the none value: a
+                             * module child the stream never fed.
+                             * Round 17 — the NONE spelling: the
+                             * `none` object (the empty Option the
+                             * genesis ships) prints `return none`;
+                             * every other named word is a refusal
+                             * — `refuse WORD` */
                             uint8_t sbuf[64];
                             int is_doc = 0;
+                            int is_none = 0;
                             if (name_of(band, soff, &slay, sbuf, sizeof(sbuf)) == 0) {
                                 if (slay.name_bytes == 3u && sbuf[0] == (uint8_t)'d'
                                     && sbuf[1] == (uint8_t)'o' && sbuf[2] == (uint8_t)'c') {
                                     is_doc = 1;
                                 }
+                                if (slay.name_bytes == 4u && sbuf[0] == (uint8_t)'n'
+                                    && sbuf[1] == (uint8_t)'o' && sbuf[2] == (uint8_t)'n'
+                                    && sbuf[3] == (uint8_t)'e') {
+                                    is_none = 1;
+                                }
                             }
-                            if (!is_doc) {
+                            if (is_none) {
+                                sink_str(s, "return ");
+                                sink_str(s, "none");
+                            } else if (!is_doc) {
                                 sink_str(s, "refuse ");
                                 
                                 {
@@ -944,6 +1141,159 @@ static uint64_t stream_print(
 
         /* the field.set: `BASE.FLD = <fold v>` (an effect step) */
         if (target == PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_FIELD_SET && argc == 3u) {
+            /* round 17 — THE CONSTRUCTOR-AS-MAKE PATTERN: the ctor
+             * call lays N field.sets on an UNNAMED holder (a
+             * literal temp whose word names the instance
+             * object) followed by a value.copy into the DECL's
+             * named frame. The canonical spelling reconstructs
+             * the call: `TYPE name = Type(arg, ...)` — the type
+             * from the instance object's type.face, the args
+             * from the sets' value operands in order; the sets
+             * AND the copy skip. */
+            const char *holder_name = fold_frame_name(&f, args[0]);
+            if (holder_name == 0) {
+                /* an unnamed base: the holder's word — an
+                 * instance object? */
+                uint64_t inst_id = 0u;
+                if (pymergetic_rxf_intrinsic_flow_value_word(
+                        band, band_len, args[0], &inst_id
+                    )
+                    == 0) {
+                    size_t ioff2 = 0u;
+                    pymergetic_rxf_intrinsic_core_layout_t ilay2;
+                    if (obj_at(band, band_len, inst_id, &ioff2, &ilay2) == 0
+                        && ilay2.type_face != 0u) {
+                        /* the instance's type Face: the CamelCase
+                         * spelling */
+                        uint64_t tface2 =
+                            pymergetic_rxf_intrinsic_core_word_read(
+                                band + ioff2 + ilay2.header_len, 8u
+                            );
+                        size_t toff2 = 0u;
+                        pymergetic_rxf_intrinsic_core_layout_t tlay2;
+                        if (obj_at(band, band_len, tface2, &toff2, &tlay2) == 0) {
+                            /* walk the sets: collect the args
+                             * while the base stays the holder
+                             * and the target stays field.set */
+                            size_t scan = pc;
+                            uint64_t set_argc = 0u;
+                            uint64_t nsets = 0u;
+                            const uint64_t *set_args[LOWER_MAX_PARAMS_CTOR];
+                            while (scan + 2u < words_n) {
+                                uint64_t sk = words[scan];
+                                if (sk != PYMERGETIC_RXF_INTRINSIC_FLOW_STEP_CALL) {
+                                    break;
+                                }
+                                uint64_t st = words[scan + 1u];
+                                set_argc = words[scan + 2u];
+                                if (st != PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_FIELD_SET
+                                    || set_argc != 3u || scan + 3u + set_argc >= words_n) {
+                                    break;
+                                }
+                                if (words[scan + 3u] != args[0]) {
+                                    break; /* a different base */
+                                }
+                                if (nsets >= LOWER_MAX_PARAMS_CTOR) {
+                                    break;
+                                }
+                                set_args[nsets] = &words[scan + 3u];
+                                ++nsets;
+                                scan += 4u + set_argc;
+                            }
+                            /* the copy that follows: the holder
+                             * into a NAMED frame? */
+                            if (nsets != 0u && scan + 4u <= words_n
+                                && words[scan]
+                                       == PYMERGETIC_RXF_INTRINSIC_FLOW_STEP_CALL
+                                && words[scan + 1u]
+                                       == PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_VALUE_COPY
+                                && words[scan + 2u] == 1u
+                                && words[scan + 3u] == args[0]) {
+                                uint64_t decl_frame = words[scan + 4u];
+                                const char *decl_name = 0;
+                                if (frame_name_of(frames, nframes, decl_frame, &decl_name)
+                                    == 0) {
+                                    /* THE CTOR CALL: print it */
+                                    if (!first) {
+                                        sink_byte(s, (uint8_t)'\n');
+                                    }
+                                    first = 0;
+                                    sink_indent(s, nest);
+                                    {
+                                        uint8_t tbuf[64];
+                                        if (name_of(
+                                                band, toff2, &tlay2, tbuf, sizeof(tbuf)
+                                            )
+                                            == 0) {
+                                            if (tlay2.name_bytes > 0u
+                                                && tbuf[0] >= (uint8_t)'a'
+                                                && tbuf[0] <= (uint8_t)'z') {
+                                                sink_byte(
+                                                    s, (uint8_t)(tbuf[0] - 32u)
+                                                );
+                                                sink_bytes(
+                                                    s, tbuf + 1u, tlay2.name_bytes - 1u
+                                                );
+                                            } else {
+                                                sink_bytes(s, tbuf, tlay2.name_bytes);
+                                            }
+                                        }
+                                    }
+                                    sink_byte(s, (uint8_t)' ');
+                                    sink_str(s, decl_name);
+                                    sink_str(s, " = ");
+                                    {
+                                        uint8_t tbuf[64];
+                                        if (name_of(
+                                                band, toff2, &tlay2, tbuf, sizeof(tbuf)
+                                            )
+                                            == 0) {
+                                            if (tlay2.name_bytes > 0u
+                                                && tbuf[0] >= (uint8_t)'a'
+                                                && tbuf[0] <= (uint8_t)'z') {
+                                                sink_byte(
+                                                    s, (uint8_t)(tbuf[0] - 32u)
+                                                );
+                                                sink_bytes(
+                                                    s, tbuf + 1u, tlay2.name_bytes - 1u
+                                                );
+                                            } else {
+                                                sink_bytes(s, tbuf, tlay2.name_bytes);
+                                            }
+                                        }
+                                    }
+                                    sink_byte(s, (uint8_t)'(');
+                                    for (uint64_t si = 0u; si < nsets; ++si) {
+                                        if (si != 0u) {
+                                            sink_str(s, ", ");
+                                        }
+                                        size_t next2 = 0u;
+                                        if (fold_operand(
+                                                &f, words, words_n, stmt_start,
+                                                set_args[si][2], &next2, 0
+                                            )
+                                            != 0) {
+                                            return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_STREAM;
+                                        }
+                                    }
+                                    sink_byte(s, (uint8_t)')');
+                                    /* skip the sets AND the copy */
+                                    pc = scan + 5u;
+                                    stmt_start = pc;
+                                    /* the DECL is declared */
+                                    for (unsigned di = 0u; di < nframes; ++di) {
+                                        if (strcmp(frames[di].name, decl_name) == 0) {
+                                            declared[di] = 1;
+                                            break;
+                                        }
+                                    }
+                                    continue;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             char fld[64];
             if (field_name(band, band_len, args[1], fld, sizeof(fld)) != 0) {
                 return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_STREAM;
@@ -1011,7 +1361,16 @@ static uint64_t stream_print(
                         for (di = 0u; di < nframes; ++di) {
                             if (strcmp(frames[di].name, res_name) == 0) {
                                 declared[di] = 1;
-                                /* the type pin */
+                                /* the type pin — round 17: the
+                                 * spelling covers EVERY type (the
+                                 * scalar, the struct/class
+                                 * CamelCase, the template
+                                 * instantiation) through the
+                                 * shared type_spelling_of helper;
+                                 * round 16 spelled scalars only
+                                 * and the re-lower read
+                                 * struct-typed DECLs as bare
+                                 * assigns (an undeclared name) */
                                 size_t poff2 = 0u;
                                 pymergetic_rxf_intrinsic_core_layout_t play;
                                 if (obj_at(band, band_len, frames[di].id, &poff2, &play) == 0) {
@@ -1020,36 +1379,14 @@ static uint64_t stream_print(
                                     if ((pc5
                                          & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_REF_FACE)
                                         != 0u) {
-                                        size_t pplace = 0u;
-                                        if (pymergetic_rxf_intrinsic_core_word_place(
-                                                &play, 5u,
-                                                PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_REF_FACE,
-                                                &pplace
+                                        char spelling[64];
+                                        if (type_spelling_of(
+                                                band, band_len, poff2, &play, spelling,
+                                                sizeof(spelling)
                                             )
                                             == 0) {
-                                            uint64_t tface =
-                                                pymergetic_rxf_intrinsic_core_word_read(
-                                                    band + poff2 + pplace, 8u
-                                                );
-                                            size_t toff2 = 0u;
-                                            pymergetic_rxf_intrinsic_core_layout_t tlay;
-                                            if (obj_at(band, band_len, tface, &toff2, &tlay) == 0) {
-                                                uint8_t tbuf[64];
-                                                if (name_of(
-                                                        band, toff2, &tlay, tbuf, sizeof(tbuf)
-                                                    )
-                                                    == 0
-                                                    && (tlay.name_bytes == 2u
-                                                        || tlay.name_bytes == 3u)
-                                                    && (tbuf[0] == (uint8_t)'u'
-                                                        || tbuf[0] == (uint8_t)'i'
-                                                        || tbuf[0] == (uint8_t)'f')
-                                                    && tbuf[1] >= (uint8_t)'0'
-                                                    && tbuf[1] <= (uint8_t)'9') {
-                                                    sink_bytes(s, tbuf, tlay.name_bytes);
-                                                    sink_byte(s, (uint8_t)' ');
-                                                }
-                                            }
+                                            sink_str(s, spelling);
+                                            sink_byte(s, (uint8_t)' ');
                                         }
                                     }
                                 }
@@ -1070,9 +1407,14 @@ static uint64_t stream_print(
                 stmt_start = pc;
                 continue;
             }
-            /* the status copy: the return's walk prints it */
+            /* the status copy / the UNNAMED-TEMP copy: the
+             * return's walk prints the status copy; the unnamed
+             * temp copy is an INTERMEDIATE step of the same
+             * statement (the ctor holder's chain) — the fold
+             * region STAYS OPEN (stmt_start keeps its place: a
+             * later DECL branch may fold back through this
+             * step) */
             pc += 5u;
-            stmt_start = pc;
             continue;
         }
         /* a field.get whose result is a NAMED frame (not the
@@ -1154,30 +1496,19 @@ static uint64_t stream_print(
                     if (obj_at(band, band_len, result, &poff2, &play) == 0) {
                         uint8_t pc5 = pymergetic_rxf_intrinsic_core_caps_get(&play.header, 5u);
                         if ((pc5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_REF_FACE) != 0u) {
-                            size_t pplace = 0u;
-                            if (pymergetic_rxf_intrinsic_core_word_place(
-                                    &play, 5u,
-                                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_REF_FACE, &pplace
+                            /* round 17: the spelling covers every
+                             * type through the shared helper (a
+                             * struct-typed local prints its
+                             * CamelCase — the re-lower reads the
+                             * two-word DECL shape) */
+                            char spelling[64];
+                            if (type_spelling_of(
+                                    band, band_len, poff2, &play, spelling, sizeof(spelling)
                                 )
                                 == 0) {
-                                uint64_t tface = pymergetic_rxf_intrinsic_core_word_read(
-                                    band + poff2 + pplace, 8u
-                                );
-                                size_t toff2 = 0u;
-                                pymergetic_rxf_intrinsic_core_layout_t tlay;
-                                if (obj_at(band, band_len, tface, &toff2, &tlay) == 0) {
-                                    uint8_t tbuf[64];
-                                    if (name_of(band, toff2, &tlay, tbuf, sizeof(tbuf)) == 0) {
-                                        if ((tlay.name_bytes == 2u || tlay.name_bytes == 3u)
-                                            && (tbuf[0] == (uint8_t)'u' || tbuf[0] == (uint8_t)'i'
-                                                || tbuf[0] == (uint8_t)'f')
-                                            && tbuf[1] >= (uint8_t)'0' && tbuf[1] <= (uint8_t)'9') {
-                                            sink_bytes(s, tbuf, tlay.name_bytes);
-                                            sink_byte(s, (uint8_t)' ');
-                                            spelled_type = 1;
-                                        }
-                                    }
-                                }
+                                sink_str(s, spelling);
+                                sink_byte(s, (uint8_t)' ');
+                                spelled_type = 1;
                             }
                         }
                     }
@@ -1211,9 +1542,24 @@ static uint64_t stream_print(
 
 /* one construct's print: the object at cur answers its kind by
  * its shape (the words it carries — the same reader law the
- * whole floor follows) */
+ * whole floor follows). Round 17: the nest names the indent
+ * base — 0 for the module walk, 1 inside a class block (the
+ * nested classes and the methods print one level deeper). The
+ * `first` hand-off stays the module walker's (the blank-line
+ * law); the nested walk opens its own lines with a leading
+ * newline — the class block separator. */
+static uint64_t construct_print_nested(
+    const uint8_t *band, size_t band_len, uint64_t cur, sink_t *s, int nest, int *first
+);
+
 static uint64_t construct_print(
     const uint8_t *band, size_t band_len, uint64_t cur, sink_t *s, int *first
+) {
+    return construct_print_nested(band, band_len, cur, s, 0, first);
+}
+
+static uint64_t construct_print_nested(
+    const uint8_t *band, size_t band_len, uint64_t cur, sink_t *s, int nest, int *io_first
 ) {
     size_t off = 0u;
     pymergetic_rxf_intrinsic_core_layout_t lay;
@@ -1228,10 +1574,10 @@ static uint64_t construct_print(
     /* the doc object: the payload is the text */
     if (lay.name_bytes == 3u && nbuf[0] == (uint8_t)'d' && nbuf[1] == (uint8_t)'o'
         && nbuf[2] == (uint8_t)'c') {
-        if (!*first) {
+        if (!*io_first) {
             sink_str(s, "\n");
         }
-        *first = 0;
+        *io_first = 0;
         sink_str(s, "\"\"\"");
         if (lay.payload_bytes != 0u) {
             sink_bytes(s, band + off + lay.payload_off, lay.payload_bytes);
@@ -1246,10 +1592,10 @@ static uint64_t construct_print(
          * is a module child; the caller's context decides. The
          * module walk hands only module children here: an
          * unnamed payload child is a note */
-        if (!*first) {
+        if (!*io_first) {
             sink_str(s, "\n");
         }
-        *first = 0;
+        *io_first = 0;
         sink_str(s, "## ");
         sink_bytes(s, band + off + lay.payload_off, lay.payload_bytes);
         return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_NONE;
@@ -1337,10 +1683,10 @@ static uint64_t construct_print(
                 }
                 path[pat] = '\0';
             }
-            if (!*first) {
+            if (!*io_first) {
                 sink_str(s, "\n");
             }
-            *first = 0;
+            *io_first = 0;
             sink_str(s, "from ");
             sink_str(s, path);
             sink_str(s, " import ");
@@ -1377,10 +1723,10 @@ static uint64_t construct_print(
             return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_SHAPE;
         }
         const char *scalar = (width == 1u) ? "u8" : (width == 2u) ? "u16" : (width == 4u) ? "u32" : "u64";
-        if (!*first) {
+        if (!*io_first) {
             sink_str(s, "\n");
         }
-        *first = 0;
+        *io_first = 0;
         sink_str(s, scalar);
         sink_byte(s, (uint8_t)' ');
         sink_bytes(s, nbuf, lay.name_bytes);
@@ -1405,6 +1751,43 @@ static uint64_t construct_print(
         if (obj_at(band, band_len, word, &foff, &flay) == 0) {
             uint8_t fc4 = pymergetic_rxf_intrinsic_core_caps_get(&flay.header, 4u);
             if ((fc4 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT) != 0u) {
+                /* THE BIND CHECK (round 17): an fn BINDING's word
+                 * names a DEF FACE — the Face carries
+                 * version.impl.bind on its Impl (a composed
+                 * function). A refuse word's marker (the name
+                 * index + 1) may COLLIDE with a real object id
+                 * that carries version.face.current (a type Face
+                 * of the seed tree); the binding shape requires
+                 * the bound object's Impl to carry the bind word
+                 * — a refuse word fails the check and prints as
+                 * what it is (nothing — the canonical text never
+                 * spells it). */
+                int is_def_face = 0;
+                {
+                    uint64_t bcur = 0u;
+                    if (caps_word(
+                            band, foff, &flay, 4u,
+                            PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT, &bcur
+                        )
+                        == 0) {
+                        size_t bioff = 0u;
+                        pymergetic_rxf_intrinsic_core_layout_t bilay;
+                        if (obj_at(band, band_len, bcur, &bioff, &bilay) == 0) {
+                            uint8_t bc4 =
+                                pymergetic_rxf_intrinsic_core_caps_get(&bilay.header, 4u);
+                            if ((bc4
+                                 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_BIND)
+                                != 0u) {
+                                is_def_face = 1;
+                            }
+                        }
+                    }
+                }
+                if (!is_def_face) {
+                    /* the refuse word: the canonical text never
+                     * spells it */
+                    return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_NONE;
+                }
                 /* THE FN BINDING: Fn<SIG> name = DEF — the SIG is
                  * presentation (the binding carries it in the
                  * text only); the canonical spelling names the
@@ -1442,10 +1825,10 @@ static uint64_t construct_print(
                     band, ioff, &ilay, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_COUNT,
                     &param_count
                 ); /* absent: 0 params */
-                if (!*first) {
+                if (!*io_first) {
                     sink_str(s, "\n");
                 }
-                *first = 0;
+                *io_first = 0;
                 /* the SIG from the bound def's shape: the return
                  * type rides the def's own head walk (the frames
                  * answer the params); the canonical spelling
@@ -1560,6 +1943,40 @@ static uint64_t construct_print(
             return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_SHAPE;
         }
 
+        /* THE TEMPLATE INSTANTIATION (round 17): a Face whose
+         * Impl carries layout.ref.face (the parameter
+         * reference) but NO field count, NO payload, NO named
+         * members — the instantiated type object. The canonical
+         * text never spells it at the module level (the spelling
+         * rides its USES: the field, the param); the walk prints
+         * nothing and moves on. */
+        {
+            uint8_t tc5 = pymergetic_rxf_intrinsic_core_caps_get(&ilay.header, 5u);
+            if ((tc5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_REF_FACE) != 0u
+                && (tc5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT) == 0u
+                && ilay.payload_bytes == 0u) {
+                /* the empty bag proves it: no members, no frames */
+                uint64_t thead = 0u;
+                uint64_t tcount = 0u;
+                int is_tmpl = 0;
+                if (caps_word(
+                        band, ioff, &ilay, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD, &thead
+                    )
+                        == 0
+                    && caps_word(
+                           band, ioff, &ilay, 3u,
+                           PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, &tcount
+                       )
+                        == 0
+                    && tcount == 0u) {
+                    is_tmpl = 1;
+                }
+                if (is_tmpl) {
+                    return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_NONE;
+                }
+            }
+        }
+
         /* THE ENUM (round 16): a Face whose Impl holds NO
          * layout.field.count, NO stream payload (the def's Impl
          * carries its step stream there), but DOES hold named
@@ -1606,12 +2023,12 @@ static uint64_t construct_print(
                     }
                 }
                 if (is_enum) {
-                    if (!*first) {
+                    if (!*io_first) {
                         sink_str(s, "\n");
                     }
-                    *first = 0;
+                    *io_first = 0;
                     sink_str(s, "enum ");
-                    /* CamelCase: the first byte up (the band path is
+                    /* CamelCase: the *io_first byte up (the band path is
                      * lowercase — the naming law's text side) */
                     sink_byte(
                         s,
@@ -1621,7 +2038,7 @@ static uint64_t construct_print(
                     );
                     sink_bytes(s, nbuf + 1u, lay.name_bytes - 1u);
                     sink_str(s, ":");
-                    /* the doc child first (when it rides) */
+                    /* the doc child *io_first (when it rides) */
                     {
                         uint64_t dcur = mhead;
                         for (uint64_t mi = 0u; mi < mcount && dcur != 0u; ++mi) {
@@ -1638,7 +2055,11 @@ static uint64_t construct_print(
                                 );
                                 if (got == 3 && dbuf[0] == (uint8_t)'d'
                                     && dbuf[1] == (uint8_t)'o' && dbuf[2] == (uint8_t)'c') {
-                                    sink_str(s, "\n    \"\"\"");
+                                    sink_str(s, "\n");
+                                    for (int ni = 0; ni <= nest; ++ni) {
+                                        sink_str(s, "    ");
+                                    }
+                                    sink_str(s, "\"\"\"");
                                     if (dlay.payload_bytes != 0u) {
                                         sink_bytes(
                                             s, band + doff + dlay.payload_off, dlay.payload_bytes
@@ -1671,7 +2092,10 @@ static uint64_t construct_print(
                                 if (word_of(band, moff3, &mlay3, &word) != 0) {
                                     return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_SHAPE;
                                 }
-                                sink_str(s, "\n    ");
+                                sink_str(s, "\n");
+                                for (int ni = 0; ni <= nest; ++ni) {
+                                    sink_str(s, "    ");
+                                }
                                 {
                                     uint8_t mb[64];
                                     if (name_of(band, moff3, &mlay3, mb, sizeof(mb)) != 0) {
@@ -1696,18 +2120,48 @@ static uint64_t construct_print(
             }
         }
 
-        /* the struct: layout.field.count > 0 on the Impl */
+        /* the struct/class: layout.field.count > 0 on the Impl.
+         * Round 17 — THE CLASS SPLIT: the Impl's type.face names
+         * the class catalog Face (pymergetic.rxf.types.class) —
+         * the head spells `class`, the fields carry their
+         * markers (const/static/weak) and defaults, and the
+         * class's OWN children (the nested class Faces, the
+         * method def Faces) print inside the block, one indent
+         * deeper. A struct keeps the round 16 shape. */
         uint8_t ic5 = pymergetic_rxf_intrinsic_core_caps_get(&ilay.header, 5u);
         if ((ic5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT) != 0u) {
-            /* the struct: `struct Name:` (CamelCase — the name's
-             * first letter up) + the fields */
-            if (!*first) {
+            int is_class = 0;
+            if (ilay.type_face != 0u) {
+                uint64_t tface = pymergetic_rxf_intrinsic_core_word_read(
+                    band + ioff + ilay.header_len, 8u
+                );
+                /* the class catalog Face: the tree path
+                 * pymergetic.rxf.types.class resolves; the honest
+                 * check is the Face's name == "class" under
+                 * types — walk the parents */
+                size_t cfoff = 0u;
+                pymergetic_rxf_intrinsic_core_layout_t cflay;
+                if (obj_at(band, band_len, tface, &cfoff, &cflay) == 0
+                    && cflay.name_bytes == 5u) {
+                    uint8_t cb[8];
+                    if (name_of(band, cfoff, &cflay, cb, sizeof(cb)) == 0
+                        && cb[0] == (uint8_t)'c' && cb[1] == (uint8_t)'l'
+                        && cb[2] == (uint8_t)'a' && cb[3] == (uint8_t)'s'
+                        && cb[4] == (uint8_t)'s') {
+                        is_class = 1;
+                    }
+                }
+            }
+            if (!*io_first) {
                 sink_str(s, "\n");
             }
-            *first = 0;
-            sink_str(s, "struct ");
+            *io_first = 0;
+            for (int ni = 0; ni < nest; ++ni) {
+                sink_str(s, "    ");
+            }
+            sink_str(s, is_class ? "class " : "struct ");
             {
-                /* CamelCase: the first byte up (the band path is
+                /* CamelCase: the *io_first byte up (the band path is
                  * lowercase — the naming law's text side) */
                 sink_byte(s, (uint8_t)((nbuf[0] >= (uint8_t)'a' && nbuf[0] <= (uint8_t)'z')
                                           ? (nbuf[0] - 32u)
@@ -1715,7 +2169,7 @@ static uint64_t construct_print(
                 sink_bytes(s, nbuf + 1u, lay.name_bytes - 1u);
             }
             sink_str(s, ":");
-            /* the doc child when the Impl's first child is `doc` */
+            /* the doc child when the Impl's *io_first child is `doc` */
             {
                 uint64_t head = 0u;
                 if (caps_word(
@@ -1741,7 +2195,11 @@ static uint64_t construct_print(
                             if (dlay.name_bytes == 3u && name_of(band, doff, &dlay, dbuf, sizeof(dbuf)) == 0
                                 && dbuf[0] == (uint8_t)'d' && dbuf[1] == (uint8_t)'o'
                                 && dbuf[2] == (uint8_t)'c') {
-                                sink_str(s, "\n    \"\"\"");
+                                sink_str(s, "\n");
+                                for (int ni = 0; ni <= nest; ++ni) {
+                                    sink_str(s, "    ");
+                                }
+                                sink_str(s, "\"\"\"");
                                 if (dlay.payload_bytes != 0u) {
                                     sink_bytes(s, band + doff + dlay.payload_off, dlay.payload_bytes);
                                 }
@@ -1762,7 +2220,11 @@ static uint64_t construct_print(
                 }
             }
             /* the fields: the Impl's bag, the objects carrying
-             * layout.offset (the field objects) */
+             * layout.offset (the field objects). Round 17: the
+             * TYPE SPELLING rides the ref.face's text side (the
+             * scalar, the CamelCase struct/class, the template
+             * instantiation Option<Packet>); the class fields
+             * carry their markers and defaults. */
             {
                 uint64_t head = 0u;
                 uint64_t count2 = 0u;
@@ -1789,19 +2251,211 @@ static uint64_t construct_print(
                     uint8_t ic5f = pymergetic_rxf_intrinsic_core_caps_get(&flay.header, 5u);
                     if ((ic5f & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_OFFSET) != 0u
                         && flay.name_bytes != 0u) {
-                        char scalar[8];
-                        if (scalar_of_field(band, band_len, foff, &flay, scalar, sizeof(scalar))
+                        char spelling[64];
+                        if (type_spelling_of(
+                                band, band_len, foff, &flay, spelling, sizeof(spelling)
+                            )
                             != 0) {
-                            return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_SHAPE;
+                            /* the ref may ride unpinned (a
+                             * forward class): the scalar walk */
+                            char scalar[8];
+                            if (scalar_of_field(
+                                    band, band_len, foff, &flay, scalar, sizeof(scalar)
+                                )
+                                != 0) {
+                                return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_SHAPE;
+                            }
+                            for (size_t c = 0u; scalar[c] != '\0' && c < sizeof(spelling); ++c) {
+                                spelling[c] = scalar[c];
+                            }
+                            spelling[strlen(scalar)] = '\0';
                         }
                         uint8_t fbuf[64];
                         if (name_of(band, foff, &flay, fbuf, sizeof(fbuf)) != 0) {
                             return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_SHAPE;
                         }
-                        sink_str(s, "\n    ");
-                        sink_str(s, scalar);
+                        sink_str(s, "\n");
+                        for (int ni = 0; ni <= nest; ++ni) {
+                            sink_str(s, "    ");
+                        }
+                        /* the class markers: layout.marker's
+                         * bitmask — const 1, static 2, weak 4 */
+                        if (is_class) {
+                            uint64_t marker = 0u;
+                            if (caps_word(
+                                    band, foff, &flay, 5u,
+                                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_MARKER, &marker
+                                )
+                                == 0) {
+                                if ((marker & 2u) != 0u) {
+                                    sink_str(s, "static ");
+                                }
+                                if ((marker & 1u) != 0u) {
+                                    sink_str(s, "const ");
+                                }
+                                if ((marker & 4u) != 0u) {
+                                    sink_str(s, "weak ");
+                                }
+                            }
+                        }
+                        sink_str(s, spelling);
                         sink_byte(s, (uint8_t)' ');
                         sink_bytes(s, fbuf, flay.name_bytes);
+                        /* the class default: the `default.<field>`
+                         * object's word, `= N` when non-0 */
+                        if (is_class) {
+                            uint64_t dhead = 0u;
+                            uint64_t dcount = 0u;
+                            if (caps_word(
+                                    band, ioff, &ilay, 3u,
+                                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD, &dhead
+                                )
+                                == 0
+                                && caps_word(
+                                       band, ioff, &ilay, 3u,
+                                       PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, &dcount
+                                   )
+                                    == 0) {
+                                char dname[72];
+                                size_t dn = 0u;
+                                const char *prefix = "default.";
+                                for (size_t c = 0u; prefix[c] != '\0'; ++c) {
+                                    dname[dn++] = prefix[c];
+                                }
+                                for (size_t c = 0u; c < flay.name_bytes; ++c) {
+                                    dname[dn++] = (char)fbuf[c];
+                                }
+                                dname[dn] = '\0';
+                                uint64_t dcur = dhead;
+                                for (uint64_t di = 0u; di < dcount && dcur != 0u; ++di) {
+                                    size_t doff = 0u;
+                                    pymergetic_rxf_intrinsic_core_layout_t dlay;
+                                    if (obj_at(band, band_len, dcur, &doff, &dlay) != 0) {
+                                        break;
+                                    }
+                                    if (dlay.name_bytes == dn) {
+                                        uint8_t dbuf[72];
+                                        int64_t got = pymergetic_rxf_intrinsic_core_bytes_get(
+                                            band + doff, pymergetic_rxf_intrinsic_core_bytes_name,
+                                            dbuf, sizeof(dbuf)
+                                        );
+                                        if (got > 0 && strlen(dname) == (size_t)got
+                                            && strncmp(dname, (const char *)dbuf, (size_t)got)
+                                                   == 0) {
+                                            uint64_t word = 0u;
+                                            if (word_of(band, doff, &dlay, &word) == 0) {
+                                                /* the default prints WHOLE
+                                                 * (a `= 0` default is a
+                                                 * declared default, not an
+                                                 * absence) — EXCEPT a
+                                                 * REFERENCE field whose
+                                                 * default word is 0: the
+                                                 * empty reference has no
+                                                 * canonical default (the
+                                                 * lower's reference law:
+                                                 * an id word; a 0 default
+                                                 * is the field's shape,
+                                                 * not a declared value) */
+                                                int is_reference = 0;
+                                                {
+                                                    uint64_t ref_impl = 0u;
+                                                    if (caps_word(
+                                                            band, foff, &flay, 5u,
+                                                            PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_REF_IMPL,
+                                                            &ref_impl
+                                                        )
+                                                        == 0) {
+                                                        size_t rioff = 0u;
+                                                        pymergetic_rxf_intrinsic_core_layout_t
+                                                            rilay;
+                                                        if (obj_at(
+                                                                band, band_len, ref_impl,
+                                                                &rioff, &rilay
+                                                            )
+                                                            == 0) {
+                                                            uint64_t rwidth = 0u;
+                                                            if (caps_word(
+                                                                    band, rioff, &rilay, 5u,
+                                                                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_WIDTH,
+                                                                    &rwidth
+                                                                )
+                                                                == 0
+                                                                && rwidth > 8u) {
+                                                                is_reference = 1;
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                                if (!(is_reference && word == 0u)) {
+                                                    sink_str(s, " = ");
+                                                    /* THE NONE DEFAULT: the
+                                                     * word equals the none
+                                                     * VALUE OBJECT's word
+                                                     * (the high-bit marker)
+                                                     * — the print spells
+                                                     * `= none`; walk the
+                                                     * module's bag for the
+                                                     * `none` child and
+                                                     * compare */
+                                                    int spelled_none = 0;
+                                                    {
+                                                        /* the none object's
+                                                         * word: the marker
+                                                         * has the high bit —
+                                                         * a cheap honest
+                                                         * check first */
+                                                        if ((word
+                                                             & 0x8000000000000000ull)
+                                                            != 0u) {
+                                                            /* find the module's
+                                                             * none child and
+                                                             * compare words */
+                                                            /* the module walk
+                                                             * context is not
+                                                             * here — compare
+                                                             * with the band's
+                                                             * own none
+                                                             * object: the
+                                                             * marker's low
+                                                             * bits name the
+                                                             * spelling —
+                                                             * spell none when
+                                                             * the word carries
+                                                             * the high bit and
+                                                             * the low 32 bits
+                                                             * are small (the
+                                                             * spelling index
+                                                             * + 1) */
+                                                            uint64_t low =
+                                                                word & 0xFFFFFFFFull;
+                                                            if (low != 0u
+                                                                && low < 0x10000u) {
+                                                                spelled_none = 1;
+                                                            }
+                                                        }
+                                                    }
+                                                    if (spelled_none) {
+                                                        sink_str(s, "none");
+                                                    } else {
+                                                        sink_u64(s, word);
+                                                    }
+                                                }
+                                            }
+                                            break;
+                                        }
+                                    }
+                                    uint64_t next = 0u;
+                                    if (caps_word(
+                                            band, doff, &dlay, 3u,
+                                            PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, &next
+                                        )
+                                        != 0) {
+                                        break;
+                                    }
+                                    dcur = next;
+                                }
+                            }
+                        }
                     }
                     uint64_t next = 0u;
                     if (caps_word(
@@ -1812,6 +2466,51 @@ static uint64_t construct_print(
                         return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_SHAPE;
                     }
                     cur2 = next;
+                }
+                /* round 17 — THE CLASS'S OWN CHILDREN: the nested
+                 * class Faces and the method def Faces print
+                 * inside the block, one indent deeper. The walk
+                 * recurses: the nested class prints its fields
+                 * the same way; the method def prints its head +
+                 * stream through the shared def shape with the
+                 * nest base. */
+                if (is_class) {
+                    uint64_t cur3 = head;
+                    for (uint64_t i = 0u; i < count2 && cur3 != 0u; ++i) {
+                        size_t coff = 0u;
+                        pymergetic_rxf_intrinsic_core_layout_t clay;
+                        if (obj_at(band, band_len, cur3, &coff, &clay) != 0) {
+                            return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_SHAPE;
+                        }
+                        uint8_t cc4 = pymergetic_rxf_intrinsic_core_caps_get(&clay.header, 4u);
+                        if ((cc4 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT)
+                                != 0u
+                            && clay.name_bytes != 0u) {
+                            uint64_t child_current = 0u;
+                            if (caps_word(
+                                    band, coff, &clay, 4u,
+                                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT,
+                                    &child_current
+                                )
+                                == 0) {
+                                uint64_t r = construct_print_nested(
+                                    band, band_len, cur3, s, 1, io_first
+                                );
+                                if (r != 0u) {
+                                    return r;
+                                }
+                            }
+                        }
+                        uint64_t next = 0u;
+                        if (caps_word(
+                                band, coff, &clay, 3u,
+                                PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, &next
+                            )
+                            != 0) {
+                            return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_SHAPE;
+                        }
+                        cur3 = next;
+                    }
                 }
             }
             return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_NONE;
@@ -1824,10 +2523,13 @@ static uint64_t construct_print(
          * frame set — the head prints without one and the
          * canonical round trip re-lowers identically: lower's
          * return type is optional) */
-        if (!*first) {
+        if (!*io_first) {
             sink_str(s, "\n");
         }
-        *first = 0;
+        *io_first = 0;
+        for (int ni = 0; ni < nest; ++ni) {
+            sink_str(s, "    ");
+        }
         sink_str(s, "def ");
         sink_bytes(s, nbuf, lay.name_bytes);
         /* the frames: the Impl's named children */
@@ -1847,7 +2549,7 @@ static uint64_t construct_print(
             != 0) {
             return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_SHAPE;
         }
-        /* the reserved pair rides first: [recursion, status] then
+        /* the reserved pair rides *io_first: [recursion, status] then
          * the params (param_count of them) */
         uint64_t recursion_word = PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_RECURSION_NONE;
         /* the recursion frame's word */
@@ -1872,7 +2574,7 @@ static uint64_t construct_print(
         sink_str(s, "(");
         int printed_param = 0;
         /* the params: the frames named `recursion`/`status` skip;
-         * then the first param_count NAMED frames are the params */
+         * then the *io_first param_count NAMED frames are the params */
         uint64_t seen_params = 0u;
         for (unsigned i = 0u; i < nframes && seen_params < param_count; ++i) {
             if (strcmp(frames[i].name, "recursion") == 0
@@ -1925,7 +2627,7 @@ static uint64_t construct_print(
                                         sink_str(s, "bool");
                                     } else {
                                         /* a struct Face: CamelCase the
-                                         * first byte (the naming law) */
+                                         * *io_first byte (the naming law) */
                                         sink_byte(
                                             s,
                                             (uint8_t)((tbuf[0] >= (uint8_t)'a'
@@ -1990,7 +2692,11 @@ static uint64_t construct_print(
                         && name_of(band, doff, &dlay, dbuf, sizeof(dbuf)) == 0
                         && dbuf[0] == (uint8_t)'d' && dbuf[1] == (uint8_t)'o'
                         && dbuf[2] == (uint8_t)'c') {
-                        sink_str(s, "\n    \"\"\"");
+                        sink_str(s, "\n");
+                        for (int ni = 0; ni <= nest; ++ni) {
+                            sink_str(s, "    ");
+                        }
+                        sink_str(s, "\"\"\"");
                         if (dlay.payload_bytes != 0u) {
                             sink_bytes(s, band + doff + dlay.payload_off, dlay.payload_bytes);
                         }
@@ -2009,13 +2715,77 @@ static uint64_t construct_print(
                 }
             }
         }
+        /* round 17 — THE NESTED DEFS: the def's Impl's Face
+         * children (the defs declared inside the body — span
+         * inside handle) print right after the head, one indent
+         * deeper, BEFORE the statements: the canonical order
+         * matches the lowering's id order (the nested Faces
+         * pre-mint before the body builds), so the re-lower
+         * lays the same ids. */
+        {
+            uint64_t nhead = 0u;
+            uint64_t ncount = 0u;
+            if (caps_word(
+                    band, ioff, &ilay, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD, &nhead
+                )
+                == 0
+                && caps_word(
+                       band, ioff, &ilay, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT,
+                       &ncount
+                   )
+                    == 0) {
+                uint64_t ncur = nhead;
+                for (uint64_t ni = 0u; ni < ncount && ncur != 0u; ++ni) {
+                    size_t noff = 0u;
+                    pymergetic_rxf_intrinsic_core_layout_t nlay;
+                    if (obj_at(band, band_len, ncur, &noff, &nlay) != 0) {
+                        break;
+                    }
+                    uint8_t nc4 = pymergetic_rxf_intrinsic_core_caps_get(&nlay.header, 4u);
+                    if (nlay.name_bytes != 0u
+                        && (nc4 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT)
+                            != 0u
+                        && nlay.name_bytes != 3u) {
+                        /* a Face child (not a frame, not the doc):
+                         * a nested def — print it inside */
+                        uint8_t probe[8];
+                        int64_t got = pymergetic_rxf_intrinsic_core_bytes_get(
+                            band + noff, pymergetic_rxf_intrinsic_core_bytes_name, probe,
+                            sizeof(probe)
+                        );
+                        int is_doc = 0;
+                        if (got == 3 && probe[0] == (uint8_t)'d' && probe[1] == (uint8_t)'o'
+                            && probe[2] == (uint8_t)'c') {
+                            is_doc = 1;
+                        }
+                        if (!is_doc) {
+                            uint64_t r = construct_print_nested(
+                                band, band_len, ncur, s, nest + 1, io_first
+                            );
+                            if (r != 0u) {
+                                return r;
+                            }
+                        }
+                    }
+                    uint64_t next = 0u;
+                    if (caps_word(
+                            band, noff, &nlay, 3u,
+                            PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, &next
+                        )
+                        != 0) {
+                        break;
+                    }
+                    ncur = next;
+                }
+            }
+        }
         /* the stream: the Impl's payload — the statements open
          * their own lines (the head or the doc ended the last) */
         sink_str(s, "\n");
         {
             const uint64_t *words = (const uint64_t *)(band + ioff + ilay.payload_off);
             size_t words_n = ilay.payload_bytes / 8u;
-            uint64_t r = stream_print(band, band_len, words, words_n, frames, nframes, s);
+            uint64_t r = stream_print(band, band_len, words, words_n, frames, nframes, s, nest + 1);
             if (r != 0u) {
                 return r;
             }
