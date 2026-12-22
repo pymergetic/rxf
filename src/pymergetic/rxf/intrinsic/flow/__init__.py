@@ -1,4 +1,4 @@
-"""The composed-function runner: value, compose, step, run.
+"""The composed-function runner: value, compose, step, run, lower, print.
 
 Round 11 (docs/specs/architecture/flow.md): everything above the
 floor is composition — a composed function's body is call steps
@@ -7,7 +7,14 @@ in the payload of its Impl. This package carries the doors:
 - value: box a u64 as an object (a variable IS an object)
 - compose: lay a Face + Impl whose payload is a step stream
 - step: execute one step, answer the next pc (the proof door)
-- run: the runner loop — one intrinsic, the steps are stackless
+- run: the runner loop — one intrinsic, the steps are stackless;
+  the live bind (round 12) resolves composed callees through the
+  band (version.face.current), the continuation chain parks the
+  caller's frame, answer_for keeps the slot path
+- lower: the read door of the rxf language (round 13) — text to
+  band objects, the tour subset
+- print: the print door (round 14) — the objects back to text,
+  the canonical form; the round trip lives on the objects
 
 The python face exports what the binding of this package has and
 nothing else (tests/test_rxf_scheme.py holds the law).
@@ -24,10 +31,12 @@ run = _flow.run
 step = _flow.step
 value_make = _flow.value_make
 lower = _flow.lower
+print = _flow.print
 
 __all__ = [
     "compose_make",
     "lower",
+    "print",
     "run",
     "step",
     "value_make",

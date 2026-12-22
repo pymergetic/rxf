@@ -10,6 +10,7 @@
 
 #include "pymergetic/rxf/intrinsic/flow/compose.h"
 #include "pymergetic/rxf/intrinsic/flow/lower.h"
+#include "pymergetic/rxf/intrinsic/flow/print.h"
 #include "pymergetic/rxf/intrinsic/flow/run.h"
 #include "pymergetic/rxf/intrinsic/flow/step.h"
 #include "pymergetic/rxf/intrinsic/flow/value.h"
@@ -251,6 +252,51 @@ void __bind__(nb::module_ &flow_m) {
         " 'struct_impl_id', 'first_fn_face_id', 'first_fn_impl_id', 'frontier'}."
         " refuse names the construct when the text steps outside the subset"
         " (nothing lays). None on malformed arguments."
+    );
+
+    /* print: the objects back to text (the canonical form) */
+    flow_m.def(
+        "print",
+        [](nb::bytearray &band, nb::handle module_id, nb::handle room) -> nb::object {
+            size_t room_n = static_cast<size_t>(nb::cast<uint64_t>(room));
+            if (room_n == 0u || room_n > (1u << 20)) {
+                return nb::none();
+            }
+            uint8_t *text = static_cast<uint8_t *>(malloc(room_n));
+            if (text == nullptr) {
+                return nb::none();
+            }
+            pymergetic_rxf_intrinsic_flow_printed_t out;
+            int rc = pymergetic_rxf_intrinsic_flow_print(
+                static_cast<const uint8_t *>(band.data()), band.size(),
+                nb::cast<uint64_t>(module_id), text, room_n, &out
+            );
+            if (rc != 0) {
+                free(text);
+                return nb::none();
+            }
+            if (out.refuse != 0u) {
+                free(text);
+                nb::dict d;
+                d["refuse"] = nb::int_(out.refuse);
+                d["text"] = nb::none();
+                return d;
+            }
+            nb::bytes printed(reinterpret_cast<const char *>(text), out.text_len);
+            free(text);
+            nb::dict d;
+            d["refuse"] = nb::int_(out.refuse);
+            d["text"] = printed;
+            return d;
+        },
+        nb::arg("band"),
+        nb::arg("module_id"),
+        nb::arg("room") = nb::int_(8192),
+        "The print door (round 14): the module's laid objects back to .rx"
+        " text — the CANONICAL form (4-space indents, one blank line between"
+        " top-level constructs, bag order). Answers {'refuse', 'text'}: text"
+        " None on a refusal (the word names the construct). None on malformed"
+        " arguments."
     );
 }
 

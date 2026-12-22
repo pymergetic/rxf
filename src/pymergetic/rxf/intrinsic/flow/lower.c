@@ -792,6 +792,11 @@ static uint64_t parse_module(
             if (!words_next(&w, &word, &wlen) || words_next(&w, &word, &wlen)) {
                 return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
             }
+            /* the head colon may hug the name (struct Packet:) —
+             * strip it: presentation, not the name */
+            if (wlen > 1u && word[wlen - 1u] == (uint8_t)':') {
+                --wlen;
+            }
             uint16_t st = node_add(p, NODE_STRUCT, (uint16_t)li, LOWER_NONE);
             if (st == LOWER_NONE) {
                 return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_OVERFLOW;
@@ -832,7 +837,12 @@ static uint64_t parse_module(
             }
             p->nodes[def].name = name;
             p->nodes[def].type = ret;
-            p->nodes[def].value = recursion;
+            /* the recursion clause: no clause means NONE (the
+             * frame word prints back as `recursion none`) */
+            p->nodes[def].value =
+                (recursion == LOWER_NONE)
+                    ? PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_RECURSION_NONE
+                    : recursion;
             p->nodes[def].nparams = (uint8_t)nparams;
             p->nodes[def].body_start = LOWER_NONE;
             p->nodes[def].body_end = LOWER_NONE;
@@ -2001,9 +2011,10 @@ static uint64_t def_lower(
             st_branch(&s, cond_id, 0u, 0u); /* the indices patch below */
             size_t block_start = s.n;
 
-            /* the block statements */
-            for (uint16_t k = m->body_start; k != LOWER_NONE && k < m->body_end && k < p->nnodes;
-                 ++k) {
+            /* the block statements — k rides outside the loop so
+             * the outer loop can resume where the block consumed */
+            uint16_t k = m->body_start;
+            for (; k != LOWER_NONE && k < m->body_end && k < p->nnodes; ++k) {
                 node_t *stn = &p->nodes[k];
                 if (stn->parent != def || stn->line <= m->line) {
                     continue;
@@ -2026,13 +2037,11 @@ static uint64_t def_lower(
                         status_id
                     );
                     st_return(&s);
-                    /* the block's tail: the statements after the
-                     * refuse (unreachable) refuse too */
-                    for (uint16_t r = (uint16_t)(k + 1u);
-                         r != LOWER_NONE && r < m->body_end && r < p->nnodes; ++r) {
-                        (void)r;
-                    }
-                    k = (uint16_t)(m->body_end == LOWER_NONE ? p->nnodes : m->body_end);
+                    /* the refuse consumed this statement; the loop
+                     * breaks WITH k at the refuse — the outer loop
+                     * resumes at the next block statement (the
+                     * return after the refuse emits: the else
+                     * path's answer) */
                     break;
                 }
                 if (stn->kind == NODE_RETURN) {
@@ -2091,6 +2100,11 @@ static uint64_t def_lower(
              * (the code after the block: the implicit return) */
             s.words[branch_at + 2u] = (uint64_t)block_start;
             s.words[branch_at + 3u] = (uint64_t)s.n;
+            /* the block's consumed statements (up to k) are
+             * SKIPPED by the outer loop: it resumes at the first
+             * UNCONSUMED block statement (the return after the
+             * refuse still emits — the else path's answer) */
+            j = k;
             break;
         }
         case NODE_REFUSE: {
@@ -2233,6 +2247,16 @@ static uint64_t def_lower(
         spec.words[w].caps_k = 4u;
         spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_BIND;
         spec.words[w].value = face_id;
+        ++w;
+        /* hold.inst.count carries the PARAM count (the print
+         * round's marker: the frames after the reserved pair, up
+         * to this many, are the def's parameters — the run-ring
+         * word is unused on a composed Impl, and the convention
+         * rides the band: the reader sees which frames bind the
+         * argv) */
+        spec.words[w].caps_k = 4u;
+        spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_COUNT;
+        spec.words[w].value = nparams;
         ++w;
         spec.nwords = w;
         spec.pairs = 0;
@@ -2922,8 +2946,9 @@ int pymergetic_rxf_intrinsic_flow_lower(
                 out->nobjects = 0u;
                 return 0;
             }
-            /* the def's doc child: laid under the def's Impl (the
-             * doc node's parent names the def) */
+            /* the def's doc child: laid under THIS def's Impl (the
+             * doc node's parent names the def; the Impl id rode
+             * def_lower's answer) */
             {
                 uint16_t doc_node = LOWER_NONE;
                 for (uint16_t j = (uint16_t)(i + 1u); j < p.nnodes; ++j) {
@@ -2933,30 +2958,81 @@ int pymergetic_rxf_intrinsic_flow_lower(
                     }
                 }
                 if (doc_node != LOWER_NONE && out->first_fn_impl_id != 0u) {
-                    size_t fimpl_off = 0u;
-                    if (pymergetic_rxf_intrinsic_index_lookup(
-                            band, band_len, out->first_fn_impl_id, &fimpl_off
-                        )
-                        == 0) {
-                        bag_t ibag;
-                        ibag.head = 0u;
-                        ibag.count = 0u;
-                        /* the frames laid first — read the Impl's
-                         * real bag state, then splice the doc */
-                        if (bag_read(&b, fimpl_off, &ibag) != 0) {
-                            return -1;
+                    /* THIS def's Impl: the current word the Face
+                     * names — the loop's node i is the def; its
+                     * Face's current Impl answers the id */
+                    uint64_t this_impl = 0u;
+                    {
+                        /* walk the module's bag for the def's Face
+                         * (the name matches p.names[p.nodes[i].name])
+                         * — the Face's current names the Impl */
+                        uint64_t cur = b.mod_bag.head;
+                        for (uint64_t c = 0u; c < b.mod_bag.count && cur != 0u; ++c) {
+                            size_t coff = 0u;
+                            if (pymergetic_rxf_intrinsic_index_lookup(
+                                    band, band_len, cur, &coff
+                                )
+                                != 0) {
+                                return -1;
+                            }
+                            pymergetic_rxf_intrinsic_core_layout_t clay;
+                            if (pymergetic_rxf_intrinsic_core_layout_read(band + coff, &clay)
+                                != 0) {
+                                return -1;
+                            }
+                            if (clay.name_bytes
+                                == c_strlen(p.names[p.nodes[i].name])) {
+                                uint8_t nbuf[256];
+                                int64_t got = pymergetic_rxf_intrinsic_core_bytes_get(
+                                    band + coff, pymergetic_rxf_intrinsic_core_bytes_name,
+                                    nbuf, sizeof(nbuf)
+                                );
+                                if (got > 0
+                                    && c_streq(p.names[p.nodes[i].name], nbuf, (size_t)got)
+                                       == 1) {
+                                    if (pymergetic_rxf_intrinsic_core_word_get(
+                                            band + coff, 4u,
+                                            PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT,
+                                            &this_impl
+                                        )
+                                        != 0) {
+                                        return -1;
+                                    }
+                                    break;
+                                }
+                            }
+                            if (pymergetic_rxf_intrinsic_core_word_get(
+                                    band + coff, 3u,
+                                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, &cur
+                                )
+                                != 0) {
+                                return -1;
+                            }
                         }
-                        uint64_t did = 0u;
-                        size_t doff = 0u;
-                        if (child_lay(
-                                &b, fimpl_off, out->first_fn_impl_id, &ibag, 0u, "doc", 0u,
-                                (const uint8_t *)&p.texts[p.nodes[doc_node].text_at],
-                                p.nodes[doc_node].text_len, 0, 0u, &did, &doff
+                    }
+                    if (this_impl != 0u) {
+                        size_t fimpl_off = 0u;
+                        if (pymergetic_rxf_intrinsic_index_lookup(
+                                band, band_len, this_impl, &fimpl_off
                             )
-                            != 0) {
-                            out->refuse = PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_ROOM;
-                            out->nobjects = 0u;
-                            return 0;
+                            == 0) {
+                            bag_t ibag;
+                            if (bag_read(&b, fimpl_off, &ibag) != 0) {
+                                return -1;
+                            }
+                            uint64_t did = 0u;
+                            size_t doff = 0u;
+                            if (child_lay(
+                                    &b, fimpl_off, this_impl, &ibag, 0u, "doc", 0u,
+                                    (const uint8_t *)&p.texts[p.nodes[doc_node].text_at],
+                                    p.nodes[doc_node].text_len, 0, 0u, &did, &doff
+                                )
+                                != 0) {
+                                out->refuse =
+                                    PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_ROOM;
+                                out->nobjects = 0u;
+                                return 0;
+                            }
                         }
                     }
                 }

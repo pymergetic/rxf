@@ -79,12 +79,27 @@ The law of the look:
 
 The text is never the truth: **it is printed from the objects and read
 back** — one loop, two doors, one truth on the band. The read door
-(`flow.lower`) lays objects for every construct; the print door walks
-the same objects back to text. A text that was never printed from a
-band lowers back to that band byte for byte — the round trip *is* the
-format's proof (the reader/writer prove it on their samples); a
-hand-written text lowers the same way, but only the band it lands in
-is authoritative.
+(`flow.lower`) lays objects for every construct; the print door
+(`flow.print`) walks the same objects back to text.
+
+**The round-trip law (proven, round 14 — tests/test_rxf_print.py,
+tests/rxf_c/print.c):** the exactness lives on the OBJECT side —
+`lower(print(O)) == O`: the printed text, lowered again, lays the
+same objects (same count, kinds, names, values, words, step
+streams; the ids too, because the lowering is deterministic into
+the same band state). The TEXT side is canonical, never
+byte-identical: `print(lower(T))` is the canonical spelling of T,
+and its equivalence is asserted through the object mirror —
+`lower(print(lower(T))) == lower(T)` — plus a construct-level
+check (the printed text names the same struct, fields, defs,
+constants). The printer is **idempotent on its own output**:
+`print(lower(print(O))) == print(O)` as text, byte for byte — the
+one byte-exact text law, the printer versus itself. Presentation
+(whitespace, blank lines, `#` comments) is the printer's choice,
+like layout: the canonical form is 4-space indents, one blank
+line between top-level constructs, the module's bag order
+(`intrinsic/flow/print.h` names it). A hand-written text lowers
+the same way, but only the band it lands in is authoritative.
 
 ```{raw} html
 <div class="lower-map">
@@ -371,7 +386,7 @@ border.
 | `flow.lex` | the door exists as an intrinsic (stage 5) |
 | `flow.parse` | the door exists as an intrinsic (stage 5) — the tree: modules, types, fields, defs, statements |
 | `flow.lower` | **built (round 13)** — `intrinsic/flow/lower.{c,h}`: the text to objects, the tour subset (`docs/samples/echo_subset.rx`) — doc and note objects, referring imports, named consts, the struct (Face + Impl with `layout.width` + the field pairs + the field objects), the defs (Face + Impl whose payload IS the step stream; frame objects under the Impl; the operator slots carry the field/word calls; an undeclared refusal word auto-lays as a named value object). Constructs outside the subset refuse with the word that names them |
-| `flow.print` | **the new work's twin**: the objects back to text — the same constructs, the same order; the tour sample (`docs/samples/echo.rx`) is its proof: printed from a band, lowered back, byte for byte |
+| `flow.print` | **built (round 14)** — `intrinsic/flow/print.{c,h}`: the objects back to text, the same constructs, the same order, ONE canonical form (print.h names it: 4-space indents, one blank line between top-level constructs, bag order). The round trip is proven on the objects — `lower(print(O)) == O` — and the printer is idempotent on its own output (byte-exact, the printer versus itself); the printed text is the canonical spelling of the tour sample, equivalent never byte-identical to the hand-written form |
 | `compose.make` | exists ({doc}`flow` — the doors) |
 | `flow.run` | exists — the proof runner (the live bind: round 12) |
 

@@ -165,6 +165,7 @@ and the step format does not change — the slot law
 | `flow.run` | the runner loop above; one intrinsic, a run per call; the live bind through `version.face.current`, the continuation chain for composed calls, the answer hook for the slot path | built (rounds 11–12; round 12 is the live bind) |
 | `flow.step` | execute exactly one step and answer the next pc | built (round 11) — the proof door: a step at a time, every kind checkable |
 | `flow.lower` | the read door of the rxf language: text to band objects (language.md — the translator) | built (round 13) — the tour subset; the print door `flow.print` is its twin (the round trip) |
+| `flow.print` | the print door: the laid objects back to text, the canonical form (language.md — the round-trip law) | built (round 14) — the mirror of lower: the same constructs, the same order; the round trip proven on the objects (`lower(print(O)) == O`), the printer idempotent on its own output |
 
 `flow.step` exists for the same reason every door exists: the band
 walks one object at a time. A whole program's flow is visible,

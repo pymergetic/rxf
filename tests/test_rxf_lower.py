@@ -285,20 +285,19 @@ def build_lower_band() -> tuple[bytearray, int, int, int]:
             name,
         )
 
-    def impl_node(oid: int, parent: int, face: int) -> None:
-        lay(
-            oid,
-            [
-                (2, C2_ME, oid),
-                (3, C3_LINK_PARENT, parent),
-                (3, 0x40, 0),  # inherit.bases.count
-                (3, 0x80, 0),  # inherit.reverse.count
-                (4, C4_IMPL_PREV, oid),
-                (4, C4_IMPL_NEXT, oid),
-                (4, C4_IMPL_BIND, face),
-            ],
-            None,
-        )
+    def impl_node(oid: int, parent: int, face: int, width: int = 0) -> None:
+        words = [
+            (2, C2_ME, oid),
+            (3, C3_LINK_PARENT, parent),
+            (3, 0x40, 0),  # inherit.bases.count
+            (3, 0x80, 0),  # inherit.reverse.count
+            (4, C4_IMPL_PREV, oid),
+            (4, C4_IMPL_NEXT, oid),
+            (4, C4_IMPL_BIND, face),
+        ]
+        if width:
+            words.append((5, C5_LAYOUT_WIDTH, width))  # layout.width
+        lay(oid, words, None)
 
     module_node(1, b"pymergetic", 0, 2, 1)
     module_node(2, b"rxf", 1, 3, 1)
@@ -306,10 +305,12 @@ def build_lower_band() -> tuple[bytearray, int, int, int]:
     module_node(19, b"uint", 3, 21, 2)
 
     # the scalar Faces: u16 (21) with Impl (5), u32 (22) with Impl (6)
+    # — the Impls carry layout.width (the genesis law: a scalar's
+    # width lives once, on its type Impl)
     face_node(21, b"u16", 19, 5)
     face_node(22, b"u32", 19, 6)
-    impl_node(5, 19, 21)
-    impl_node(6, 19, 22)
+    impl_node(5, 19, 21, width=2)
+    impl_node(6, 19, 22, width=4)
 
     # the item ring of uint's two Faces: u16.prev = u32, u16.next = u32
     # (the bag walk goes sideways through item.next). The offsets

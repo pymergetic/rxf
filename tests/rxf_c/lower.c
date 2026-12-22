@@ -220,6 +220,18 @@ static int build_band(
             word_put(&lspec, &w, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_PREV, n->id);
             word_put(&lspec, &w, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_NEXT, n->id);
             word_put(&lspec, &w, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_BIND, n->impl);
+            /* the scalar Impls carry layout.width (2: u16, 4: u32) —
+             * the type Impl's own word (language.md — the layout
+             * family) */
+            if (n->id == 5u) {
+                word_put(
+                    &lspec, &w, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_WIDTH, 2u
+                );
+            } else if (n->id == 6u) {
+                word_put(
+                    &lspec, &w, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_WIDTH, 4u
+                );
+            }
         }
         lspec.nwords = w;
         const uint8_t *nm = (const uint8_t *)n->name;
