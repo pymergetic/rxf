@@ -1,23 +1,29 @@
 """The seed band: the docs' tree as a real band.
 
 The seed is the first RXF image (docs/specs/architecture/seed.md):
-365 objects in walk order — the name tree (root, modules, Faces),
-the Impls, the Sources and Headers (the floor's OWN texts — 40
-units and 40 headers ship as payloads), the Binaries (the
-placeholder signatures this round; the floor's own compiler emits
-the real bytes in the self-host round).
+369 objects in walk order — the name tree (root, modules, Faces),
+the Impls (the scalar ones carry layout.width), the Sources and
+Headers (the floor's OWN texts — 40 units and 40 headers ship as
+payloads), the Binaries (the placeholder signatures this round;
+the floor's own compiler emits the real bytes in the self-host
+round), and the four section borders (core 224, original 176,
+state 144, temp 80 — round S1/B1).
 
-The builder lays every object with the tree words (bag/item/link
+    10|The builder lays every object with the tree words (bag/item/link
 rings from the parent links), the version words (head/current
 from the info fields), the code words on the Impls (source.text,
-binary pairs after the last word), and proves the answer with the
-floor's own reader: open finds the stamp, walk counts 365, find
+binary pairs after the last word), the layout words on the scalar
+Impls (layout.width, caps 5), the border words (weight, caps 6 —
+the extension byte), and proves the answer with the
+floor's own reader: open finds the stamp, walk counts 369, find
 resolves pymergetic.rxf.intrinsic.core.measure to its id, lookup
 answers every id, the source of measure reads back as its own
 unit's bytes.
 """
 
 from __future__ import annotations
+
+from collections.abc import Callable
 
 import pytest
 
@@ -47,7 +53,10 @@ C4_FACE_CURRENT = 0x04
 C4_IMPL_PREV = 0x08
 C4_IMPL_NEXT = 0x10
 C4_IMPL_BIND = 0x20
+C5_LAYOUT_WIDTH = 0x04  # types/object.h CAPS5_LAYOUT_WIDTH (language.md — the layout caps family)
 C6_BORDER_WEIGHT = 0x01
+C6_BORDER_RESERVE = 0x02
+C6_WORLD_END = 0x40
 C6_WORLD_MINT = 0x10
 C6_WORLD_SIZE = 0x08
 C6_MAGIC = 0x80
@@ -173,8 +182,16 @@ def real_binary_bytes_of(
     return bytes(code)
 
 
-def build_seed() -> tuple[bytearray, dict]:
-    """The seed band: 365 objects in walk order + the id→offset map."""
+def build_seed(
+    seal: Callable[[bytes], bytes] | None = None,
+) -> tuple[bytearray, dict]:
+    """The seed band: 369 objects in walk order + the id→offset map.
+
+    ``seal`` (round S1 — build_sample --lz4): a payload transform for
+    the Source and Header payloads — the sealed bytes ride the band
+    as the object's own payload (the length word names the sealed
+    length, the honest shape). None: the plain seed every test pins.
+    """
     entries = parse_seed()
     by_id = {e["id"]: e for e in entries}
     children: dict[int, list[dict]] = {}
@@ -191,18 +208,61 @@ def build_seed() -> tuple[bytearray, dict]:
         offsets[oid] = off
         return off
 
+    # the section borders (seed.md — The band of the seed): the
+    # temp border closes the walk, world.end names it
+    borders = [e for e in entries if e["kind"] == "border"]
+    by_section = {parse_info(e["info"])["band.border.weight"]: e for e in borders}
+    core_border = by_section[224]
+    original_border = by_section[176]
+    state_border = by_section[144]
+    temp_border = by_section[80]
+    world_end = temp_border["id"]  # the LAST border (groups.md — the world words)
+
     # first pass: compute the tree rings (item prev/next per parent)
     # and the edition rings per face
     item_ring: dict[int, tuple[int, int]] = {}  # id -> (prev_id, next_id)
     for parent, kids in children.items():
-        ids = [k["id"] for k in kids if k["kind"] in ("module", "face", "arch")]
+        ids = [
+            k["id"]
+            for k in kids
+            if k["kind"] in ("module", "face", "arch", "impl", "border")
+        ]
         for i, kid in enumerate(ids):
             prev_k = ids[(i - 1) % len(ids)] if len(ids) > 1 else kid
             next_k = ids[(i + 1) % len(ids)] if len(ids) > 1 else kid
             item_ring[kid] = (prev_k, next_k)
 
-    # second pass: lay every object in id (walk) order
-    for e in sorted(entries, key=lambda x: x["id"]):
+    # second pass: lay every object in the BAND's walk order — the
+    # section order (seed.md — The band of the seed): the root border
+    # first, then the core border opening the catalog, the catalog
+    # (modules, Faces, arches, Impls, Sources, Headers), the original
+    # border opening the binaries, the binaries, the state border (the
+    # state section ships empty), the temp border closing the walk.
+    # The IDS stay the tree's walk ids (the borders are 365..368);
+    # the band's byte order is the section order — the index pairs
+    # (band.save) map every id to its offset, so the two orders may
+    # differ.
+    section_order = sorted(
+        (e for e in entries if e["kind"] != "border"),
+        key=lambda x: x["id"],
+    )
+    core_at = 1  # the core border lands right after the root
+    original_at = core_at + sum(
+        1 for e in section_order if e["id"] != 0 and e["kind"] != "binary"
+    )
+    state_at = original_at + sum(1 for e in section_order if e["kind"] == "binary")
+    lay_order: list[dict] = []
+    for i, e in enumerate(section_order):
+        lay_order.append(e)
+        if i == core_at - 1:
+            lay_order.append(core_border)
+        elif i == original_at - 1:
+            lay_order.append(original_border)
+        elif i == state_at - 1:
+            lay_order.append(state_border)
+            lay_order.append(temp_border)  # the closing border, right behind
+
+    for e in lay_order:
         oid = e["id"]
         kind = e["kind"]
         info = parse_info(e["info"])
@@ -216,11 +276,12 @@ def build_seed() -> tuple[bytearray, dict]:
                 (2, 0x20, 0),  # index.count (filled by save)
                 (2, 0x40, 0),  # index.prev
                 (2, 0x80, 0),  # index.next
-                (3, C3_BAG_HEAD, 1),  # pymergetic
-                (3, C3_BAG_COUNT, 1),
+                (3, C3_BAG_HEAD, 1),  # pymergetic — the first child
+                (3, C3_BAG_COUNT, 5),  # pymergetic + the four section borders
                 (6, C6_BORDER_WEIGHT, 255),
-                (6, C6_WORLD_MINT, 365),
+                (6, C6_WORLD_MINT, 369),
                 (6, C6_WORLD_SIZE, 0),
+                (6, C6_WORLD_END, world_end),
                 (6, C6_MAGIC, MAGIC),
             ]
             payload = bytes(512 * 16)  # the index table room
@@ -236,7 +297,7 @@ def build_seed() -> tuple[bytearray, dict]:
         words: list[tuple[int, int, int]] = [(2, C2_ME, oid)]
         pairs = b""
 
-        if kind in ("module", "face", "arch"):
+        if kind in ("module", "face", "arch", "border"):
             prev_id, next_id = item_ring[oid]
             words += [
                 (3, C3_ITEM_PREV, prev_id),
@@ -249,6 +310,14 @@ def build_seed() -> tuple[bytearray, dict]:
                 (3, C3_BAG_HEAD, kid_ids[0] if kid_ids else 0),
                 (3, C3_BAG_COUNT, len(kid_ids)),
             ]
+            if kind == "border":
+                # the border shape (groups.md): the border family only —
+                # the weight word rides caps 6 (the extension byte);
+                # the root's own border shape minus world/magic
+                words += [
+                    (6, C6_BORDER_WEIGHT, info["band.border.weight"]),
+                    (6, C6_BORDER_RESERVE, 0),
+                ]
             if kind == "face":
                 # the version words (version.md — Faces carry version.face.*):
                 # head/count/current — the current names the live Impl
@@ -272,6 +341,11 @@ def build_seed() -> tuple[bytearray, dict]:
                 (4, C4_IMPL_NEXT, oid),
                 (4, C4_IMPL_BIND, face_id),
             ]
+            # the layout word (round S1 — language.md's layout caps family):
+            # a scalar type Impl carries its width; the struct-ish catalog
+            # Impls carry none (their layout is the catalog question)
+            if "layout.width" in info:
+                words.append((5, C5_LAYOUT_WIDTH, info["layout.width"]))
             # the code words: source.text + include.count + binary.count
             src_kids = [k for k in children.get(oid, []) if k["kind"] == "source"]
             hdr_kids = [k for k in children.get(oid, []) if k["kind"] == "header"]
@@ -343,6 +417,12 @@ def build_seed() -> tuple[bytearray, dict]:
                 if real is not None:
                     data = real
             if data:
+                # the seal (round S1): Source and Header payloads may
+                # ride sealed (the S1 LZ4 seal — intrinsics.md); the
+                # binaries keep their machine bytes (sealed code is a
+                # later round's loader law)
+                if seal is not None and kind in ("source", "header"):
+                    data = seal(data)
                 # rebuild the object with the payload: the payload length is
                 # a PREFIX field (payload.short/long on caps 1) — make_leaf
                 # writes it; re-lay over the bare object
@@ -404,15 +484,16 @@ def make_leaf(
 
 @pytest.fixture()
 def seed() -> tuple[bytearray, dict]:
-    """The built seed band: 365 objects, saved (the pairs follow the walk)."""
+    """The built seed band: 369 objects, saved (the pairs follow the walk)."""
     band, offsets = build_seed()
     bb = bytearray(band)
     assert band_save(bb, len(bb)) is True
     return bb, offsets
 
 
-def test_the_seed_holds_365_objects() -> None:
-    """seed.md: 93 named objects, 72 Impls, 80 Sources and Headers, 120 Binaries."""
+def test_the_seed_holds_369_objects() -> None:
+    """seed.md: 93 named objects, 72 Impls, 80 Sources and Headers, 120
+    Binaries, 4 section borders — 369 objects (round S1/B1)."""
     entries = parse_seed()
     from collections import Counter
 
@@ -425,7 +506,8 @@ def test_the_seed_holds_365_objects() -> None:
     assert kinds["header"] == 40
     assert kinds["binary"] == 120
     assert kinds["arch"] == 3
-    assert len(entries) == 365
+    assert kinds["border"] == 4
+    assert len(entries) == 369
 
 
 def test_open_answers_the_world_words(seed: tuple[bytearray, dict]) -> None:
@@ -433,17 +515,17 @@ def test_open_answers_the_world_words(seed: tuple[bytearray, dict]) -> None:
     opened = band_open(bb)
     assert isinstance(opened, dict)
     assert opened["root_off"] == 0
-    assert opened["world_mint"] == 365
+    assert opened["world_mint"] == 369
     assert opened["world_size"] == len(bb)
     assert opened["border_weight"] == 255
 
 
 def test_the_walk_counts_every_object(seed: tuple[bytearray, dict]) -> None:
-    """The band opens and walks: 365 steps, gate to gate."""
+    """The band opens and walks: 369 steps, gate to gate."""
     bb, _ = seed
     steps = band_walk(bb, len(bb))
     assert isinstance(steps, list)
-    assert len(steps) == 365
+    assert len(steps) == 369
 
 
 def test_find_resolves_the_doors(seed: tuple[bytearray, dict]) -> None:
@@ -526,6 +608,110 @@ def test_the_binaries_name_their_archs(seed: tuple[bytearray, dict]) -> None:
         info = parse_info(b["info"])
         assert word_get(bb, off, 7, C7_BINARY_ARCH) == info["arch"]
         assert word_get(bb, off, 7, C7_EDITION_BIND) == b["parent"]
+
+
+def test_the_scalar_impls_carry_their_widths(seed: tuple[bytearray, dict]) -> None:
+    """Round S1 (language.md — the layout caps family): every scalar
+    type Impl carries layout.width (caps 5 bit 2) with its width in
+    bytes; the struct-ish catalog Impls carry NO layout words — their
+    layout is the catalog question, not a width."""
+    bb, _ = seed
+    entries = parse_seed()
+    scalars = 0
+    for e in [x for x in entries if x["kind"] == "impl"]:
+        info = parse_info(e["info"])
+        off = lookup(bb, e["id"])
+        if "layout.width" in info:
+            assert word_get(bb, off, 5, C5_LAYOUT_WIDTH) == info["layout.width"], (
+                f"impl {e['id']} does not carry its layout.width"
+            )
+            scalars += 1
+        else:
+            # the catalog Impls: no layout word may ride caps 5
+            assert word_get(bb, off, 5, C5_LAYOUT_WIDTH) is None, (
+                f"catalog impl {e['id']} carries a layout word"
+            )
+    assert scalars == 11  # u8..u64, i8..i64, f32, f64, bool
+
+
+def test_the_sections_exist_as_borders(seed: tuple[bytearray, dict]) -> None:
+    """Round B1 (seed.md — The band of the seed): the five sections stand
+    as border objects in walk order — root 255 first, then core 224,
+    original 176, state 144, temp 80 as the closing border; every border
+    carries its weight word (caps 6, the extension byte) and hangs in
+    the tree as a child of the root."""
+    bb, _ = seed
+    entries = parse_seed()
+    borders = [e for e in entries if e["kind"] == "border"]
+    by_id = {e["id"]: e for e in entries}
+    assert [e["id"] for e in borders] == [365, 366, 367, 368]  # walk order
+    for e in borders:
+        info = parse_info(e["info"])
+        off = lookup(bb, e["id"])
+        assert off is not None
+        assert word_get(bb, off, 6, C6_BORDER_WEIGHT) == info["band.border.weight"]
+        assert word_get(bb, off, 3, C3_LINK_PARENT) == 0  # a child of the root
+        assert by_id[e["id"]]["parent"] == 0
+        # the border's own name answers find (it hangs in the name tree)
+        assert find(bb, e["name"].encode()) == off
+
+
+def test_the_objects_land_in_their_sections(seed: tuple[bytearray, dict]) -> None:
+    """The walk names every object's section from the border weights
+    (seed.md's five): the root section before the core border, core
+    before the original border, original before the state border,
+    state before the temp border — the viewer's section arithmetic
+    mirrors the C alloc/of() door (tests/rxf_c/living_band.c pins
+    of(200) = 176)."""
+    from tools.viewer.graph import section_of_weight
+
+    bb, _offsets = seed
+    entries = parse_seed()
+    by_id = {e["id"]: e for e in entries}
+    # the band's WALK order (byte order — the viewer's section wiring
+    # reads the borders in this order): root, core border, catalog,
+    # original border, binaries, state border, temp border
+    walk = band_walk(bb, len(bb))
+    assert isinstance(walk, list)
+    section = "root"
+    seen: dict[str, list[int]] = {}
+    for step in walk:
+        oid = int(step["id"])
+        e = by_id[oid]
+        if e["kind"] == "border":
+            weight = parse_info(e["info"])["band.border.weight"]
+            section = section_of_weight(weight)
+        seen.setdefault(section, []).append(oid)
+    assert seen["root"] == [0]  # only the root itself
+    assert seen["core"][0] == 365  # the core border opens the core section
+    assert seen["core"][-1] == 244  # the last Header closes the catalog
+    assert seen["original"][0] == 366
+    assert seen["original"][-1] == 364  # the last Binary
+    assert seen["state"] == [367]  # the border alone: state ships empty
+    assert seen["temp"] == [368]  # the closing border
+    assert len(seen["core"]) == 1 + 244  # the border + the catalog
+    assert len(seen["original"]) == 1 + 120  # the border + the 120 binaries
+    # the C law mirror: the border weights land the objects in the five
+    # sections (the of() door's arithmetic — living_band.c proves the C side)
+    assert [section_of_weight(w) for w in (255, 224, 176, 144, 80)] == [
+        "root", "core", "original", "state", "temp",
+    ]
+    assert section_of_weight(200) == "original"  # of(200) = 176, the C answer
+
+
+def test_world_end_names_the_temp_border(seed: tuple[bytearray, dict]) -> None:
+    """groups.md — the world words: world.end names the id of the LAST
+    border (the closing one). The temp border (80, the lightest) closes
+    the seed's walk."""
+    bb, _ = seed
+    opened = band_open(bb)
+    assert isinstance(opened, dict)
+    # the root's own word: caps 6 bit 6
+    assert word_get(bb, 0, 6, C6_WORLD_END) == 368
+    temp_off = lookup(bb, 368)
+    assert temp_off is not None
+    assert word_get(bb, temp_off, 6, C6_BORDER_WEIGHT) == 80
+    assert opened["world_end"] == 368
 
 
 def test_the_seed_ships_real_binaries() -> None:
