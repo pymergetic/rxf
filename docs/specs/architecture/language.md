@@ -13,7 +13,7 @@ object dumps in this page are the lowering.
 
 ## The surface
 
-```
+```rx
 """Echo: bounce a packet back to where it came from."""
 
 from pymergetic.rxf.types import uint16_t, uint32_t

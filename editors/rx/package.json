@@ -1,0 +1,27 @@
+{
+  "name": "rx",
+  "displayName": "RX (.rx)",
+  "description": "The one language of the RXF band: it looks and behaves like Python, it is typed like C++ (docs/specs/architecture/language.md).",
+  "version": "0.1.0",
+  "publisher": "pymergetic",
+  "license": "LicenseRef-PolyForm-Noncommercial-1.0.0",
+  "engines": { "vscode": "^1.60.0" },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [
+      {
+        "id": "rx",
+        "aliases": ["RX", "rx"],
+        "extensions": [".rx"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "rx",
+        "scopeName": "source.rx",
+        "path": "./rx.tmLanguage.json"
+      }
+    ]
+  }
+}

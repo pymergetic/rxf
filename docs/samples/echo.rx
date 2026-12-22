@@ -33,7 +33,7 @@ class Echo:
         p.src = p.dst
         p.dst = tmp
 
-    def Option<Packet> handle(Echo self, Packet p):
+    def Option<Packet> handle(Echo self, Packet p) recursion none:
         def uint32_t span(Packet q):
             return q.dst - q.src
         self.stats.seen += 1
@@ -53,6 +53,8 @@ def Packet duplicate(Packet p):
     return q
 
 def uint16_t length_of(Packet p):
+    if p.length > 65535:
+        refuse TooLong
     return p.length
 
 fn<uint16_t(Packet)> measure = length_of

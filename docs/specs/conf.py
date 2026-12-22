@@ -7,9 +7,15 @@ project = "RXF"
 author = "pymergetic"
 copyright = "2026, pymergetic"  # noqa: A001 - Sphinx owns this name
 
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "_ext"))
+
 extensions = [
     "myst_parser",
     "sphinx.ext.intersphinx",
+    "rx_lexer",
 ]
 
 myst_enable_extensions = [
