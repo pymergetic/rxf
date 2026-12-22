@@ -106,9 +106,12 @@ answers the next call; the steps never change ({doc}`code` — Run).
 ## The naming law
 
 One scheme everywhere — module paths, caps families, the language's own
-vocabulary. **Read outside, reader inside**: a path names what you see
-(the door you walk through); a caps family names what the reader does
-with the words it finds.
+vocabulary. **Every reader sees the same names, inner and outer alike**:
+the C seat, the runner, the console, the browser page — none has a
+private spelling of anything. The band is the single source (the
+one-format-two-readers law: readers never drift), and the names are part
+of it: a path read in Python is the path the runner resolves, is the
+path printed in a refusal word.
 
 | thing | law | example |
 |---|---|---|
