@@ -134,21 +134,36 @@ def real_binary_bytes_of(
     reads (round 12a — seed.md's self-host law). None when the unit
     is outside today's subset: the seed keeps the signature.
 
-    The bridge: a calling unit resolves through the alias table at
-    run time (code.md); the seed's placeholder binaries carry no
-    table yet — the honest bytes are the units whose bodies the
-    compiler emits whole (no calls or a resolved stand-in)."""
+    The registries (round 12b/12c): the bridge stands in for the
+    alias-table resolution (the seed's binaries carry the slot
+    tables as Impl metadata — code.md; the run-time resolution is
+    the flow rounds'), the member offsets and the type sizes are
+    the layout_t truth the header walk spells."""
     from pymergetic.rxf.intrinsic.compiler import emit as compiler_emit
 
     arch = info.get("arch", 0)
     src = source_bytes_of(impl_id, entries, by_id)
     if not src:
         return None
+
+    def bridge(_slot: int, *_args: int) -> int:
+        return 0  # the alias-table stand-in: resolution is run time
+
+    members = {
+        "total_len": 192,
+        "payload_bytes": 152,
+        "payload_off": 144,
+        "size_off": 0,
+        "prefix_len": 0,
+        "words_start": 0,
+    }
+    types = {"pymergetic_rxf_intrinsic_core_layout_t": 208}
+
     try:
         if arch == ARCH_X86_64:
-            code = compiler_emit(src, 40)
+            code = compiler_emit(src, 40, bridge, members, types)
         elif arch == ARCH_AARCH64:
-            code = compiler_emit(src, 41)
+            code = compiler_emit(src, 41, bridge, members, types)
         else:
             return None  # wasm32: the module form is a later round's payload law
     except Exception:  # noqa: BLE001 — the subset law: outside units keep the signature
