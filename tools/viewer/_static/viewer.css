@@ -426,3 +426,53 @@ html, body {
 .tip .t1 { font-family: var(--mono); font-weight: 700; }
 .tip .t2 { color: var(--ink-2); font-family: var(--mono); font-size: 10px; }
 .tip .t3 { color: var(--caps-fam-type); font-family: var(--mono); font-size: 10px; }
+
+/* ---- the module tree pane -------------------------------------------------- */
+
+.tree-pane {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-2);
+  max-height: 40vh;
+  display: flex;
+  flex-direction: column;
+}
+.tree-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 9px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+}
+.tree-title { font-weight: 700; }
+.tree-bar label { color: var(--ink-2); cursor: pointer; display: flex; gap: 4px; align-items: center; }
+.tree {
+  overflow: auto;
+  padding: 4px 0;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.tree-node { /* one node: its row + its open branch */ }
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 6px;
+  padding-left: calc(6px + var(--depth, 0) * 14px);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tree-row:hover { background: var(--bg-hover, rgba(127,127,127,.12)); }
+.tree-row.sel { background: rgba(127,127,127,.18); outline: 1px solid var(--line); }
+.tree-toggle {
+  width: 12px;
+  color: var(--ink-2);
+  text-align: center;
+  flex: none;
+  user-select: none;
+}
+.tree-label { color: var(--fam, var(--ink-1)); font-weight: 600; }
+.tree-label.hit { background: #f5c518; color: #333; border-radius: 3px; padding: 0 3px; }
+.tree-branch { border-left: 1px solid var(--line); margin-left: 12px; }
+.tree .empty { color: var(--ink-2); padding: 8px 10px; font-size: 11px; }

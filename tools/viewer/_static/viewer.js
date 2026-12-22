@@ -29,7 +29,9 @@
     search: "",
     hits: {},        // off -> true (the search matches)
     watch: false,
-    mtime: 0
+    mtime: 0,
+    openNodes: {},   // id -> true (the tree's open branches)
+    autocollapse: false
   };
 
   // ---- tiny helpers -------------------------------------------------------
@@ -96,6 +98,7 @@
       });
       state.sel = null;
       state.hits = {};
+      state.openNodes = {};
       state.zoomedSection = null;
       state.mode = "grid";
       getJSON("/api/band/" + i + "/mtime").then(function (m) { state.mtime = m.mtime; });
@@ -381,6 +384,21 @@
   function select(o, node) {
     state.sel = o;
     hideTip();
+    // the tree law: selecting opens the node's branch; with autocollapse
+    // every other branch closes — the selected node's PARENT CHAIN stays
+    // open so the selection is visible, the node itself opens its kids
+    if (o.id !== null && o.id !== undefined) {
+      if (state.autocollapse) {
+        state.openNodes = {};
+        var cur = o;
+        while (cur) {
+          state.openNodes[cur.id] = true;
+          cur = cur.parent !== null && cur.parent !== undefined ? state.by_id[cur.parent] : null;
+        }
+      }
+      state.openNodes[o.id] = true;
+      renderTree();
+    }
     var detail = $("detail");
     detail.innerHTML = "";
     detail.appendChild(el("h2", null, o.display || o.kind));
@@ -654,6 +672,64 @@
     renderSections();
     renderStrip();
     renderCrumbs();
+    renderTree();
+  }
+
+  // ---- the module tree ---------------------------------------------------------------
+
+  function renderTree() {
+    var root = $("tree");
+    root.innerHTML = "";
+    var g = state.graph;
+    if (!g || !g.objects.length) {
+      root.appendChild(el("div", "empty", "no band loaded"));
+      return;
+    }
+    var treeRoot = g.objects.find(function (o) { return o.kind === "root"; });
+    if (!treeRoot) {
+      root.appendChild(el("div", "empty", "no root object"));
+      return;
+    }
+    root.appendChild(treeNode(treeRoot, 0));
+  }
+
+  function treeNode(o, depth) {
+    var node = el("div", "tree-node");
+    node.style.setProperty("--depth", depth);
+    var row = el("div", "tree-row");
+    var kids = (o.children || []).map(function (cid) { return state.by_id[cid]; })
+      .filter(Boolean);
+    var open = !!(state.openNodes[o.id] || (state.autocollapse && false));
+    // under autocollapse the selected branch stays open (select() sets it);
+    // everything else renders collapsed unless explicitly opened
+    var toggle = el("span", "tree-toggle", kids.length ? (open ? "▾" : "▸") : "·");
+    row.appendChild(toggle);
+    var label = el("span", "tree-label", o.display || o.kind);
+    label.style.setProperty("--fam", famColor(o.family));
+    if (state.sel && state.sel.id === o.id) row.classList.add("sel");
+    if (state.hits[o.off]) label.classList.add("hit");
+    row.appendChild(label);
+    if (kids.length) {
+      row.classList.add("has-kids");
+      row.addEventListener("click", function (ev) {
+        if (ev.target === toggle) {
+          if (state.openNodes[o.id]) delete state.openNodes[o.id];
+          else state.openNodes[o.id] = true;
+          renderTree();
+        } else {
+          select(o, row);
+        }
+      });
+    } else {
+      row.addEventListener("click", function () { select(o, row); });
+    }
+    node.appendChild(row);
+    if (open && kids.length) {
+      var branch = el("div", "tree-branch");
+      kids.forEach(function (kid) { branch.appendChild(treeNode(kid, depth + 1)); });
+      node.appendChild(branch);
+    }
+    return node;
   }
 
   // ---- the wiring --------------------------------------------------------------------------
@@ -681,6 +757,17 @@
   });
 
   $("watch").addEventListener("change", function () { state.watch = this.checked; });
+  $("autocollapse").addEventListener("change", function () {
+    state.autocollapse = this.checked;
+    if (state.autocollapse) {
+      // close behind: only the selected node's branch survives
+      state.openNodes = {};
+      if (state.sel && state.sel.id !== null && state.sel.id !== undefined) {
+        state.openNodes[state.sel.id] = true;
+      }
+    }
+    renderTree();
+  });
 
   $("sections").addEventListener("scroll", updateViewport);
   window.addEventListener("resize", function () { renderStrip(); });
