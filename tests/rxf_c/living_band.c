@@ -10,9 +10,7 @@
  * tests/test_rxf_living_band.py in C11.
  */
 
-#include "pymergetic/rxf/intrinsic/alloc/__init__.h"
 #include "pymergetic/rxf/intrinsic/alloc/compact.h"
-#include "pymergetic/rxf/intrinsic/alloc/free.h"
 #include "pymergetic/rxf/intrinsic/alloc/make.h"
 #include "pymergetic/rxf/intrinsic/alloc/of.h"
 #include "pymergetic/rxf/intrinsic/band/__init__.h"

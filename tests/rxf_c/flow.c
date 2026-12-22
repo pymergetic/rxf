@@ -8,7 +8,6 @@
  * Built and run by tests/test_rxf_flow_c.py in C11 and C++20.
  */
 
-#include "pymergetic/rxf/intrinsic/flow/__init__.h"
 #include "pymergetic/rxf/intrinsic/flow/compose.h"
 #include "pymergetic/rxf/intrinsic/flow/run.h"
 #include "pymergetic/rxf/intrinsic/flow/step.h"

@@ -15,7 +15,6 @@
 
 #include "pymergetic/rxf/intrinsic/band/save.h"
 #include "pymergetic/rxf/intrinsic/band/write.h"
-#include "pymergetic/rxf/intrinsic/core/__init__.h"
 #include "pymergetic/rxf/intrinsic/core/make.h"
 #include "pymergetic/rxf/intrinsic/edition/make.h"
 #include "pymergetic/rxf/intrinsic/edition/move.h"

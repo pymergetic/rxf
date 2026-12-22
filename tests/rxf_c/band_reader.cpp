@@ -12,7 +12,6 @@
 #include "pymergetic/rxf/intrinsic/band/walk.h"
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
 #include "pymergetic/rxf/intrinsic/core/find.h"
-#include "pymergetic/rxf/types/object.h"
 
 #include <cstdint>
 #include <cstdio>

@@ -14,7 +14,6 @@
 #include "pymergetic/rxf/intrinsic/core/find.h"
 #include "pymergetic/rxf/intrinsic/core/make.h"
 #include "pymergetic/rxf/intrinsic/index/lookup.h"
-#include "pymergetic/rxf/types/object.h"
 
 #include <cstdint>
 #include <cstdio>
