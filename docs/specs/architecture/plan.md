@@ -7,10 +7,12 @@ subset with loops and byte paths, the call through slots with the
 alias-table law), and the living band (edition make/move/release,
 run make/park/resume/grow/release, alloc make/free/compact/of,
 compress pack/unpack — the LZ4 block pair with the seal). Every
-cluster is real units, proved on all four seats: C11, C++20,
-nanobind, python. The next rounds grow the compiler toward the
-self-host (multi-function units, the band-side compile) and the
-cross-emit (aarch64, wasm32).
+cluster is real units, proved on all five seats: C11, C++20,
+nanobind, python, rust (bindgen over the C faces — the crate at
+the package root, its proof `cargo test`, held by the suite's
+bridge `tests/test_rxf_rust.py`). The next rounds grow the
+compiler toward the self-host (multi-function units, the
+band-side compile) and the cross-emit (aarch64, wasm32).
 ```
 
 The old tree (arena/, object/, ids/, core.cpython-*.so …) belongs to an

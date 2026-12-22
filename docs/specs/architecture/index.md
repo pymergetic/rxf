@@ -10,6 +10,11 @@ named object, its first Impl, and the binaries of the functions.
 {doc}`code` is how a function Impl holds source, headers and those
 binaries, and how those texts sit on a filesystem.
 
+The floor is proved on five seats — C11, C++20, nanobind, python
+and rust — each building the same units from the same headers and
+answering the same tour ({doc}`module-layout` holds the spelling
+law of every seat).
+
 ```{toctree}
 :hidden:
 
@@ -21,4 +26,5 @@ flow
 language
 module-layout
 plan
+rust-seat
 ```

@@ -1,0 +1,171 @@
+//! The safe face of the rust seat: thin wrappers over the raw
+//! FFI, one per door this round proves.
+//!
+//! THE ERROR-MAPPING LAW (crate root, spelled once here): the
+//! floor's doors answer the house convention — 0 on success, -1
+//! on refusal. The safe face maps that onto `Result`:
+//!
+//! * `0` → `Ok(..)`
+//! * `-1` → `Err(BandError { door, word })` — `door` is the C
+//!   door's path spelling (`pymergetic.rxf.intrinsic.band.open`),
+//!   `word` the refusal word where the API answers one
+//!   (lower/print: the construct word; the rest: 0).
+//!
+//! Wrappers wrap, they never invent: every wrapper calls exactly
+//! one C door. No wrapper re-tells a walk the floor already owns
+//! (the header walk lives in `core/__init__.h` and is reached
+//! through the doors — measure, word_get, len_get, bytes_get).
+//!
+//! THE WRAPPED SET (this round's cut — enough for the tour proof,
+//! not all 47 doors; the wrapper-pin test in tests/ffi_sync.rs
+//! holds the list):
+//!
+//! * core: measure, find, word_get, word_set, len_get, bytes_get,
+//!   bytes_set, make (measure+write as one step)
+//! * band: open, walk, write, save
+//! * flow: lower, print (+print_into), run (the runner loop),
+//!   run_of (the whole-program door — round 15's law: alias
+//!   pairs, no stand-in), value_make, value_word +
+//!   value_word_write (the payload word of an id), compose
+//! * index: lookup, mint
+//! * bootstrap: setup (the save: pairs + freeze)
+//!
+//! TODO (the doors not wrapped this round): core init/call_live/
+//! call_pin/call_unpin, index next/build_collect/drop (drop has
+//! no C unit yet), bootstrap pack/pack_seated/unpack/seat_scan/
+//! setup_arch, compiler lex/parse/emit/compile/link, flow step/
+//! run_arch, edition make/move/release, alloc make/free/compact/
+//! of, compress pack/unpack, run make/park/resume/grow/release,
+//! op word_*/field_*/value_copy (the direct C calls — the runner
+//! reaches them through the band's binaries).
+
+use crate::rxf::ffi;
+
+/// The door path of a refusal — the C face's spelling, e.g.
+/// `pymergetic.rxf.intrinsic.band.open`.
+pub type Door = &'static str;
+
+/// A band error: a door refused.
+///
+/// The word carries the refusal word where the API answers one
+/// (lower's construct words, print's shape/stream/room words);
+/// 0 where the door refuses without a word.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BandError {
+    /// The C door that refused, by path spelling.
+    pub door: Door,
+    /// The refusal word where the door answers one; 0 otherwise.
+    pub word: u64,
+}
+
+impl std::fmt::Display for BandError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} refused", self.door)?;
+        if self.word != 0 {
+            write!(f, " (word {})", self.word)?;
+        }
+        Ok(())
+    }
+}
+
+impl std::error::Error for BandError {}
+
+/// `BandError::Refused` spelled short — the house convention is
+/// 0/-1; the wrappers answer `Result<_, BandError>`.
+pub type BandResult<T> = Result<T, BandError>;
+
+/// Refuse shorthand: a door answered -1.
+fn refused<T>(door: Door, word: u64) -> BandResult<T> {
+    Err(BandError { door, word })
+}
+
+/// A word place: (caps byte k, bit) names the word (bit-map.md).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Word {
+    /// Which caps byte (1..7).
+    pub caps_k: u8,
+    /// Which bit of it.
+    pub bit: u8,
+}
+
+/// The length fields (len_get.h): size, payload, trash, name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LenWhich {
+    Size,
+    Payload,
+    Trash,
+    Name,
+}
+
+impl From<LenWhich> for ffi::pymergetic_rxf_intrinsic_core_len_which_t {
+    fn from(w: LenWhich) -> Self {
+        match w {
+            LenWhich::Size => ffi::pymergetic_rxf_intrinsic_core_len_which_t_pymergetic_rxf_intrinsic_core_len_size,
+            LenWhich::Payload => ffi::pymergetic_rxf_intrinsic_core_len_which_t_pymergetic_rxf_intrinsic_core_len_payload,
+            LenWhich::Trash => ffi::pymergetic_rxf_intrinsic_core_len_which_t_pymergetic_rxf_intrinsic_core_len_trash,
+            LenWhich::Name => ffi::pymergetic_rxf_intrinsic_core_len_which_t_pymergetic_rxf_intrinsic_core_len_name,
+        }
+    }
+}
+
+/// The byte ranges (bytes_get.h): payload, name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BytesWhich {
+    Payload,
+    Name,
+}
+
+impl BytesWhich {
+    fn raw(self) -> ffi::pymergetic_rxf_intrinsic_core_bytes_which_t {
+        match self {
+            BytesWhich::Payload => ffi::pymergetic_rxf_intrinsic_core_bytes_which_t_pymergetic_rxf_intrinsic_core_bytes_payload,
+            BytesWhich::Name => ffi::pymergetic_rxf_intrinsic_core_bytes_which_t_pymergetic_rxf_intrinsic_core_bytes_name,
+        }
+    }
+
+    fn raw_set(self) -> ffi::pymergetic_rxf_intrinsic_core_bytes_set_which_t {
+        match self {
+            BytesWhich::Payload => ffi::pymergetic_rxf_intrinsic_core_bytes_set_which_t_pymergetic_rxf_intrinsic_core_bytes_set_payload,
+            BytesWhich::Name => ffi::pymergetic_rxf_intrinsic_core_bytes_set_which_t_pymergetic_rxf_intrinsic_core_bytes_set_name,
+        }
+    }
+}
+
+/// The opened band (band/__init__.h): the world words.
+#[derive(Debug, Clone, Copy)]
+pub struct Opened {
+    /// The offset of the root: always 0 (the root is the band's start).
+    pub root_off: usize,
+    /// band.world.offset: where the loader put the band.
+    pub world_offset: u64,
+    /// band.world.size: the size of the band in bytes.
+    pub world_size: u64,
+    /// band.world.mint: the next fresh id.
+    pub world_mint: u64,
+    /// band.world.end: the id of the last border.
+    pub world_end: u64,
+    /// border.weight of the root: the highest.
+    pub border_weight: u64,
+}
+
+/// One walk step (band/walk.h): where the object stands, its size, its id.
+#[derive(Debug, Clone, Copy)]
+pub struct Walked {
+    /// The band offset of the object's gate.
+    pub off: usize,
+    /// Its size, gate to end, padded.
+    pub len: usize,
+    /// identity.me, when the object carries it.
+    pub id: Option<u64>,
+}
+
+/// The band tour: every door the rust seat proves, one wrapper per door.
+pub mod band;
+/// The bootstrap doors — setup (the save: pairs + freeze).
+pub mod bootstrap;
+/// The object doors (core) — measure, words, bytes, find, make.
+pub mod core;
+/// The flow doors — lower, print, run, run_of, value, compose.
+pub mod flow;
+/// The id & index doors — lookup, mint.
+pub mod index;

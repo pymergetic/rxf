@@ -1,0 +1,20 @@
+[package]
+name = "pymergetic-rxf"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "rxf: the rust seat — bindgen-generated FFI over the same C faces the C11/C++20/nanobind seats build, plus the thin safe wrappers of the core, band and flow doors"
+
+[lib]
+name = "pymergetic_rxf"
+path = "src/lib.rs"
+crate-type = ["rlib"]
+
+[dependencies]
+
+[build-dependencies]
+bindgen = "0.72"
+cc = "1"
+
+[profile.release]
+panic = "abort"

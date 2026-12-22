@@ -21,6 +21,7 @@ The path is the name. A module is the folder `src/pymergetic/rxf/<path>/`, and e
 | C name | `pymergetic_rxf_<path with underscores>_<name>` | `pymergetic_rxf_object_words_header_caps_1_t` |
 | C macro | the same, upper case | `PYMERGETIC_RXF_ARENA_REGISTER_WEIGHT` |
 | C++ namespace | `pymergetic::rxf::<path with ::>` | `pymergetic::rxf::object::words::header::caps` |
+| rust module | `pymergetic_rxf::<path with ::>` (the fifth seat: bindgen over the C faces, safe wrappers under `src/pymergetic/rxf/rs/`) | `pymergetic_rxf::rxf::intrinsic::core` |
 
 A file of a folder takes the name of the folder, not of the file: `object/form.h` declares `pymergetic_rxf_object_form_*`
 and its C++ view lives in `pymergetic::rxf::object::form`. A door reads as its path
