@@ -42,8 +42,6 @@
 #ifndef PYMERGETIC_RXF_INTRINSIC_FLOW_RUN_H
 #define PYMERGETIC_RXF_INTRINSIC_FLOW_RUN_H
 
-#include "pymergetic/rxf/intrinsic/flow/__init__.h"
-
 #include <stddef.h>
 #include <stdint.h>
 

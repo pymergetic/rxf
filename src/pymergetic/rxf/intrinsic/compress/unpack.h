@@ -15,8 +15,6 @@
 #ifndef PYMERGETIC_RXF_INTRINSIC_COMPRESS_UNPACK_H
 #define PYMERGETIC_RXF_INTRINSIC_COMPRESS_UNPACK_H
 
-#include "pymergetic/rxf/intrinsic/compress/__init__.h"
-
 #include <stddef.h>
 #include <stdint.h>
 

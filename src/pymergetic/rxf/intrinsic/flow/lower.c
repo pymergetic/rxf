@@ -29,6 +29,7 @@
  * run's last_word law).
  */
 #include "pymergetic/rxf/intrinsic/flow/lower.h"
+#include "pymergetic/rxf/intrinsic/flow/__init__.h"
 
 #include "pymergetic/rxf/intrinsic/band/write.h"
 #include "pymergetic/rxf/intrinsic/core/__init__.h"

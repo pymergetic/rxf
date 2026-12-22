@@ -13,8 +13,6 @@
 #ifndef PYMERGETIC_RXF_INTRINSIC_INDEX_LOOKUP_H
 #define PYMERGETIC_RXF_INTRINSIC_INDEX_LOOKUP_H
 
-#include "pymergetic/rxf/intrinsic/index/__init__.h"
-
 #include <stddef.h>
 #include <stdint.h>
 

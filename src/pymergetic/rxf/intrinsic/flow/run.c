@@ -10,6 +10,8 @@
  */
 #include "pymergetic/rxf/intrinsic/flow/run.h"
 
+#include "pymergetic/rxf/intrinsic/flow/__init__.h"
+
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
 #include "pymergetic/rxf/intrinsic/flow/step.h"
 #include "pymergetic/rxf/intrinsic/index/lookup.h"

@@ -20,8 +20,6 @@
 #ifndef PYMERGETIC_RXF_INTRINSIC_COMPILER_COMPILE_H
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_COMPILE_H
 
-#include "pymergetic/rxf/intrinsic/compiler/__init__.h"
-
 #include <stddef.h>
 #include <stdint.h>
 

@@ -30,7 +30,6 @@
 #ifndef PYMERGETIC_RXF_INTRINSIC_COMPILER_LINK_H
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_LINK_H
 
-#include "pymergetic/rxf/intrinsic/compiler/__init__.h"
 #include "pymergetic/rxf/intrinsic/compiler/emit.h"
 
 #include <stddef.h>

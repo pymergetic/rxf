@@ -8,6 +8,7 @@
  * — print.h).
  */
 #include "pymergetic/rxf/intrinsic/flow/print.h"
+#include "pymergetic/rxf/intrinsic/flow/__init__.h"
 
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
 #include "pymergetic/rxf/intrinsic/core/bytes_get.h"
