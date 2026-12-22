@@ -33,9 +33,12 @@
  * comparisons (== != < > <= >=), byte loads and stores through
  * `name[expr]` (a pointer is a u64), the arithmetic of round 1
  * (+ - *) over parameters, locals and numbers, and return with
- * or without a value. Later rounds grow the subset; the emit for
- * x86_64 is real machine code, aarch64 and wasm32 are the
- * cross-emit rounds to come.
+ * or without a value. Round 10 grows the subset to the struct
+ * shape of the real door bodies (see the NODE_MEMBER law below
+ * for the honesty cut): typedef-name locals, member reads, the
+ * cast to a door type and the bare call statement. Later rounds
+ * grow the subset further; the emit for x86_64 is real machine
+ * code, aarch64 and wasm32 are the cross-emit rounds to come.
  *
  * Naming (docs/specs/architecture/module-layout.md): the file is
  * the path — every name below carries the prefix of this folder.
@@ -80,6 +83,10 @@ typedef struct {
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_NODES 512u /* round 8: the seat's validation walk */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_STMTS 128u /* round 8: the seat carries 50+ statements */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_CALLS 8u    /* the unit calls at most this many slots */
+/* round 10: the distinct field names a unit reads — the core
+ * layout alone carries 20+ (total_len, header, payload_off, ...)
+ * and a door reads a few types, never many at once */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_MEMBERS 32u
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE 0xFFFFu
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_NONE 0xFFFFu
 
@@ -108,6 +115,20 @@ typedef struct {
  * address-of and the deref are value words like any other */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADDR 20u  /* &param or &local */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_DEREF 21u  /* *param or *local: a u64 load */
+/* round 10 (the struct round): the door bodies read struct
+ * VALUES of types the headers define (layout_t lay; lay.total_len).
+ * The compiler never reads the headers (code.md — the include
+ * list is Impl metadata, the unit text names the doors), so the
+ * byte offset of a field is KNOWLEDGE THE UNIT TEXT DOES NOT
+ * CARRY. The honest cut: the parser records the access
+ * symbolically — the MEMBER node names the base slot (param)
+ * and the field's index in the member-name table (number) — and
+ * the emitter REFUSES the kind (the default case): the binary
+ * must not bake a guessed offset (code.md — Binary: the bytes
+ * hold nothing the band cannot check). A later layout-aware
+ * round registers the offsets (beside the alias pairs, the same
+ * pinning law) and wires the load. */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MEMBER 22u      /* slot.field: a value read */
 
 /* the expression node: `param` doubles as the base slot index of
  * an INDEX_* node and the SLOT index of a CALL node; `number` is
@@ -131,6 +152,12 @@ typedef struct {
 /* round 7: a word store through a pointer parameter — *out = e;
  * `local` names the pointer's slot */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_PSTORE 6u  /* *IDENT = expr; */
+/* round 10 (the struct round): a bare call as a statement —
+ * name(args); — the answer is dropped (the door helpers answer
+ * status ints the unit usually reads inside if; a bare call
+ * statement says the unit trusts the helper). The expr root is
+ * the CALL node; the emitter evaluates it and drops rax. */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_EXPR 7u    /* expr; — the answer dropped */
 
 /* the statement: what it says, with the expression roots and
  * block ranges it needs. A range [start, end) names statements
@@ -172,6 +199,16 @@ typedef struct {
      * count. The arguments are complete subtrees. */
     unsigned nargs_all;                    /* how many arg roots the table holds */
     uint16_t call_args[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS * PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_CALLS];
+    /* the member-name table (round 10 — the struct round): the
+     * door bodies read slot.field of struct types the headers
+     * define; the compiler never reads the headers (code.md), so
+     * the tree records the FIELD NAME, not a byte offset. Every
+     * distinct spelling gets one index; the MEMBER node's
+     * `number` names it. The emitter refuses (no offset was
+     * registered); a later layout-aware round reads this table
+     * beside the alias pairs. */
+    unsigned nmembers;                     /* how many distinct field names the tree read */
+    char members[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_MEMBERS][PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
 } pymergetic_rxf_intrinsic_compiler_function_t;
 
 #ifdef __cplusplus

@@ -15,6 +15,11 @@
  * uint16_t, uint32_t (a pointer spelling names the type then the
  * star operator; the parser treats every door value as a u64 —
  * code.md: a pointer is a u64).
+ *
+ * Round 10 (the struct round): the dot is a one-byte punct
+ * (lay.total_len — a member access; the parser reads it, see
+ * parse.c for the member decision). Nothing else changes: the
+ * door units of this round spell no arrow, no loop jump.
  */
 #include "pymergetic/rxf/intrinsic/compiler/lex.h"
 
@@ -117,7 +122,9 @@ int pymergetic_rxf_intrinsic_compiler_lex(
         /* the keywords of the subset (round 2) and the door
          * types (round 7): every door value is a u64 — a pointer
          * is a u64 (code.md); int, size_t and the fixed widths
-         * name the same slot kind */
+         * name the same slot kind. Round 10 adds nothing here:
+         * continue/break and int64_t stay for the round that
+         * proves them. */
         if (spells(out->text, n, "uint64_t") || spells(out->text, n, "return")
             || spells(out->text, n, "while") || spells(out->text, n, "if")
             || spells(out->text, n, "else") || spells(out->text, n, "int")
@@ -180,9 +187,10 @@ int pymergetic_rxf_intrinsic_compiler_lex(
         return 0;
     }
     /* punctuation: the one-byte and two-byte operators.
-     * Two-byte: == != <= >= && || (an = alone is assignment, a
-     * & or | alone is not of the subset — refused by the parser
-     * as an unknown expression). */
+     * Two-byte: == != <= >= && || (an = alone is assignment; the
+     * single & the parser reads is the address-of, never a
+     * mask). Round 10: the dot joins the one-byte set — the
+     * member access of the door bodies. */
     out->value = 0u;
     if (at + 1u < len) {
         uint8_t d = text[at + 1u];
@@ -200,8 +208,9 @@ int pymergetic_rxf_intrinsic_compiler_lex(
             return 0;
         }
     }
-    /* the one-byte punctuation: ( ) { } [ ] , ; + - * = < > ! / % &
-     * (the & alone is the address-of; && is the two-byte and) */
+    /* the one-byte punctuation: ( ) { } [ ] , ; + - * = < > ! / % & .
+     * (the & alone is the address-of; && is the two-byte and;
+     * the . alone is the member access — round 10) */
     out->kind = PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_PUNCT;
     out->text[0] = (char)c;
     out->text[1] = '\0';

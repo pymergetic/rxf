@@ -4,7 +4,8 @@
  * package face and the lex door (a door calls its neighbour
  * through its header — the header law of code.md).
  *
- * The grammar of round 3 (round 7 widens the types):
+ * The grammar of round 3 (round 7 widens the types; round 10
+ * adds the struct shape of the door bodies):
  *
  *   function := TYPE IDENT '(' params ')' block
  *   params   := TYPE '*'? IDENT (',' TYPE '*'? IDENT)* | empty
@@ -14,11 +15,13 @@
  * pointer is a u64), the star of a pointer parameter is the
  * spelling, not a separate kind.
  *   block    := '{' stmt* '}'
- *   stmt     := 'uint64_t' IDENT '=' expr ';'
+ *   stmt     := TYPE '*'? IDENT ('=' expr)? ';'             (a declaration)
+ *             | TYPENAME '*'? IDENT ('=' expr)? ';'         (round 10 — see below)
  *             | IDENT '=' expr ';'
- *             | IDENT '[' expr ']' '=' expr ';'   (a byte store)
+ *             | IDENT '[' expr ']' '=' expr ';'             (a byte store)
+ *             | expr ';'                                    (round 10: a bare call)
  *             | 'while' '(' expr ')' block
- *             | 'if' '(' expr ')' block ('else' block)?
+ *             | 'if' '(' expr ')' block ('else' ...)?
  *             | 'return' expr? ';'
  *   expr     := or
  *   or       := and ('||' and)*
@@ -26,8 +29,11 @@
  *   cmp      := add (('=='|'!='|'<'|'>'|'<='|'>=') add)?   (non-associative)
  *   add      := term (('+'|'-') term)*
  *   term     := unary (('*'|'/'|'%') unary)*
- *   unary    := '!' unary | '-' unary | factor
- *   factor   := NUMBER | IDENT ('[' expr ']')? '(' args ')'? | '(' expr ')'
+ *   unary    := '!' unary | '-' unary | '&' IDENT | '*' IDENT | factor
+ *   factor   := NUMBER
+ *             | '(' TYPE ')' unary                         (round 10: a cast)
+ *             | '(' expr ')'
+ *             | IDENT ('[' expr ']')? | IDENT '(' args ')'? | IDENT '.' IDENT
  *
  * IDENT '(' args ')' is a CALL (code.md — the alias table): the
  * name is not a parameter or a local, so it names a callee; the
@@ -41,6 +47,52 @@
  * node). Expressions are post-order nodes; statements point at
  * expression roots. Streaming law: the parser refuses what does
  * not fit.
+ *
+ * Round 10 — the struct shape, and the member-offset decision.
+ *
+ * The real door bodies hold struct VALUES of types the headers
+ * define: `pymergetic_rxf_intrinsic_core_layout_t lay;` then
+ * `lay.total_len`, and calls like layout_read(obj, &lay) that
+ * fill the value through a member pointer. Three grammar pieces
+ * follow:
+ *
+ *   1. TYPENAME declarations. The typedef name is an IDENT the
+ *      compiler has no layout for (the compiler never reads
+ *      headers — code.md: the include list is Impl metadata,
+ *      the unit text names the doors). The declaration accepts
+ *      the unknown type and allots the local a plain u64 slot:
+ *      every door value is a u64 (code.md), and a struct VALUE
+ *      is what the slot HOLDS, not what the slot IS — the
+ *      emitter's frame law does not change. The size the C
+ *      frame would give the struct is knowledge the compiler
+ *      does not have; a u64 slot holding its FIRST word is the
+ *      honest stand-in the tree records (the member node names
+ *      the rest — see below).
+ *
+ *   2. Member reads: IDENT '.' IDENT — a MEMBER node (kind 22)
+ *      naming the base slot (param) and the field's index in
+ *      the function's member-name table (number). THE OFFSET
+ *      DECISION: the unit text cannot say where a field sits —
+ *      that is header knowledge — and code.md's Binary law
+ *      ("the bytes hold nothing the band cannot check") forbids
+ *      baking a guess into machine code. So the tree keeps the
+ *      access SYMBOLIC and the emitter REFUSES the kind (the
+ *      default case, -1): a unit that reads a member parses but
+ *      does not yet compile. This is the deliberate cut of
+ *      round 10 — the parse-count proof is the metric, the
+ *      MEMBER tree is the shape a later layout-aware round
+ *      wires (the offsets register beside the alias pairs on
+ *      the Impl, the same pinning law as code.alias.count).
+ *
+ *   3. Door-type casts: '(TYPE) unary' — (uint64_t)x,
+ *      (size_t)*out. A cast to a door type names no run-time
+ *      kind (a pointer is a u64 — code.md); the node is the
+ *      operand alone.
+ *
+ * Round 10 also carries the bare call statement `name(args);`
+ * (STMT_EXPR — word_set.c's word_write call trusts the helper,
+ * the answer drops), because a call whose answer is dropped is
+ * exactly the statement shape the doors use for their writes.
  */
 #include "pymergetic/rxf/intrinsic/compiler/parse.h"
 
@@ -225,6 +277,35 @@ static int call_slot(pymergetic_rxf_intrinsic_compiler_function_t *fn, const cha
     return (int)(fn->ncalls - 1u);
 }
 
+/* the member-name table (round 10 — the struct round): a field
+ * spelling gets its index on first read; answers the index, -1
+ * when the table is full. The tree stores NAMES, not offsets —
+ * the member-offset decision (the unit docstring). */
+static int member_index(pymergetic_rxf_intrinsic_compiler_function_t *fn, const char *name,
+                        size_t name_len) {
+    for (unsigned i = 0; i < fn->nmembers; ++i) {
+        size_t j = 0u;
+        while (j < name_len && fn->members[i][j] == name[j] && fn->members[i][j] != '\0') {
+            ++j;
+        }
+        if (j == name_len && fn->members[i][j] == '\0') {
+            return (int)i; /* the spelling has its index */
+        }
+    }
+    if (fn->nmembers >= PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_MEMBERS) {
+        return -1;
+    }
+    if (name_len >= PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX) {
+        return -1;
+    }
+    for (size_t i = 0; i < name_len; ++i) {
+        fn->members[fn->nmembers][i] = name[i];
+    }
+    fn->members[fn->nmembers][name_len] = '\0';
+    ++fn->nmembers;
+    return (int)(fn->nmembers - 1u);
+}
+
 /* the unary level: !x, -x, &x, *x, else the factor. Round 7:
  * the address-of answers the slot's ADDRESS (a pointer is a u64,
  * code.md); the deref loads the u64 the pointer names. */
@@ -300,7 +381,8 @@ static int parse_factor(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_
                         PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE);
     }
     if (at_ident(p)) {
-        /* a name: a parameter, a local, a callee — or a byte load base */
+        /* a name: a parameter, a local, a callee — or a byte
+         * load or member base */
         char name[PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
         size_t name_len = p->tok.len;
         for (size_t i = 0; i < name_len; ++i) {
@@ -372,6 +454,31 @@ static int parse_factor(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_
             return add_node(fn, kind, (uint8_t)base, 0u, (uint16_t)index,
                             PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE);
         }
+        if (at_punct(p, '.')) {
+            /* IDENT '.' IDENT: a member read (round 10 — the
+             * struct round). The base names a slot; the field
+             * spelling lands in the member-name table and the
+             * MEMBER node carries its index — the offset is
+             * knowledge the unit text does not carry (the
+             * member-offset decision, the unit docstring), so
+             * the tree stays symbolic and the emitter refuses. */
+            int base = slot_of(fn, name, name_len);
+            if (base < 0) {
+                return -1; /* the member base names a slot */
+            }
+            next(p);
+            if (!at_ident(p)) {
+                return -1; /* the field is a name */
+            }
+            int mi = member_index(fn, p->tok.text, p->tok.len);
+            if (mi < 0) {
+                return -1; /* the member table is full */
+            }
+            next(p);
+            return add_node(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MEMBER, (uint8_t)base,
+                            (uint64_t)mi, PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE,
+                            PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE);
+        }
         int slot = slot_of(fn, name, name_len);
         if (slot < 0) {
             return -1; /* an unknown name: refused */
@@ -389,6 +496,22 @@ static int parse_factor(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_
     }
     if (at_punct(p, '(')) {
         next(p);
+        /* '(TYPE) unary' — a cast to a door type (round 10:
+         * (uint64_t)x, (size_t)*out). A cast to a door type
+         * names no run-time kind — every door value is a u64
+         * (code.md) — so the node is the operand alone. */
+        skip_const(p);
+        if (at_type(p)) {
+            next(p);
+            if (at_punct(p, '*')) {
+                next(p); /* a pointer cast: the star rides the spelling */
+            }
+            if (!at_punct(p, ')')) {
+                return -1; /* the cast closes here */
+            }
+            next(p);
+            return parse_unary(p, fn);
+        }
         int inner = parse_expr(p, fn);
         if (inner < 0) {
             return -1;
@@ -581,6 +704,80 @@ static int parse_stmt(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t 
         next(p);
         return s;
     }
+    /* TYPENAME '*'? IDENT ('=' expr)? ';' — a declaration of a
+     * header type (round 10 — the struct round):
+     * pymergetic_rxf_intrinsic_core_layout_t lay; The compiler
+     * never reads the headers (code.md), so the typedef name is
+     * just an identifier it cannot know the layout of. The
+     * honest cut (the member-offset decision, the unit
+     * docstring): the local gets a plain u64 slot — the same law
+     * as every door value — and the tree records the member
+     * reads symbolically (the MEMBER node names the field; the
+     * emitter refuses). The grammar is positional — TYPENAME
+     * IDENT, decided by the token after the first identifier:
+     * a second IDENT or a star says "type then name", a '('
+     * says a call, an '=' or '[' says an assignment/store. The
+     * type spelling rides in no table: nothing of the struct
+     * shape enters the tree but the member names. */
+    if (at_ident(p)) {
+        /* one-step lookahead over a copy of the lexer: the
+         * token after the identifier decides the shape — a
+         * second IDENT or a star names a declaration, anything
+         * else falls through to the statement forms below */
+        int is_decl = 0;
+        {
+            parser_t probe = *p;
+            next(&probe);
+            if (probe.err == 0 && at_ident(&probe)) {
+                is_decl = 1;
+            } else if (probe.err == 0 && at_punct(&probe, '*')) {
+                parser_t probe2 = probe;
+                next(&probe2);
+                if (probe2.err == 0 && at_ident(&probe2)) {
+                    is_decl = 1;
+                }
+            }
+        }
+        if (is_decl) {
+            next(p); /* the typedef name: an identifier, layout unknown */
+            if (at_punct(p, '*')) {
+                next(p); /* a pointer of a header type: the star rides the spelling */
+            }
+            if (!at_ident(p)) {
+                return -1; /* unreachable: the probe said IDENT */
+            }
+            char name[PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
+            size_t name_len = p->tok.len;
+            for (size_t i = 0; i < name_len; ++i) {
+                name[i] = p->tok.text[i];
+            }
+            next(p);
+            int s = add_stmt(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_DECL);
+            if (s < 0) {
+                return -1;
+            }
+            if (add_local(fn, name, name_len) != 0) {
+                return -1;
+            }
+            fn->stmts[s].local =
+                (uint8_t)(fn->nlocals - 1u + PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS);
+            if (at_punct(p, '=')) {
+                next(p);
+                int e = parse_expr(p, fn);
+                if (e < 0) {
+                    return -1;
+                }
+                fn->stmts[s].expr = (uint16_t)e;
+            } else {
+                fn->stmts[s].expr = PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE;
+            }
+            if (!at_punct(p, ';')) {
+                return -1;
+            }
+            next(p);
+            return s;
+        }
+    }
     /* '*' IDENT '=' expr ';' — a word store through a pointer
      * (round 7: the out-parameter law of the doors). */
     if (at_punct(p, '*')) {
@@ -719,18 +916,72 @@ static int parse_stmt(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t 
         next(p);
         return s;
     }
-    /* IDENT '=' expr ';' or IDENT '[' expr ']' '=' expr ';' */
+    /* IDENT ... — an assignment, a byte store, or (round 10) a
+     * bare call statement: name(args); — the CALL node built as
+     * in an expression, the answer dropped. */
     if (at_ident(p)) {
         char name[PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
         size_t name_len = p->tok.len;
         for (size_t i = 0; i < name_len; ++i) {
             name[i] = p->tok.text[i];
         }
+        next(p);
+        /* a call statement: the name is not a slot and a '('
+         * follows (the call table allots the slot — the same law
+         * as inside an expression). Round 10's STMT_EXPR carries
+         * the root; the emitter evaluates and drops rax. */
+        if (at_punct(p, '(') && slot_of(fn, name, name_len) < 0) {
+            int cs = call_slot(fn, name, name_len);
+            if (cs < 0) {
+                return -1; /* the call table is full */
+            }
+            next(p);
+            unsigned first_arg = fn->nargs_all;
+            if (!at_punct(p, ')')) {
+                for (;;) {
+                    if (fn->nargs_all
+                        >= PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS
+                              * PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_CALLS) {
+                        return -1;
+                    }
+                    int a = parse_expr(p, fn);
+                    if (a < 0) {
+                        return -1;
+                    }
+                    fn->call_args[fn->nargs_all] = (uint16_t)a;
+                    ++fn->nargs_all;
+                    if (at_punct(p, ',')) {
+                        next(p);
+                        continue;
+                    }
+                    break;
+                }
+            }
+            if (!at_punct(p, ')')) {
+                return -1;
+            }
+            next(p);
+            int c = add_node(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_CALL, (uint8_t)cs,
+                             (uint64_t)first_arg, PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE,
+                             (uint16_t)(fn->nargs_all - first_arg));
+            if (c < 0) {
+                return -1;
+            }
+            int s = add_stmt(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_EXPR);
+            if (s < 0) {
+                return -1;
+            }
+            fn->stmts[s].expr = (uint16_t)c;
+            if (!at_punct(p, ';')) {
+                return -1;
+            }
+            next(p);
+            return s;
+        }
         int base = slot_of(fn, name, name_len);
         if (base < 0) {
             return -1; /* an unknown name */
         }
-        next(p);
         if (at_punct(p, '[')) {
             /* a byte store: base[index] = value; */
             int s = add_stmt(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_STORE);
@@ -848,6 +1099,7 @@ int pymergetic_rxf_intrinsic_compiler_parse(
     out->nnodes = 0u;
     out->ncalls = 0u;
     out->nargs_all = 0u;
+    out->nmembers = 0u;
     if (!at_punct(&p, ')')) {
         for (;;) {
             skip_const(&p);

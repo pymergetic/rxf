@@ -22,6 +22,22 @@
  *     can overflow round 2's functions)
  *   - IF/ELSE: the same forward-jump law
  *   - RETURN: evaluate (when present), leave
+ *   - EXPR (round 10): evaluate, drop the answer (a bare call
+ *     statement — the door helpers' status ints)
+ *
+ * The byte loads (INDEX_PARAM/INDEX_LOCAL): movzx rax, byte
+ * [base+index]. A pointer is a u64 — no absolute address sits in
+ * the bytes (code.md — Binary), the base comes from a parameter
+ * or a local at run time.
+ *
+ * Round 10 (the struct round): the MEMBER node REFUSES (the
+ * default case). The tree keeps slot.field symbolic (the
+ * member-name table on the function) because the unit text
+ * cannot say where a field sits — that is header knowledge the
+ * compiler never reads (code.md) — and the Binary law forbids
+ * baking a guess: no offset registered, no bytes. A unit that
+ * reads a member parses but does not compile until the
+ * layout-aware round registers the offsets.
  *
  * The byte loads (INDEX_PARAM/INDEX_LOCAL): movzx rax, byte
  * [base+index]. A pointer is a u64 — no absolute address sits in
@@ -780,6 +796,15 @@ static int emit_stmt(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
             return -1;
         }
         emit_epilogue(e);
+        return 0;
+    }
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_EXPR: {
+        /* expr; (round 10): evaluate, drop the answer — a bare
+         * call statement (the door helpers answer status ints
+         * the unit trusts here) */
+        if (eval_to_rax(e, fn, st->expr) != 0) {
+            return -1;
+        }
         return 0;
     }
     default:

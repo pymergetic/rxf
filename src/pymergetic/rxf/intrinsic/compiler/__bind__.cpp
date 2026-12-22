@@ -25,18 +25,53 @@ namespace pymergetic::rxf::intrinsic::compiler {
 
 /* the python bridge (round 7): the callable the test hands rides
  * a static holder; the trampoline forwards the slot and the
- * arguments. One bridge at a time — the emit call is synchronous. */
-static nb::handle bridge_holder;
+ * arguments. One bridge at a time — the emit call is synchronous.
+ *
+ * Round 10 fixes the holder's ownership: a raw PyObject* with an
+ * OWNED reference. A borrowed handle dangles the moment the
+ * caller's temporary (a lambda built in the emit call) dies at
+ * return — the emitted bytes outlive the call that built them,
+ * so the holder keeps the callable alive as long as the code may
+ * run through it. The reference is raw, not nb::object: a static
+ * C++ object's destructor would Py_DECREF after the interpreter
+ * finalized (a segfault at process exit), so the last reference
+ * leaks on shutdown — bounded (one bridge) and freed with the
+ * process; the swap decrefs the previous bridge under the GIL
+ * the emit call already holds. */
+static PyObject *bridge_holder = nullptr;
 
 static uint64_t pymergetic_rxf_intrinsic_compiler_bridge_trampoline(
     uint64_t slot, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6
 ) {
     /* the GIL: the emitted code runs through ctypes/mmap without
-     * it — the python call needs it held */
+     * it — the python call needs it held. The bridge answers
+     * u64s: the words ride as Python ints; an exception inside
+     * the callable is a broken bridge — the honest answer is 0
+     * with the error cleared (the emit call is synchronous, the
+     * test sees the mismatch, never a crash under the mmap
+     * seat). */
     PyGILState_STATE gil = PyGILState_Ensure();
-    nb::object fn = nb::borrow(bridge_holder);
-    nb::object got = fn(slot, a1, a2, a3, a4, a5, a6);
-    uint64_t answer = nb::cast<uint64_t>(got);
+    uint64_t answer = 0u;
+    PyObject *args = Py_BuildValue("(KKKKKKK)", (unsigned long long)slot, (unsigned long long)a1,
+                                   (unsigned long long)a2, (unsigned long long)a3,
+                                   (unsigned long long)a4, (unsigned long long)a5,
+                                   (unsigned long long)a6);
+    if (args != nullptr) {
+        PyObject *got = PyObject_CallObject(bridge_holder, args);
+        Py_DECREF(args);
+        if (got != nullptr) {
+            answer = PyLong_AsUnsignedLongLong(got);
+            if (PyErr_Occurred() != nullptr) {
+                PyErr_Clear();
+                answer = 0u;
+            }
+            Py_DECREF(got);
+        } else {
+            PyErr_Clear(); /* a broken bridge: refuse, never crash */
+        }
+    } else {
+        PyErr_Clear();
+    }
     PyGILState_Release(gil);
     return answer;
 }
@@ -77,6 +112,17 @@ void __bind__(nb::module_ &cmp_m) {
                 calls.append(nb::str(fn.calls[i]));
             }
             out["calls"] = calls;
+            /* the member-name table (round 10): the field
+             * spellings the tree read — a MEMBER node's `number`
+             * names its index here. The names, never the offsets:
+             * the offsets are header knowledge the compiler never
+             * reads (code.md); the layout-aware round registers
+             * them beside the alias pairs. */
+            nb::list members;
+            for (unsigned i = 0; i < fn.nmembers; ++i) {
+                members.append(nb::str(fn.members[i]));
+            }
+            out["members"] = members;
             out["nstmts"] = (uint64_t)fn.nstmts;
             nb::list nodes;
             for (unsigned i = 0; i < fn.nnodes; ++i) {
@@ -114,7 +160,16 @@ void __bind__(nb::module_ &cmp_m) {
                 if (!PyCallable_Check(bridge.ptr())) {
                     return nb::none(); /* the bridge must be callable */
                 }
-                bridge_holder = bridge;
+                /* the owned swap: incref the new bridge, decref
+                 * the previous one — the holder keeps the
+                 * callable alive past the emit call (the bytes
+                 * outlive it), the previous one may die here */
+                Py_INCREF(bridge.ptr());
+                PyObject *prev = bridge_holder;
+                bridge_holder = bridge.ptr();
+                if (prev != nullptr) {
+                    Py_DECREF(prev);
+                }
                 cb = pymergetic_rxf_intrinsic_compiler_bridge_trampoline;
             }
             pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
