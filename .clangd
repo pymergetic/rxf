@@ -112,3 +112,13 @@ Diagnostics:
 Diagnostics:
   UnusedIncludes: Strict
   MissingIncludes: Strict
+---
+# wrapper.h is the rust seat's bindgen input: an UMBRELLA by design —
+# its whole purpose is to feed bindgen every face (the package
+# __init__ headers ride it for the typedefs and constants their
+# leaves assume). The include-cleaner finding does not apply; the
+# same keep as the __init__ umbrellas above.
+If:
+  PathMatch: .*wrapper\.h$
+Diagnostics:
+  UnusedIncludes: None
