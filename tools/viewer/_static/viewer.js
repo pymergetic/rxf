@@ -636,6 +636,27 @@
     r.style.setProperty("--fam", famColor(w.family));
     r.appendChild(el("span", "wf", w.family + "." + w.field));
     var v = el("span", "wv", fmt(w.value));
+    // THE MAGIC FACE: a magic word spells its bytes — the stamp is
+    // ASCII by law ('rxf0bj!', magic.md), and a word that names a
+    // byte pattern shows the pattern, not just the number
+    if (w.family === "magic" && w.field === "value") {
+      // JS >> is a SIGNED 32-bit shift — a u64 magic breaks it; go
+      // through BigInt for the honest byte view
+      var big = BigInt(w.value);
+      var bytes = [];
+      for (var i = 0n; i < 8n; i++) bytes.push(Number((big >> (8n * i)) & 0xFFn));
+      var ascii = "";
+      var printable = true;
+      bytes.forEach(function (b) {
+        if (b >= 32 && b < 127) ascii += String.fromCharCode(b);
+        else if (b === 0) { /* the null pad rides silent */ }
+        else printable = false;
+      });
+      if (printable && ascii) {
+        v.appendChild(document.createTextNode("  \u201c" + ascii + "\u201d"));
+        v.title = "0x" + big.toString(16).padStart(16, "0") + " \u2014 the stamp spells " + ascii + " (little endian)";
+      }
+    }
     if (clickable && w.target) {
       v.classList.add("link");
       v.title = (w.path || w.family + "." + w.field) + " → " + (w.target.path || "#" + w.value);
