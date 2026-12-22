@@ -316,3 +316,97 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     assert dupes == []
     impl = next(o for o in graph["objects"] if o["kind"] == "impl")
     assert impl["path"].endswith("@Impl")  # the face route: <face path>@Impl
+
+
+def test_the_sample_band_names_the_five_sections(tmp_path: Path) -> None:
+    """Round B1: the seed sample's four borders wire the five sections
+    (seed.md — The band of the seed): the root alone, the core catalog,
+    the original binaries, the empty state, the closing temp border —
+    the same names the border weights spell (the C of() arithmetic)."""
+    import collections
+
+    from tests.test_rxf_seed_band import build_seed
+
+    band, _offsets = build_seed()
+    bb = bytearray(band)
+    assert band_save(bb, len(bb)) is True
+    out = tmp_path / "seed.band"
+    out.write_bytes(bb)
+    graph = BandFile(out).graph()
+    sections = collections.Counter(o["section"] for o in graph["objects"])
+    assert sections["root"] == 1  # the root itself
+    assert sections["core"] == 245  # the core border + the 244 catalog objects
+    assert sections["original"] == 121  # the original border + the 120 binaries
+    assert sections["state"] == 1  # the state border: the section ships empty
+    assert sections["temp"] == 1  # the closing temp border
+    # the borders themselves name their sections (the weights of seed.md)
+    borders = {o["name"]: o["section"] for o in graph["objects"] if o["kind"] == "border"}
+    assert borders == {
+        "core": "core",
+        "original": "original",
+        "state": "state",
+        "temp": "temp",
+    }
+    # world.end names the last border (groups.md — the world words)
+    assert graph["world"]["world_end"] == 368
+
+
+def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
+    """Round S1 (intrinsics.md — Compression): build_sample --lz4 ships
+    a band whose Source and Header payloads ride sealed — the 16-byte
+    header (magic RXFLZ4__ + original_len u64 LE) in front of the LZ4
+    block stream. The viewer opens it as bytes, quirks clean, and every
+    sealed payload unseals back to the plain seed's bytes (the C door
+    round trip — the compressor is never a second implementation)."""
+    import collections
+
+    from tools.viewer.build_sample import SEAL_MAGIC, Seal, sealed_is
+    from tools.viewer.build_sample import main as build_main
+
+    # the plain sample (the law: the same builder without the flag)
+    plain_path = tmp_path / "plain.band"
+    assert build_main([str(plain_path)]) == 0
+    # the sealed sample
+    sealed_path = tmp_path / "sealed.band"
+    assert build_main(["--lz4", str(sealed_path)]) == 0
+    assert sealed_path.stat().st_size < plain_path.stat().st_size, (
+        "the sealed sample must be smaller: the sources compress"
+    )
+
+    plain = BandFile(plain_path)
+    sealed = BandFile(sealed_path)
+    pg = plain.graph()
+    sg = sealed.graph()
+    assert sg["quirks"] == []  # the viewer reads sealed bytes as bytes
+    assert len(sg["objects"]) == 369
+    sby = {o["id"]: o for o in sg["objects"]}
+
+    # the code objects (the seed's ids 165..244: Sources and Headers):
+    # every fat payload rides sealed, every sealed payload unseals to
+    # the plain sample's bytes
+    seal = Seal()
+    try:
+        sealed_count = 0
+        for o in pg["objects"]:
+            if not o["id"] or not (165 <= o["id"] <= 244):
+                continue
+            so = sby[o["id"]]
+            p0, p1 = o["regions"]["payload"]
+            s0, s1 = so["regions"]["payload"]
+            p_payload = bytes(plain.band[o["off"] + p0 : o["off"] + p1])
+            s_payload = bytes(sealed.band[so["off"] + s0 : so["off"] + s1])
+            if sealed_is(s_payload):
+                sealed_count += 1
+                assert s_payload[:8] == SEAL_MAGIC
+                assert seal.unseal(s_payload) == p_payload, (
+                    f"payload {o['id']} does not round-trip"
+                )
+            else:
+                assert s_payload == p_payload  # plain rides unchanged
+        assert sealed_count > 60  # the fat payloads seal (the seed ships 80)
+    finally:
+        seal.close()
+
+    # the sections survive the seal: the borders wire the same five
+    sections = collections.Counter(o["section"] for o in sg["objects"])
+    assert sections["core"] == 245 and sections["original"] == 121

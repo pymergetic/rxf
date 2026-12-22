@@ -79,6 +79,12 @@ int pymergetic_rxf_intrinsic_compress_pack(
             }
             ++at;
         }
+        /* the last sequence holds only literals: a tail too short for
+         * a match rides as the final literal run (round S1's seal proof
+         * caught the tail loss: bytes [at, src_len) never rode) */
+        if (match_len == 0u) {
+            at = src_len;
+        }
         size_t lit_len = at - lit_start;
 
         /* the token: the literal length's high nibble (15 means

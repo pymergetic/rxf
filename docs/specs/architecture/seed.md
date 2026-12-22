@@ -11,17 +11,20 @@ the edition, bound with `version.impl.bind`, and the Face names the live
 edition with `version.face.current`. In this image every Face has one
 edition, so head, current and that Impl are the same object.
 
-Ids run in walk order: named objects first, then every Impl, then the
-Source and Header of each function Impl, then the binaries of those
-Impls. The floor counts 93 named objects, 72 Impls,
-80 Sources and Headers, 120 binaries — every intrinsic of
-{doc}`intrinsics` carries its unit, its header and one binary per
-architecture, grouped in the submodules of `intrinsic`: — every intrinsic of
-{doc}`intrinsics` carries its unit, its header and one binary per
-architecture. The `run` Face (`pymergetic.rxf.types.run`) is the type of a
-run: one instance per intrinsic call, created in the `temp` section,
-its payload the machine stack of that call — the exception of an
-otherwise stackless band ({doc}`code`).
+Ids run in walk order: the named tree first (root, modules, Faces,
+arches), then every Impl, then the Source and Header of each function
+Impl, then the binaries of those Impls; the four section borders
+(core, original, state, temp) close the id range (365–368) — the ids
+follow the TREE's walk, while the BAND lays each border as the first
+object of its section (the index pairs map every id to its offset, so
+the two orders may differ). The floor counts 93 named objects, 72
+Impls, 80 Sources and Headers, 120 binaries and 4 borders — 369
+objects. Every intrinsic of {doc}`intrinsics` carries its unit, its
+header and one binary per architecture, grouped in the submodules of
+`intrinsic`. The `run` Face (`pymergetic.rxf.types.run`) is the type
+of a run: one instance per intrinsic call, created in the `temp`
+section, its payload the machine stack of that call — the exception
+of an otherwise stackless band ({doc}`code`).
 
 ```{raw} html
 <div class="seed-tools" data-seed-tools>
@@ -38,7 +41,7 @@ otherwise stackless band ({doc}`code`).
   <span class="seed-legend__item"><span class="seed-kind seed-kind--source">source</span> unit text</span>
   <span class="seed-legend__item"><span class="seed-kind seed-kind--header">header</span> header text</span>
   <span class="seed-legend__item"><span class="seed-kind seed-kind--binary">binary</span> code for one arch</span>
-  <span class="seed-legend__item"><span class="seed-kind seed-kind--border">border</span> ends a section</span>
+  <span class="seed-legend__item"><span class="seed-kind seed-kind--border">border</span> opens a section</span>
 </div>
 <div class="seed-tree" data-seed-tree>
 <details open data-kind="root">
@@ -91,7 +94,7 @@ otherwise stackless band ({doc}`code`).
 </details>
 <details data-kind="face">
 <summary><span class="seed-name">bool</span><span class="seed-id">14</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">type · version.face.current → 103</span></summary>
-<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">103</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 14</span></div>
+<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">103</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 14 · layout.width → 1</span></div>
 </details>
 <details data-kind="face">
 <summary><span class="seed-name">bytes</span><span class="seed-id">15</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">type · version.face.current → 104</span></summary>
@@ -113,49 +116,49 @@ otherwise stackless band ({doc}`code`).
 <summary><span class="seed-name">uint</span><span class="seed-id">19</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
 <details data-kind="face">
 <summary><span class="seed-name">u8</span><span class="seed-id">20</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">type · version.face.current → 108</span></summary>
-<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">108</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 20</span></div>
+<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">108</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 20 · layout.width → 1</span></div>
 </details>
 <details data-kind="face">
 <summary><span class="seed-name">u16</span><span class="seed-id">21</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">type · version.face.current → 109</span></summary>
-<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">109</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 21</span></div>
+<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">109</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 21 · layout.width → 2</span></div>
 </details>
 <details data-kind="face">
 <summary><span class="seed-name">u32</span><span class="seed-id">22</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">type · version.face.current → 110</span></summary>
-<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">110</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 22</span></div>
+<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">110</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 22 · layout.width → 4</span></div>
 </details>
 <details data-kind="face">
 <summary><span class="seed-name">u64</span><span class="seed-id">23</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">type · version.face.current → 111</span></summary>
-<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">111</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 23</span></div>
+<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">111</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 23 · layout.width → 8</span></div>
 </details>
 </details>
 <details open data-kind="module">
 <summary><span class="seed-name">int</span><span class="seed-id">24</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
 <details data-kind="face">
 <summary><span class="seed-name">i8</span><span class="seed-id">25</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">type · version.face.current → 112</span></summary>
-<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">112</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 25</span></div>
+<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">112</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 25 · layout.width → 1</span></div>
 </details>
 <details data-kind="face">
 <summary><span class="seed-name">i16</span><span class="seed-id">26</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">type · version.face.current → 113</span></summary>
-<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">113</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 26</span></div>
+<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">113</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 26 · layout.width → 2</span></div>
 </details>
 <details data-kind="face">
 <summary><span class="seed-name">i32</span><span class="seed-id">27</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">type · version.face.current → 114</span></summary>
-<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">114</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 27</span></div>
+<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">114</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 27 · layout.width → 4</span></div>
 </details>
 <details data-kind="face">
 <summary><span class="seed-name">i64</span><span class="seed-id">28</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">type · version.face.current → 115</span></summary>
-<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">115</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 28</span></div>
+<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">115</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 28 · layout.width → 8</span></div>
 </details>
 </details>
 <details open data-kind="module">
 <summary><span class="seed-name">float</span><span class="seed-id">29</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
 <details data-kind="face">
 <summary><span class="seed-name">f32</span><span class="seed-id">30</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">type · version.face.current → 116</span></summary>
-<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">116</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 30</span></div>
+<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">116</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 30 · layout.width → 4</span></div>
 </details>
 <details data-kind="face">
 <summary><span class="seed-name">f64</span><span class="seed-id">31</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">type · version.face.current → 117</span></summary>
-<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">117</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 31</span></div>
+<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">117</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 31 · layout.width → 8</span></div>
 </details>
 </details>
 <details data-kind="face">
@@ -665,6 +668,10 @@ otherwise stackless band ({doc}`code`).
 </details>
 </details>
 </details>
+<div class="seed-leaf"><span class="seed-name">core</span><span class="seed-id">365</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 224</span></div>
+<div class="seed-leaf"><span class="seed-name">original</span><span class="seed-id">366</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 176</span></div>
+<div class="seed-leaf"><span class="seed-name">state</span><span class="seed-id">367</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 144</span></div>
+<div class="seed-leaf"><span class="seed-name">temp</span><span class="seed-id">368</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 80</span></div>
 </details>
 </div>
 ```
@@ -694,6 +701,30 @@ binaries of the seed; they are big and write-once. New Impls a later
 upgrade writes land in state, beside the editions they replace. Runs
 are made in temp and released with their call — the lightest section
 behind every other, gone on the next restart.
+
+**The seed lays the borders itself** (round S1): a border object is
+the FIRST object of its section, in the band's walk order — the root
+border (weight 255) opens the band, the core border (id 365, weight
+224) stands right behind the root and opens the catalog (Faces,
+Impls, Sources, Headers), the original border (id 366, weight 176)
+stands after the last Header and before the first Binary — the
+binaries are the original section's whole content — the state border
+(id 367, weight 144) follows the last Binary (the state section ships
+empty: no seed object lands there, the border reserves the room for
+later upgrades), and the temp border (id 368, weight 80) closes the
+walk. A border is a type Face 12 (`pymergetic.rxf.types.border`)
+object: alloc identity words, the weight word (`band.border.weight`,
+caps 6 — borders pay the extension byte), and the tree words
+(`tree.item.{prev,next}`, `tree.link.parent` → root — the borders hang
+as children of the root in the name tree, mirroring the root's own
+border shape minus world/magic). `world.end` (the root's word, caps 6
+bit 6) names the id of the LAST border: the temp border, 368.
+
+The layout words ride the scalar type Impls (round S1): every scalar
+Impl — `u8`..`u64`, `i8`..`i64`, `f32`, `f64`, `bool` — carries
+`layout.width` (caps 5 bit 2) naming its width in bytes
+(1, 2, 4, 8; `bool` is 1). The struct-ish catalog Impls carry no
+layout words this round: their layout is the catalog question.
 
 A **run** is temp in both senses: lightest weight and shortest life.
 Composed objects that live across calls (values, lists, mappings)

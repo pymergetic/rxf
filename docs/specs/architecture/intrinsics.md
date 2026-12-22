@@ -258,6 +258,25 @@ The seal lives in the object's payload — no caps bit, no format rule:
 compression is a payload shape, and `code.edition.bind` still names
 the object the bytes belong to.
 
+**The seal's byte layout (round S1).** A sealed payload carries its
+own 16-byte header in front of the `compress.pack` stream, so a
+reader can tell sealed from plain without any band word:
+
+| offset | bytes | meaning |
+|---|---|---|
+| 0..7 | `RXFLZ4__` | the payload seal's magic (8 bytes, ASCII, underscores pad) |
+| 8..15 | `original_len` | the plain payload's length, u64 little endian |
+| 16.. | the LZ4 block stream | `compress.pack`'s output (itself sealed `lz40` — the law named twice: the payload shape outside, the compression law inside) |
+
+The reader's law: the magic matches → the payload is sealed —
+unpack the stream behind the header and check the answer against
+`original_len`; no match → a **plain payload**, the bytes stand as
+they are (the seal is opt-in — an image may carry plain and sealed
+payloads side by side). A sealed payload whose length word lies is
+refused. `tools/viewer/build_sample.py --lz4` ships a sample band
+whose Source and Header payloads ride sealed (the viewer shows
+them as bytes this round; unpacking for display is a follow-up).
+
 ## The async runner
 
 **One persistent run per CPU** ({doc}`code` — *One run per CPU*): the
