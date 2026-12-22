@@ -162,12 +162,16 @@ PREFIX_BITS: dict[tuple[int, int], tuple[str, str]] = {
 # field, entry width in bytes) — the count-produced lists after the
 # last word (bit-map.md). The graph counts the room; the deep view
 # reads the entries.
-PAIR_LISTS: dict[tuple[int, int], tuple[str, str, int]] = {
-    (3, CAPS3_INHERIT_BASES_COUNT): ("inherit", "bases", 16),
-    (5, CAPS5_LAYOUT_FIELD_COUNT): ("layout", "fields", 16),
-    (7, CAPS7_INCLUDE_COUNT): ("code", "includes", 8),
-    (7, CAPS7_BINARY_COUNT): ("code", "binaries", 16),
-    (7, CAPS7_ALIAS_COUNT): ("code", "aliases", 16),
+PAIR_LISTS: dict[tuple[int, int], tuple[str, str, int, int]] = {
+    # (family, field, word_width, words_per_pair): every pair list is
+    # WORD pairs (a word is 8 bytes — bit-map.md): bases are Face+Impl
+    # ids, fields are id+offset, binaries are arch+binary id, aliases
+    # are slot+Impl — two 8-byte words per entry
+    (3, CAPS3_INHERIT_BASES_COUNT): ("inherit", "bases", 8, 2),
+    (5, CAPS5_LAYOUT_FIELD_COUNT): ("layout", "fields", 8, 2),
+    (7, CAPS7_INCLUDE_COUNT): ("code", "includes", 8, 1),
+    (7, CAPS7_BINARY_COUNT): ("code", "binaries", 8, 2),
+    (7, CAPS7_ALIAS_COUNT): ("code", "aliases", 8, 2),
 }
 
 # the words whose value names an id the graph can resolve
@@ -456,7 +460,7 @@ def layout_read(buf: bytes, off: int) -> dict:
     # the pair lists the counts produce, after the last word
     pairs_len = 0
     pair_counts: dict[tuple[int, int], int] = {}
-    for (k, bit), (_fam, _field, per) in sorted(PAIR_LISTS.items()):
+    for (k, bit), (_fam, _field, per, per_pair) in sorted(PAIR_LISTS.items()):
         if not flags[(k, bit)]:
             continue
         before = _word_bits_before(flags, k, bit)
@@ -465,7 +469,7 @@ def layout_read(buf: bytes, off: int) -> dict:
             raise HeaderDecodeError("a count word runs past the end")
         count = read_word(buf, place)
         pair_counts[(k, bit)] = count
-        pairs_len += count * per
+        pairs_len += count * per * per_pair
     walk_end = words_start + nwords * 8 + pairs_len
 
     payload_off = walk_end
@@ -790,8 +794,9 @@ class BandFile:
                     "field": field,
                     "count": lay["pair_counts"][(k, bit)],
                     "width": PAIR_LISTS[(k, bit)][2],
+                    "per_pair": PAIR_LISTS[(k, bit)][3],
                 }
-                for (k, bit), (fam, field, _w) in sorted(PAIR_LISTS.items())
+                for (k, bit), (fam, field, _w, _pp) in sorted(PAIR_LISTS.items())
                 if (k, bit) in lay["pair_counts"]
             ],
             "section": None,
@@ -991,12 +996,17 @@ class BandFile:
         at = obj["regions"]["pairs"][0]
         for pc in obj["pair_counts"]:
             width = pc["width"]
+            per_pair = pc.get("per_pair", 1)
             values: list[int] = []
             for _ in range(pc["count"]):
-                if at + width > obj["len"]:
+                span = width * per_pair
+                if at + span > obj["len"]:
                     break  # truncated: render what parsed
-                values.append(int.from_bytes(raw[at : at + width], "little"))
-                at += width
+                for j in range(per_pair):
+                    values.append(
+                        int.from_bytes(raw[at + j * width : at + (j + 1) * width], "little")
+                    )
+                at += span
             pairs.append({**pc, "values": values})
         out["pairs"] = pairs
         # resolved refs: every id word the band knows

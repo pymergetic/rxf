@@ -565,15 +565,21 @@
         p.values.slice(0, 24).forEach(function (v, i) {
           var r = el("div", "dword");
           r.style.setProperty("--fam", famColor(p.family));
-          r.appendChild(el("span", "wf", p.family + "." + p.field + "[" + i + "]"));
+          // pair entries are words: every value is 8 bytes; in a
+          // two-word pair (bases, fields, binaries, aliases) the
+          // FIRST word of each entry gets the entry label, the rest
+          // stay plain ids
+          var perPair = p.per_pair || 1;
+          var idx = perPair > 1 ? Math.floor(i / perPair) : i;
+          r.appendChild(el("span", "wf", p.family + "." + p.field + "[" + idx + "]" + (perPair > 1 && i % perPair === 0 ? "" : "·" + (i % perPair))));
           var vs = el("span", "wv", fmt(v));
-          if (p.width === 8 || p.width === 16) {
-            // an id (or arch+id): arch ids get the label, the rest a jump
-            if (p.field === "binaries" && p.width === 16 && i % 2 === 0) {
-              vs.appendChild(document.createTextNode(" (arch " + (ARCH_IDS[v] || v) + ")"));
+          if (p.width === 8) {
+            // the arch word of a binary pair gets the label, the rest a jump
+            if (p.field === "binaries" && perPair === 2 && i % 2 === 0) {
+              vs.appendChild(document.createTextNode(" (" + (ARCH_IDS[v] || "arch " + v) + ")"));
             } else {
               vs.classList.add("link");
-              vs.addEventListener("click", function () { jumpToId(v); });
+              vs.addEventListener("click", (function (vv) { return function () { jumpToId(vv); }; })(v));
             }
           }
           r.appendChild(vs);
