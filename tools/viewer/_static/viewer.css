@@ -521,3 +521,8 @@ html, body {
   color: #b45309; border-color: rgba(180,83,9,.4);
   background: rgba(245,158,11,.08);
 }
+
+/* the status chip rides its own line — the path line never wraps
+   behind the chip (the detail pane's bubble stays clean) */
+.detail .sub .chip-line { display: block; height: 0; }
+.detail .sub .bstatus { display: inline-block; margin: 2px 0 0 0; white-space: nowrap; }

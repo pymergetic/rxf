@@ -415,6 +415,7 @@
       var chip = el("span", "bstatus" + (real ? " real" : " placeholder"),
         real ? "real bytes · " + fmt(o.payload_len) + " B"
              : "placeholder — the self-host round fills this");
+      sub.appendChild(el("span", "chip-line"));  // the break before the chip
       sub.appendChild(chip);
     }
     detail.appendChild(sub);
