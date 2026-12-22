@@ -637,12 +637,9 @@ html, body {
   appearance: none;
   border: 1px solid rgba(127,127,127,.5);
   border-radius: 999px;
-  min-width: 13px; height: 13px;
-  padding: 0 3px;
+  width: 13px; height: 13px;
+  padding: 0;
   margin: 0;
-  font-family: var(--mono); font-size: 8px; font-weight: 700;
-  line-height: 11px; text-align: center;
-  color: rgba(0,0,0,.55);
   background: var(--sec, #94a3b8);
   cursor: pointer;
   flex: none;
@@ -661,8 +658,24 @@ html, body {
   letter-spacing: .02em;
 }
 
-/* the reserve badge: its OWN element beside the dot (the section
-   head's direct child — never squeezed inside the 13px circle) */
+/* the weight badge: like the reserve badge, the SECTION's color */
+.section-head .weight-badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--sec, #94a3b8) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sec, #94a3b8) 45%, transparent);
+  color: var(--sec, #94a3b8);
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 11px;
+  align-self: center;
+  flex: none;
+  cursor: pointer;
+}
+
+/* the reserve badge: at the END of the line, blue, its own face */
 .section-head .reserve-badge {
   display: inline-block;
   padding: 1px 5px;

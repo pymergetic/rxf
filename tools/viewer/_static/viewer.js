@@ -184,7 +184,6 @@
       : null;
     if (border) {
       var reserve = (border.words.find(function (x) { return x.field === "reserve"; }) || {value: null}).value;
-      sw.appendChild(document.createTextNode(String(w)));
       sw.title = border.path + " · weight " + w + (reserve ? " · reserve " + fmt(reserve) + " B" : "") + " · id " + border.id + " · " + fmt(border.len) + " B @ " + fmt(border.off);
       (function (b) {
         sw.addEventListener("click", function () { select(b, null); });
@@ -195,18 +194,26 @@
       objects = objects.filter(function (o) { return o !== border; });
     }
     head.appendChild(sw);
-    // THE RESERVE BADGE: beside the dot, its own element — never
-    // inside the tiny circle; the badge IS the policy word's face
-    if (border && reserve) {
-      var rb = el("span", "reserve-badge", "+" + fmt(reserve) + " B");
-      rb.title = "border.reserve — the free-room policy: " + fmt(reserve) + " bytes wanted in front of this border (alloc places)";
-      head.appendChild(rb);
+    // THE WEIGHT BADGE: the dot is JUST the dot (the border item,
+    // colored, clickable); the weight rides as its own badge like
+    // the reserve — same shape, the section's color
+    if (border) {
+      var wb = el("span", "weight-badge", String(w));
+      wb.title = "band.border.weight " + w + " — the section's scale";
+      head.appendChild(wb);
     }
     head.appendChild(el("span", "name", s));
     var bytes = 0;
     objects.forEach(function (o) { bytes += o.len; });
     head.appendChild(el("span", "meta",
       fmt(objects.length) + " objects · " + fmt(bytes) + " bytes"));
+    // THE RESERVE BADGE: at the END of the line (before zoom) — the
+    // policy word's face, its own badge, out of the way
+    if (border && reserve) {
+      var rb = el("span", "reserve-badge", "+" + fmt(reserve) + " B");
+      rb.title = "border.reserve — the free-room policy: " + fmt(reserve) + " bytes wanted in front of this border (alloc places)";
+      head.appendChild(rb);
+    }
     var zoom = el("button", "zoom", "zoom in");
     zoom.title = "one row per object";
     zoom.addEventListener("click", function () {
@@ -243,7 +250,6 @@
     sw.style.background = "var(--sec-" + s + ", #94a3b8)";
     if (border) {
       var w = (border.words.find(function (x) { return x.field === "weight"; }) || {value: "?"}).value;
-      sw.appendChild(document.createTextNode(String(w)));
       sw.title = border.path + " · weight " + w;
       (function (b) { sw.addEventListener("click", function () { select(b, null); }); })(border);
       objects = objects.filter(function (o) { return o !== border; });
