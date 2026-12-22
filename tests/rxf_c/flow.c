@@ -17,7 +17,6 @@
 #include "pymergetic/rxf/intrinsic/core/make.h"
 #include "pymergetic/rxf/intrinsic/band/save.h"
 #include "pymergetic/rxf/intrinsic/band/write.h"
-#include "pymergetic/rxf/intrinsic/index/next.h"
 #include "pymergetic/rxf/types/object.h"
 
 #include <inttypes.h>
