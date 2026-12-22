@@ -1,12 +1,13 @@
 """Build the seed band from the docs' tree.
 
 The seed is the first RXF image (docs/specs/architecture/seed.md):
-369 objects — 93 named, 72 Impls (the scalar ones carry
-layout.width), 80 Sources and Headers, 120 Binaries, 4 section
-borders (core, original, state, temp) — every intrinsic carries
-its unit, its header and one binary per architecture. The tree
-sits in ``seed.md`` as HTML; the writer parses it, lays every
-object in walk order (id order) and answers the band.
+370 objects — 94 named (the round-S2 borders module joins them),
+72 Impls (the scalar ones carry layout.width), 80 Sources and
+Headers, 120 Binaries, 4 section borders (core, original, state,
+temp) — every intrinsic carries its unit, its header and one
+binary per architecture. The tree sits in ``seed.md`` as HTML; the
+writer parses it, lays every object in walk order (id order) and
+answers the band.
 
 The sources ship the floor's own texts: the Source object of
 ``intrinsic.core.measure`` holds the bytes of
@@ -72,8 +73,8 @@ def parse_seed() -> list[dict]:
         else:
             if stack:
                 stack.pop()
-    if len(entries) != 369:
-        raise ValueError(f"the seed holds 369 objects, parsed {len(entries)}")
+    if len(entries) != 370:
+        raise ValueError(f"the seed holds 370 objects, parsed {len(entries)}")
     return entries
 
 

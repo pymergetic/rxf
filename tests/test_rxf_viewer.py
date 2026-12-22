@@ -292,8 +292,8 @@ def test_the_sample_builder_names_the_serve_command() -> None:
 
 
 def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
-    """The seed band the owner opens: 369 objects (365 + the four
-    section borders of round S1+B1), every one wired
+    """The seed band the owner opens: 370 objects (round S1/B1's 369
+    plus the round-S2 borders module), every one wired
     with a display path, and no two objects share a path — the
     seed hangs 72 unnamed Impls under the root, so the viewer
     routes each Impl through its bound Face (version.impl.bind)
@@ -308,8 +308,8 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     out = tmp_path / "seed.band"
     out.write_bytes(bb)
     graph = BandFile(out).graph()
-    assert graph["world"]["world_mint"] == 369
-    assert len(graph["objects"]) == 369
+    assert graph["world"]["world_mint"] == 370
+    assert len(graph["objects"]) == 370
     paths = [o["path"] for o in graph["objects"]]
     assert None not in paths
     dupes = [p for p, c in collections.Counter(paths).items() if c > 1]
@@ -319,10 +319,11 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
 
 
 def test_the_sample_band_names_the_five_sections(tmp_path: Path) -> None:
-    """Round B1: the seed sample's four borders wire the five sections
-    (seed.md — The band of the seed): the root alone, the core catalog,
-    the original binaries, the empty state, the closing temp border —
-    the same names the border weights spell (the C of() arithmetic)."""
+    """Round B1/S2: the seed sample's four borders wire the five sections
+    (seed.md — The band of the seed): the root alone, the core catalog
+    (the round-S2 borders module closes it), the original binaries,
+    the empty state, the closing temp border — the same names the
+    border weights spell (the C of() arithmetic)."""
     import collections
 
     from tests.test_rxf_seed_band import build_seed
@@ -335,7 +336,7 @@ def test_the_sample_band_names_the_five_sections(tmp_path: Path) -> None:
     graph = BandFile(out).graph()
     sections = collections.Counter(o["section"] for o in graph["objects"])
     assert sections["root"] == 1  # the root itself
-    assert sections["core"] == 245  # the core border + the 244 catalog objects
+    assert sections["core"] == 246  # the core border + the 244 catalog + the borders module
     assert sections["original"] == 121  # the original border + the 120 binaries
     assert sections["state"] == 1  # the state border: the section ships empty
     assert sections["temp"] == 1  # the closing temp border
@@ -347,6 +348,18 @@ def test_the_sample_band_names_the_five_sections(tmp_path: Path) -> None:
         "state": "state",
         "temp": "temp",
     }
+    # round S2 — the borders hang under the borders module in the name
+    # tree (parent word), their sections unchanged (byte order is
+    # not identity): the tree pane reads link.parent, so the borders
+    # show under the module node automatically
+    by_id = {o["id"]: o for o in graph["objects"]}
+    for name, oid in (("core", 365), ("original", 366), ("state", 367), ("temp", 368)):
+        assert by_id[oid]["parent"] == 369
+        assert by_id[oid]["path"] == f"pymergetic.rxf.borders.{name}"
+    borders_mod = by_id[369]
+    assert borders_mod["kind"] == "module"
+    assert borders_mod["path"] == "pymergetic.rxf.borders"
+    assert by_id[369]["children"] == [365, 366, 367, 368]  # the bag in walk order
     # world.end names the last border (groups.md — the world words)
     assert graph["world"]["world_end"] == 368
 
@@ -378,7 +391,7 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
     pg = plain.graph()
     sg = sealed.graph()
     assert sg["quirks"] == []  # the viewer reads sealed bytes as bytes
-    assert len(sg["objects"]) == 369
+    assert len(sg["objects"]) == 370
     sby = {o["id"]: o for o in sg["objects"]}
 
     # the code objects (the seed's ids 165..244: Sources and Headers):
@@ -409,4 +422,4 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
 
     # the sections survive the seal: the borders wire the same five
     sections = collections.Counter(o["section"] for o in sg["objects"])
-    assert sections["core"] == 245 and sections["original"] == 121
+    assert sections["core"] == 246 and sections["original"] == 121

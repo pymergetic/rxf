@@ -149,7 +149,7 @@ def build_chapter_band(name: str) -> tuple[bytearray, int]:
     never move. Answers the band and the chapter module's id.
 
     ONE CHAPTER PER BAND — the root's pair table holds 512 pairs
-    (id-index.md) and the seed already fills 369: the whole book
+    (id-index.md) and the seed already fills 370: the whole book
     in one band would overflow the table (band.save writes only
     the root's today). The demo band proves the chapter lowers;
     the day a second alloc table rides the save, the chapters can

@@ -8,7 +8,7 @@ The report names the exact command:
 
 The builder reuses the seed path the suite already proves
 (``tests/test_rxf_seed_band.py``): the docs' tree
-(docs/specs/architecture/seed.md — 369 objects), laid with the
+(docs/specs/architecture/seed.md — 370 objects), laid with the
 python seat's writer face (``pymergetic.rxf.intrinsic.band``),
 saved (the index pairs follow the walk), written to the path the
 owner names. Off-band, reader-only: nothing here touches ``src/``.
@@ -192,7 +192,7 @@ def main(argv: list[str] | None = None) -> int:
             seal.close()
     assert band_save(bb, len(bb)) is True, "the save freezes the seed"
     out.write_bytes(bb)
-    print(f"the sample band: {out} ({len(bb)} bytes, 369 objects)", file=sys.stderr)
+    print(f"the sample band: {out} ({len(bb)} bytes, 370 objects)", file=sys.stderr)
     if lz4:
         print(
             f"the seal: Source/Header payloads over {SEAL_MIN_PAYLOAD} bytes "

@@ -14,12 +14,13 @@ edition, so head, current and that Impl are the same object.
 Ids run in walk order: the named tree first (root, modules, Faces,
 arches), then every Impl, then the Source and Header of each function
 Impl, then the binaries of those Impls; the four section borders
-(core, original, state, temp) close the id range (365–368) — the ids
-follow the TREE's walk, while the BAND lays each border as the first
-object of its section (the index pairs map every id to its offset, so
-the two orders may differ). The floor counts 93 named objects, 72
-Impls, 80 Sources and Headers, 120 binaries and 4 borders — 369
-objects. Every intrinsic of {doc}`intrinsics` carries its unit, its
+(core, original, state, temp) keep their round-S1 ids (365–368) and
+the borders module that holds them (round S2) takes the next fresh
+id (369) — an id is the mint's answer, never a position, while the
+BAND lays each border as the first object of its section (the index
+pairs map every id to its offset, so the two orders may differ). The
+floor counts 94 named objects, 72 Impls, 80 Sources and Headers, 120
+binaries and 4 borders — 370 objects. Every intrinsic of {doc}`intrinsics` carries its unit, its
 header and one binary per architecture, grouped in the submodules of
 `intrinsic`. The `run` Face (`pymergetic.rxf.types.run`) is the type
 of a run: one instance per intrinsic call, created in the `temp`
@@ -666,12 +667,15 @@ of an otherwise stackless band ({doc}`code`).
 </details>
 </details>
 </details>
-</details>
-</details>
+<details data-kind="module">
+<summary><span class="seed-name">borders</span><span class="seed-id">369</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
 <div class="seed-leaf"><span class="seed-name">core</span><span class="seed-id">365</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 224</span></div>
 <div class="seed-leaf"><span class="seed-name">original</span><span class="seed-id">366</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 176</span></div>
 <div class="seed-leaf"><span class="seed-name">state</span><span class="seed-id">367</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 144</span></div>
 <div class="seed-leaf"><span class="seed-name">temp</span><span class="seed-id">368</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 80</span></div>
+</details>
+</details>
+</details>
 </details>
 </div>
 ```
@@ -712,13 +716,32 @@ binaries are the original section's whole content — the state border
 (id 367, weight 144) follows the last Binary (the state section ships
 empty: no seed object lands there, the border reserves the room for
 later upgrades), and the temp border (id 368, weight 80) closes the
-walk. A border is a type Face 12 (`pymergetic.rxf.types.border`)
+walk. That POSITION law is unchanged by round S2: an object's id
+says nothing about its position — position is band byte order (the
+section-opener law), identity is the mint.
+
+**Round S2 — the borders module**: in the NAME tree the four borders
+stop hanging as direct children of the root and live under
+`pymergetic.rxf.borders` — a module object under rxf (like
+`intrinsic`), holding the four borders in its bag in walk order
+(core, original, state, temp). Their `tree.link.parent` words name
+the borders module; their byte positions stay exactly what round S1
+laid (each stays the first object of its section — the name-tree
+move changes zero band physics). The borders module itself takes
+the next fresh id (369 — the ids of the borders stay 365–368: the
+mint, not the position, owns identity), so `find` resolves the
+borders by their paths —
+`pymergetic.rxf.borders.{core,original,state,temp}` — the payoff of
+the arrangement, not a new format law. `world.end` (the root's
+word, caps 6 bit 6) still names the temp border's id: 368,
+unchanged — id, not position.
+
+A border is a type Face 12 (`pymergetic.rxf.types.border`)
 object: alloc identity words, the weight word (`band.border.weight`,
 caps 6 — borders pay the extension byte), and the tree words
-(`tree.item.{prev,next}`, `tree.link.parent` → root — the borders hang
-as children of the root in the name tree, mirroring the root's own
-border shape minus world/magic). `world.end` (the root's word, caps 6
-bit 6) names the id of the LAST border: the temp border, 368.
+(`tree.item.{prev,next}`, `tree.link.parent` → the borders module —
+the root's own border shape minus world/magic). `world.end` names
+the id of the LAST border: the temp border, 368.
 
 The layout words ride the scalar type Impls (round S1): every scalar
 Impl — `u8`..`u64`, `i8`..`i64`, `f32`, `f64`, `bool` — carries
