@@ -426,6 +426,81 @@
     });
     detail.appendChild(meta);
 
+    // THE OWNERSHIP BLOCK: the face/edition chain an object hangs in —
+    // a binary names its Impl (code.edition.bind), an Impl names its
+    // Face (version.impl.bind); the block walks the chain and shows
+    // the editions the face holds (the version ring), the binaries
+    // the impl holds (the arch pairs) — the context the words spell
+    var own = el("div", "downed");
+    if (o.kind === "binary") {
+      own.appendChild(el("h3", null, "ownership"));
+      var bindW = (o.words || []).find(function (w) { return w.field === "edition.bind"; });
+      var impl = bindW && state.by_id ? state.by_id[bindW.value] : null;
+      if (impl) {
+        own.appendChild(ownRow("Impl", impl.display + "  (#" + impl.id + ")", impl));
+        var faceBind = (impl.words || []).find(function (w) {
+          return w.family === "version.impl" && w.field === "bind";
+        });
+        var face = faceBind && state.by_id ? state.by_id[faceBind.value] : null;
+        if (face) own.appendChild(ownRow("Face", face.display + "  (#" + face.id + ")", face));
+        if (face) {
+          var curW = (face.words || []).find(function (w) { return w.field === "current"; });
+          var live = curW && state.by_id ? state.by_id[curW.value] : null;
+          own.appendChild(ownRow("live edition",
+            live ? (live.display + "  (#" + live.id + ")" + (impl && live.id === impl.id ? "  ← this" : "")) : "—",
+            live));
+        }
+        var binPairs = (impl.words || []).filter(function (w) { return w.field === "binary.count"; });
+        var count = binPairs.length ? binPairs[0].value : 0;
+        var sibs = (impl.children || []).map(function (cid) { return state.by_id ? state.by_id[cid] : null; })
+          .filter(function (s) { return s && s.kind === "binary"; });
+        if (sibs.length) {
+          var ul = el("div", "dosibs");
+          sibs.forEach(function (s) {
+            var row = el("div", "dosib");
+            row.style.setProperty("--fam", famColor(s.family));
+            var mark = s.id === o.id ? " ←" : "";
+            row.appendChild(document.createTextNode((s.display || s.kind) + mark));
+            row.addEventListener("click", function () { select(s, null); });
+            ul.appendChild(row);
+          });
+          own.appendChild(el("div", "sub", "the binaries of this Impl (" + fmt(count) + ")"));
+          own.appendChild(ul);
+        }
+      } else {
+        own.appendChild(el("div", "sub", "no edition.bind word — a loose binary"));
+      }
+    }
+    if (o.kind === "impl") {
+      own.appendChild(el("h3", null, "ownership"));
+      var fb = (o.words || []).find(function (w) {
+        return w.family === "version.impl" && w.field === "bind";
+      });
+      var f = fb && state.by_id ? state.by_id[fb.value] : null;
+      if (f) {
+        own.appendChild(ownRow("Face", f.display + "  (#" + f.id + ")", f));
+        var fc = (f.words || []).find(function (w) { return w.field === "count"; });
+        own.appendChild(el("div", "sub",
+          "editions: " + (fc ? fc.value : "—") +
+          (f.path ? "  ·  " + f.path : "")));
+      }
+      var kids = (o.children || []).map(function (cid) { return state.by_id ? state.by_id[cid] : null; })
+        .filter(function (s) { return s && (s.kind === "binary" || s.kind === "source" || s.kind === "header"); });
+      if (kids.length) {
+        var ul2 = el("div", "dosibs");
+        kids.forEach(function (s) {
+          var row = el("div", "dosib");
+          row.style.setProperty("--fam", famColor(s.family));
+          row.appendChild(document.createTextNode((s.display || s.kind) + (s.id === o.id ? " ←" : "")));
+          row.addEventListener("click", function () { select(s, null); });
+          ul2.appendChild(row);
+        });
+        own.appendChild(el("div", "sub", "the code objects of this edition"));
+        own.appendChild(ul2);
+      }
+    }
+    if (own.childNodes.length) detail.appendChild(own);
+
     // the words as family-colored rows (fetch the deep view)
     var wanted = o.off;
     getJSON("/api/band/" + state.bi + "/object/" + o.off).then(function (d) {
@@ -543,6 +618,18 @@
 
   var ARCH_IDS = { 40: "x86_64", 41: "aarch64", 42: "wasm32" };
   function hex8(n) { return ("0000000" + n.toString(16)).slice(-8); }
+
+  function ownRow(label, value, target) {
+    var r = el("div", "downrow");
+    r.appendChild(el("span", "wf", label));
+    var v = el("span", "wv", value);
+    if (target) {
+      v.classList.add("link");
+      v.addEventListener("click", function () { select(target, null); });
+    }
+    r.appendChild(v);
+    return r;
+  }
 
   function jumpTo(off) {
     var g = state.graph;

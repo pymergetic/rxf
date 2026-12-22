@@ -476,3 +476,22 @@ html, body {
 .tree-label.hit { background: #f5c518; color: #333; border-radius: 3px; padding: 0 3px; }
 .tree-branch { border-left: 1px solid var(--line); margin-left: 12px; }
 .tree .empty { color: var(--ink-2); padding: 8px 10px; font-size: 11px; }
+
+/* ---- the ownership block ---------------------------------------------------- */
+
+.downed { margin: 6px 0; }
+.downed h3 { margin: 8px 0 3px; }
+.downrow {
+  display: flex; gap: 8px; padding: 1px 0;
+  font-family: var(--mono); font-size: 11px;
+}
+.downrow .wf { color: var(--ink-2); min-width: 90px; }
+.downrow .wv { color: var(--ink-1); }
+.dosibs { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px 0; }
+.dosib {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--fam, var(--ink-1));
+  border: 1px solid var(--line); border-radius: 4px;
+  padding: 1px 6px; cursor: pointer;
+}
+.dosib:hover { background: var(--bg-hover, rgba(127,127,127,.15)); }
