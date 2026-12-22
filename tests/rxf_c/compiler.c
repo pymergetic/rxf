@@ -77,7 +77,7 @@ static void prove(const char *text, uint64_t a, uint64_t b, uint64_t want, const
     pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
     check(
         pymergetic_rxf_intrinsic_compiler_emit(
-            PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64, &fn, 0, &emitted
+            PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64, &fn, 0, 0, 0, &emitted
         )
             == 0,
         what
@@ -181,7 +181,7 @@ int main(void) {
         pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
         check(
             pymergetic_rxf_intrinsic_compiler_emit(
-                PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64, &fn, 0, &emitted
+                PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64, &fn, 0, 0, 0, &emitted
             )
                 == 0,
             "emit: aarch64 answers bytes (round 6 cross-emits)"
@@ -196,7 +196,7 @@ int main(void) {
         pymergetic_rxf_intrinsic_compiler_parse((const uint8_t *)text, strlen(text), &fn);
         pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
         check(
-            pymergetic_rxf_intrinsic_compiler_emit(99u, &fn, 0, &emitted) == -1,
+            pymergetic_rxf_intrinsic_compiler_emit(99u, &fn, 0, 0, 0, &emitted) == -1,
             "emit: an unknown arch refuses"
         );
     }

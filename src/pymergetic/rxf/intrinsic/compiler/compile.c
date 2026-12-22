@@ -27,7 +27,7 @@ int pymergetic_rxf_intrinsic_compiler_compile(
         return -1; /* the text does not parse */
     }
     pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
-    if (pymergetic_rxf_intrinsic_compiler_emit(arch_id, &fn, 0, &emitted) != 0) {
+    if (pymergetic_rxf_intrinsic_compiler_emit(arch_id, &fn, 0, 0, 0, &emitted) != 0) {
         return -1; /* the arch is not known (round 3: x86_64), or
                       the unit calls and the band-side compile
                       has no bridge yet (the alias table resolves

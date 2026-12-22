@@ -17,7 +17,9 @@
 
 #include <Python.h>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
+#include <string>
 
 namespace nb = nanobind;
 
@@ -147,7 +149,8 @@ void __bind__(nb::module_ &cmp_m) {
      * slot number, the bridge resolves it). */
     cmp_m.def(
         "emit",
-        [](nb::bytes &text, nb::handle arch_id, nb::handle bridge) -> nb::object {
+        [](nb::bytes &text, nb::handle arch_id, nb::handle bridge,
+           nb::object members) -> nb::object {
             pymergetic_rxf_intrinsic_compiler_function_t fn;
             if (pymergetic_rxf_intrinsic_compiler_parse(
                     reinterpret_cast<const uint8_t *>(text.data()), text.size(), &fn
@@ -172,11 +175,43 @@ void __bind__(nb::module_ &cmp_m) {
                 }
                 cb = pymergetic_rxf_intrinsic_compiler_bridge_trampoline;
             }
+            /* the member registry (round 12b): a dict of field name
+             * -> byte offset; the Binary law forbids baking a guess,
+             * so a member-reading unit emits only against the
+             * registered table */
+            pymergetic_rxf_intrinsic_compiler_member_t members_table[32];
+            size_t members_len = 0u;
+            if (!members.is_none()) {
+                nb::dict md = nb::cast<nb::dict>(members);
+                for (auto key : md.keys()) {
+                    if (members_len >= 32u) {
+                        return nb::none();
+                    }
+                    /* the key rides as a str; the offset as an int */
+                    if (!PyUnicode_Check(key.ptr())) {
+                        return nb::none();
+                    }
+                    Py_ssize_t size = 0;
+                    const char *name = PyUnicode_AsUTF8AndSize(key.ptr(), &size);
+                    if (name == nullptr || size < 0
+                        || (size_t)size >= PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX) {
+                        return nb::none();
+                    }
+                    members_table[members_len].name = strdup(name);
+                    members_table[members_len].offset =
+                        nb::cast<uint32_t>(md[key]);
+                    ++members_len;
+                }
+            }
             pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
-            if (pymergetic_rxf_intrinsic_compiler_emit(
-                    nb::cast<uint64_t>(arch_id), &fn, cb, &emitted
-                )
-                != 0) {
+            int rc = pymergetic_rxf_intrinsic_compiler_emit(
+                nb::cast<uint64_t>(arch_id), &fn, cb,
+                (members_len != 0u) ? members_table : nullptr, members_len, &emitted
+            );
+            for (size_t i = 0u; i < members_len; ++i) {
+                free(const_cast<char *>(members_table[i].name));
+            }
+            if (rc != 0) {
                 return nb::none();
             }
             return nb::bytes(emitted.code, emitted.code_len);
@@ -184,6 +219,7 @@ void __bind__(nb::module_ &cmp_m) {
         nb::arg("text"),
         nb::arg("arch_id"),
         nb::arg("bridge") = nb::none(),
+        nb::arg("members") = nb::none(),
         "The PIC bytes of one function for an arch. The bridge (a Callable) resolves"
         " the slots of a calling unit: bridge(slot, a1..a5) answers the callee's u64."
         " None when the arch is not known, the text does not parse or a calling unit"

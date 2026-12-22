@@ -105,7 +105,7 @@ int main(int argc, char **argv) {
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge =
         (pymergetic_rxf_intrinsic_compiler_bridge_t)(uintptr_t)BRIDGE_ADDR;
     if (pymergetic_rxf_intrinsic_compiler_emit(
-            PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64, &fn, bridge, &em
+            PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64, &fn, bridge, 0, 0, &em
         )
         != 0) {
         fprintf(stderr, "emit failed\n");

@@ -79,17 +79,31 @@ typedef uint64_t (*pymergetic_rxf_intrinsic_compiler_bridge_t)(
     uint64_t slot, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6
 );
 
+/* A member-offset registration: the caller names where a field
+ * sits (round 12b — the layout-aware emit). The unit text keeps
+ * slot.field symbolic (round 10's law); the Binary law forbids
+ * baking a guess, so the offset must be REGISTERED by the caller
+ * — the seed/self-build reads the layout the way the header
+ * walk spells it, the host tests register the struct's truth. */
+typedef struct {
+    const char *name; /* the field's spelling (the member table's) */
+    uint32_t offset;  /* the byte offset inside the struct value */
+} pymergetic_rxf_intrinsic_compiler_member_t;
+
 /* Emit the function for an arch. The bridge carries the calls:
  * every CALL loads its slot and the arguments and enters the
  * bridge; the bridge answers the callee's result. A NULL bridge
- * refuses a unit that calls. Returns 0 on success; -1 when the
- * arch is not one the emitter knows (round 3: x86_64), a call
- * has no bridge, or the tree does not fit the buffer. out
- * answers the bytes and the slot count (the alias table the
- * caller writes on the Impl). */
+ * refuses a unit that calls. members/members_len register the
+ * field offsets of the unit's struct values (NULL refuses a
+ * member-reading unit — round 10's default stays). Returns 0 on
+ * success; -1 when the arch is not one the emitter knows, a call
+ * has no bridge, a member has no registered offset, or the tree
+ * does not fit the buffer. out answers the bytes and the slot
+ * count (the alias table the caller writes on the Impl). */
 int pymergetic_rxf_intrinsic_compiler_emit(
     uint64_t arch_id, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
+    const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len,
     pymergetic_rxf_intrinsic_compiler_emitted_t *out
 );
 
@@ -105,7 +119,7 @@ inline constexpr uint64_t arch_aarch64 = PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_
 inline constexpr uint64_t arch_wasm32 = PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32;
 
 static inline int emit(uint64_t arch_id, const function_t &fn, emitted_t &out) {
-    return pymergetic_rxf_intrinsic_compiler_emit(arch_id, &fn, 0, &out);
+    return pymergetic_rxf_intrinsic_compiler_emit(arch_id, &fn, 0, nullptr, 0, &out);
 }
 } /* namespace pymergetic::rxf::intrinsic::compiler */
 #endif /* __cplusplus */

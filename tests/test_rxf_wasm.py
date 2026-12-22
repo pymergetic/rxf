@@ -136,7 +136,7 @@ def test_the_wasm_expression_shapes() -> None:
             "  pymergetic_rxf_intrinsic_compiler_function_t fn;\n"
             "  if (pymergetic_rxf_intrinsic_compiler_parse((const uint8_t*)text, n, &fn) != 0) return 1;\n"
             "  pymergetic_rxf_intrinsic_compiler_emitted_t em;\n"
-            "  if (pymergetic_rxf_intrinsic_compiler_emit(42u, &fn, 0, &em) != 0) return 1;\n"
+            "  if (pymergetic_rxf_intrinsic_compiler_emit(42u, &fn, 0, 0, 0, &em) != 0) return 1;\n"
             '  FILE *o = fopen(argv[2], "wb");\n'
             "  fwrite(em.code, 1, em.code_len, o);\n"
             "  fclose(o);\n"

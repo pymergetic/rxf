@@ -60,6 +60,8 @@ typedef struct {
     size_t cap;
     int err;
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge; /* the call resolver */
+    const pymergetic_rxf_intrinsic_compiler_member_t *members; /* round 12b */
+    size_t members_len;
 } emitter_t;
 
 static void put(emitter_t *e, uint8_t b) {
@@ -435,6 +437,58 @@ static int emit_expr(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
         }
         emit_push_rax(e);
         return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MEMBER: {
+        /* slot.field (round 12b — the layout-aware emit): the tree
+         * keeps the field symbolic; the caller registered its byte
+         * offset (the Binary law forbids a guess). The struct value
+         * sits in the slot; the member loads [slot + offset]. */
+        if (e->members == 0 || e->members_len == 0u) {
+            return -1; /* no registry: the member read refuses */
+        }
+        const char *fname = fn->members[n->number];
+        uint32_t off = 0u;
+        int found = 0;
+        for (size_t i = 0u; i < e->members_len; ++i) {
+            size_t j = 0u;
+            while (fname[j] != '\0' && e->members[i].name[j] != '\0'
+                   && fname[j] == e->members[i].name[j]) {
+                ++j;
+            }
+            if (fname[j] == '\0' && e->members[i].name[j] == '\0') {
+                off = e->members[i].offset;
+                found = 1;
+                break;
+            }
+        }
+        if (!found) {
+            return -1; /* the field has no registered offset */
+        }
+        /* the struct lives IN the frame slots: the callee filled it
+         * through &slot (the ADDR the unit passed), so the member
+         * reads through the slot's ADDRESS — lea rax, [rbp - disp]
+         * (the ADDR law), then mov rax, [rax + off] */
+        if (n->param < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS) {
+            emit_local_addr_rax(e, fn->nlocals + n->param);
+        } else {
+            emit_local_addr_rax(e, n->param - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS);
+        }
+        /* mov rax, [rax + off] — the registered offset. The modrm
+         * 0x40 (mod01, reg=rax, rm=rax) carries the register law;
+         * the disp rides behind it. */
+        put(e, 0x48u);
+        put(e, 0x8Bu);
+        if (off <= 127u) {
+            put(e, 0x40u); /* mod01 reg=000(rax) rm=000(rax), disp8 */
+            put(e, (uint8_t)off);
+        } else {
+            put(e, 0x80u); /* mod10, disp32 */
+            for (unsigned b = 0; b < 4u; ++b) {
+                put(e, (uint8_t)(off >> (8u * b)));
+            }
+        }
+        emit_push_rax(e);
+        return 0;
+    }
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADDR: {
         /* &slot (round 7): the address of the frame slot — a
          * pointer is a u64 (code.md). The prologue's law: a
@@ -1167,8 +1221,11 @@ static int emit_wasm_stmts_range(wasm_t *e,
 static int pymergetic_rxf_intrinsic_compiler_emit_wasm(
     const pymergetic_rxf_intrinsic_compiler_function_t *fn,
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
+    const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len,
     pymergetic_rxf_intrinsic_compiler_emitted_t *out
 ) {
+    (void)members;
+    (void)members_len;
     (void)bridge;
     wasm_t e;
     e.code = out->code;
@@ -1298,6 +1355,8 @@ typedef struct {
     size_t cap;
     int err;
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge; /* the call resolver */
+    const pymergetic_rxf_intrinsic_compiler_member_t *members; /* round 12b */
+    size_t members_len;
 } a64_t;
 
 static void aput(a64_t *e, uint32_t insn) {
@@ -1516,6 +1575,7 @@ static void a64_strb_reg(a64_t *e) {
 }
 
 static int emit_a64_node(a64_t *e, a64_fixups_t *f,
+                         const pymergetic_rxf_intrinsic_compiler_function_t *fn,
                          const pymergetic_rxf_intrinsic_compiler_node_t *n, size_t frame_base,
                          unsigned nparams) {
     (void)f;
@@ -1617,6 +1677,39 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
         a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param));
         a64_ldrb_reg(e);
         return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MEMBER: {
+        /* slot.field (round 12b): the registered offset loads the
+         * u64 the struct value holds at [x0, #off] */
+        if (e->members == 0 || e->members_len == 0u) {
+            return -1;
+        }
+        const char *fname = fn->members[n->number];
+        uint32_t off = 0u;
+        int found = 0;
+        for (size_t i = 0u; i < e->members_len; ++i) {
+            size_t j = 0u;
+            while (fname[j] != '\0' && e->members[i].name[j] != '\0'
+                   && fname[j] == e->members[i].name[j]) {
+                ++j;
+            }
+            if (fname[j] == '\0' && e->members[i].name[j] == '\0') {
+                off = e->members[i].offset;
+                found = 1;
+                break;
+            }
+        }
+        if (!found) {
+            return -1;
+        }
+        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param));
+        /* ldr x0, [x0, #off] — imm12 = off/8 (the u64 words stay
+         * aligned; a non-multiple offset refuses) */
+        if ((off & 7u) != 0u || off > 32760u) {
+            return -1;
+        }
+        aput(e, 0xF9400000u | ((off / 8u) << 10) | (0u << 5) | 0u);
+        return 0;
+    }
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADDR: {
         /* &slot (round 7): the frame slot's address — x29 plus the
          * slot place (a pointer is a u64, code.md) */
@@ -1701,7 +1794,7 @@ static int emit_a64_expr(a64_t *e, a64_fixups_t *f,
             }
             a64_push_x0(e);
         }
-        return emit_a64_node(e, f, n, frame_base, nparams);
+        return emit_a64_node(e, f, fn, n, frame_base, nparams);
     }
     if (n->left != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
         if (emit_a64_expr(e, f, fn, n->left, frame_base, nparams) != 0) {
@@ -1715,7 +1808,7 @@ static int emit_a64_expr(a64_t *e, a64_fixups_t *f,
         }
         a64_push_x0(e);
     }
-    return emit_a64_node(e, f, n, frame_base, nparams);
+    return emit_a64_node(e, f, fn, n, frame_base, nparams);
 }
 
 /* the statement walker (the owned-range law) */
@@ -1875,6 +1968,7 @@ static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
 static int pymergetic_rxf_intrinsic_compiler_emit_aarch64(
     const pymergetic_rxf_intrinsic_compiler_function_t *fn,
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
+    const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len,
     pymergetic_rxf_intrinsic_compiler_emitted_t *out
 ) {
     a64_t e;
@@ -1883,6 +1977,8 @@ static int pymergetic_rxf_intrinsic_compiler_emit_aarch64(
     e.cap = sizeof(out->code);
     e.err = 0;
     e.bridge = bridge;
+    e.members = members;
+    e.members_len = members_len;
     a64_fixups_t f;
     f.n = 0u;
     f.err = 0;
@@ -2007,13 +2103,16 @@ static int pymergetic_rxf_intrinsic_compiler_emit_aarch64(
 int pymergetic_rxf_intrinsic_compiler_emit(
     uint64_t arch_id, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
+    const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len,
     pymergetic_rxf_intrinsic_compiler_emitted_t *out
 ) {
     if (arch_id == PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32) {
-        return pymergetic_rxf_intrinsic_compiler_emit_wasm(fn, bridge, out);
+        return pymergetic_rxf_intrinsic_compiler_emit_wasm(fn, bridge, members, members_len, out);
     }
     if (arch_id == PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64) {
-        return pymergetic_rxf_intrinsic_compiler_emit_aarch64(fn, bridge, out);
+        return pymergetic_rxf_intrinsic_compiler_emit_aarch64(
+            fn, bridge, members, members_len, out
+        );
     }
     if (arch_id != PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64) {
         return -1; /* round 6 knows x86_64, wasm32 and aarch64 */
@@ -2024,6 +2123,8 @@ int pymergetic_rxf_intrinsic_compiler_emit(
     e.cap = sizeof(out->code);
     e.err = 0;
     e.bridge = bridge;
+    e.members = members;
+    e.members_len = members_len;
     fixups_t f;
     f.n = 0u;
     f.err = 0;

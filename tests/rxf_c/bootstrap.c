@@ -486,7 +486,7 @@ int main(void) {
             pymergetic_rxf_intrinsic_compiler_emitted_t seat_em;
             check(
                 pymergetic_rxf_intrinsic_compiler_emit(
-                    PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64, &seat_fn, 0, &seat_em
+                    PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64, &seat_fn, 0, 0, 0, &seat_em
                 )
                     == 0,
                 "pack_seated: the seat emits"
@@ -537,7 +537,7 @@ int main(void) {
             pymergetic_rxf_intrinsic_compiler_emitted_t arm_em;
             check(
                 pymergetic_rxf_intrinsic_compiler_emit(
-                    PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64, &seat_fn, 0, &arm_em
+                    PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64, &seat_fn, 0, 0, 0, &arm_em
                 )
                     == 0,
                 "pack_seated: the seat cross-emits for aarch64"
