@@ -243,6 +243,9 @@
 
   // ---- the tooltip -------------------------------------------------------------
 
+  // the caps bit map — WORD_BITS from tools/viewer/graph.py, the docs' own names
+  var WORDBITS = {"2":{"0":"identity.me","1":"identity.prev","2":"identity.next","4":"index.size","5":"index.count","6":"index.prev","7":"index.next","3":"identity.name_len"},"3":{"0":"bag.head","1":"bag.count","2":"item.prev","3":"item.next","4":"link.parent","5":"access.acl","6":"inherit.bases.count","7":"inherit.reverse.count"},"4":{"0":"version.face.head","1":"version.face.count","2":"version.face.current","3":"version.impl.prev","4":"version.impl.next","5":"version.impl.bind","6":"hold.inst.head","7":"hold.inst.count"},"5":{"0":"ring.inst.prev","1":"ring.inst.next","2":"layout.width","3":"layout.field.count","4":"layout.offset","5":"layout.ref.face","6":"layout.ref.impl","7":"layout.marker"},"6":{"0":"border.weight","1":"border.reserve","2":"world.offset","3":"world.size","4":"world.mint","5":"world.density","6":"world.end","7":"magic.value"},"7":{"0":"code.source.text","1":"code.include.count","2":"code.binary.count","3":"code.binary.arch","4":"code.binary.entry","5":"code.alias.count","6":"code.use.count","7":"code.edition.bind"},"1":{"0":"type.face","1":"type.impl","2":"size.short","3":"size.long","4":"payload.short","5":"payload.long","6":"trash.short","7":"trash.long"}};
+
   function showTip(o, ev) {
     var tip = $("tip");
     tip.innerHTML = "";
@@ -274,13 +277,27 @@
     if (gate & 0x40) gateBits.push("c5");
     if (gate & 0x80) gateBits.push("ext");
     var lane = "gate " + hex8v(gate) + " [" + gateBits.join(" ") + "]";
+    // THE CAPS RESOLVED: not hex — the NAMED WORDS, like the docs'
+    // lane diagrams: every set bit spelled as family.field
     var capsKeys = Object.keys(o.caps || {}).sort(function (a, b) { return Number(a) - Number(b); });
     if (capsKeys.length) {
-      lane += "  ·  caps " + capsKeys.map(function (k) {
-        return k + "=" + hex8v(o.caps[k]);
-      }).join(" ");
+      var words = [];
+      capsKeys.forEach(function (k) {
+        var byte = o.caps[k];
+        var bits = [];
+        for (var bit = 0; bit < 8; bit++) {
+          if (byte & (1 << bit)) bits.push(bit);
+        }
+        bits.forEach(function (bit) {
+          var w = (WORDBITS[k] || {})[bit];
+          if (w) words.push(w);
+        });
+      });
+      tip.appendChild(el("div", "t4", lane));
+      if (words.length) tip.appendChild(el("div", "t5", words.join(" · ")));
+    } else {
+      tip.appendChild(el("div", "t4", lane));
     }
-    tip.appendChild(el("div", "t4", lane));
     tip.style.display = "block";
     moveTip(ev);
   }
