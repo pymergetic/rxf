@@ -172,6 +172,17 @@
     sw.style.background = "var(--sec-" + s + ", #94a3b8)";
     head.appendChild(sw);
     head.appendChild(el("span", "name", s));
+    // THE BORDER RULE: a border is the section's structure, not a
+    // member — it opens the section; it renders as the section's
+    // own opener chip in the head (not as a tile among the dots)
+    var border = objects.find(function (o) { return o.kind === "border"; });
+    if (border) {
+      var bchip = el("button", "border-chip");
+      bchip.title = border.path + " · weight " + (border.words.find(function (w) { return w.field === "weight"; }) || {value: "?"}).value;
+      bchip.addEventListener("click", function () { select(border, null); });
+      head.appendChild(bchip);
+      objects = objects.filter(function (o) { return o.kind !== "border"; });
+    }
     var bytes = 0;
     objects.forEach(function (o) { bytes += o.len; });
     head.appendChild(el("span", "meta",

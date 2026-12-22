@@ -583,3 +583,21 @@ html, body {
 .dgate-w.fam-inherit { color: #d946ef; border-color: rgba(217,70,239,.4); }
 .dgate-w.fam-hold { color: #38bdf8; border-color: rgba(56,189,248,.4); }
 .dgate-w.fam-access { color: #ef4444; border-color: rgba(239,68,68,.4); }
+
+/* ---- the border chip: the section's own opener, not a tile -------- */
+
+.border-chip {
+  appearance: none;
+  border: 1px solid rgba(14,165,233,.55);
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(14,165,233,.16) 0 4px,
+    transparent 4px 8px
+  );
+  border-radius: 3px;
+  width: 22px; height: 12px;
+  margin-left: 6px;
+  cursor: pointer;
+  flex: none;
+}
+.border-chip:hover { background: repeating-linear-gradient(-45deg, rgba(14,165,233,.3) 0 4px, transparent 4px 8px); }
