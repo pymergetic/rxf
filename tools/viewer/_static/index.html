@@ -18,18 +18,18 @@
     </header>
     <div class="quirks" id="quirks"></div>
     <div class="main">
+      <nav class="tree-pane" id="treePane">
+        <div class="tree-bar">
+          <span class="tree-title">module tree</span>
+          <label title="close behind the selection: only the selected node's branch stays open"><input type="checkbox" id="autocollapse"> autocollapse</label>
+        </div>
+        <div class="tree" id="tree"><div class="empty">no band loaded</div></div>
+      </nav>
       <div class="grid-side">
         <div class="strip">
           <canvas id="strip" height="46"></canvas>
           <div class="ticks"><span id="tick0">0</span><span id="tick1"></span></div>
         </div>
-        <nav class="tree-pane" id="treePane">
-          <div class="tree-bar">
-            <span class="tree-title">module tree</span>
-            <label title="close behind the selection: only the selected node's branch stays open"><input type="checkbox" id="autocollapse"> autocollapse</label>
-          </div>
-          <div class="tree" id="tree"><div class="empty">no band loaded</div></div>
-        </nav>
         <div class="legend" id="legend"></div>
         <div class="sections" id="sections">
           <div class="empty">no band loaded</div>

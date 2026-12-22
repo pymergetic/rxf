@@ -817,6 +817,9 @@ class BandFile:
             head = obj.pop("_bag_head", None)
             if head is None:
                 continue
+            # a bag.head of 0 with a ring that closes on the ROOT is the
+            # seed's placeholder (bag.count 0): an empty bag names no
+            # children — the root object is nobody's child
             order: list[int] = []
             seen: set[int] = set()
             cur: dict | None = by_id[head]
@@ -828,6 +831,12 @@ class BandFile:
                     None,
                 )
                 cur = by_id.get(nxt) if nxt is not None else None
+            count = next(
+                (w["value"] for w in obj["words"] if w["family"] == "bag" and w["field"] == "count"),
+                None,
+            )
+            if count == 0:
+                order = []  # the honest empty bag, whatever the ring spells
             obj["children"] = order
         # every linked child the ring never named (an Impl's leaves)
         for obj in objects:
@@ -840,6 +849,32 @@ class BandFile:
                 ):
                     obj["children"].append(other["id"])
                     named.add(other["id"])
+        # THE IMPL ADOPTION (the addressing law, code.md — Run): an Impl's
+        # home is its FACE (version.impl.bind), not its tree parent — the
+        # seed hangs every Impl at the root as a build convenience; the
+        # viewer's tree shows the logical tree: the Impl under its Face,
+        # the code objects (source/header/binary) under the Impl.
+        for obj in objects:
+            if obj["kind"] != "impl":
+                continue
+            bind = next(
+                (
+                    w["value"]
+                    for w in obj["words"]
+                    if w["family"] == "version.impl" and w["field"] == "bind"
+                ),
+                None,
+            )
+            face = by_id.get(bind) if bind is not None else None
+            if face is None or face["id"] == obj["parent"]:
+                continue  # no bind, or already home
+            # move: out of the old parent's children, into the Face's
+            old = by_id.get(obj["parent"]) if obj["parent"] is not None else None
+            if old is not None and obj["id"] in old["children"]:
+                old["children"].remove(obj["id"])
+            if obj["id"] not in face["children"]:
+                face["children"].append(obj["id"])
+            obj["parent"] = face["id"]
         # the dotted paths: the root names the stem, every child
         # its own label (the find face reads these paths back).
         # Two phases: everything but Impls first (their bound
