@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>rxf — the band viewer</title>
+  <link rel="stylesheet" href="/viewer.css">
+</head>
+<body>
+  <div id="app">
+    <header class="bar">
+      <h1>rxf <small>band viewer</small></h1>
+      <select id="bandsel" title="the band file"></select>
+      <input type="search" id="search" placeholder="search name / path" spellcheck="false">
+      <span class="status" id="status"></span>
+      <span class="spacer"></span>
+      <label><input type="checkbox" id="watch"> watch</label>
+    </header>
+    <div class="quirks" id="quirks"></div>
+    <div class="main">
+      <div class="grid-side">
+        <div class="strip">
+          <canvas id="strip" height="46"></canvas>
+          <div class="ticks"><span id="tick0">0</span><span id="tick1"></span></div>
+        </div>
+        <div class="legend" id="legend"></div>
+        <div class="sections" id="sections">
+          <div class="empty">no band loaded</div>
+        </div>
+        <nav class="crumbs" id="crumbs"></nav>
+      </div>
+      <aside class="detail" id="detail">
+        <div class="empty">select an object</div>
+      </aside>
+    </div>
+  </div>
+  <div class="tip" id="tip"></div>
+  <script src="/viewer.js"></script>
+</body>
+</html>

@@ -1,0 +1,687 @@
+/* The band viewer — vanilla JS, one page, no build chain.
+ *
+ * The house precedent is docs/specs/_static/seed-tree.js (the
+ * interactive band-tree UI of the docs), generalized here against
+ * live data: the graph JSON of tools/viewer/serve.py drives a
+ * compact tile grid (the default — the compactness law), a zoomed
+ * row list, a band strip minimap, breadcrumbs, a detail pane and
+ * a search. The page never crashes: quirks render as notes, the
+ * empty states as text.
+ */
+(function () {
+  "use strict";
+
+  var FAMS = [
+    "type", "version", "ring", "code", "source", "hold", "border",
+    "world", "identity", "index", "item", "bag", "inherit", "layout",
+    "include", "payload", "access", "magic", "trash"
+  ];
+  var SECTION_ORDER = ["root", "core", "original", "state", "temp"];
+
+  var state = {
+    bands: [],
+    bi: 0,
+    graph: null,
+    by_id: null,     // id -> object (the tooltip's type lookup)
+    sel: null,       // the selected object (graph object ref)
+    mode: "grid",    // grid | rows
+    zoomedSection: null,
+    search: "",
+    hits: {},        // off -> true (the search matches)
+    watch: false,
+    mtime: 0
+  };
+
+  // ---- tiny helpers -------------------------------------------------------
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function famColor(fam) {
+    return "var(--caps-fam-" + (FAMS.indexOf(fam) >= 0 ? fam : "identity") + ")";
+  }
+  function idColor(id) {
+    // the stable color hash of an id badge (the caps.css id hues)
+    var hues = ["#4f46e5", "#ea580c", "#65a30d", "#0284c7", "#e11d48", "#7c3aed", "#0f766e", "#b45309"];
+    return hues[(id === null ? 0 : id) % hues.length];
+  }
+  function fmt(n) {
+    return (n === null || n === undefined) ? "—" : n.toLocaleString("en-US");
+  }
+
+  // ---- fetch ---------------------------------------------------------------
+
+  function getJSON(url) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) { throw new Error("HTTP " + r.status + " for " + url); }
+      return r.json();
+    });
+  }
+
+  function loadBands() {
+    return getJSON("/api/bands").then(function (ans) {
+      state.bands = ans.bands || [];
+      var sel = $("bandsel");
+      sel.innerHTML = "";
+      state.bands.forEach(function (b) {
+        var o = el("option", null, b.path + (b.ok ? "" : " — refused"));
+        o.value = String(b.i);
+        sel.appendChild(o);
+      });
+      if (state.bands.length) { loadGraph(state.bi); }
+      else { setStatus("no band files — start serve.py with band paths"); }
+    }, function (err) { setStatus("the band list failed: " + err.message); });
+  }
+
+  function loadGraph(i) {
+    state.bi = i;
+    var entry = state.bands[i];
+    if (!entry) return;
+    if (!entry.ok) {
+      setStatus("refused: " + (entry.error || "no band inside"));
+      $("sections").innerHTML = "";
+      $("sections").appendChild(el("div", "empty", entry.error || "no band inside"));
+      return;
+    }
+    setStatus("loading…");
+    getJSON("/api/band/" + i).then(function (g) {
+      state.graph = g;
+      state.by_id = {};
+      g.objects.forEach(function (o) {
+        if (o.id !== null && o.id !== undefined) state.by_id[o.id] = o;
+      });
+      state.sel = null;
+      state.hits = {};
+      state.zoomedSection = null;
+      state.mode = "grid";
+      getJSON("/api/band/" + i + "/mtime").then(function (m) { state.mtime = m.mtime; });
+      renderAll();
+      setStatus(fmt(g.objects.length) + " objects · " + fmt(g.band_len) + " bytes");
+    }, function (err) { setStatus("the graph failed: " + err.message); });
+  }
+
+  // ---- the search ------------------------------------------------------------
+
+  function searchMatches(o) {
+    var q = state.search.toLowerCase();
+    if (!q) return false;
+    return (o.name || "").toLowerCase().indexOf(q) >= 0 ||
+      (o.path || "").toLowerCase().indexOf(q) >= 0 ||
+      (o.id !== null && o.id !== undefined && String(o.id) === q);
+  }
+
+  function applySearch() {
+    state.hits = {};
+    var q = state.search.trim();
+    if (q) {
+      (state.graph ? state.graph.objects : []).forEach(function (o) {
+        if (searchMatches(o)) state.hits[o.off] = true;
+      });
+    }
+  }
+
+  // ---- the tile grid & the rows ----------------------------------------------
+
+  function sectionOf(o) { return o.section || "root"; }
+
+  function renderSections() {
+    var root = $("sections");
+    root.innerHTML = "";
+    var g = state.graph;
+    if (!g || !g.objects.length) {
+      root.appendChild(el("div", "empty", g && g.quirks && g.quirks.length ?
+        "nothing parsed — " + g.quirks.join("; ") : "no objects"));
+      return;
+    }
+    // group by section, keep the walk order inside
+    var groups = {};
+    var order = [];
+    g.objects.forEach(function (o) {
+      var s = sectionOf(o);
+      if (!groups[s]) { groups[s] = []; order.push(s); }
+      groups[s].push(o);
+    });
+    // the search filter: hits only, one flat group
+    var q = state.search.trim();
+    if (q) {
+      renderRowsSection(root, g.objects.filter(function (o) { return state.hits[o.off]; }),
+        "search — " + Object.keys(state.hits).length + " hits", null);
+      return;
+    }
+    order.forEach(function (s) {
+      var objects = groups[s];
+      if (state.mode === "rows" || state.zoomedSection === s) {
+        renderRowsSection(root, objects, s, s);
+      } else {
+        renderTilesSection(root, objects, s);
+      }
+    });
+  }
+
+  function renderTilesSection(root, objects, s) {
+    var sec = el("div", "section");
+    var head = el("div", "section-head");
+    var sw = el("span", "swatch");
+    sw.style.background = "var(--sec-" + s + ", #94a3b8)";
+    head.appendChild(sw);
+    head.appendChild(el("span", "name", s));
+    var bytes = 0;
+    objects.forEach(function (o) { bytes += o.len; });
+    head.appendChild(el("span", "meta",
+      fmt(objects.length) + " objects · " + fmt(bytes) + " bytes"));
+    var zoom = el("button", "zoom", "zoom in");
+    zoom.title = "one row per object";
+    zoom.addEventListener("click", function () {
+      state.zoomedSection = s;
+      renderSections();
+    });
+    head.appendChild(zoom);
+    sec.appendChild(head);
+    var tiles = el("div", "tiles");
+    objects.forEach(function (o) {
+      var t = el("div", "tile");
+      t.style.setProperty("--fam", famColor(o.family));
+      if (state.hits[o.off]) t.classList.add("hit");
+      if (state.sel && state.sel.off === o.off) t.classList.add("sel");
+      t.addEventListener("click", function () { select(o, t); });
+      t.addEventListener("mouseenter", function (ev) { showTip(o, ev); });
+      t.addEventListener("mousemove", function (ev) { moveTip(ev); });
+      t.addEventListener("mouseleave", hideTip);
+      tiles.appendChild(t);
+    });
+    sec.appendChild(tiles);
+    root.appendChild(sec);
+  }
+
+  function renderRowsSection(root, objects, s, key) {
+    var sec = el("div", "section");
+    var head = el("div", "section-head");
+    var sw = el("span", "swatch");
+    sw.style.background = "var(--sec-" + s + ", #94a3b8)";
+    head.appendChild(sw);
+    head.appendChild(el("span", "name", s));
+    head.appendChild(el("span", "meta", fmt(objects.length) + " objects"));
+    if (key !== null) {
+      var out = el("button", "zoom", "zoom out");
+      out.title = "back to the tile grid";
+      out.addEventListener("click", function () {
+        state.zoomedSection = null;
+        renderSections();
+      });
+      head.appendChild(out);
+    }
+    sec.appendChild(head);
+    var rows = el("div", "rows");
+    objects.forEach(function (o) { rows.appendChild(makeRow(o)); });
+    sec.appendChild(rows);
+    root.appendChild(sec);
+  }
+
+  function makeRow(o) {
+    var r = el("div", "row");
+    r.style.setProperty("--fam", famColor(o.family));
+    r.style.setProperty("--idc", idColor(o.id));
+    if (state.hits[o.off]) r.classList.add("hit");
+    if (state.sel && state.sel.off === o.off) r.classList.add("sel");
+    var idb = el("span", "idb", o.id === null || o.id === undefined ? "–" : String(o.id));
+    r.appendChild(idb);
+    r.appendChild(el("span", "nm", o.display || o.name || o.kind));
+    r.appendChild(el("span", "fam", o.kind));
+    r.appendChild(el("span", "pth", o.path || ""));
+    r.appendChild(el("span", "num", fmt(o.len) + " B"));
+    r.appendChild(el("span", "num", "@" + fmt(o.off)));
+    r.addEventListener("click", function () { select(o, r); });
+    return r;
+  }
+
+  // ---- the tooltip -------------------------------------------------------------
+
+  function showTip(o, ev) {
+    var tip = $("tip");
+    tip.innerHTML = "";
+    tip.appendChild(el("div", "t1",
+      (o.id !== null && o.id !== undefined ? "#" + o.id + " " : "") + (o.display || o.kind)));
+    // the type line: the resolved Face's name (the type axis — types/index)
+    var faceName = null;
+    if (o.type_face !== null && o.type_face !== undefined && state.by_id) {
+      var face = state.by_id[o.type_face];
+      faceName = face && (face.name || face.display) ? (face.name || face.display) : null;
+    }
+    tip.appendChild(el("div", "t2", (o.path || "") + " · " + fmt(o.len) + " B @ " + fmt(o.off)));
+    if (faceName) tip.appendChild(el("div", "t3", "type: " + faceName));
+    tip.style.display = "block";
+    moveTip(ev);
+  }
+  function moveTip(ev) {
+    var tip = $("tip");
+    var x = ev.clientX + 14, y = ev.clientY + 14;
+    if (x + tip.offsetWidth > window.innerWidth - 8) x = ev.clientX - tip.offsetWidth - 10;
+    if (y + tip.offsetHeight > window.innerHeight - 8) y = ev.clientY - tip.offsetHeight - 10;
+    tip.style.left = x + "px";
+    tip.style.top = y + "px";
+  }
+  function hideTip() { $("tip").style.display = "none"; }
+
+  // ---- the band strip (the minimap) ----------------------------------------------
+
+  function renderStrip() {
+    var canvas = $("strip");
+    var g = state.graph;
+    var ctx = canvas.getContext("2d");
+    var w = canvas.clientWidth || 800;
+    canvas.width = w;
+    ctx.clearRect(0, 0, w, canvas.height);
+    if (!g || !g.objects.length) return;
+    var total = Math.max(g.band_len, 1);
+    var H = canvas.height;
+
+    // the section bands behind the objects
+    var sections = [];
+    var cur = null;
+    g.objects.forEach(function (o) {
+      var s = sectionOf(o);
+      if (!cur || cur.name !== s) {
+        cur = { name: s, from: o.off, to: o.off + o.len };
+        sections.push(cur);
+      }
+      cur.to = o.off + o.len;
+    });
+    sections.forEach(function (s) {
+      var x0 = (s.from / total) * w, x1 = (s.to / total) * w;
+      ctx.fillStyle = secColor(s.name);
+      ctx.globalAlpha = 0.25;
+      ctx.fillRect(x0, 26, Math.max(x1 - x0, 1), H - 26);
+      ctx.globalAlpha = 1;
+    });
+
+    // one tick per object
+    g.objects.forEach(function (o) {
+      var x = (o.off / total) * w;
+      ctx.fillStyle = famCss(famColor(o.family));
+      ctx.fillRect(x, 28, Math.max((o.len / total) * w, 1), H - 28);
+      if (state.hits[o.off]) {
+        ctx.fillStyle = "#eab308";
+        ctx.fillRect(x, 26, Math.max((o.len / total) * w, 1), 2);
+      }
+    });
+
+    // the viewport indicator (the visible slice of the sections pane)
+    var vp = state.viewport || { from: 0, to: total };
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect((vp.from / total) * w, 0.75, ((vp.to - vp.from) / total) * w, H - 1.5);
+
+    $("tick0").textContent = "0";
+    $("tick1").textContent = fmt(total) + " B";
+  }
+
+  function famCss(v) {
+    // resolve var(--caps-fam-x) to a concrete colour for canvas
+    if (famCss.map && famCss.map[v]) return famCss.map[v];
+    if (!famCss.map) famCss.map = {};
+    var probe = famCss.probe || (famCss.probe = document.createElement("span"));
+    probe.style.color = v;
+    document.body.appendChild(probe);
+    var c = getComputedStyle(probe).color;
+    document.body.removeChild(probe);
+    famCss.map[v] = c;
+    return c;
+  }
+
+  function secColor(s) {
+    var map = { root: "#eab308", core: "#3b82f6", original: "#ec4899", state: "#818cf8", temp: "#94a3b8" };
+    return map[s] || "#94a3b8";
+  }
+
+  $("strip").addEventListener("click", function (ev) {
+    var g = state.graph;
+    if (!g) return;
+    var rect = $("strip").getBoundingClientRect();
+    var frac = (ev.clientX - rect.left) / rect.width;
+    var off = Math.floor(frac * Math.max(g.band_len, 1));
+    // the nearest object at or before off
+    var best = null;
+    g.objects.forEach(function (o) { if (o.off <= off) best = o; });
+    if (best) select(best, null);
+    $("sections").scrollTop = 0;
+  });
+
+  // ---- the viewport indicator ------------------------------------------------
+
+  function updateViewport() {
+    var g = state.graph;
+    if (!g) return;
+    var pane = $("sections");
+    // map the scroll to a band-offset window: the sections pane
+    // shows the objects in order — approximate by index fraction
+    var n = g.objects.length || 1;
+    var perPx = (pane.scrollHeight - pane.clientHeight) > 0 ?
+      n / (pane.scrollHeight - pane.clientHeight) : 0;
+    var first = Math.floor(pane.scrollTop * perPx);
+    var count = Math.ceil(pane.clientHeight / 16); // ~one tile row
+    var from = g.objects[Math.max(0, Math.min(first, n - 1))];
+    var to = g.objects[Math.max(0, Math.min(first + count, n - 1))];
+    state.viewport = {
+      from: from ? from.off : 0,
+      to: to ? (to.off + to.len) : g.band_len
+    };
+    renderStrip();
+  }
+
+  // ---- the detail pane ------------------------------------------------------------
+
+  function select(o, node) {
+    state.sel = o;
+    hideTip();
+    var detail = $("detail");
+    detail.innerHTML = "";
+    detail.appendChild(el("h2", null, o.display || o.kind));
+    var sub = el("div", "sub");
+    var kl = el("span", "klabel", o.kind);
+    kl.style.setProperty("--fam", famColor(o.family));
+    sub.appendChild(kl);
+    sub.appendChild(document.createTextNode((o.path || "") + " "));
+    detail.appendChild(sub);
+
+    var meta = el("div", "dmeta");
+    [
+      ["id", o.id === null || o.id === undefined ? "—" : String(o.id)],
+      ["band offset", fmt(o.off)],
+      ["size", fmt(o.len) + " B"],
+      ["section", o.section || "—"],
+      ["payload", fmt(o.payload_len) + " B"],
+      ["gate", "0x" + o.gate.toString(16)],
+      ["type.face", o.type_face === null || o.type_face === undefined ? "—" : String(o.type_face)],
+      ["type.impl", o.type_impl === null || o.type_impl === undefined ? "—" : String(o.type_impl)],
+      ["parent", o.parent === null || o.parent === undefined ? "—" : "#" + o.parent],
+      ["children", fmt((o.children || []).length)]
+    ].forEach(function (kv) {
+      meta.appendChild(el("div", null, kv[0] + ": ")).appendChild(el("b", null, kv[1]));
+    });
+    detail.appendChild(meta);
+
+    // the words as family-colored rows (fetch the deep view)
+    var wanted = o.off;
+    getJSON("/api/band/" + state.bi + "/object/" + o.off).then(function (d) {
+      if (!state.sel || state.sel.off !== wanted) return; // a newer selection won
+      renderDeep(d);
+    }, function (err) {
+      if (!state.sel || state.sel.off !== wanted) return;
+      detail.appendChild(el("div", "quirks show", "the deep view failed: " + err.message));
+    });
+
+    // re-render to move the selection marks
+    renderSections();
+    renderStrip();
+    renderCrumbs();
+  }
+
+  function wordRow(w, clickable) {
+    var r = el("div", "dword");
+    r.style.setProperty("--fam", famColor(w.family));
+    r.appendChild(el("span", "wf", w.family + "." + w.field));
+    var v = el("span", "wv", fmt(w.value));
+    if (clickable && w.target) {
+      v.classList.add("link");
+      v.title = (w.path || w.family + "." + w.field) + " → " + (w.target.path || "#" + w.value);
+      v.addEventListener("click", function () { jumpTo(w.target.off); });
+    } else if (w.label) {
+      v.title = w.label;
+      v.appendChild(document.createTextNode(" (" + w.label + ")"));
+    }
+    r.appendChild(v);
+    r.appendChild(el("span", "wp", w.place === null || w.place === undefined ? "" : "@" + fmt(w.place)));
+    return r;
+  }
+
+  function renderDeep(d) {
+    var detail = $("detail");
+    // the words (family-colored rows, refs clickable)
+    var h = el("h3", null, "words");
+    detail.appendChild(h);
+    var words = el("div", "dwords");
+    if (!d.refs || !d.refs.length) {
+      words.appendChild(el("div", "sub", "no words — a bare object"));
+    }
+    (d.refs || []).forEach(function (w) { words.appendChild(wordRow(w, true)); });
+    detail.appendChild(words);
+
+    // the pair lists
+    if (d.pairs && d.pairs.length) {
+      detail.appendChild(el("h3", null, "pairs"));
+      var pw = el("div", "dwords");
+      d.pairs.forEach(function (p) {
+        p.values.slice(0, 24).forEach(function (v, i) {
+          var r = el("div", "dword");
+          r.style.setProperty("--fam", famColor(p.family));
+          r.appendChild(el("span", "wf", p.family + "." + p.field + "[" + i + "]"));
+          var vs = el("span", "wv", fmt(v));
+          if (p.width === 8 || p.width === 16) {
+            // an id (or arch+id): arch ids get the label, the rest a jump
+            if (p.field === "binaries" && p.width === 16 && i % 2 === 0) {
+              vs.appendChild(document.createTextNode(" (arch " + (ARCH_IDS[v] || v) + ")"));
+            } else {
+              vs.classList.add("link");
+              vs.addEventListener("click", function () { jumpToId(v); });
+            }
+          }
+          r.appendChild(vs);
+          r.appendChild(el("span", "wp", ""));
+          pw.appendChild(r);
+        });
+        if (p.values.length > 24) {
+          pw.appendChild(el("div", "sub", "… " + (p.values.length - 24) + " more"));
+        }
+      });
+      detail.appendChild(pw);
+    }
+
+    // the name bytes
+    if (d.name_bytes) {
+      detail.appendChild(el("h3", null, "name bytes"));
+      detail.appendChild(el("div", "ptext", d.name_bytes));
+    }
+
+    // the payload
+    detail.appendChild(el("h3", null, "payload — " + fmt(d.payload_len) + " B"));
+    if (d.payload_text) {
+      detail.appendChild(el("div", "ptext", d.payload_text));
+    }
+    var dump = el("div", "dump");
+    (d.payload_dump || []).forEach(function (r) {
+      var line = el("div", "drow");
+      line.appendChild(el("span", "doff", hex8(r.off)));
+      line.appendChild(el("span", "dhex", r.hex));
+      line.appendChild(el("span", "dasc", r.ascii));
+      dump.appendChild(line);
+    });
+    detail.appendChild(dump);
+
+    // the raw object bytes, the regions highlighted in the note
+    detail.appendChild(el("h3", null, "raw object — " + fmt(d.len) + " B"));
+    var note = [];
+    Object.keys(d.regions).forEach(function (k) {
+      note.push(k + " [" + d.regions[k][0] + "…" + d.regions[k][1] + "]");
+    });
+    detail.appendChild(el("div", "sub", note.join("  ·  ")));
+    var rdump = el("div", "dump");
+    (d.raw_dump || []).forEach(function (r) {
+      var line = el("div", "drow");
+      line.appendChild(el("span", "doff", hex8(r.off)));
+      line.appendChild(el("span", "dhex", r.hex));
+      line.appendChild(el("span", "dasc", r.ascii));
+      rdump.appendChild(line);
+    });
+    detail.appendChild(rdump);
+  }
+
+  var ARCH_IDS = { 40: "x86_64", 41: "aarch64", 42: "wasm32" };
+  function hex8(n) { return ("0000000" + n.toString(16)).slice(-8); }
+
+  function jumpTo(off) {
+    var g = state.graph;
+    if (!g) return;
+    var o = null;
+    g.objects.forEach(function (x) { if (x.off === off) o = x; });
+    if (o) select(o, null);
+  }
+  function jumpToId(id) {
+    var g = state.graph;
+    if (!g) return;
+    var o = null;
+    g.objects.forEach(function (x) { if (x.id === id) o = x; });
+    if (o) select(o, null);
+  }
+
+  // ---- the breadcrumbs ------------------------------------------------------------
+
+  function renderCrumbs() {
+    var c = $("crumbs");
+    c.innerHTML = "";
+    var g = state.graph;
+    if (!g) return;
+    var o = state.sel;
+    if (!o) {
+      c.appendChild(el("span", "crumb", fmt(g.objects.length) + " objects — select one"));
+      return;
+    }
+    // the tree path: the chain of parents (the clickable jumps)
+    var chain = [];
+    var byId = {};
+    g.objects.forEach(function (x) { if (x.id !== null && x.id !== undefined) byId[x.id] = x; });
+    var cur = o;
+    var guard = 0;
+    while (cur && guard++ < 64) {
+      chain.unshift(cur);
+      cur = cur.parent !== null && cur.parent !== undefined ? byId[cur.parent] : null;
+    }
+    chain.forEach(function (node, i) {
+      if (i > 0) c.appendChild(el("span", "sep", "›"));
+      var crumb = el("span", "crumb" + (i === chain.length - 1 ? " here" : ""),
+        node.display || node.kind);
+      (function (n) {
+        crumb.addEventListener("click", function () { select(n, null); });
+      })(node);
+      c.appendChild(crumb);
+    });
+    // the ring/version neighbors (prev/next/current when present)
+    var ring = o.ring || {};
+    [["impl_prev", "‹prev"], ["impl_next", "next›"]].forEach(function (kv) {
+      if (ring[kv[0]] !== null && ring[kv[0]] !== undefined) {
+        var nb = el("span", "crumb", kv[1]);
+        nb.addEventListener("click", function () { jumpToId(ring[kv[0]]); });
+        c.appendChild(el("span", "sep", "·"));
+        c.appendChild(nb);
+      }
+    });
+  }
+
+  // ---- the legend -------------------------------------------------------------------
+
+  function renderLegend() {
+    var l = $("legend");
+    l.innerHTML = "";
+    var kinds = {};
+    (state.graph ? state.graph.objects : []).forEach(function (o) {
+      kinds[o.kind] = (kinds[o.kind] || 0) + 1;
+    });
+    Object.keys(kinds).forEach(function (k) {
+      var li = el("span", "li");
+      var fam = kindFam(k);
+      var i = el("i");
+      i.style.background = famCss(famColor(fam));
+      li.appendChild(i);
+      li.appendChild(document.createTextNode(k + " " + kinds[k]));
+      l.appendChild(li);
+    });
+    ["root", "core", "original", "state", "temp"].forEach(function (s) {
+      var li = el("span", "li");
+      var i = el("i");
+      i.style.background = secColor(s);
+      i.style.opacity = "0.5";
+      li.appendChild(i);
+      li.appendChild(document.createTextNode("section " + s));
+      l.appendChild(li);
+    });
+  }
+
+  function kindFam(kind) {
+    return {
+      root: "world", module: "bag", face: "version", impl: "version",
+      source: "source", header: "include", item: "item", binary: "code",
+      border: "border", index: "index", value: "ring", object: "identity", bare: "identity"
+    }[kind] || "identity";
+  }
+
+  // ---- the quirks bar -----------------------------------------------------------------
+
+  function renderQuirks() {
+    var q = $("quirks");
+    var list = state.graph ? (state.graph.quirks || []) : [];
+    if (!list.length) { q.className = "quirks"; q.textContent = ""; return; }
+    q.className = "quirks show";
+    q.textContent = "quirks: " + list.join("  ·  ");
+  }
+
+  // ---- the watch ------------------------------------------------------------------------
+
+  function pollWatch() {
+    if (!state.watch || !state.bands.length) return;
+    getJSON("/api/band/" + state.bi + "/mtime").then(function (m) {
+      if (m.mtime !== state.mtime) {
+        state.mtime = m.mtime;
+        loadGraph(state.bi);
+      }
+    }).catch(function () { /* the band file went away: the next poll retries */ });
+  }
+
+  // ---- render all -------------------------------------------------------------------------
+
+  function setStatus(t) { $("status").textContent = t; }
+
+  function renderAll() {
+    applySearch();
+    renderQuirks();
+    renderLegend();
+    renderSections();
+    renderStrip();
+    renderCrumbs();
+  }
+
+  // ---- the wiring --------------------------------------------------------------------------
+
+  $("bandsel").addEventListener("change", function () { loadGraph(Number(this.value)); });
+
+  $("search").addEventListener("input", function () {
+    state.search = this.value;
+    renderAll();
+  });
+  $("search").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") {
+      // jump to the first hit
+      var g = state.graph;
+      if (!g) return;
+      var first = null;
+      g.objects.forEach(function (o) { if (!first && state.hits[o.off]) first = o; });
+      if (first) {
+        state.search = this.value;
+        select(first, null);
+        var row = document.querySelector(".row.sel, .tile.sel");
+        if (row && row.scrollIntoView) row.scrollIntoView({ block: "center" });
+      }
+    }
+  });
+
+  $("watch").addEventListener("change", function () { state.watch = this.checked; });
+
+  $("sections").addEventListener("scroll", updateViewport);
+  window.addEventListener("resize", function () { renderStrip(); });
+
+  // the boot
+  loadBands();
+  setInterval(pollWatch, 1200);
+})();
