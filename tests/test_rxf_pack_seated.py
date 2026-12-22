@@ -176,11 +176,12 @@ def test_pack_seated_refuses_a_bad_text_and_arch_and_room() -> None:
 
 # ---- the qemu execution of the aarch64 seat ----
 #
-# The bonus the brief names ("qemu execution is a bonus if easy") is NOT
-# wired here: the aarch64 emitter mis-compares the seat's `window == stamp`
-# against the 64-bit hex constant under qemu (the fold, the loops, the byte
-# loads and the pstore all answer right in isolation; the compare against
-# 0x216A6230667872ull never matches where the x86_64 emission finds the band
-# at the packed offset). That is a defect of the COMPILER cluster — this
-# round's law forbids touching it. The disassembly proof above is the
-# mandated evidence; the qemu run lands with the compiler's own round.
+# Round 12-complete (tests/test_rxf_boot_chain.py) proves the aarch64
+# seat EXECUTES under qemu and finds the band at the packed offset:
+# the guest launcher checks the rc and exits with the out word, and
+# the scan answers band_off (0x12C0 of the round's seated image). The
+# stale note this block replaced claimed the stamp compare mis-folded
+# under qemu — that was the probe's own launcher bug (the out pointer
+# in a caller-saved register), never a compiler defect. The
+# disassembly proof above stays as the mandated evidence; the qemu
+# run lives in the boot chain round, where the whole chain runs.

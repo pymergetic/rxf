@@ -23,6 +23,9 @@ and answers.
 from __future__ import annotations
 
 import ctypes
+import struct
+import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -35,7 +38,14 @@ SEAT_C = SRC / "intrinsic" / "bootstrap" / "seat.c"
 from pymergetic.rxf.intrinsic.band import write as band_write
 from pymergetic.rxf.intrinsic.bootstrap import pack_seated, setup, unpack
 from pymergetic.rxf.intrinsic.compiler import arch_aarch64, arch_x86_64, emit
-from pymergetic.rxf.intrinsic.core import bytes_get, call_pin, call_unpin, init, make, word_get
+from pymergetic.rxf.intrinsic.core import (
+    bytes_get,
+    call_pin,
+    call_unpin,
+    init,
+    make,
+    word_get,
+)
 from pymergetic.rxf.intrinsic.index import lookup
 
 # the caps bits (types/object.h)
@@ -106,7 +116,9 @@ def build_boot_band(arch_id: int) -> tuple[bytearray, int]:
     )
     _, frontier = band_write(band, frontier, root)
 
-    def node(me: int, parent: int, head: int, count: int, name: bytes, current: int = 0) -> None:
+    def node(
+        me: int, parent: int, head: int, count: int, name: bytes, current: int = 0
+    ) -> None:
         nonlocal frontier
         words = [
             (2, C2_ME, me),
@@ -239,7 +251,9 @@ def test_the_boot_chain_runs_the_binary_from_the_band() -> None:
 
     binary_off = lookup(live, handed["binary_id"])
     assert binary_off is not None
-    assert word_get(live, binary_off, 7, C7_USE_COUNT) == 1, "the pin of init is on the band"
+    assert word_get(live, binary_off, 7, C7_USE_COUNT) == 1, (
+        "the pin of init is on the band"
+    )
 
     # ---- the four-step call (code.md — Run): pin, jump, unpin ----
     # 2. Pin: use.count +1 BEFORE the jump
@@ -285,7 +299,9 @@ def test_the_chain_refuses_a_corrupted_magic() -> None:
     band[24 + 9 * 8 : 24 + 10 * 8] = (0xDEADBEEF).to_bytes(8, "little")
 
     image = bytearray(IMAGE_LEN)
-    band_off = pack_seated(image, bytes(band[:frontier]), SEAT_C.read_bytes(), arch_x86_64)
+    band_off = pack_seated(
+        image, bytes(band[:frontier]), SEAT_C.read_bytes(), arch_x86_64
+    )
     assert band_off is not None
     assert unpack(image) is None, "a broken stamp never opens"
 
@@ -306,25 +322,20 @@ def test_the_chain_refuses_a_corrupted_magic() -> None:
 
 
 def qemu_available() -> bool:
+    """qemu-aarch64 answers the execution proof (or the binfmt mount)."""
     import shutil
 
     return shutil.which("qemu-aarch64") is not None
 
 
 def _put32(buf: bytearray, at: int, insn: int) -> None:
-    buf[at : at + 4] = struct_pack("<I", insn)
+    buf[at : at + 4] = struct.pack("<I", insn)
 
 
 def _put64(buf: bytearray, at: int, rd: int, v: int) -> None:
     movz = 0xD2800000 | ((v & 0xFFFF) << 5) | rd
     movk = 0xF2A00000 | (((v >> 16) & 0xFFFF) << 5) | (1 << 21) | rd
-    buf[at : at + 8] = struct_pack("<II", movz, movk)
-
-
-def struct_pack(fmt: str, *values: int) -> bytes:
-    import struct
-
-    return struct.pack(fmt, *values)
+    buf[at : at + 8] = struct.pack("<II", movz, movk)
 
 
 @pytest.mark.skipif(not qemu_available(), reason="qemu-aarch64 is not installed")
@@ -347,10 +358,6 @@ def test_the_aarch64_seat_finds_the_band_under_qemu() -> None:
     # the seated image at IMAGE_ADDR. The launcher calls the seat
     # (bl IMAGE_ADDR), checks the rc (a refuse exits 201) and exits
     # with the out word — band_off names the find.
-    import struct
-    import subprocess
-    import tempfile
-
     ELF_BASE = 0x400000
     ENTRY = 0x401000
     IMAGE_ADDR = 0x406000
@@ -403,9 +410,13 @@ def test_the_aarch64_seat_finds_the_band_under_qemu() -> None:
         elf = Path(td) / "seat_probe.elf"
         elf.write_bytes(bytes(guest))
         elf.chmod(0o755)
-        run = subprocess.run(["qemu-aarch64", str(elf)], capture_output=True, check=False)
+        run = subprocess.run(
+            ["qemu-aarch64", str(elf)], capture_output=True, check=False
+        )
     rc = run.returncode & 0xFF
-    assert rc not in (245, 252), f"the guest crashed: {run.stderr.decode(errors='replace')[:200]}"
+    assert rc not in (245, 252), (
+        f"the guest crashed: {run.stderr.decode(errors='replace')[:200]}"
+    )
     assert rc != 201, "the aarch64 seat refused the seated image"
     assert rc == band_off & 0xFF, (
         f"the seat found the band at {rc}, want {band_off} (the packed offset)"
@@ -418,11 +429,6 @@ def test_the_aarch64_door_binary_runs_under_qemu() -> None:
     door binary (pack_seated's band carries arch 41's pair) runs
     under qemu — the emitted aarch64 bytes pulled OUT OF THE BAND
     answer the door's law with the exit code."""
-    import shutil
-    import struct
-    import subprocess
-    import tempfile
-
     band, frontier = build_boot_band(arch_aarch64)
     assert setup(band, frontier, 0x40000000) is True
 
@@ -443,7 +449,19 @@ def test_the_aarch64_door_binary_runs_under_qemu() -> None:
     eh = struct.pack(
         "<16sHHIQQQIHHHHHH",
         b"\x7fELF\x02\x01\x01\x03\x00" + b"\x00" * 7,
-        2, 183, 1, ENTRY, 64, 0, 0, 64, 56, 1, 0, 0, 0,
+        2,
+        183,
+        1,
+        ENTRY,
+        64,
+        0,
+        0,
+        64,
+        56,
+        1,
+        0,
+        0,
+        0,
     )
     guest[0:64] = eh
     guest[64:120] = struct.pack(
@@ -467,9 +485,13 @@ def test_the_aarch64_door_binary_runs_under_qemu() -> None:
         elf = Path(td) / "door_probe.elf"
         elf.write_bytes(bytes(guest))
         elf.chmod(0o755)
-        run = subprocess.run(["qemu-aarch64", str(elf)], capture_output=True, check=False)
+        run = subprocess.run(
+            ["qemu-aarch64", str(elf)], capture_output=True, check=False
+        )
     rc = run.returncode & 0xFF
-    assert rc == 7, f"the aarch64 door answered {rc}, want 7 — the band's bytes run under qemu"
+    assert rc == 7, (
+        f"the aarch64 door answered {rc}, want 7 — the band's bytes run under qemu"
+    )
 
 
 def test_the_door_shape_stays_in_the_subset() -> None:
