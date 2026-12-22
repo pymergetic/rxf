@@ -1,8 +1,10 @@
 /* pymergetic.rxf.intrinsic.flow.print — the unit.
  *
  * The header is the ABI (print.h); this unit includes it and the
- * doors it reads through: lookup, word_get, bytes_get, layout
- * (the header walk), find (the tree names). The walk mirrors
+ * faces it reads through: lookup, the core word helpers
+ * (word_read/word_place — the package face, not the word_get
+ * door: the printer reads places, it never calls a door), bytes_get,
+ * layout (the header walk), find (the tree names). The walk mirrors
  * lower.c's laying: the module's bag order IS the print order;
  * every construct prints its own line family (the canonical form
  * — print.h).
@@ -12,7 +14,6 @@
 
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
 #include "pymergetic/rxf/intrinsic/core/bytes_get.h"
-#include "pymergetic/rxf/intrinsic/core/word_get.h"
 #include "pymergetic/rxf/intrinsic/flow/lower.h"
 #include "pymergetic/rxf/intrinsic/index/lookup.h"
 #include "pymergetic/rxf/types/object.h"
