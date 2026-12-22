@@ -407,6 +407,16 @@
     kl.style.setProperty("--fam", famColor(o.family));
     sub.appendChild(kl);
     sub.appendChild(document.createTextNode((o.path || "") + " "));
+    // the binary status chip: real machine bytes vs the placeholder
+    // signature (seed.md: 'the real bytes come from the floor's own
+    // compiler' — the self-host round fills the placeholders)
+    if (o.kind === "binary") {
+      var real = o.payload_len > 40;
+      var chip = el("span", "bstatus" + (real ? " real" : " placeholder"),
+        real ? "real bytes · " + fmt(o.payload_len) + " B"
+             : "placeholder — the self-host round fills this");
+      sub.appendChild(chip);
+    }
     detail.appendChild(sub);
 
     var meta = el("div", "dmeta");

@@ -324,7 +324,16 @@ def build_seed() -> tuple[bytearray, dict]:
             elif kind == "header":
                 data = header_bytes_of(parent, entries, by_id)
             else:
-                data = binary_bytes_of(e["name"], e["name"])
+                # the placeholder signature is door:arch — the door is
+                # the FACE (the binary's tree grandparent: binary ->
+                # Impl -> Face), the arch the object's own name; the
+                # old code passed name twice and spelled
+                # 'x86_64:x86_64' (round 12a's bug)
+                impl = by_id.get(parent)
+                face = by_id.get(impl["parent"]) if impl else None
+                door = (face or {}).get("name") or e["name"]
+                arch = e["name"]
+                data = binary_bytes_of(door, arch)
                 # round 12a: the REAL bytes for the units the floor's
                 # own compiler reads today (seed.md: 'the real bytes
                 # come from the floor's own compiler'); the rest keep

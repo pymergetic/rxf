@@ -503,3 +503,21 @@ html, body {
   padding: 1px 6px; cursor: pointer;
 }
 .dosib:hover { background: var(--bg-hover, rgba(127,127,127,.15)); }
+
+/* ---- the binary status chip -------------------------------------------------- */
+
+.bstatus {
+  font-family: var(--mono); font-size: 10px;
+  border-radius: 4px; padding: 1px 7px;
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  margin-left: 6px;
+}
+.bstatus.real {
+  color: #16a34a; border-color: rgba(22,163,74,.45);
+  background: rgba(22,163,74,.08);
+}
+.bstatus.placeholder {
+  color: #b45309; border-color: rgba(180,83,9,.4);
+  background: rgba(245,158,11,.08);
+}
