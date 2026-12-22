@@ -102,3 +102,13 @@ If:
 Diagnostics:
   UnusedIncludes: None
   MissingIncludes: Strict
+---
+# The include-cleaner law (the house rule the seats learned the hard way):
+# a file includes only what it calls — the FULL symbol names, not the C++
+# wrapper spellings (find( does not count in a .c file; pymergetic_...find(
+# does). This turns the IDE finding the rounds kept tripping over into a
+# standing check for every file the database sees. The __init__ umbrellas
+# above are exempt; the wrappers (.hpp) keep their own convention.
+Diagnostics:
+  UnusedIncludes: Strict
+  MissingIncludes: Strict
