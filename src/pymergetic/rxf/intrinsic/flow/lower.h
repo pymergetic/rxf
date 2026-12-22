@@ -2,23 +2,52 @@
  * rxf language: .rx text to band objects (language.md — the
  * lowering: "one loop, two doors, one truth on the band").
  *
- * THE MVP SUBSET (the tour sample's echo_subset.rx — the brief's
- * cut, everything outside REFUSES with a word naming the
+ * THE FULL TOUR (round 16 — docs/samples/echo.rx, the whole
+ * sample; everything outside REFUSES with a word naming the
  * construct):
  *
- *   """docstring"""          a doc object under the module (one
- *                            line; multi-line docstrings refuse)
+ *   """docstring lines"""    a doc object under the module (ONE
+ *                            object, MULTI-LINE: the docstring's
+ *                            lines join with '\n' — embedded
+ *                            blank lines included; the printer
+ *                            writes them back between the same
+ *                            """ marks)
  *   ## note line             a note object, unnamed, a child in
  *                            bag order (language.md: # is
  *                            presentation, ## is an object)
  *   from PATH import n1, n2  an import object PER NAME: the name
  *                            rides the object's name, the
  *                            resolved Face id rides type.face —
- *                            referring, never a copy
+ *                            referring, never a copy. A path
+ *                            the band's tree does not hold
+ *                            refuses with REFUSE_NAME (the honest
+ *                            law: the import IS the version
+ *                            requirement). THE TOUR'S ONE
+ *                            EXCEPTION — net.slip: echo.rx's line
+ *                            `from pymergetic.rxf.net.slip import
+ *                            slip` names a module this band's
+ *                            tree does not carry; the SAMPLE is
+ *                            the driver-fed equivalent (the
+ *                            driver strips the slip line and
+ *                            feeds the rest verbatim) — the door
+ *                            keeps refusing an unresolved import;
+ *                            the tests build a stub-free feed, no
+ *                            band stub was added for it.
  *   TYPE NAME = NUMBER       a named value object under the
  *                            module (type.face = the scalar's
  *                            Face, the number as the payload
  *                            word)
+ *   enum NAME:               a type Face + its first Impl (the
+ *                            naming law: lowercase band path);
+ *                            each member `NAME = NUMBER` lays a
+ *                            NAMED VALUE OBJECT under the enum's
+ *                            Impl — enum members are value
+ *                            objects (language.md), the member
+ *                            object's type.face = the enum's own
+ *                            Face (Dir.upstream resolves to the
+ *                            member object; the value rides the
+ *                            payload word, the same law as a
+ *                            const)
  *   struct S:                a type Face + its first Impl
  *                            (layout.width, layout.field.count
  *                            + the field pairs) and one field
@@ -34,23 +63,73 @@
  *                            recursion value and the status
  *                            object are value objects under the
  *                            Impl, in that bag order
+ *   Fn<SIG> NAME = DEF_NAME  a bare fn BINDING: a named value
+ *                            object under the module whose
+ *                            payload word references the
+ *                            function's FACE id — never an
+ *                            instantiation (Fn<> in a TYPE
+ *                            position still refuses; template
+ *                            instantiation is the later round)
  *   u32 tmp = self.src       a local declaration: field reads
  *                            lower to field.get call steps
  *   self.src = self.dst      a field assignment: a field.get into
  *                            a translator temporary, a field.set
+ *   self.a.b = EXPR          a DOUBLE member path: the path
+ *                            resolves through the fields — the
+ *                            base's field object names the
+ *                            member, the member's own fields
+ *                            resolve the attribute; lower chains
+ *                            the field.get of the path's head,
+ *                            the field.set of the tail
  *   if EXPR OP EXPR:         branch steps (then / else indices)
+ *   elif EXPR OP EXPR:       the BRANCH CHAIN: if/elif/else lowers
+ *                            to NESTED BRANCH steps — each elif
+ *                            is the previous branch's else path;
+ *                            the chain's arms emit in source
+ *                            order, the else arm last (print
+ *                            reconstructs the chain)
+ *   else:                    the chain's last arm
+ *   while EXPR OP EXPR:      THE LOOP: the exit IS a branch back
+ *                            (flow.md) — the stream spells the
+ *                            C compiler's shape: cond steps,
+ *                            branch(cond, body, exit); the body;
+ *                            JUMP back to the condition. No new
+ *                            step kind: BRANCH back + JUMP are
+ *                            the loop.
  *   refuse WORD              a value.copy call step landing in
  *                            the status object, then RETURN —
  *                            the refusal word is a named value
  *                            object under the module when the
  *                            text does not define it
- *   return [EXPR]            the answer word, then RETURN
+ *   return [EXPR]            the answer word, then RETURN; a
+ *                            NUMBER literal (0x00, 1500) is an
+ *                            inline word — the lowering lays a
+ *                            LITERAL VALUE OBJECT under the def's
+ *                            Impl (a translator constant, unnamed
+ *                            in the frame bag) and value.copies
+ *                            it (numbers in conditions lower the
+ *                            same way: `if p.length == 0:` reads
+ *                            the field and compares against the
+ *                            literal object)
+ *   return hop(a + 1, b)     a CALL STEP to another def of the
+ *                            module: the target = the callee's
+ *                            Face id (the live bind — flow.md),
+ *                            the arguments are value objects of
+ *                            the def's frame; TAIL RECURSION
+ *                            rides the continuation (the run's
+ *                            chain parks the caller's frame at
+ *                            the call, the callee's RETURN
+ *                            resumes it — the machine stack never
+ *                            grows; the runner's continuation
+ *                            array IS the chain's storage, one
+ *                            entry per live call, popped at the
+ *                            return — run.h)
  *
- * REFUSED (the status word names the construct): templates
- * (Option<List>), class, while, elif, enum, bare fn bindings,
- * unknown statements, unknown types, unknown names, syntax
- * errors, overflows of the fixed caps, a module without bag
- * words, and room.
+ * REFUSED (the status word names the construct): class, template
+ * INSTANTIATION (Option<T>, Fn<T> in a type position), unknown
+ * statements, unknown types, unknown names, syntax errors,
+ * overflows of the fixed caps, a module without bag words, and
+ * room.
  *
  * THE OPERATOR SLOTS (language.md — the operator doors): the
  * body's operators lower to call steps whose target word carries

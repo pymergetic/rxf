@@ -284,17 +284,17 @@ def build_lower_band() -> tuple[bytearray, int, int, int]:
         {
             "words": [
                 (2, C2_ME, 0),
-                (2, C2_INDEX_SIZE, 256),
+                (2, C2_INDEX_SIZE, 512),
                 (2, C2_INDEX_COUNT, 0),
                 (3, C3_BAG_HEAD, 1),
                 (3, C3_BAG_COUNT, 1),
                 (6, C6_BORDER_WEIGHT, 255),
                 (6, C6_WORLD_OFFSET, 0),
-                (6, C6_WORLD_MINT, 23),
+                (6, C6_WORLD_MINT, 25),
                 (6, C6_WORLD_SIZE, 0),
                 (6, C6_MAGIC, MAGIC),
             ],
-            "payload": b"\x00" * (256 * 16),
+            "payload": b"\x00" * (512 * 16),
             "payload_long": True,
         }
     )
@@ -348,15 +348,18 @@ def build_lower_band() -> tuple[bytearray, int, int, int]:
     module_node(1, b"pymergetic", 0, 2, 1)
     module_node(2, b"rxf", 1, 3, 1)
     module_node(3, b"types", 2, 19, 1)
-    module_node(19, b"uint", 3, 21, 2)
+    module_node(19, b"uint", 3, 21, 3)
 
-    # the scalar Faces: u16 (21) with Impl (5), u32 (22) with Impl (6)
-    # — the Impls carry layout.width (the genesis law: a scalar's
-    # width lives once, on its type Impl)
+    # the scalar Faces: u16 (21) with Impl (5), u32 (22) with Impl (6),
+    # u8 (23) with Impl (7) — the Impls carry layout.width (the genesis
+    # law: a scalar's width lives once, on its type Impl); the tour's
+    # Packet.direction reads u8
     face_node(21, b"u16", 19, 5)
     face_node(22, b"u32", 19, 6)
+    face_node(23, b"u8", 19, 24)
     impl_node(5, 19, 21, width=2)
     impl_node(6, 19, 22, width=4)
+    impl_node(24, 19, 23, width=1)
 
     # the item ring of uint's two Faces: u16.prev = u32, u16.next = u32
     # (the bag walk goes sideways through item.next). The offsets
@@ -370,10 +373,13 @@ def build_lower_band() -> tuple[bytearray, int, int, int]:
 
         assert word_set(band, off, caps, bit, value) is True
 
-    put_word(u16_off, 3, C3_ITEM_PREV, 22)
+    u8_off = offsets[23]
+    put_word(u16_off, 3, C3_ITEM_PREV, 23)
     put_word(u16_off, 3, C3_ITEM_NEXT, 22)
     put_word(u32_off, 3, C3_ITEM_PREV, 21)
-    put_word(u32_off, 3, C3_ITEM_NEXT, 21)
+    put_word(u32_off, 3, C3_ITEM_NEXT, 23)
+    put_word(u8_off, 3, C3_ITEM_PREV, 22)
+    put_word(u8_off, 3, C3_ITEM_NEXT, 21)
 
     # the lower module node (id 7): the text's constructs hang under it
     module_node(7, b"echo_subset", 0, 0, 0)
@@ -551,17 +557,29 @@ def test_lower_lays_the_subset() -> None:
 
 
 def test_lower_refuses_the_cut_constructs() -> None:
-    """Every construct outside the subset refuses with the word
-    that names it — the MVP cut is a refusal, never a half-lowering."""
+    """Every construct outside the tour refuses with the word
+    that names it — the round 16 cut is a refusal, never a
+    half-lowering. The cut (lower.h): class, template
+    INSTANTIATION (Fn<> in a type position), the constructor call
+    and the copy builtin (the instance-allocation shapes of the
+    sample's make/duplicate — the driver strips those defs), an
+    unresolved import (the net.slip law: the import IS the version
+    requirement, the band without the module refuses)."""
     cases = [
         (b"from pymergetic.rxf.templates import Option\n", REFUSE_NAME),
         (b"class Echo:\n    u32 x\n", REFUSE_CLASS),
-        (b"def f() recursion none:\n    while f:\n        return\n", REFUSE_WHILE),
+        # the template instantiation in a type position
         (
-            b"def f(u32 p) recursion none:\n    if p.src > p.dst:\n        return\n    elif p.src > p.dst:\n        return\n",
-            REFUSE_ELIF,
+            b"def Option<Packet> f(u32 p) recursion none:\n    return p\n",
+            REFUSE_TEMPLATE,
         ),
-        (b"enum Dir:\n    upstream = 1\n", REFUSE_ENUM),
+        # an unresolved import: the net.slip law
+        (b"from pymergetic.rxf.net.slip import slip\n", REFUSE_NAME),
+        # the constructor call: the instantiation shape
+        (
+            b"struct Packet:\n    u32 src\n\ndef Packet make(u32 src) recursion none:\n    Packet p = Packet(src, src)\n    return p\n",
+            REFUSE_NAME,
+        ),
     ]
     for text, want in cases:
         band, frontier, module_id, _ = build_lower_band()

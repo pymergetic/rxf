@@ -214,7 +214,13 @@ the same way, but only the band it lands in is authoritative.
 | a local `u32 tmp` | a `value.make` step at the head of the stream; the symbol table is the stream's own slots |
 | `self.src` | a **field step**: the offset resolves from the type Impl *at translate time* |
 | `p.swap()` | a **call step**, target = the Face id — the live bind |
-| `if` / `while` | **branch steps** (then / else indices; the loop's exit is a branch back) |
+| `if` / `elif` / `else` | **branch steps** — the chain lowers to nested branches: each arm's else index points at the next arm's condition steps; the last arm's else is the code after the chain |
+| `while` | **branch steps + a jump back** (then / else indices; the loop's exit is a branch back — no new step kind: the branch reads the condition, the jump closes the cycle) |
+| a number literal | a translator **value object** under the def's Impl, its payload word the number (decimal or 0x-hex); conditions and returns read it |
+| `NAME.attr.attr2` | a **field.get chain**: the head reads the member, the tail reads through it (a member read through a member reference) |
+| `NAME(args)` | a **call step** to the callee's Face (the live bind); `recursion tail` rides the continuation — nothing grows |
+| `Fn<SIG> NAME = def` | a named value object whose payload word references the function's **Face id** (a bare binding — `Fn<>` in a TYPE position is still refused) |
+| enum members | **value objects** under the enum's Face: the member's payload word is its number (language.md's naming law — `Dir.upstream` resolves to the member object) |
 | `refuse TooLong` | the status word into the status object; the stream ends refused |
 | `Option<Packet>` | an instantiated type object — same arguments, same object |
 | `recursion none` | a named value object under the function Impl; the call graph derives the rest |
@@ -360,7 +366,9 @@ that knows fewer bits refuses a set bit it cannot read
 (`named_mask`) — but the *set* of named bits grows: an old reader
 meets `layout.width` and refuses that one object, never the band. No
 other everyday byte opens its free bits this way; the promise stays
-for every byte but this one.
+for every byte but this one. The seed ships the scalar widths
+(round S1 — {doc}`seed`): every scalar type Impl of the seed band
+carries its `layout.width` word today.
 
 ### 3. The template doors
 
@@ -395,8 +403,8 @@ unchanged.
 |---|---|
 | `flow.lex` | the door exists as an intrinsic (stage 5) |
 | `flow.parse` | the door exists as an intrinsic (stage 5) — the tree: modules, types, fields, defs, statements |
-| `flow.lower` | **built (round 13)** — `intrinsic/flow/lower.{c,h}`: the text to objects, the tour subset (`docs/samples/echo_subset.rx`) — doc and note objects, referring imports, named consts, the struct (Face + Impl with `layout.width` + the field pairs + the field objects), the defs (Face + Impl whose payload IS the step stream; frame objects under the Impl; the operator slots carry the field/word calls; an undeclared refusal word auto-lays as a named value object). Constructs outside the subset refuse with the word that names them |
-| `flow.print` | **built (round 14)** — `intrinsic/flow/print.{c,h}`: the objects back to text, the same constructs, the same order, ONE canonical form (print.h names it: 4-space indents, one blank line between top-level constructs, bag order). The round trip is proven on the objects — `lower(print(O)) == O` — and the printer is idempotent on its own output (byte-exact, the printer versus itself); the printed text is the canonical spelling of the tour sample, equivalent never byte-identical to the hand-written form |
+| `flow.lower` | **built (round 16 — the full tour)** — `intrinsic/flow/lower.{c,h}`: the text to objects, the whole tour vocabulary of `docs/samples/echo.rx` — the multi-line docstrings (embedded blank lines included), the notes, the referring imports, the named consts, the **enum** (a type Face + its Impl, the members as value objects under it), the struct (Face + Impl with `layout.width` + the field pairs + the field objects), the defs (Face + Impl whose payload IS the step stream; frame objects under the Impl; the operator slots carry the field/word calls; the param frames carry `layout.ref.face` typing them; an undeclared refusal word auto-lays as a named value object), **the elif chain** (nested branch steps with then/else indices), **the while loop** (the exit IS a branch back — a JUMP closes the cycle; no new step kind), the numbers (decimal and 0x-hex literals as translator value objects), the arithmetic folds with C precedence and parens, the composed **calls** (the live bind; `recursion tail` rides the continuation), the bare **`Fn<SIG> NAME = def` binding** (a value object whose payload names the def's Face — never an instantiation), and the double member paths (`self.stats.seen` — a field.get chain). The constructs outside the tour still refuse with the word that names them: class, template instantiation (`Fn<>`/`Option<>` in a type position), the constructor call and the copy builtin (the instance-allocation shapes), an unresolved import (the net.slip law: the import IS the version requirement) |
+| `flow.print` | **built (round 16 — the mirror)** — `intrinsic/flow/print.{c,h}`: the objects back to text, the same constructs, the same order, ONE canonical form (print.h names it: 4-space indents, one blank line between top-level constructs, bag order). The round trip is proven on the objects — `lower(print(O)) == O` — and the printer is idempotent on its own output (byte-exact, the printer versus itself); the printed text is the canonical spelling of the tour, equivalent never byte-identical to the hand-written form. Round 16 adds the mirrors: the while line, the elif chain (reconstructed from the else indices), the enum block, the Fn binding's SIG, the param types through the frame pins, the parenthesized folds (the grouping the stream's shapes carry) and the DECL types (the frame's `layout.ref.face`) |
 | `compose.make` | exists ({doc}`flow` — the doors) |
 | `flow.run` | exists — the proof runner (the live bind: round 12) |
 

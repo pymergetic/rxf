@@ -10,13 +10,25 @@
  *     none inside a def body or a struct's field list
  *   - construct order: the module's bag order (the lay order)
  *   - docstrings: `"""…"""` on one line, right after the head
- *     they document
+ *     they document — multi-line docstrings print their embedded
+ *     newlines inside the same marks (one doc object, its lines
+ *     joined)
  *   - notes: `## …` one per line, at their bag place
  *   - imports: `from PATH import n1, n2` — one line per path
  *   - consts: `TYPE NAME = NUMBER`
+ *   - enums: `enum Name:` + the members `    name = value`
+ *     (the member value objects under the enum's Impl)
  *   - structs: `struct Name:` + the fields `    TYPE name`
  *   - defs: `def [TYPE] NAME(params) [recursion WORD]:` + the
  *     statements
+ *   - fn bindings: `Fn<RET(PARAMS)> name = defname` (a named
+ *     value object whose payload word names the function's
+ *     Face id)
+ *   - statements: the while line (`while left OP right:`), the
+ *     elif chain (`elif` arms reconstructed from the nested
+ *     branch steps), the numbers (the literal's word rides the
+ *     value object; the printer spells it decimal — the round
+ *     trip holds on the OBJECTS)
  * The printer never reproduces a hand-written text's whitespace —
  * presentation (whitespace, blank lines, `#` comments) is the
  * printer's choice (language.md: `#` vanishes in the round trip).

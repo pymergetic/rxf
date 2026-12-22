@@ -34,6 +34,8 @@
 #include "pymergetic/rxf/intrinsic/flow/__init__.h"
 
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
+#include "pymergetic/rxf/intrinsic/core/bytes_get.h"
+#include "pymergetic/rxf/intrinsic/core/word_get.h"
 #include "pymergetic/rxf/intrinsic/flow/step.h"
 #include "pymergetic/rxf/intrinsic/index/lookup.h"
 #include "pymergetic/rxf/types/object.h"
@@ -794,6 +796,223 @@ static int run_loop(
                 frames[depth].impl = cur_impl_lay;
                 frames[depth].impl_off = cur_impl_off;
                 ++depth;
+                /* THE ARGV BIND (run.h — round 16): the callee's
+                 * param frames take the caller's argument words.
+                 * The callee's Impl walks the same hops the alias
+                 * table resolution below walks — resolve it here
+                 * once, read its frame bag, and write the words. */
+                {
+                    size_t cface_off = 0u;
+                    if (pymergetic_rxf_intrinsic_index_lookup(band, band_len, target, &cface_off)
+                        == 0) {
+                        pymergetic_rxf_intrinsic_core_layout_t cface;
+                        if (pymergetic_rxf_intrinsic_core_layout_read(
+                                pymergetic_rxf_intrinsic_core_ptr_add(band, cface_off), &cface
+                            )
+                            == 0) {
+                            uint8_t cc4 = pymergetic_rxf_intrinsic_core_caps_get(&cface.header, 4u);
+                            if ((cc4 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT)
+                                != 0u) {
+                                size_t cplace = 0u;
+                                if (pymergetic_rxf_intrinsic_core_word_place(
+                                        &cface, 4u,
+                                        PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT,
+                                        &cplace
+                                    )
+                                    == 0) {
+                                    uint64_t cimpl_id =
+                                        pymergetic_rxf_intrinsic_core_word_read(
+                                            pymergetic_rxf_intrinsic_core_ptr_add(
+                                                band, cface_off + cplace
+                                            ),
+                                            8u
+                                        );
+                                    size_t cimpl_off = 0u;
+                                    if (pymergetic_rxf_intrinsic_index_lookup(
+                                            band, band_len, cimpl_id, &cimpl_off
+                                        )
+                                        == 0) {
+                                        pymergetic_rxf_intrinsic_core_layout_t cimpl;
+                                        if (pymergetic_rxf_intrinsic_core_layout_read(
+                                                pymergetic_rxf_intrinsic_core_ptr_add(
+                                                    band, cimpl_off
+                                                ),
+                                                &cimpl
+                                            )
+                                            == 0) {
+                                            /* the param frames: the callee
+                                             * Impl's named children after
+                                             * recursion/status, in bag order;
+                                             * hold.inst.count names how many */
+                                            uint64_t pcount = 0u;
+                                            if (pymergetic_rxf_intrinsic_core_word_place(
+                                                    &cimpl, 4u,
+                                                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_COUNT,
+                                                    &cplace
+                                                )
+                                                == 0) {
+                                                pcount =
+                                                    pymergetic_rxf_intrinsic_core_word_read(
+                                                        pymergetic_rxf_intrinsic_core_ptr_add(
+                                                            band, cimpl_off + cplace
+                                                        ),
+                                                        8u
+                                                    );
+                                            }
+                                            if (pcount > argc) {
+                                                pcount = argc; /* the honest shape: min */
+                                            }
+                                            if (pcount != 0u) {
+                                                uint64_t fhead = 0u;
+                                                uint64_t fcount = 0u;
+                                                if (pymergetic_rxf_intrinsic_core_word_place(
+                                                        &cimpl, 3u,
+                                                        PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD,
+                                                        &cplace
+                                                    )
+                                                    == 0) {
+                                                    fhead =
+                                                        pymergetic_rxf_intrinsic_core_word_read(
+                                                            pymergetic_rxf_intrinsic_core_ptr_add(
+                                                                band, cimpl_off + cplace
+                                                            ),
+                                                            8u
+                                                        );
+                                                }
+                                                if (pymergetic_rxf_intrinsic_core_word_place(
+                                                        &cimpl, 3u,
+                                                        PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT,
+                                                        &cplace
+                                                    )
+                                                    == 0) {
+                                                    fcount =
+                                                        pymergetic_rxf_intrinsic_core_word_read(
+                                                            pymergetic_rxf_intrinsic_core_ptr_add(
+                                                                band, cimpl_off + cplace
+                                                            ),
+                                                            8u
+                                                        );
+                                                }
+                                                /* walk the bag: skip the reserved
+                                                 * pair by name (recursion, status),
+                                                 * bind the next pcount named frames */
+                                                uint64_t fcur = fhead;
+                                                uint64_t bound = 0u;
+                                                uint64_t skip_named = 0u;
+                                                for (uint64_t fi = 0u;
+                                                     fi < fcount && fcur != 0u && bound < pcount;
+                                                     ++fi) {
+                                                    size_t foff = 0u;
+                                                    if (pymergetic_rxf_intrinsic_index_lookup(
+                                                            band, band_len, fcur, &foff
+                                                        )
+                                                        != 0) {
+                                                        break;
+                                                    }
+                                                    pymergetic_rxf_intrinsic_core_layout_t
+                                                        flay;
+                                                    if (pymergetic_rxf_intrinsic_core_layout_read(
+                                                            pymergetic_rxf_intrinsic_core_ptr_add(
+                                                                band, foff
+                                                            ),
+                                                            &flay
+                                                        )
+                                                        != 0) {
+                                                        break;
+                                                    }
+                                                    uint8_t nbuf[16];
+                                                    int is_reserved = 0;
+                                                    if (flay.name_bytes == 9u
+                                                        || flay.name_bytes == 6u) {
+                                                        int64_t got =
+                                                            pymergetic_rxf_intrinsic_core_bytes_get(
+                                                                pymergetic_rxf_intrinsic_core_ptr_add(
+                                                                    band, foff
+                                                                ),
+                                                                pymergetic_rxf_intrinsic_core_bytes_name,
+                                                                nbuf, sizeof(nbuf)
+                                                            );
+                                                        if (got == 9
+                                                            && nbuf[0] == (uint8_t)'r'
+                                                            && nbuf[1] == (uint8_t)'e'
+                                                            && nbuf[2] == (uint8_t)'c'
+                                                            && nbuf[3] == (uint8_t)'u'
+                                                            && nbuf[4] == (uint8_t)'r'
+                                                            && nbuf[5] == (uint8_t)'s'
+                                                            && nbuf[6] == (uint8_t)'i'
+                                                            && nbuf[7] == (uint8_t)'o'
+                                                            && nbuf[8] == (uint8_t)'n') {
+                                                            is_reserved = 1; /* the recursion frame */
+                                                        }
+                                                        if (got == 6 && nbuf[0] == (uint8_t)'s'
+                                                            && nbuf[1] == (uint8_t)'t'
+                                                            && nbuf[2] == (uint8_t)'a'
+                                                            && nbuf[3] == (uint8_t)'t'
+                                                            && nbuf[4] == (uint8_t)'u'
+                                                            && nbuf[5] == (uint8_t)'s') {
+                                                            is_reserved = 1; /* the status frame */
+                                                        }
+                                                    }
+                                                    if (flay.name_bytes == 0u) {
+                                                        is_reserved = 1; /* a translator temp: not a param */
+                                                    }
+                                                    if (is_reserved) {
+                                                        ++skip_named;
+                                                        uint64_t nx = 0u;
+                                                        if (pymergetic_rxf_intrinsic_core_word_get(
+                                                                pymergetic_rxf_intrinsic_core_ptr_add(
+                                                                    band, foff
+                                                                ),
+                                                                3u,
+                                                                PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT,
+                                                                &nx
+                                                            )
+                                                            != 0) {
+                                                            break;
+                                                        }
+                                                        fcur = nx;
+                                                        continue;
+                                                    }
+                                                    /* a param frame: the argument's word
+                                                     * crosses the call */
+                                                    uint64_t word = 0u;
+                                                    if (pymergetic_rxf_intrinsic_flow_value_word(
+                                                            band, band_len,
+                                                            cur[pc + 3u + bound], &word
+                                                        )
+                                                        != 0) {
+                                                        return -1;
+                                                    }
+                                                    if (pymergetic_rxf_intrinsic_flow_value_word_write(
+                                                            band, band_len, fcur, word
+                                                        )
+                                                        != 0) {
+                                                        return -1;
+                                                    }
+                                                    ++bound;
+                                                    uint64_t nx = 0u;
+                                                    if (pymergetic_rxf_intrinsic_core_word_get(
+                                                            pymergetic_rxf_intrinsic_core_ptr_add(
+                                                                band, foff
+                                                            ),
+                                                            3u,
+                                                            PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT,
+                                                            &nx
+                                                        )
+                                                        != 0) {
+                                                        break;
+                                                    }
+                                                    fcur = nx;
+                                                }
+                                                (void)skip_named;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 cur = callee;
                 cur_words = callee_words;
                 pc = 0u;

@@ -46,6 +46,22 @@
  * the stream's slot words are exactly the lowering's operator
  * slots (lower.h — the operator slots), never Face ids.
  *
+ * THE ARGV BIND (round 16 — the composed call's argument law):
+ * a composed call's argv words name the CALLER'S argument
+ * objects; the callee's parameters are the first N named frame
+ * objects under its Impl (after the reserved recursion/status
+ * pair — lower.h's convention, hold.inst.count carries N). The
+ * runner reads each argument object's payload word and writes it
+ * into the callee's param frame object at the SAME position, at
+ * the moment of the live bind — the caller's words cross the
+ * call through the band, never a machine register.
+ *
+ * TAIL RECURSION (language.md — `recursion tail`): a self-call
+ * rides the SAME continuation chain — every call parks one
+ * frame, every return pops it; the machine stack never grows.
+ * The chain's depth cap (FLOW_MAX_CONTINUATIONS) is the honest
+ * limit a tail-recursive graph respects by its declared bound.
+ *
  * THE CONTINUATION (flow.md — Continuation: composition parks,
  * it does not recurse): a composed callee does not grow a
  * machine frame per call. THIS round keeps the continuation

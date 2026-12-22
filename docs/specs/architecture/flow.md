@@ -126,7 +126,15 @@ in the band — the same law that keeps binaries movable
 Round 12 spells the chain in the runner's own frame: a fixed array
 of frames, one entry per composed call, refused past the depth cap
 (the malformed-graph guard; a graph declaring `recursion none`
-never reaches it). The band-laid continuation objects — the
+never reaches it). Round 16 adds the **argv bind**: a composed
+call's argument words cross the call through the band — the runner
+writes each argument object's word into the callee's param frame
+object (the first N named frames under the callee's Impl, after
+the reserved recursion/status pair) at the moment of the live
+bind. **Tail recursion rides the same chain**: every call parks
+one frame, every return pops it, the machine stack never grows —
+a self-call (hop's `return hop(seen + 1, budget)`) answers through
+the live bind with nothing held. The band-laid continuation objects — the
 parkable, movable spelling this section names — are the later
 round that makes a composed call survivable across a restart; the
 frame the runner keeps today holds the same three words.
@@ -171,8 +179,8 @@ and the step format does not change — the slot law
 | `compose.make` | lay a Face + Impl whose payload is a step stream | built (round 11) |
 | `flow.run` | the runner loop above; one intrinsic, a run per call; the live bind through `version.face.current`, the continuation chain for composed calls, the alias-table bind for the operator slots (round 15 — the slot path resolves through the band), the answer hook for the doors not yet on the band | built (rounds 11–15; round 15 is the operator slots) |
 | `flow.step` | execute exactly one step and answer the next pc | built (round 11) — the proof door: a step at a time, every kind checkable |
-| `flow.lower` | the read door of the rxf language: text to band objects (language.md — the translator) | built (round 13) — the tour subset; the print door `flow.print` is its twin (the round trip) |
-| `flow.print` | the print door: the laid objects back to text, the canonical form (language.md — the round-trip law) | built (round 14) — the mirror of lower: the same constructs, the same order; the round trip proven on the objects (`lower(print(O)) == O`), the printer idempotent on its own output |
+| `flow.lower` | the read door of the rxf language: text to band objects (language.md — the translator) | built (round 16 — the full tour): every construct of docs/samples/echo.rx — the while loop (the exit IS a branch back: BRANCH + JUMP, no new step kind), the elif chain (nested branch else indices), the enum, the Fn<> bare binding, the number literals, the double member paths, the tail-recursive calls through the live bind; the print door `flow.print` is its twin (the round trip) |
+| `flow.print` | the print door: the laid objects back to text, the canonical form (language.md — the round-trip law) | built (round 16 — the mirror): the same constructs, the same order — the while line, the elif chain, the enum block, the binding, the folds with their parens; the round trip proven on the objects (`lower(print(O)) == O`), the printer idempotent on its own output |
 
 `flow.step` exists for the same reason every door exists: the band
 walks one object at a time. A whole program's flow is visible,
