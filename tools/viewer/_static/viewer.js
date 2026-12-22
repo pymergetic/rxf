@@ -260,6 +260,27 @@
       : (o.kind && o.kind !== "bare" ? "kind: " + o.kind : null);
     tip.appendChild(el("div", "t2", (o.path || "") + " · " + fmt(o.len) + " B @ " + fmt(o.off)));
     if (typeLine) tip.appendChild(el("div", "t3", typeLine));
+    // THE GATE/CAPS LANE: the byte structure at a glance — the gate
+    // bits spelled out (anchor/lock/which caps bytes exist/ext) and
+    // every present caps byte as a hex pair with its family bits
+    var gate = o.gate;
+    var gateBits = [];
+    if (gate & 0x01) gateBits.push("anchor");
+    if (gate & 0x02) gateBits.push("lock");
+    if (gate & 0x04) gateBits.push("c1");
+    if (gate & 0x08) gateBits.push("c2");
+    if (gate & 0x10) gateBits.push("c3");
+    if (gate & 0x20) gateBits.push("c4");
+    if (gate & 0x40) gateBits.push("c5");
+    if (gate & 0x80) gateBits.push("ext");
+    var lane = "gate " + hex8v(gate) + " [" + gateBits.join(" ") + "]";
+    var capsKeys = Object.keys(o.caps || {}).sort(function (a, b) { return Number(a) - Number(b); });
+    if (capsKeys.length) {
+      lane += "  ·  caps " + capsKeys.map(function (k) {
+        return k + "=" + hex8v(o.caps[k]);
+      }).join(" ");
+    }
+    tip.appendChild(el("div", "t4", lane));
     tip.style.display = "block";
     moveTip(ev);
   }
@@ -692,6 +713,7 @@
 
   var ARCH_IDS = { 40: "x86_64", 41: "aarch64", 42: "wasm32" };
   function hex8(n) { return ("0000000" + n.toString(16)).slice(-8); }
+  function hex8v(n) { return ("0" + (n & 0xFF).toString(16)).slice(-2); }
 
   function ownRow(label, value, target) {
     var r = el("div", "downrow");

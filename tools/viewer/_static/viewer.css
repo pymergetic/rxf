@@ -526,3 +526,6 @@ html, body {
    behind the chip (the detail pane's bubble stays clean) */
 .detail .sub .chip-line { display: block; height: 0; }
 .detail .sub .bstatus { display: inline-block; margin: 2px 0 0 0; white-space: nowrap; }
+
+/* the gate/caps lane in the tooltip: the byte truth at a glance */
+.tip .t4 { color: var(--ink-2); font-family: var(--mono); font-size: 10px; margin-top: 2px; }
