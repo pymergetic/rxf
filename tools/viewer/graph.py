@@ -21,6 +21,7 @@ from pathlib import Path
 from pymergetic.rxf.intrinsic.band import open as band_open
 from pymergetic.rxf.intrinsic.band import walk as band_walk
 from pymergetic.rxf.intrinsic.bootstrap import unpack as image_unpack
+from tools.viewer.unseal import sealed_len, unseal
 
 # ---- the caps bits (types/object.h — the bit map of the grammar) ----
 
@@ -703,6 +704,7 @@ class BandFile:
             objects.append(self._object_of(buf, step, lay))
         by_id = {o["id"]: o for o in objects if o["id"] is not None}
         self._wire_tree(objects, by_id)
+        self._wire_kinds(objects, by_id)
         self._wire_sections(objects)
         self._wire_rings(objects)
         reach = sum(o["len"] for o in objects)
@@ -920,6 +922,61 @@ class BandFile:
                     if above is not None and above["kind"] == "root" and node["kind"] != "impl":
                         node["path"] = label  # the root's own children drop the stem
 
+    def _wire_kinds(self, objects: list[dict], by_id: dict[int, dict]) -> None:
+        """The code-member kinds: source.text and include.count ride the
+        IMPL as words naming their item children; the item itself is
+        plain (identity + ring + payload). The reverse index reads the
+        words the right way round: an item an Impl names as its source
+        is a source; an include id names a header."""
+        for impl in objects:
+            if impl["kind"] != "impl":
+                continue
+            for w in impl["words"]:
+                target = by_id.get(w["value"])
+                if target is None:
+                    continue
+                if w["family"] == "code" and w["field"] == "source.text":
+                    target["kind"] = "source"
+                    target["family"] = family_of_kind("source")
+                if w["family"] == "code" and w["field"] == "include.count":
+                    # the include ids ride the PAIR list, not the word
+                    pass
+            # the include pairs: the impl's pair list names the headers
+            for pc in impl.get("pair_counts", []):
+                if pc["family"] == "code" and pc["field"] == "includes":
+                    pass  # the deep view carries the values; the graph
+                    # pass wires kinds from the words only — the include
+                    # ids are pair entries, resolved below
+        # the pair-list path: impls carry pair_counts with include ids
+        # (the word include.count names the count; the ids follow)
+        for impl in objects:
+            if impl["kind"] != "impl":
+                continue
+            includes = next(
+                (pc for pc in impl.get("pair_counts", [])
+                 if pc["family"] == "code" and pc["field"] == "includes"),
+                None,
+            )
+            if includes is None:
+                continue
+            # the ids live in the impl's pairs region: read them
+            off = impl["off"]
+            i0, _i1 = impl["regions"]["pairs"]
+            raw = bytes(self.band)
+            at = off + i0
+            for pc in impl.get("pair_counts", []):
+                span = pc["width"] * pc.get("per_pair", 1) * pc["count"]
+                if pc["family"] == "code" and pc["field"] == "includes":
+                    for _ in range(pc["count"]):
+                        hid = int.from_bytes(raw[at : at + 8], "little")
+                        target = by_id.get(hid)
+                        if target is not None and target["kind"] == "item":
+                            target["kind"] = "header"
+                            target["family"] = family_of_kind("header")
+                        at += 8
+                else:
+                    at += span
+
     def _wire_sections(self, objects: list[dict]) -> None:
         """The sections: a border object starts a section; the weight
         names it (seed.md's five)."""
@@ -977,11 +1034,19 @@ class BandFile:
         # the name bytes
         n0, n1 = obj["regions"]["name"]
         out["name_bytes"] = bytes(buf[off + n0 : off + n1]).hex() if obj["name_len"] else None
-        # the payload hex dump
+        # the payload hex dump — a sealed payload (the S1 law: the
+        # RXFLZ4__ magic + the original length) shows its UNSEALED
+        # text and a chip; a plain payload reads as before
         p0, p1 = obj["regions"]["payload"]
         payload = bytes(buf[off + p0 : off + p1])
         out["payload_hex"] = payload.hex() if obj["payload_len"] <= 8192 else None
         out["payload_dump"] = hex_dump(payload, off + p0)
+        out["sealed"] = None
+        orig = unseal(payload)
+        if orig is not None:
+            out["sealed"] = {"original_len": sealed_len(payload),
+                             "sealed_len": obj["payload_len"]}
+            payload = orig
         try:
             text = payload.decode("utf-8")
             printable = sum(1 for c in text if c.isprintable() or c in "\n\r\t")

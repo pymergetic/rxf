@@ -652,6 +652,12 @@
 
     // the payload
     detail.appendChild(el("h3", null, "payload — " + fmt(d.payload_len) + " B"));
+    // the seal chip: the sealed bytes' sizes and the unsealed text below
+    if (d.sealed) {
+      var chip = el("span", "bstatus real",
+        "sealed LZ4 · " + fmt(d.sealed.sealed_len) + " B → " + fmt(d.sealed.original_len) + " B unpacked");
+      detail.lastChild.appendChild(chip);
+    }
     if (d.payload_text) {
       detail.appendChild(el("div", "ptext", d.payload_text));
     }
