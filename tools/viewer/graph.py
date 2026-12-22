@@ -261,7 +261,7 @@ def impl_display_path(impl: dict, by_id: dict[int, dict]) -> str:
     own Impl). ``version.impl.bind`` names the Face the edition
     implements; the Face's path (already wired — faces never hang
     under Impl) plus the edition label makes the display path
-    unique: ``pymergetic.rxf.intrinsic.core.make!Impl``. An Impl
+    unique: ``pymergetic.rxf.intrinsic.core.make@Impl``. An Impl
     without a bind (the bootstrap band's carries identity.me and
     the binary pairs only) falls back to the edition label under
     its tree parent.
@@ -276,7 +276,9 @@ def impl_display_path(impl: dict, by_id: dict[int, dict]) -> str:
     )
     face = by_id.get(bind) if bind is not None else None
     if face is not None and face.get("path"):
-        return f"{face['path']}!{impl_label(impl, by_id)}"
+        # the edition separator is '@' — the docs' own spelling (version.md:
+        # module@V3, object@V2); the Impl label rides the same law
+        return f"{face['path']}@{impl_label(impl, by_id)}"
     above = by_id.get(impl["parent"]) if impl["parent"] is not None else None
     base = (above["path"] or "") if above is not None else ""
     label = impl_label(impl, by_id)

@@ -314,4 +314,4 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     dupes = [p for p, c in collections.Counter(paths).items() if c > 1]
     assert dupes == []
     impl = next(o for o in graph["objects"] if o["kind"] == "impl")
-    assert impl["path"].endswith("!Impl")  # the face route: <face path>!Impl
+    assert impl["path"].endswith("@Impl")  # the face route: <face path>@Impl
