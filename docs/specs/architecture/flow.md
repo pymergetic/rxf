@@ -58,6 +58,17 @@ two binds of the table there:
   word carries a slot index, the runner's Impl carries the alias
   pairs (`code.alias.count`), and the slot pins the Impl id.
 
+Both binds are **built** (round 12): the runner resolves a target
+that names a composed Face live — lookup, `version.face.current`,
+the Impl, whose payload IS the callee's stream — and a target that
+does not resolve live falls to the runner's answer hook, the
+stand-in the slot path answers (the python bridge today, the
+operator doors' alias tables when the translator lowers them).
+The live bind follows the edition: a later Impl of the callee's
+Face (with the stream as its payload) plus one `current` move
+changes what the NEXT call reaches — the caller's stream bytes
+never change.
+
 Both binds pick the binary for the running arch from
 `code.binary.count` the same way — except a composed target has no
 binary: it has steps. Which is the next law.
@@ -97,13 +108,21 @@ while pc != end:
 ## Continuation: composition parks, it does not recurse
 
 A composed function calling a composed function does not grow the
-machine stack. The call step writes a **continuation object** —
+machine stack. The call step parks a **continuation** —
 (caller Impl id, pc after the call, result target) — and the runner
 switches its stream to the callee; the callee's `return` step loads
 the continuation and the runner resumes the caller's stream at the
 stored pc. A chain of continuations is a chain of ordinary objects
 in the band — the same law that keeps binaries movable
 ({doc}`object/caps/use`): no absolute address, no hidden frame.
+
+Round 12 spells the chain in the runner's own frame: a fixed array
+of frames, one entry per composed call, refused past the depth cap
+(the malformed-graph guard; a graph declaring `recursion none`
+never reaches it). The band-laid continuation objects — the
+parkable, movable spelling this section names — are the later
+round that makes a composed call survivable across a restart; the
+frame the runner keeps today holds the same three words.
 
 This is the step-world's spelling of the parking law
 ({doc}`code` — *Parking*): the machine-code half parks a run by
@@ -140,11 +159,11 @@ and the step format does not change — the slot law
 
 | door | job | status |
 |---|---|---|
-| `value.make` | box a u64 as an object (a literal, a variable's first value) | to build |
-| `word.get`/`word.set` on any object | read/write a payload word | `word_get`/`word_set` cover header words; the payload word of a value object is its one word — no new door, the place arithmetic reaches it |
-| `compose.make` | lay a Face + Impl whose payload is a step stream | to build |
-| `flow.run` | the runner loop above; one intrinsic, a run per call, alias slots for its intrinsic calls | to build |
-| `flow.step` | execute exactly one step and answer the next pc | to build — the proof door: a step at a time, every kind checkable |
+| `value.make` | box a u64 as an object (a literal, a variable's first value) | built (round 11) |
+| `word.get`/`word.set` on any object | read/write a payload word | `word_get`/`word_set` cover header words; the payload word of a value object is its one word — the package face of `flow` carries the two helpers (`__init__.h`), no new door |
+| `compose.make` | lay a Face + Impl whose payload is a step stream | built (round 11) |
+| `flow.run` | the runner loop above; one intrinsic, a run per call; the live bind through `version.face.current`, the continuation chain for composed calls, the answer hook for the slot path | built (rounds 11–12; round 12 is the live bind) |
+| `flow.step` | execute exactly one step and answer the next pc | built (round 11) — the proof door: a step at a time, every kind checkable |
 
 `flow.step` exists for the same reason every door exists: the band
 walks one object at a time. A whole program's flow is visible,

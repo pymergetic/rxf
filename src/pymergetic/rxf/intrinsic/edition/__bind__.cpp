@@ -28,7 +28,7 @@ void __bind__(nb::module_ &ed_m) {
     ed_m.def(
         "make",
         [](nb::bytearray &band, nb::handle frontier, nb::handle face_id,
-           nb::object extra_words) -> nb::object {
+           nb::object extra_words, nb::object payload) -> nb::object {
             size_t front = static_cast<size_t>(nb::cast<uint64_t>(frontier));
             uint64_t extra[64];
             unsigned nextra = 0u;
@@ -42,10 +42,21 @@ void __bind__(nb::module_ &ed_m) {
                     extra[i] = nb::cast<uint64_t>(words[i]);
                 }
             }
+            /* the payload (round 12): a composed function's later
+             * edition IS a step stream — bytes */
+            const uint8_t *payload_bytes = nullptr;
+            size_t payload_len = 0u;
+            nb::bytes payload_holder;
+            if (!payload.is_none()) {
+                payload_holder = nb::cast<nb::bytes>(payload);
+                payload_bytes = static_cast<const uint8_t *>(payload_holder.data());
+                payload_len = payload_holder.size();
+            }
             pymergetic_rxf_intrinsic_edition_made_t made;
             if (pymergetic_rxf_intrinsic_edition_make(
                     static_cast<uint8_t *>(band.data()), band.size(), &front,
-                    nb::cast<uint64_t>(face_id), (nextra != 0u) ? extra : nullptr, nextra, &made
+                    nb::cast<uint64_t>(face_id), (nextra != 0u) ? extra : nullptr, nextra,
+                    payload_bytes, payload_len, &made
                 )
                 != 0) {
                 return nb::none();
@@ -60,9 +71,12 @@ void __bind__(nb::module_ &ed_m) {
         nb::arg("frontier"),
         nb::arg("face_id"),
         nb::arg("extra_words") = nb::none(),
+        nb::arg("payload") = nb::none(),
         "Lay a new Impl of the Face: the edition ring takes it before head;"
-        " current does NOT move (move's job). Answers {'impl_id', 'impl_off',"
-        " 'frontier'}. None when the Face does not resolve."
+        " current does NOT move (move's job). payload (round 12): the Impl's"
+        " payload bytes — a composed function's later edition IS a step"
+        " stream. Answers {'impl_id', 'impl_off', 'frontier'}. None when the"
+        " Face does not resolve."
     );
 
     /* move: swing version.face.current to the Impl */

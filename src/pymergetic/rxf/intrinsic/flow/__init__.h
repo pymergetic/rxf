@@ -12,6 +12,8 @@
 #ifndef PYMERGETIC_RXF_INTRINSIC_FLOW_PACKAGE_H
 #define PYMERGETIC_RXF_INTRINSIC_FLOW_PACKAGE_H
 
+#include "pymergetic/rxf/intrinsic/core/__init__.h"
+#include "pymergetic/rxf/intrinsic/index/lookup.h"
 #include "pymergetic/rxf/types/object.h"
 
 #include <stddef.h>
@@ -52,6 +54,66 @@ typedef struct {
     uint64_t argc;        /* CALL: how many arguments */
     uint64_t result;      /* CALL: where the answer lands */
 } pymergetic_rxf_intrinsic_flow_step_t;
+
+/* ------------------------------------------------------------------ */
+/* The value-object word helpers (flow.md — references are ids):      */
+/* a variable IS an object; read/write its ONE payload word. A        */
+/* private helper in the package face (the header law of code.md —    */
+/* Intrinsic and function): compiled into every unit that needs it,  */
+/* no slot, no Face of its own.                                       */
+/* ------------------------------------------------------------------ */
+
+/* read one payload word of the value object the id names. Returns 0
+ * on success; -1 when the id does not resolve or the payload is
+ * smaller than a word. */
+static inline int pymergetic_rxf_intrinsic_flow_value_word(
+    const uint8_t *band, size_t band_len, uint64_t id, uint64_t *out_word
+) {
+    size_t off = 0u;
+    if (pymergetic_rxf_intrinsic_index_lookup(band, band_len, id, &off) != 0) {
+        return -1; /* the object is not in the table */
+    }
+    pymergetic_rxf_intrinsic_core_layout_t lay;
+    if (pymergetic_rxf_intrinsic_core_layout_read(
+            pymergetic_rxf_intrinsic_core_ptr_add(band, off), &lay
+        )
+        != 0) {
+        return -1;
+    }
+    if (lay.payload_bytes < 8u) {
+        return -1; /* a value object holds one word */
+    }
+    *out_word = pymergetic_rxf_intrinsic_core_word_read(
+        pymergetic_rxf_intrinsic_core_ptr_add(band, off + lay.payload_off), 8u
+    );
+    return 0;
+}
+
+/* write one payload word into the value object the id names. Returns
+ * 0 on success; -1 when the id does not resolve or the payload is
+ * smaller than a word. */
+static inline int pymergetic_rxf_intrinsic_flow_value_word_write(
+    uint8_t *band, size_t band_len, uint64_t id, uint64_t v
+) {
+    size_t off = 0u;
+    if (pymergetic_rxf_intrinsic_index_lookup(band, band_len, id, &off) != 0) {
+        return -1;
+    }
+    pymergetic_rxf_intrinsic_core_layout_t lay;
+    if (pymergetic_rxf_intrinsic_core_layout_read(
+            pymergetic_rxf_intrinsic_core_ptr_add(band, off), &lay
+        )
+        != 0) {
+        return -1;
+    }
+    if (lay.payload_bytes < 8u) {
+        return -1;
+    }
+    pymergetic_rxf_intrinsic_core_word_write(
+        pymergetic_rxf_intrinsic_core_ptr_add_mut(band, off + lay.payload_off), 8u, v
+    );
+    return 0;
+}
 
 /* the words one step of each kind rides in the stream (the flat
  * word array of the Impl payload): call = 4 + argc, branch = 4,

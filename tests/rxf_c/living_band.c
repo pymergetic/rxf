@@ -157,7 +157,10 @@ int main(void) {
     /* ---- edition.make: the first Impl of the Face ---- */
     pymergetic_rxf_intrinsic_edition_made_t e1;
     check(
-        pymergetic_rxf_intrinsic_edition_make(band, sizeof(band), &frontier, 1u, 0, 0u, &e1) == 0,
+        pymergetic_rxf_intrinsic_edition_make(
+            band, sizeof(band), &frontier, 1u, 0, 0u, 0, 0u, &e1
+        )
+            == 0,
         "edition: the first Impl lands"
     );
     check_eq_u64(e1.impl_id, 2u, "edition: the mint named it 2");
@@ -194,7 +197,7 @@ int main(void) {
     pymergetic_rxf_intrinsic_edition_made_t e2;
     check(
         pymergetic_rxf_intrinsic_edition_make(
-            band, sizeof(band), &frontier, 1u, e2_extra, 1u, &e2
+            band, sizeof(band), &frontier, 1u, e2_extra, 1u, 0, 0u, &e2
         )
             == 0,
         "edition: the second Impl lands"

@@ -41,11 +41,18 @@ extern "C" {
  * binary.count and the pair lists ride as extra words + raw
  * bytes (a later round shapes the full code Impl).
  *
+ * payload (round 12 — the live bind): the Impl's payload bytes.
+ * A COMPOSED function's later edition IS a step stream (flow.md:
+ * the body is the Impl's payload); this door lays it the same way
+ * compose.make lays the first edition's. NULL means no payload
+ * (an intrinsic edition's code words come as extra words).
+ *
  * Returns 0 on success; -1 when the Face does not resolve, its
  * ring is malformed, or the band lacks room. */
 int pymergetic_rxf_intrinsic_edition_make(
     uint8_t *band, size_t band_len, size_t *io_frontier, uint64_t face_id,
-    const uint64_t *extra_words, unsigned nextra, pymergetic_rxf_intrinsic_edition_made_t *out
+    const uint64_t *extra_words, unsigned nextra, const uint8_t *payload, size_t payload_bytes,
+    pymergetic_rxf_intrinsic_edition_made_t *out
 );
 
 #ifdef __cplusplus
@@ -53,9 +60,11 @@ int pymergetic_rxf_intrinsic_edition_make(
 
 namespace pymergetic::rxf::intrinsic::edition {
 static inline int make(uint8_t *band, size_t band_len, size_t &frontier, uint64_t face_id,
-                        const uint64_t *extra_words, unsigned nextra, made_t &out) {
-    return pymergetic_rxf_intrinsic_edition_make(band, band_len, &frontier, face_id, extra_words,
-                                                  nextra, &out);
+                        const uint64_t *extra_words, unsigned nextra, const uint8_t *payload,
+                        size_t payload_bytes, made_t &out) {
+    return pymergetic_rxf_intrinsic_edition_make(
+        band, band_len, &frontier, face_id, extra_words, nextra, payload, payload_bytes, &out
+    );
 }
 } /* namespace pymergetic::rxf::intrinsic::edition */
 #endif /* __cplusplus */

@@ -21,7 +21,8 @@
 
 int pymergetic_rxf_intrinsic_edition_make(
     uint8_t *band, size_t band_len, size_t *io_frontier, uint64_t face_id,
-    const uint64_t *extra_words, unsigned nextra, pymergetic_rxf_intrinsic_edition_made_t *out
+    const uint64_t *extra_words, unsigned nextra, const uint8_t *payload, size_t payload_bytes,
+    pymergetic_rxf_intrinsic_edition_made_t *out
 ) {
     /* the Face by id */
     size_t face_off = 0u;
@@ -149,6 +150,18 @@ int pymergetic_rxf_intrinsic_edition_make(
     spec.nwords = w;
     spec.pairs = 0;
     spec.pairs_bytes = 0u;
+    /* the payload (round 12): a composed function's later edition
+     * IS a step stream — lay it the way compose.make lays the
+     * first edition's body */
+    if (payload != 0 && payload_bytes != 0u) {
+        spec.len.payload = payload;
+        spec.len.payload_bytes = payload_bytes;
+        if (payload_bytes < 256u) {
+            spec.len.payload_short = 1u;
+        } else {
+            spec.len.payload_long = 1u;
+        }
+    }
 
     uint8_t obj[512];
     size_t obj_len = 0u;

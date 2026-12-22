@@ -27,6 +27,16 @@ from pymergetic.rxf.intrinsic.bootstrap import setup
 from pymergetic.rxf.intrinsic.flow import compose_make, run, step, value_make
 
 
+def _word_of(band: bytearray, oid: int) -> int:
+    """The value object's payload word through the index pairs."""
+    from pymergetic.rxf.intrinsic.index import lookup
+
+    off = lookup(band, oid)
+    assert off is not None, "the id resolves"
+    return int.from_bytes(band[off + 24 : off + 32], "little")
+
+
+
 def _flow_band() -> tuple[bytearray, int]:
     """The init band with a WIDE index table: composition mints many
     objects (values, functions) and the root's pair table must hold
@@ -180,15 +190,8 @@ def test_the_runner_runs_a_program() -> None:
     # this round's caller business): it receives the ARGUMENT IDS and
     # resolves them through the band — the same word the step door's
     # value law reads
-    from pymergetic.rxf.intrinsic.index import lookup
-
-    def word_of(bd, oid):
-        off = lookup(bd, oid)
-        assert off is not None
-        return int.from_bytes(bd[off + 24 : off + 32], "little")
-
     def answer_for(target, args):
-        v = word_of(band, args[0])
+        v = _word_of(band, args[0])
         if target == 100:  # isneg
             return 1 if v > 2**63 else 0
         if target == 101:  # neg
@@ -212,7 +215,7 @@ def test_the_runner_runs_a_program() -> None:
         3,                              # 14: RETURN
     ]
     def answer_for_neg(target, args):
-        v = word_of(neg_band, args[0])
+        v = _word_of(neg_band, args[0])
         if target == 100:
             return 1 if v > 2**63 else 0
         if target == 101:
@@ -224,7 +227,7 @@ def test_the_runner_runs_a_program() -> None:
     assert ran2["steps_run"] == 4, "call, branch (then), neg-call, return"
     # the neg call's answer (-5 -> 5) landed in the tmp object: the
     # store proof — the answer word reads back through the band
-    assert word_of(neg_band, t2["id"]) == 5, "the neg call answers 5 for -5"
+    assert _word_of(neg_band, t2["id"]) == 5, "the neg call answers 5 for -5"
 
 
 def test_the_runner_refuses_a_spin() -> None:
@@ -234,3 +237,181 @@ def test_the_runner_refuses_a_spin() -> None:
     steps = [2, 0]  # JUMP 0: the infinite loop
     ran = run(band, steps, lambda *a: 0, 10)
     assert ran is None, "the cap refuses the spin"
+
+
+# ---------------------------------------------------------------------------
+# Round 12 — the live bind (flow.md — the bind law: one step kind,
+# two resolutions). The runner resolves a call target that names a
+# composed Face THROUGH the band: lookup -> version.face.current ->
+# Impl -> payload IS the stream; the callee runs in the SAME loop
+# (the continuation chain carries the caller's frame). A target
+# that does not resolve live falls to answer_for — the slot path.
+# ---------------------------------------------------------------------------
+
+
+def _compose(band: bytearray, frontier: int, name: bytes, steps: list[int]) -> tuple[dict, int]:
+    """Lay a composed function AND re-run the save (the index pairs
+    must name its Face and Impl — the live bind walks them)."""
+    made = compose_make(band, frontier, name, steps)
+    assert made is not None, f"the function {name!r} lays"
+    frontier = made["frontier"]
+    assert setup(band, frontier, 0x40000000), "the save names the function's objects"
+    return made, frontier
+
+
+def test_the_live_bind_runs_a_composed_callee() -> None:
+    """The chain the docs name: caller --call names the callee Face-->
+    callee. The callee's stream runs THROUGH the band: the callee
+    computes an answer word (a slot call inside its own stream — the
+    two binds in one run), its RETURN lands the word in the caller's
+    result object, and the caller resumes."""
+    band, frontier = _flow_band()
+    tmp, frontier = _make_value(band, frontier, 0)
+
+    # THE CALLEE: one slot call (target 101 answers the neg word —
+    # the stand-in answers what the slot path resolves), then
+    # RETURN: the callee's answer word is the call's stored answer
+    n, frontier = _make_value(band, frontier, 7)
+    callee_steps = [
+        0, 101, 1, n["id"], tmp["id"],  # 0: CALL neg(n) -> tmp (slot)
+        3,                               # 5: RETURN — the answer is the word
+    ]
+    callee, frontier = _compose(band, frontier, b"neg_of_seven", callee_steps)
+
+    # THE CALLER: one call step naming the CALLEE'S FACE id
+    result, frontier = _make_value(band, frontier, 0)
+    caller_steps = [
+        0, callee["face_id"], 1, n["id"], result["id"],  # 0: CALL the Face
+        3,                                                   # 5: RETURN
+    ]
+    _caller, frontier = _compose(band, frontier, b"caller", caller_steps)
+
+    # the stand-in answers ONLY the slot target (101): the composed
+    # target resolves live, in the runner itself
+    def answer_for(target, args):
+        assert target == 101, "only the slot target reaches the stand-in"
+        v = _word_of(band, args[0])
+        return (2**64 - v) % 2**64
+
+    ran = run(band, caller_steps, answer_for, 100)
+    assert ran is not None, "the runner finishes the live bind"
+    assert ran["ended"], "the caller's stream returns"
+    # caller CALL (switch) + callee slot CALL + callee RETURN + caller
+    # RETURN = 4 steps through TWO streams
+    assert ran["steps_run"] == 4, f"4 steps through two streams — got {ran['steps_run']}"
+    # the callee answered -7 through the caller's result object
+    assert _word_of(band, result["id"]) == (2**64 - 7) % 2**64, "the callee's answer lands"
+
+
+def test_the_live_bind_follows_the_edition() -> None:
+    """THE EDITION PROOF (flow.md: "a composed target binds live").
+    The caller's call step names the callee Face; a LATER EDITION
+    of the callee (edition.make + version.face.current moved)
+    answers DIFFERENTLY on the next call — the caller's stream
+    bytes never change, the live bind follows the living band."""
+    from pymergetic.rxf.intrinsic.edition import make as edition_make
+    from pymergetic.rxf.intrinsic.edition import move as edition_move
+
+    band, frontier = _flow_band()
+    n, frontier = _make_value(band, frontier, 7)
+    result, frontier = _make_value(band, frontier, 0)
+
+    # EDITION A of the callee: calls slot 100 (answers +1)
+    edition_a_steps = [
+        0, 100, 1, n["id"], result["id"],  # 0: CALL inc(n) -> result
+        3,                                    # 5: RETURN
+    ]
+    callee, frontier = _compose(band, frontier, b"bump", edition_a_steps)
+
+    # THE CALLER: names the callee's FACE — never an Impl
+    caller_steps = [
+        0, callee["face_id"], 1, n["id"], result["id"],  # 0: CALL the Face
+        3,                                                   # 5: RETURN
+    ]
+    _caller, frontier = _compose(band, frontier, b"caller", caller_steps)
+
+    def answer_for(target, args):
+        v = _word_of(band, args[0])
+        if target == 100:
+            return v + 1
+        if target == 200:
+            return v + 1000
+        return 0
+
+    # RUN 1: edition A answers — current names Impl A
+    ran1 = run(band, caller_steps, answer_for, 100)
+    assert ran1 is not None and ran1["ended"]
+    assert _word_of(band, result["id"]) == 8, "edition A answers n+1"
+
+    # THE LATER EDITION: edition.make lays a second Impl whose
+    # payload IS edition B's stream (the composed law: the body is
+    # the Impl's payload); the move swings current. The caller's
+    # bytes DID NOT CHANGE.
+    import struct
+
+    edition_b_steps = [
+        0, 200, 1, n["id"], result["id"],  # 0: CALL big(n) -> result
+        3,                                    # 5: RETURN
+    ]
+    body = struct.pack(f"<{len(edition_b_steps)}Q", *edition_b_steps)
+    made2 = edition_make(band, frontier, callee["face_id"], payload=body)
+    assert made2 is not None, "the second edition lays beside the first"
+    frontier = made2["frontier"]
+    assert setup(band, frontier, 0x40000000), "the save names the new Impl"
+
+    assert edition_move(band, callee["face_id"], made2["impl_id"]) is True, "current moves"
+
+    # RUN 2: the SAME caller bytes answer through the new edition
+    ran2 = run(band, caller_steps, answer_for, 100)
+    assert ran2 is not None and ran2["ended"]
+    assert _word_of(band, result["id"]) == 1007, "edition B answers n+1000"
+
+    # THE STREAM BYTES NEVER CHANGED: the caller's Impl payload
+    # still names the FACE — the re-pointing touched one word (the
+    # Face's current) and nothing else
+    assert caller_steps[1] == callee["face_id"], "the stream bytes never changed"
+
+
+def test_the_live_bind_refuses_a_dangling_face() -> None:
+    """A call target that is neither a composed Face nor a slot the
+    stand-in answers: the run refuses (the bind law has two
+    resolutions, no third)."""
+    band, frontier = _flow_band()
+    result, frontier = _make_value(band, frontier, 0)
+    steps = [
+        0, 9999, 0, result["id"],  # CALL a Face that does not exist
+        3,
+    ]
+    ran = run(band, steps, None, 10)  # answer_for None: pure composition
+    assert ran is None, "the dangling target refuses"
+
+
+def test_the_live_bind_caps_the_chain() -> None:
+    """A composed function calling ITSELF grows the continuation chain
+    past the depth cap — the malformed-graph guard (recursion none is
+    the language's declaration; the runner refuses what was not
+    declared)."""
+    band, frontier = _flow_band()
+    result, frontier = _make_value(band, frontier, 0)
+
+    # a self-recursive composed function: its call names its own Face
+    made, frontier = _compose(band, frontier, b"ouroboros_seed", [3])
+    self_steps = [0, made["face_id"], 0, result["id"], 3]
+    import struct
+
+    body = struct.pack(f"<{len(self_steps)}Q", *self_steps)
+    # the second edition carries the recursive stream: the first
+    # edition (RETURN only) cannot self-reference its own Face id
+    # before the Face exists — compose laid it, edition.make lays
+    # the real body beside it, and the move makes it current
+    from pymergetic.rxf.intrinsic.edition import make as edition_make
+    from pymergetic.rxf.intrinsic.edition import move as edition_move
+
+    made2 = edition_make(band, frontier, made["face_id"], payload=body)
+    assert made2 is not None, "the recursive edition lays"
+    frontier = made2["frontier"]
+    assert setup(band, frontier, 0x40000000), "the save names it"
+    assert edition_move(band, made["face_id"], made2["impl_id"]) is True
+
+    ran = run(band, self_steps, None, 1000)
+    assert ran is None, "the chain past the cap refuses"

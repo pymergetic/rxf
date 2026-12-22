@@ -247,8 +247,10 @@ Stage 5: compiler                     lex, parse, emit, compile
                                     (locals, while, if/else, the
                                     comparisons; PIC by construction),
                                     node executes the proof;
-                                    aarch64 is the cross-emit round
-                                    to come)
+                                    aarch64 is proven too: the
+                                    word-for-word llvm-mc check
+                                    and the qemu execution
+                                    (round 6))
 
 Stage 6: the living band              edition, alloc (make, free, compact,
                                     of), compress, run — the machinery a

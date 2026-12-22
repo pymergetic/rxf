@@ -174,15 +174,25 @@ void __bind__(nb::module_ &flow_m) {
             for (size_t i = 0; i < n; ++i) {
                 words[i] = nb::cast<uint64_t>(steps[i]);
             }
-            /* the python answer stand-in: a static trampoline holds
-             * the callable (the compiler's bridge law) */
-            bridge_holder = answer_for;
+            /* the bind law (run.h): answer_for None is the LIVE bind —
+             * the call targets are Face ids, the door resolves them
+             * through version.face.current; a Callable keeps the
+             * round-11 stand-in (the python bridge) */
+            int rc = 0;
             pymergetic_rxf_intrinsic_flow_ran_t out;
-            int rc = pymergetic_rxf_intrinsic_flow_run(
-                static_cast<uint8_t *>(band.data()), band.size(), words, n,
-                pymergetic_rxf_intrinsic_flow_answer_trampoline, &holder_ctx,
-                static_cast<size_t>(nb::cast<uint64_t>(max_steps)), &out
-            );
+            if (answer_for.is_none()) {
+                rc = pymergetic_rxf_intrinsic_flow_run(
+                    static_cast<uint8_t *>(band.data()), band.size(), words, n,
+                    nullptr, nullptr, static_cast<size_t>(nb::cast<uint64_t>(max_steps)), &out
+                );
+            } else {
+                bridge_holder = answer_for;
+                rc = pymergetic_rxf_intrinsic_flow_run(
+                    static_cast<uint8_t *>(band.data()), band.size(), words, n,
+                    pymergetic_rxf_intrinsic_flow_answer_trampoline, &holder_ctx,
+                    static_cast<size_t>(nb::cast<uint64_t>(max_steps)), &out
+                );
+            }
             free(words);
             if (rc != 0) {
                 return nb::none();
@@ -195,11 +205,14 @@ void __bind__(nb::module_ &flow_m) {
         },
         nb::arg("band"),
         nb::arg("steps"),
-        nb::arg("answer_for"),
+        nb::arg("answer_for") = nb::none(),
         nb::arg("max_steps"),
-        "Run the stream from pc 0: every step executes, the call answers come"
-        " from answer_for(target, args, argc) — a python Callable. Answers"
-        " {'steps_run', 'ended', 'last_word'}. None on a malformed stream or the cap."
+        "Run the stream from pc 0. answer_for None is the live bind: every call"
+        " target is a Face id resolved through version.face.current, and a composed"
+        " callee's stream runs in the same loop (the continuation chain carries the"
+        " caller's frame). A Callable keeps the stand-in: it answers the callee's"
+        " word for (target, args). Answers {'steps_run', 'ended', 'last_word'}."
+        " None on a malformed stream, the cap or the depth."
     );
 }
 
