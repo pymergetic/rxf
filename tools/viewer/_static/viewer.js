@@ -475,6 +475,36 @@
     });
     detail.appendChild(meta);
 
+    // THE GATE/CAPS LANE (the detail view's own): the docs' caps-lane
+    // diagram, rendered — the gate bits as named switches, then one
+    // row per caps byte with every set bit as its family.word
+    var lane = el("div", "dgate");
+    var gateRow = el("div", "dgate-row");
+    gateRow.appendChild(el("span", "dgate-label", "gate " + hex8v(o.gate)));
+    var switches = el("span", "dgate-switches");
+    ["anchor", "lock", "c1", "c2", "c3", "c4", "c5", "ext"].forEach(function (name, i) {
+      var on = !!(o.gate & (1 << i));
+      var sw = el("span", "dgate-sw" + (on ? " on" : " off"), name);
+      sw.title = name + (on ? ": set" : ": clear");
+      switches.appendChild(sw);
+    });
+    gateRow.appendChild(switches);
+    lane.appendChild(gateRow);
+    Object.keys(o.caps || {}).sort(function (a, b) { return Number(a) - Number(b); }).forEach(function (k) {
+      var row = el("div", "dgate-row");
+      row.appendChild(el("span", "dgate-label", "caps " + k + " = " + hex8v(o.caps[k])));
+      var words = el("span", "dgate-words");
+      for (var bit = 0; bit < 8; bit++) {
+        if (o.caps[k] & (1 << bit)) {
+          var w = (WORDBITS[k] || {})[bit];
+          words.appendChild(el("span", "dgate-w fam-" + (w ? w.split(".")[0] : "unknown"), w || ("bit " + bit)));
+        }
+      }
+      row.appendChild(words);
+      lane.appendChild(row);
+    });
+    detail.appendChild(lane);
+
     // THE OWNERSHIP BLOCK: the face/edition chain an object hangs in —
     // a binary names its Impl (code.edition.bind), an Impl names its
     // Face (version.impl.bind); the block walks the chain and shows
