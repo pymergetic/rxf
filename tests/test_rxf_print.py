@@ -33,7 +33,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # the test helpers
 
-from test_rxf_lower import SUBSET, _payload_of, _word_of, build_lower_band
+from test_rxf_lower import SUBSET, _payload_of, build_lower_band
 
 from pymergetic.rxf.intrinsic.core import word_get
 from pymergetic.rxf.intrinsic.flow import lower
@@ -180,19 +180,13 @@ def test_the_stream_still_runs_after_the_round_trip() -> None:
     through the live bind — the round trip preserves the program,
     not just the shapes."""
     from test_rxf_lower import (
-        C5_LAYOUT_OFFSET,
-        C5_LAYOUT_REF_FACE,
-        SLOT_FIELD_GET,
-        SLOT_FIELD_SET,
-        SLOT_VALUE_COPY,
-        SLOT_WORD_GT,
         _payload_off_of,
     )
 
     from pymergetic.rxf.intrinsic.band import write as band_write
     from pymergetic.rxf.intrinsic.bootstrap import setup
     from pymergetic.rxf.intrinsic.core import make
-    from pymergetic.rxf.intrinsic.flow import run as flow_run
+    from pymergetic.rxf.intrinsic.flow import run_of
     from pymergetic.rxf.intrinsic.index import mint
 
     # lower the ORIGINAL, print, lower the print into a fresh band
@@ -225,26 +219,12 @@ def test_the_stream_still_runs_after_the_round_trip() -> None:
     p_at = param_off + _payload_off_of(band2, param_off)
     band2[p_at : p_at + 8] = int(pkt_id).to_bytes(8, "little")
 
-    def answer_for(target, args):
-        if target in (SLOT_FIELD_GET, SLOT_FIELD_SET):
-            base_id = _word_of(band2, args[0])
-            base_off = lookup(band2, base_id)
-            fld_off = lookup(band2, args[1])
-            f_off = word_get(band2, fld_off, 5, C5_LAYOUT_OFFSET)
-            width = 2 if word_get(band2, fld_off, 5, C5_LAYOUT_REF_FACE) == 21 else 4
-            at = base_off + _payload_off_of(band2, base_off) + f_off
-            if target == SLOT_FIELD_GET:
-                return int.from_bytes(band2[at : at + width], "little")
-            value = _word_of(band2, args[2])
-            band2[at : at + width] = (value & ((1 << (width * 8)) - 1)).to_bytes(width, "little")
-            return value
-        if target == SLOT_VALUE_COPY:
-            return _word_of(band2, args[0])
-        if target == SLOT_WORD_GT:
-            return 1 if _word_of(band2, args[0]) > _word_of(band2, args[1]) else 0
-        raise AssertionError(f"unknown slot {target}")
+    # THE RUN (run_of, answer_for None — round 15): the re-lowered
+    # stream runs PURE-BAND through the operator doors, the same
+    # law the first lowering proves
+    from pymergetic.rxf.intrinsic.compiler import arch_x86_64
 
-    ran = flow_run(band2, words, answer_for, 200)
+    ran = run_of(band2, o2["first_fn_impl_id"], None, 200, arch_x86_64)
     assert ran is not None and ran["ended"], "the re-lowered stream runs"
 
     pkt_off = lookup(band2, pkt_id)

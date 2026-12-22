@@ -370,14 +370,24 @@ arguments, same object. The genesis ships `none` (the empty Option).
 
 ### 4. The operator doors
 
-One intrinsic per operator (the fn dialect's "every operator one leaf
-call" carried up): `word.add`, `word.sub`, `word.mul`, `word.div`,
-`word.mod`, `word.lt`, `word.gt`, `word.le`, `word.ge`, `word.eq`,
-`word.ne`, `word.not`, `word.neg`, `field.get`, `field.set`, `value.copy`
-(shallow). The translator lowers every operator to a call
-step with a **slot index**; the runner's Impl carries the alias pairs —
-the {doc}`code` alias-table law, the runner as the one re-pointable
-border.
+**Built (round 15).** One intrinsic per operator (the fn dialect's
+"every operator one leaf call" carried up): `word.add`, `word.sub`,
+`word.mul`, `word.div`, `word.mod`, `word.lt`, `word.gt`, `word.le`,
+`word.ge`, `word.eq`, `word.ne`, `word.not`, `word.neg`,
+`field.get`, `field.set`, `value.copy` (shallow) — the
+`intrinsic.op` cluster ({doc}`intrinsics` — the operator doors),
+one leaf per operator. The translator lowers every operator to a
+call step with a **slot index**; the composed Impl carries the
+alias pairs (`code.alias.count`) — the {doc}`code` alias-table
+law, the runner as the one re-pointable border.
+
+The doors the genesis must ship are real: each door's binary is
+its own unit text emitted by the floor compiler (the body-split
+law of {doc}`intrinsics` — the runner resolves ids and places,
+the door does the word arithmetic), and a re-point — a new
+edition of a door plus one `current` move — changes what every
+program naming the slot answers, with the lowered bytes
+unchanged.
 
 ### 5. The translator
 

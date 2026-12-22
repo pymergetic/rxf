@@ -13,7 +13,7 @@ row is one Face. The seed starts with the **core ten** object doors
 live: churn, growth, upgrades, restarts — and a build out of nothing
 (`setup`, compression). Each cluster is a **submodule** in the band:
 `pymergetic.rxf.intrinsic.core.*`, `.index.*`, `.band.*`, `.alloc.*`,
-`.edition.*`, `.compiler.*`, `.bootstrap.*`, `.compress.*`, `.run.*`
+`.edition.*`, `.compiler.*`, `.bootstrap.*`, `.compress.*`, `.run.*`, `.op.*`
 — the module path names the cluster, the leaf names the job. Three cross-cutting laws —
 the primitives, the canonical types, streaming — hold for every
 intrinsic and sit in their own sections at the end. What the floor
@@ -33,6 +33,7 @@ deliberately does not have is the last section.
     <tr><td><code>intrinsic.bootstrap</code></td><td><code>seat</code> <code>setup</code> <code>pack</code> <code>unpack</code></td></tr>
     <tr><td><code>intrinsic.compress</code></td><td><code>pack</code> <code>unpack</code></td></tr>
     <tr><td><code>intrinsic.run</code></td><td><code>make</code> <code>grow</code> <code>park</code> <code>resume</code> <code>release</code></td></tr>
+    <tr><td><code>intrinsic.op</code></td><td><code>word_add</code> <code>word_sub</code> <code>word_mul</code> <code>word_div</code> <code>word_mod</code> <code>word_lt</code> <code>word_gt</code> <code>word_le</code> <code>word_ge</code> <code>word_eq</code> <code>word_ne</code> <code>word_not</code> <code>word_neg</code> <code>field_get</code> <code>field_set</code> <code>value_copy</code></td></tr>
   </tbody>
 </table>
 </div>
@@ -280,6 +281,54 @@ was a leftover of the flat module; the submodules make it noise.
 The event loop itself — what wakes a parked run — is composed, not a
 floor job: it calls `run_resume` through the alias table like any
 other caller.
+
+## The operator doors
+
+One intrinsic per operator of the rxf language
+({doc}`language` — the operator doors). The translator lowers
+every operator to a call step with a SLOT INDEX; the composed
+Impl carries the alias pairs (`code.alias.count`,
+{doc}`object/caps/code`), and the runner resolves the slot to the
+door's Impl, picks the binary for the running arch and calls it.
+A later edition of a door plus one `current` move re-points every
+program that names the slot — the re-pointable border of
+{doc}`code`'s alias-table law.
+
+| intrinsic | job |
+|---|---|
+| `word_add` | a + b |
+| `word_sub` | a - b |
+| `word_mul` | a * b |
+| `word_div` | a / b |
+| `word_mod` | a % b |
+| `word_lt` | 1 when a is below b, else 0 |
+| `word_gt` | 1 when a is above b, else 0 |
+| `word_le` | 1 when a is at or below b, else 0 |
+| `word_ge` | 1 when a is at or above b, else 0 |
+| `word_eq` | 1 when the words are equal, else 0 |
+| `word_ne` | 1 when the words differ, else 0 |
+| `word_not` | the honest logical not: 0 becomes 1, else 0 |
+| `word_neg` | the word's negation, 0 - a |
+| `field_get` | the little-endian word of width bytes at a resolved place |
+| `field_set` | the word into the width bytes at the place; answers the word it wrote |
+| `value_copy` | the shallow copy of a value object's word |
+
+**The body split** (the cluster's law, `op/__init__.h`): the
+doors do PLACE arithmetic, the runner does ID arithmetic. A
+word door takes the operand words; a field door takes the
+resolved place — the field's first byte inside the instance
+payload — and the width (a scalar's width lives once, on its type
+Impl, {doc}`language`). The runner resolves the base object's
+instance (the reference law: a typed variable holds the
+instance's id), the field object's `layout.offset` and the ref's
+width, then the door's binary runs. That keeps every door body
+inside the compilable subset — `parse` + `emit` produce each
+door's binary from the door's own `.c` text — and keeps the band
+walk in the runner, where it already lives.
+
+The door bodies follow the cluster's three laws: canonical types
+only (every argument and answer a u64), streaming (one pass, no
+slurp), no libc (the snippet primitives are the only helpers).
 
 ## The canonical accessors
 

@@ -58,6 +58,14 @@ C6_WORLD_OFFSET = 0x04
 C6_WORLD_MINT = 0x10
 C6_WORLD_SIZE = 0x08
 C6_MAGIC = 0x80
+# caps 7 (the code group): binary/entry/use/edition — the op
+# cluster wiring (round 15) and the alias pairs ride them
+C7_BINARY_COUNT = 0x04
+C7_BINARY_ARCH = 0x08
+C7_BINARY_ENTRY = 0x10
+C7_USE_COUNT = 0x40
+C7_EDITION_BIND = 0x80
+C7_ALIAS_COUNT = 0x20
 
 MAGIC = 0x216A6230667872
 
@@ -220,25 +228,63 @@ def build_lower_band() -> tuple[bytearray, int, int, int]:
     head = current = self). The lowering hangs its module under
     the root (a fresh module node, id 7).
     """
-    band = bytearray(8192)
+    band = bytearray(32768)
     frontier = 0
     offsets: dict[int, int] = {}
 
-    def lay(oid: int, words: list[tuple[int, int, int]], name: bytes | None) -> None:
+    def lay(
+        oid: int,
+        words: list[tuple[int, int, int]],
+        name: bytes | None,
+        payload: bytes | None = None,
+        pairs: bytes | None = None,
+    ) -> None:
         nonlocal frontier
         spec: dict[str, object] = {"words": words}
         if name is not None:
             spec["name"] = name
+        if payload is not None:
+            spec["payload"] = payload
+            spec["payload_long"] = True
+        if pairs is not None:
+            spec["pairs"] = pairs
         obj = make(spec)  # type: ignore[arg-type]
         off, frontier = band_write(band, frontier, obj)  # type: ignore[misc]
         offsets[oid] = off
+
+    def ring_into(
+        the_band: bytearray, the_offsets: dict[int, int], parent_id: int, child_id: int
+    ) -> None:
+        """Splice child into parent's item ring (the bag law:
+        head/count on the parent, prev/next on the members)."""
+        from pymergetic.rxf.intrinsic.core import word_get as wg
+        from pymergetic.rxf.intrinsic.core import word_set as ws
+
+        parent_off = the_offsets[parent_id]
+        head = wg(the_band, parent_off, 3, C3_BAG_HEAD)
+        count = wg(the_band, parent_off, 3, C3_BAG_COUNT)
+        child_off = the_offsets[child_id]
+        if count == 0:
+            ws(the_band, parent_off, 3, C3_BAG_HEAD, child_id)
+            ws(the_band, parent_off, 3, C3_BAG_COUNT, 1)
+            ws(the_band, child_off, 3, C3_ITEM_PREV, child_id)
+            ws(the_band, child_off, 3, C3_ITEM_NEXT, child_id)
+        else:
+            head_off = the_offsets[head]
+            tail = wg(the_band, head_off, 3, C3_ITEM_PREV)
+            tail_off = the_offsets[tail]
+            ws(the_band, child_off, 3, C3_ITEM_PREV, tail)
+            ws(the_band, child_off, 3, C3_ITEM_NEXT, head)
+            ws(the_band, tail_off, 3, C3_ITEM_NEXT, child_id)
+            ws(the_band, head_off, 3, C3_ITEM_PREV, child_id)
+            ws(the_band, parent_off, 3, C3_BAG_COUNT, count + 1)
 
     # the root
     root = make(
         {
             "words": [
                 (2, C2_ME, 0),
-                (2, C2_INDEX_SIZE, 96),
+                (2, C2_INDEX_SIZE, 256),
                 (2, C2_INDEX_COUNT, 0),
                 (3, C3_BAG_HEAD, 1),
                 (3, C3_BAG_COUNT, 1),
@@ -248,7 +294,7 @@ def build_lower_band() -> tuple[bytearray, int, int, int]:
                 (6, C6_WORLD_SIZE, 0),
                 (6, C6_MAGIC, MAGIC),
             ],
-            "payload": b"\x00" * (96 * 16),
+            "payload": b"\x00" * (256 * 16),
             "payload_long": True,
         }
     )
@@ -331,6 +377,106 @@ def build_lower_band() -> tuple[bytearray, int, int, int]:
 
     # the lower module node (id 7): the text's constructs hang under it
     module_node(7, b"echo_subset", 0, 0, 0)
+
+    # THE OP CLUSTER (round 15 — the operator doors' wiring): the
+    # tree carries pymergetic.rxf.intrinsic.op.<door> as a Face +
+    # Impl whose binary pair names a Binary holding the DOOR'S OWN
+    # UNIT TEXT emitted to x86_64 (arch 40) by the floor compiler
+    # — the same law the seed will carry when the genesis wires
+    # the cluster. The lowering resolves these Faces for its
+    # alias pairs; the runner calls these binaries.
+    from pymergetic.rxf.intrinsic.compiler import arch_x86_64, emit, parse
+    from pymergetic.rxf.intrinsic.index import mint
+    from pymergetic.rxf.intrinsic.op import name_of as op_name_of
+
+    # op (id 8) hangs under rxf (2): intrinsic (8) -> op (9) — the
+    # item rings splice the chain in (find walks names through them)
+    module_node(8, b"intrinsic", 2, 9, 1)
+    ring_into(band, offsets, 2, 8)
+    module_node(9, b"op", 8, 0, 0)
+
+    # the door unit texts — the bodies of the op cluster's leaves
+    OP_DOOR_TEXTS = {
+        "word_add": b"uint64_t f(uint64_t a, uint64_t b) { return a + b; }",
+        "word_sub": b"uint64_t f(uint64_t a, uint64_t b) { return a - b; }",
+        "word_mul": b"uint64_t f(uint64_t a, uint64_t b) { return a * b; }",
+        "word_div": b"uint64_t f(uint64_t a, uint64_t b) { return a / b; }",
+        "word_mod": b"uint64_t f(uint64_t a, uint64_t b) { return a % b; }",
+        "word_lt": b"uint64_t f(uint64_t a, uint64_t b) { return a < b; }",
+        "word_gt": b"uint64_t f(uint64_t a, uint64_t b) { return a > b; }",
+        "word_le": b"uint64_t f(uint64_t a, uint64_t b) { return a <= b; }",
+        "word_ge": b"uint64_t f(uint64_t a, uint64_t b) { return a >= b; }",
+        "word_eq": b"uint64_t f(uint64_t a, uint64_t b) { return a == b; }",
+        "word_ne": b"uint64_t f(uint64_t a, uint64_t b) { return a != b; }",
+        "word_not": b"uint64_t f(uint64_t a) { return !a; }",
+        "word_neg": b"uint64_t f(uint64_t a) { return 0 - a; }",
+        "field_get": (
+            b"uint64_t f(uint64_t at, uint64_t width) {"
+            b" uint64_t v = 0; uint64_t i = width;"
+            b" while (i > 0) { i = i - 1; v = v * 256 + at[i]; }"
+            b" return v; }"
+        ),
+        "field_set": (
+            b"uint64_t f(uint64_t at, uint64_t width, uint64_t v) {"
+            b" uint64_t i = 0;"
+            b" while (i < width) { at[i] = v % 256; v = v / 256; i = i + 1; }"
+            b" return v; }"
+        ),
+        "value_copy": b"uint64_t f(uint64_t v) { return v; }",
+    }
+
+    op_face_ids: dict[str, int] = {}
+    for slot in range(16):
+        door = op_name_of(slot)
+        assert door is not None and door in OP_DOOR_TEXTS, f"slot {door} wires"
+        text = OP_DOOR_TEXTS[door]
+        assert parse(text) is not None, f"{door} parses"
+        code = emit(text, arch_x86_64, lambda *args: 0)
+        assert code is not None and len(code) > 0, f"{door} emits"
+
+        face_id = mint(band)
+        impl_id = mint(band)
+        binary_id = mint(band)
+        op_face_ids[door] = face_id
+
+        # the Face under op (9); the item ring splices it in
+        face_node(face_id, door.encode(), 9, impl_id)
+        ring_into(band, offsets, 9, face_id)
+
+        # the Impl: identity, the tree words, version.impl.*,
+        # code.binary.count 1 + the (40, binary) pair after the
+        # last word (bit-map.md — the pair list law)
+        pairs = (40).to_bytes(8, "little") + binary_id.to_bytes(8, "little")
+        lay(
+            impl_id,
+            [
+                (2, C2_ME, impl_id),
+                (3, C3_LINK_PARENT, face_id),
+                (3, 0x40, 0),  # inherit.bases.count
+                (3, 0x80, 0),  # inherit.reverse.count
+                (4, C4_IMPL_PREV, impl_id),
+                (4, C4_IMPL_NEXT, impl_id),
+                (4, C4_IMPL_BIND, face_id),
+                (7, C7_BINARY_COUNT, 1),
+            ],
+            None,
+            pairs=pairs,
+        )
+
+        # the Binary: identity, code.binary.arch/entry, use.count 0,
+        # code.edition.bind -> the Impl; the emitted bytes the payload
+        lay(
+            binary_id,
+            [
+                (2, C2_ME, binary_id),
+                (7, C7_BINARY_ARCH, arch_x86_64),
+                (7, C7_BINARY_ENTRY, 0),  # the entry sits at the payload start
+                (7, C7_USE_COUNT, 0),
+                (7, C7_EDITION_BIND, impl_id),
+            ],
+            None,
+            payload=code,
+        )
 
     assert setup(band, frontier, 0x40000000), "the save names the tree"
     return band, frontier, 7, 0
@@ -426,11 +572,13 @@ def test_lower_refuses_the_cut_constructs() -> None:
 
 
 def test_the_swap_stream_runs() -> None:
-    """THE EXECUTION PROOF: the laid stream runs through round 12's
-    live bind — swap(p) on a Packet-like value object swaps the
-    words. The call targets are the operator SLOTS; the stand-in
-    answers them as field.get/field.set over the band (the alias
-    tables the operator doors will carry)."""
+    """THE EXECUTION PROOF (round 15 — pure band): the laid stream
+    runs WITHOUT answer_for — swap(p) on a Packet-like value object
+    swaps the words through the OPERATOR DOORS: field.get/field.set
+    call steps resolve through the composed Impl's alias pairs
+    (code.alias.count) to the op cluster's door binaries, the
+    runner does the id/place resolution, the doors do the word
+    arithmetic. The whole thing runs from the band."""
     band, frontier, module_id, _ = build_lower_band()
     made = lower(band, frontier, module_id, SUBSET)
     assert made is not None and made["refuse"] == 0
@@ -449,56 +597,26 @@ def test_the_swap_stream_runs() -> None:
     _, frontier = band_write(band, made["frontier"], pkt_obj)
     assert setup(band, frontier, 0x40000000), "the save names the packet instance"
 
-    # THE RUN: swap's stream — the call to the swap Face resolves
-    # live; the operator slots answer through the stand-in
-    fn_impl_off = lookup(band, made["first_fn_impl_id"])
-    stream_bytes = _payload_of(band, fn_impl_off)
-    words = list(struct.unpack(f"<{len(stream_bytes) // 8}Q", stream_bytes))
-
-    from pymergetic.rxf.intrinsic.flow import run as flow_run
-
-    # the stand-in answers the slots: field.get/field.set read and
-    # write the INSTANCE's payload at the field object's offset —
-    # the operator door's law (the offset resolved at translate
-    # time, the id names the field object)
-    def field_width(band: bytearray, fld_off: int) -> int:
-        ref_face = word_get(band, fld_off, 5, C5_LAYOUT_REF_FACE)
-        return 2 if ref_face == 21 else 4  # u16 / u32 of the test tree
-
-    def answer_for(target, args):
-        if target in (SLOT_FIELD_GET, SLOT_FIELD_SET):
-            # the base object's word names the INSTANCE (the
-            # reference law: a variable IS an object; a typed
-            # variable holds the instance's id) — one hop
-            base_id = _word_of(band, args[0])
-            base_off = lookup(band, base_id)
-            fld_off = lookup(band, args[1])
-            assert base_off is not None and fld_off is not None
-            f_off = word_get(band, fld_off, 5, C5_LAYOUT_OFFSET)
-            f_w = field_width(band, fld_off)
-            at = base_off + _payload_off_of(band, base_off) + f_off
-            if target == SLOT_FIELD_GET:
-                return int.from_bytes(band[at : at + f_w], "little")
-            value = _word_of(band, args[2])
-            band[at : at + f_w] = (value & ((1 << (f_w * 8)) - 1)).to_bytes(f_w, "little")
-            return value
-        if target == SLOT_VALUE_COPY:
-            return _word_of(band, args[0])
-        if target == SLOT_WORD_GT:
-            return 1 if _word_of(band, args[0]) > _word_of(band, args[1]) else 0
-        raise AssertionError(f"unknown slot {target}")
+    # THE RUN (run_of): the Impl's payload is the stream, its
+    # alias pairs are the table — answer_for None proves pure
+    # band execution, no python stand-in anywhere
+    from pymergetic.rxf.intrinsic.compiler import arch_x86_64
+    from pymergetic.rxf.intrinsic.flow import run_of
 
     # the param binding: swap's `self` frame object carries the
     # packet's id (the argv binding — the caller writes the word).
     # The first call's words: [kind, target, argc, a0, a1, result]
     # — a0 (words[3]) is the base: the `self` frame object
+    fn_impl_off = lookup(band, made["first_fn_impl_id"])
+    stream_bytes = _payload_of(band, fn_impl_off)
+    words = list(struct.unpack(f"<{len(stream_bytes) // 8}Q", stream_bytes))
     param_id = words[3]
     param_off = lookup(band, param_id)
     p_at = param_off + _payload_off_of(band, param_off)
     band[p_at : p_at + 8] = int(pkt_id).to_bytes(8, "little")
 
-    ran = flow_run(band, words, answer_for, 200)
-    assert ran is not None, "the run finishes"
+    ran = run_of(band, made["first_fn_impl_id"], None, 200, arch_x86_64)
+    assert ran is not None, "the pure-band run finishes"
     assert ran["ended"], "the stream returns"
 
     # SWAP PROOF: src and dst traded places in the instance payload
@@ -557,25 +675,15 @@ def test_the_refuse_path_runs() -> None:
     p_at = param_off + _payload_off_of(band, param_off)
     band[p_at : p_at + 8] = int(pkt_id).to_bytes(8, "little")
 
-    def answer_for(target, args):
-        if target == SLOT_FIELD_GET:
-            base_id = _word_of(band, args[0])
-            base_off = lookup(band, base_id)
-            fld_off = lookup(band, args[1])
-            assert base_off is not None and fld_off is not None
-            f_off = word_get(band, fld_off, 5, C5_LAYOUT_OFFSET)
-            width = 2 if word_get(band, fld_off, 5, C5_LAYOUT_REF_FACE) == 21 else 4
-            at = base_off + _payload_off_of(band, base_off) + f_off
-            return int.from_bytes(band[at : at + width], "little")
-        if target == SLOT_VALUE_COPY:
-            return _word_of(band, args[0])
-        if target == SLOT_WORD_GT:
-            return 1 if _word_of(band, args[0]) > _word_of(band, args[1]) else 0
-        raise AssertionError(f"unknown slot {target}")
+    # THE RUN (run_of, answer_for None): length_of's stream runs
+    # pure-band — field.get, word.gt and value.copy all resolve
+    # through the Impl's alias pairs to the op doors' binaries;
+    # the MTU comparison (p.length=2000 > 1500) goes through
+    # word.gt, refuse TooLong still refuses
+    from pymergetic.rxf.intrinsic.compiler import arch_x86_64
+    from pymergetic.rxf.intrinsic.flow import run_of
 
-    from pymergetic.rxf.intrinsic.flow import run as flow_run
-
-    ran = flow_run(band, words, answer_for, 200)
+    ran = run_of(band, current, None, 200, arch_x86_64)
     assert ran is not None and ran["ended"], "the refused run still returns"
 
     # THE REFUSAL PROOF: the status frame object (second child of the
@@ -614,3 +722,174 @@ def test_the_refuse_path_runs() -> None:
 
     # the status holds the same word after the refused run
     assert _word_of(band, status_id) == too_long_word, "the status names the refusal"
+
+
+def test_the_repoint_proof() -> None:
+    """THE RE-POINT PROOF (code.md — the alias-table law): a NEW
+    EDITION of word.gt — the inverted compare (a < b, emitted from
+    its own unit text) — moved via edition.make + a current move on
+    the door's Face; the SAME lowered bytes answer DIFFERENTLY on
+    the next run. length_of(p) with p.length = 100 (below the MTU):
+    the original word.gt answers 0 (100 > 1500 is false) — the run
+    returns the length; after the move the inverted edition answers
+    1 (100 < 1500) — the SAME stream refuses TooLong. No byte of the
+    lowered program changed; only the band's words moved."""
+    from pymergetic.rxf.intrinsic.band import write as band_write
+    from pymergetic.rxf.intrinsic.bootstrap import setup
+    from pymergetic.rxf.intrinsic.compiler import arch_x86_64, emit, parse
+    from pymergetic.rxf.intrinsic.core import bytes_get as core_bytes_get
+    from pymergetic.rxf.intrinsic.core import bytes_name
+    from pymergetic.rxf.intrinsic.edition import move as edition_move
+    from pymergetic.rxf.intrinsic.flow import run_of
+    from pymergetic.rxf.intrinsic.index import mint
+
+    band, frontier, module_id, _ = build_lower_band()
+    made = lower(band, frontier, module_id, SUBSET)
+    assert made is not None and made["refuse"] == 0
+
+    # a Packet instance with length 100 — BELOW the MTU
+    payload = bytearray(16)
+    payload[0:4] = (0x11111111).to_bytes(4, "little")
+    payload[4:8] = (0x22222222).to_bytes(4, "little")
+    payload[8:10] = (100).to_bytes(2, "little")
+    pkt_id = mint(band)
+    pkt_obj = make({"words": [(2, C2_ME, pkt_id)], "payload": bytes(payload)})
+    _, frontier = band_write(band, made["frontier"], pkt_obj)
+    assert setup(band, frontier, 0x40000000), "the save names the packet instance"
+
+    # length_of's Impl (the walk the refuse test spells)
+    cur = word_get(band, module_off_of(band, module_id), 3, C3_BAG_HEAD)
+    count = word_get(band, module_off_of(band, module_id), 3, C3_BAG_COUNT)
+    fn_face_off = None
+    for _ in range(count):
+        coff = lookup(band, cur)
+        assert coff is not None
+        if core_bytes_get(band, coff, bytes_name) == b"length_of":
+            fn_face_off = coff
+            break
+        cur = word_get(band, coff, 3, C3_ITEM_NEXT)
+    assert fn_face_off is not None
+    fn_impl = word_get(band, fn_face_off, 4, C4_FACE_CURRENT)
+
+    stream = _payload_of(band, lookup(band, fn_impl))
+    words = list(struct.unpack(f"<{len(stream) // 8}Q", stream))
+    param_id = words[3]
+    param_off = lookup(band, param_id)
+    p_at = param_off + _payload_off_of(band, param_off)
+    band[p_at : p_at + 8] = int(pkt_id).to_bytes(8, "little")
+    stream_before = bytes(stream)
+
+    # RUN 1: the original word.gt — 100 > 1500 answers 0, the run
+    # returns the length (NOT refused)
+    ran1 = run_of(band, fn_impl, None, 200, arch_x86_64)
+    assert ran1 is not None and ran1["ended"], "run 1 finishes"
+    assert ran1["last_word"] == 100, "run 1 answers the length — not refused"
+
+    # THE RE-POINT: the word.gt Face (the op cluster's wiring laid
+    # it under op); a NEW EDITION whose binary is the inverted
+    # compare (a < b). edition.make lays the Impl + the binary
+    # pair rides edition.make's extra words + the pair bytes —
+    # the door's binary count word and the (40, binary) pair.
+    from pymergetic.rxf.intrinsic.core import find as core_find
+
+    path = b"pymergetic.rxf.intrinsic.op.word_gt"
+    gt_face_off = core_find(band, path)
+    assert gt_face_off is not None, "the word_gt Face resolves through the tree"
+
+    gt_face_id = word_get(band, gt_face_off, 2, C2_ME)
+    gt_old_impl = word_get(band, gt_face_off, 4, C4_FACE_CURRENT)
+    assert gt_old_impl != 0, "the door Face carries a current Impl"
+
+    # the inverted binary: a < b, emitted from its own unit text
+    inv_text = b"uint64_t f(uint64_t a, uint64_t b) { return a < b; }"
+    assert parse(inv_text) is not None, "the inverted compare parses"
+    inv_code = emit(inv_text, arch_x86_64, lambda *args: 0)
+    assert inv_code is not None and len(inv_code) > 0, "the inverted compare emits"
+
+    # the Binary of the new edition
+    inv_bin_id = mint(band)
+    inv_bin_obj = make(
+        {
+            "words": [
+                (2, C2_ME, inv_bin_id),
+                (7, C7_BINARY_ARCH, arch_x86_64),
+                (7, C7_BINARY_ENTRY, 0),
+                (7, C7_USE_COUNT, 0),
+                (7, C7_EDITION_BIND, 0),  # patched below: the Impl id
+            ],
+            "payload": bytes(inv_code),
+            "payload_long": True,
+        }
+    )
+    # the new Impl: the door's words + binary.count 1 + the pair
+    inv_impl_id = mint(band)
+    # patch the binary's edition.bind
+    inv_bin_obj = bytearray(inv_bin_id and inv_bin_obj)
+    # (rewritten below — the honest lay: make again with the id)
+    inv_bin_obj = make(
+        {
+            "words": [
+                (2, C2_ME, inv_bin_id),
+                (7, C7_BINARY_ARCH, arch_x86_64),
+                (7, C7_BINARY_ENTRY, 0),
+                (7, C7_USE_COUNT, 0),
+                (7, C7_EDITION_BIND, inv_impl_id),
+            ],
+            "payload": bytes(inv_code),
+            "payload_long": True,
+        }
+    )
+    pairs = (40).to_bytes(8, "little") + inv_bin_id.to_bytes(8, "little")
+    inv_impl_obj = make(
+        {
+            "words": [
+                (2, C2_ME, inv_impl_id),
+                (3, C3_LINK_PARENT, gt_face_id),
+                (3, 0x40, 0),  # inherit.bases.count
+                (3, 0x80, 0),  # inherit.reverse.count
+                (4, C4_IMPL_PREV, inv_impl_id),
+                (4, C4_IMPL_NEXT, inv_impl_id),
+                (4, C4_IMPL_BIND, gt_face_id),
+                (7, C7_BINARY_COUNT, 1),
+            ],
+            "pairs": pairs,
+        }
+    )
+    _, frontier = band_write(band, frontier, inv_bin_obj)
+    _, frontier = band_write(band, frontier, inv_impl_obj)
+    assert setup(band, frontier, 0x40000000), "the save names the edition's objects"
+
+    # the current move: the SAME Face points at the new Impl
+    assert edition_move(band, gt_face_id, inv_impl_id) is True, "current moves"
+
+    # RUN 2: the SAME lowered bytes — the inverted word.gt answers
+    # 1 (100 < 1500), the branch refuses TooLong
+    ran2 = run_of(band, fn_impl, None, 200, arch_x86_64)
+    assert ran2 is not None and ran2["ended"], "run 2 finishes"
+
+    # the refuse word landed in the status object: the re-pointed
+    # answer. The refuse word object's word (the naming law)
+    too_long_word = None
+    cur = word_get(band, module_off_of(band, module_id), 3, C3_BAG_HEAD)
+    count = word_get(band, module_off_of(band, module_id), 3, C3_BAG_COUNT)
+    for _ in range(count):
+        coff = lookup(band, cur)
+        assert coff is not None
+        if core_bytes_get(band, coff, bytes_name) == b"TooLong":
+            too_long_word = _word_of(band, cur)
+            break
+        cur = word_get(band, coff, 3, C3_ITEM_NEXT)
+    assert too_long_word is not None and too_long_word != 0
+    assert ran2["last_word"] == too_long_word, (
+        "run 2 refuses TooLong — the SAME bytes answer differently"
+    )
+
+    # the stream bytes never changed
+    assert bytes(_payload_of(band, lookup(band, fn_impl))) == stream_before, (
+        "the lowered bytes never changed"
+    )
+    # the alias pair still names the OLD Impl id — the door's Face
+    # re-resolved current (the live-follow law of run.h)
+    assert word_get(band, gt_face_off, 4, C4_FACE_CURRENT) == inv_impl_id, (
+        "current moved: the door's Face names the inverted edition"
+    )

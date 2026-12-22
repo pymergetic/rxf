@@ -40,6 +40,7 @@
 #include "pymergetic/rxf/intrinsic/core/word_set.h"
 #include "pymergetic/rxf/intrinsic/index/lookup.h"
 #include "pymergetic/rxf/intrinsic/index/next.h"
+#include "pymergetic/rxf/intrinsic/op/__init__.h"
 #include "pymergetic/rxf/types/object.h"
 #include <stddef.h>
 #include <stdint.h>
@@ -1565,6 +1566,9 @@ typedef struct {
     uint64_t words[LOWER_MAX_STREAM];
     size_t n;
     int ok;
+    uint16_t op_slots; /* the operator slots the stream uses (a
+                        * bitmask: bit s = slot s) — lower lays the
+                        * alias pairs on the composed Impl from it */
 } stream_t;
 
 static void st(stream_t *s, uint64_t w) {
@@ -1575,8 +1579,18 @@ static void st(stream_t *s, uint64_t w) {
     s->words[s->n++] = w;
 }
 
+/* a call step whose target rides: a SLOT target (lower.h — the
+ * operator slots, 0..15) marks its bit on the stream — the Impl
+ * lays the (slot, op-door Impl id) alias pairs from the marks */
+static void st_mark_slot(stream_t *s, uint64_t target) {
+    if (target <= 15u) {
+        s->op_slots |= (uint16_t)(1u << target);
+    }
+}
+
 static void st_call2(stream_t *s, uint64_t target, uint64_t a0, uint64_t a1, uint64_t result) {
     /* argc = 2: the base and the field object */
+    st_mark_slot(s, target);
     st(s, PYMERGETIC_RXF_INTRINSIC_FLOW_STEP_CALL);
     st(s, target);
     st(s, 2u);
@@ -1589,6 +1603,7 @@ static void st_call3(
     stream_t *s, uint64_t target, uint64_t a0, uint64_t a1, uint64_t a2, uint64_t result
 ) {
     /* argc = 3: the base, the field object, the value */
+    st_mark_slot(s, target);
     st(s, PYMERGETIC_RXF_INTRINSIC_FLOW_STEP_CALL);
     st(s, target);
     st(s, 3u);
@@ -1599,6 +1614,7 @@ static void st_call3(
 }
 
 static void st_call1(stream_t *s, uint64_t target, uint64_t a0, uint64_t result) {
+    st_mark_slot(s, target);
     st(s, PYMERGETIC_RXF_INTRINSIC_FLOW_STEP_CALL);
     st(s, target);
     st(s, 1u);
@@ -1712,7 +1728,7 @@ static uint64_t def_lower(
     unsigned nparams = 0u;
 
     /* ---- the stream (built before the Impl lays: the payload) ---- */
-    stream_t s = {{0u}, 0u, 1};
+    stream_t s = {{0u}, 0u, 1, 0u};
     sym_t syms[LOWER_MAX_LOCALS];
     unsigned nsyms = 0u;
 
@@ -2262,6 +2278,97 @@ static uint64_t def_lower(
         spec.nwords = w;
         spec.pairs = 0;
         spec.pairs_bytes = 0u;
+        /* THE ALIAS PAIRS (round 15 — code.md's alias-table law,
+         * laid on the composed Impl): every operator slot the
+         * stream uses resolves to the op cluster's door Impl
+         * through the band's tree — find walks
+         * pymergetic.rxf.intrinsic.op.<door>, the Face's
+         * version.face.current names its live Impl, the pair
+         * carries (slot, Impl id). The runner reads the pairs
+         * and calls the door's binary; a re-point (edition.make
+         * + a current move on the door's Face) changes the
+         * answer with the stream bytes unchanged. A door the
+         * tree does not hold refuses the lowering: the alias law
+         * is "every slot names exactly one Impl" — a missing
+         * door is a band the text cannot run on. */
+        uint8_t alias_pairs[16u * 16u];
+        size_t alias_bytes = 0u;
+        unsigned nalias = 0u;
+        for (unsigned sl = 0u; sl < 16u; ++sl) {
+            if ((s.op_slots & (uint16_t)(1u << sl)) == 0u) {
+                continue; /* the stream does not use this slot */
+            }
+            const char *door = pymergetic_rxf_intrinsic_op_name_of((uint64_t)sl);
+            if (door == 0) {
+                return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_NAME;
+            }
+            /* the door's Face through the tree: the op cluster's
+             * path names it (find — the same door the import
+             * resolution uses) */
+            char path[128];
+            size_t at = 0u;
+            {
+                const char *prefix = "pymergetic.rxf.intrinsic.op.";
+                for (size_t i = 0u; prefix[i] != '\0'; ++i) {
+                    path[at++] = prefix[i];
+                }
+                for (size_t i = 0u; door[i] != '\0'; ++i) {
+                    path[at++] = door[i];
+                }
+                path[at] = '\0';
+            }
+            size_t face_off = 0u;
+            if (pymergetic_rxf_intrinsic_core_find(
+                    b->band, b->band_len, (const uint8_t *)path, at, &face_off
+                )
+                != 0) {
+                return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_NAME;
+            }
+            /* the Face's current Impl (code.md — Run: the live
+             * bind of the pair target) */
+            pymergetic_rxf_intrinsic_core_layout_t face;
+            if (pymergetic_rxf_intrinsic_core_layout_read(
+                    pymergetic_rxf_intrinsic_core_ptr_add(b->band, face_off), &face
+                )
+                != 0) {
+                return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_ROOM;
+            }
+            uint8_t c4 = pymergetic_rxf_intrinsic_core_caps_get(&face.header, 4u);
+            if ((c4 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT) == 0u) {
+                return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_NAME;
+            }
+            size_t place = 0u;
+            if (pymergetic_rxf_intrinsic_core_word_place(
+                    &face, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT, &place
+                )
+                != 0) {
+                return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_ROOM;
+            }
+            uint64_t door_impl = pymergetic_rxf_intrinsic_core_word_read(
+                pymergetic_rxf_intrinsic_core_ptr_add(b->band, face_off + place), 8u
+            );
+            /* the pair: (slot, Impl id) after the last word */
+            pymergetic_rxf_intrinsic_core_word_write(
+                alias_pairs + alias_bytes, 8u, (uint64_t)sl
+            );
+            alias_bytes += 8u;
+            pymergetic_rxf_intrinsic_core_word_write(
+                alias_pairs + alias_bytes, 8u, door_impl
+            );
+            alias_bytes += 8u;
+            ++nalias;
+        }
+        if (nalias != 0u) {
+            /* code.alias.count: the word rides the spec, the
+             * pairs ride the pair list (bit-map.md — after the
+             * last word, in bit order) */
+            spec.words[w].caps_k = 7u;
+            spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_ALIAS_COUNT;
+            spec.words[w].value = (uint64_t)nalias;
+            spec.nwords = ++w;
+            spec.pairs = alias_pairs;
+            spec.pairs_bytes = alias_bytes;
+        }
         if (obj_lay(b, &spec, &impl_off) != 0) {
             return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_ROOM;
         }

@@ -63,6 +63,23 @@ UNITS = [
     SRC / "intrinsic" / "compiler" / "parse.c",
     SRC / "intrinsic" / "compiler" / "emit.c",
     SRC / "intrinsic" / "compiler" / "compile.c",
+    SRC / "intrinsic" / "op" / "__init__.c",
+    SRC / "intrinsic" / "op" / "word_add.c",
+    SRC / "intrinsic" / "op" / "word_sub.c",
+    SRC / "intrinsic" / "op" / "word_mul.c",
+    SRC / "intrinsic" / "op" / "word_div.c",
+    SRC / "intrinsic" / "op" / "word_mod.c",
+    SRC / "intrinsic" / "op" / "word_lt.c",
+    SRC / "intrinsic" / "op" / "word_gt.c",
+    SRC / "intrinsic" / "op" / "word_le.c",
+    SRC / "intrinsic" / "op" / "word_ge.c",
+    SRC / "intrinsic" / "op" / "word_eq.c",
+    SRC / "intrinsic" / "op" / "word_ne.c",
+    SRC / "intrinsic" / "op" / "word_not.c",
+    SRC / "intrinsic" / "op" / "word_neg.c",
+    SRC / "intrinsic" / "op" / "field_get.c",
+    SRC / "intrinsic" / "op" / "field_set.c",
+    SRC / "intrinsic" / "op" / "value_copy.c",
 ]
 
 

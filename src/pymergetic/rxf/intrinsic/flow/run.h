@@ -7,21 +7,44 @@
  * step door in a circle.
  *
  * THE BIND LAW (code.md — Run; flow.md — The bind law: one step
- * kind, two resolutions). Round 12 keeps the answer_for
+    10| * kind, two resolutions). Round 12 keeps the answer_for
  * parameter UNCHANGED and resolves the LIVE BIND FIRST, inside
  * the runner: a call target that resolves as a composed Face
  * (lookup -> version.face.current -> Impl -> payload IS the
  * stream) runs THROUGH the band, in the SAME runner call
  * (flow.md: "no nesting of runners"); a target that does not
- * resolve live falls to answer_for — the caller's stand-in for
- * the intrinsic slot path (round 11's bridge law, unchanged:
- * the tests' python answers, the later operator doors' slots).
- * The DECISION (the brief's fork, one way picked): a caller
- * that mixes composed callees and slot calls passes the
- * stand-in for the slots; answer_for NULL names a pure
- * composition (every target resolves live or the run
- * refuses). This keeps every existing test green and gives
- * round C's lowering ONE runner for both binds.
+ * resolve live falls to the SLOT PATH, answered two ways:
+ *
+ *   - ROUND 15, THE OPERATOR SLOTS: the CURRENT Impl (the one
+ *     whose stream the runner is walking) carries code.alias.
+ *     count pairs (slot, Impl id) — the alias-table law of
+ *     code.md. The runner reads the pair of the target slot,
+ *     binds the door's Impl LIVE (version.face.current of the
+ *     Impl's bind names the door's current edition — a re-point
+ *     changes the answer with the bytes unchanged), picks the
+ *     binary for the running arch from code.binary.count, pins
+ *     the Binary (code.use.count +1), CALLS the entry with the
+ *     resolved words, unpins on the way back. The operator
+ *     argument doors take WORDS (word.add: a, b) or PLACES
+ *     (field.get: at, width — the body-split law of the op
+ *     cluster): the runner resolves the argument OBJECTS
+ *     through the index pairs and the field objects' layout
+ *     words, the door's binary does the arithmetic.
+ *   - the answer_for stand-in stays for the callers that mix in
+ *     NON-operator intrinsics (the tests' python answers, the
+ *     doors not yet on the band).
+ *
+ * THE SLOT-VS-FACE DISAMBIGUATION LAW (the fork the docs leave
+ * open, one reading picked): a call target is a SLOT when the
+ * CURRENT Impl's alias table carries that slot number; the live
+ * lookup refuses a slot word (a slot is a small number, the
+ * index pairs never hold it — the pair table walks real ids),
+ * so the order is honest: live bind first, then the alias pair
+ * of the target, then answer_for. A Face id that happens to
+ * collide with a slot number cannot shadow: the alias pairs on
+ * the composed Impl are laid for the slots ITS stream uses, and
+ * the stream's slot words are exactly the lowering's operator
+ * slots (lower.h — the operator slots), never Face ids.
  *
  * THE CONTINUATION (flow.md — Continuation: composition parks,
  * it does not recurse): a composed callee does not grow a
@@ -35,6 +58,15 @@
  * round, one entry per composed call, refused when the depth
  * passes FLOW_MAX_CONTINUATIONS (the honest cap: a composed
  * graph declaring `recursion none` never reaches it).
+ *
+ * THE ARCH OF THE RUN (round 15): the runner calls the door
+ * binaries for the arch the caller names (arch 40, x86_64, this
+ * round; the band's arch objects are the later wiring). The
+ * entry word of the Binary is an offset into its payload — the
+ * runner copies the payload bytes to a fresh executable page,
+ * enters at the entry, and calls the SysV signature
+ * u64(u64, u64, u64) the door binaries carry (emit.h — the
+ * emitted entry takes its arguments in rdi, rsi, rdx).
  *
  * Naming (docs/specs/architecture/module-layout.md): the file is
  * the path — every name below carries the prefix of this folder.
@@ -65,9 +97,12 @@ typedef struct {
 /* Run the stream from pc 0. The bind order (the law above): a
  * call target that resolves as a composed Face runs THROUGH the
  * band (the continuation chain carries the caller's frame); a
- * target that does not resolve live falls to answer_for — the
- * caller's stand-in for the slot path. answer_for NULL names a
- * pure composition: an unresolved target refuses the run.
+ * target the CURRENT Impl's alias table carries as a slot runs
+ * through the OPERATOR DOOR'S BINARY (bind live, pin, call,
+ * unpin — code.md's four steps, the arch the caller names);
+ * anything else falls to answer_for — the caller's stand-in
+ * for the intrinsics not yet on the band. answer_for NULL names
+ * a pure composition: an unresolved target refuses the run.
  * A step cap (max_steps) keeps a malformed stream from spinning
  * forever. Returns 0 on success; -1 on a malformed step, a
  * missing object, the cap or the continuation depth. */
@@ -75,6 +110,32 @@ int pymergetic_rxf_intrinsic_flow_run(
     uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words,
     uint64_t (*answer_for)(uint64_t target, const uint64_t *args, unsigned argc, void *ctx),
     void *ctx, size_t max_steps, pymergetic_rxf_intrinsic_flow_ran_t *out
+);
+
+/* Run the stream for a named arch — the operator-door bind of
+ * the law above (round 15): the slot targets call their door's
+ * binary for this arch. Same law, same answers, same refusals
+ * as pymergetic_rxf_intrinsic_flow_run. */
+int pymergetic_rxf_intrinsic_flow_run_arch(
+    uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words,
+    uint64_t (*answer_for)(uint64_t target, const uint64_t *args, unsigned argc, void *ctx),
+    void *ctx, size_t max_steps, uint64_t arch_id,
+    pymergetic_rxf_intrinsic_flow_ran_t *out
+);
+
+/* Run a lowered function FROM THE BAND (round 15 — the whole
+ * program door): the Impl's payload IS the stream, its alias
+ * table IS the top-level table — the slot calls resolve through
+ * the operator doors for the arch the caller names, the
+ * non-operator targets fall to answer_for. This is the door a
+ * lowered .rx module runs through: no stand-in, the whole thing
+ * on the band. Returns 0 on success; -1 on a malformed Impl, a
+ * refused hop, the cap or the depth. */
+int pymergetic_rxf_intrinsic_flow_run_of(
+    uint8_t *band, size_t band_len, uint64_t impl_id,
+    uint64_t (*answer_for)(uint64_t target, const uint64_t *args, unsigned argc, void *ctx),
+    void *ctx, size_t max_steps, uint64_t arch_id,
+    pymergetic_rxf_intrinsic_flow_ran_t *out
 );
 
 #ifdef __cplusplus
@@ -90,6 +151,21 @@ static inline int run(uint8_t *band, size_t band_len, const uint64_t *steps, siz
                       void *ctx, size_t max_steps, ran_t &out) {
     return pymergetic_rxf_intrinsic_flow_run(
         band, band_len, steps, steps_words, answer_for, ctx, max_steps, &out
+    );
+}
+static inline int run_arch(uint8_t *band, size_t band_len, const uint64_t *steps,
+                           size_t steps_words,
+                           uint64_t (*answer_for)(uint64_t, const uint64_t *, unsigned, void *),
+                           void *ctx, size_t max_steps, uint64_t arch_id, ran_t &out) {
+    return pymergetic_rxf_intrinsic_flow_run_arch(
+        band, band_len, steps, steps_words, answer_for, ctx, max_steps, arch_id, &out
+    );
+}
+static inline int run_of(uint8_t *band, size_t band_len, uint64_t impl_id,
+                         uint64_t (*answer_for)(uint64_t, const uint64_t *, unsigned, void *),
+                         void *ctx, size_t max_steps, uint64_t arch_id, ran_t &out) {
+    return pymergetic_rxf_intrinsic_flow_run_of(
+        band, band_len, impl_id, answer_for, ctx, max_steps, arch_id, &out
     );
 }
 } /* namespace pymergetic::rxf::intrinsic::flow */

@@ -217,6 +217,52 @@ void __bind__(nb::module_ &flow_m) {
         " None on a malformed stream, the cap or the depth."
     );
 
+    /* run_of: the lowered-program door — the Impl's payload IS
+     * the stream, its alias table IS the top-level table */
+    flow_m.def(
+        "run_of",
+        [](nb::bytearray &band, nb::handle impl_id, nb::object &answer_for,
+           nb::handle max_steps, nb::handle arch) -> nb::object {
+            int rc = 0;
+            pymergetic_rxf_intrinsic_flow_ran_t out;
+            if (answer_for.is_none()) {
+                rc = pymergetic_rxf_intrinsic_flow_run_of(
+                    static_cast<uint8_t *>(band.data()), band.size(),
+                    nb::cast<uint64_t>(impl_id), nullptr, nullptr,
+                    static_cast<size_t>(nb::cast<uint64_t>(max_steps)),
+                    nb::cast<uint64_t>(arch), &out
+                );
+            } else {
+                bridge_holder = answer_for;
+                rc = pymergetic_rxf_intrinsic_flow_run_of(
+                    static_cast<uint8_t *>(band.data()), band.size(),
+                    nb::cast<uint64_t>(impl_id),
+                    pymergetic_rxf_intrinsic_flow_answer_trampoline, &holder_ctx,
+                    static_cast<size_t>(nb::cast<uint64_t>(max_steps)),
+                    nb::cast<uint64_t>(arch), &out
+                );
+            }
+            if (rc != 0) {
+                return nb::none();
+            }
+            nb::dict d;
+            d["steps_run"] = nb::int_(out.steps_run);
+            d["ended"] = nb::bool_(out.ended != 0);
+            d["last_word"] = nb::int_(out.last_word);
+            return d;
+        },
+        nb::arg("band"),
+        nb::arg("impl_id"),
+        nb::arg("answer_for") = nb::none(),
+        nb::arg("max_steps"),
+        nb::arg("arch"),
+        "Run a lowered function FROM THE BAND (round 15): the Impl's"
+        " payload is the stream, its alias table the top-level table —"
+        " the operator slots call their door's binary for the arch,"
+        " the non-operator targets fall to answer_for. Answers"
+        " {'steps_run', 'ended', 'last_word'}. None on a refusal."
+    );
+
     /* lower: the read door of the rxf language — text to objects */
     flow_m.def(
         "lower",

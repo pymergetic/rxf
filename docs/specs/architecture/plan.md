@@ -139,6 +139,32 @@ src/pymergetic/rxf/
       resume.c  resume.h
       release.c release.h
 
+    op/                          # the operator doors (16 — round 15)
+      __init__.h  __init__.c  __init__.py  __bind__.cpp
+      # NOTE (round 15): the door FACES + binaries are wired by
+      # the tests this round (tests/test_rxf_lower.py's
+      # build_lower_band, tests/rxf_c/{lower,print,op_doors,
+      # op_repoint}.c); the SEED tree wiring — the op cluster laid
+      # as seed objects so the genesis lowers against the shipped
+      # doors — is a later round's work (the seed parser is a
+      # test fixture; the docs say so here instead).
+      word_add.c word_add.h     # each door: one .c + one .h
+      word_sub.c word_sub.h     # -> pymergetic.rxf.intrinsic.op.word_add
+      word_mul.c word_mul.h
+      word_div.c word_div.h
+      word_mod.c word_mod.h
+      word_lt.c   word_lt.h
+      word_gt.c   word_gt.h
+      word_le.c   word_le.h
+      word_ge.c   word_ge.h
+      word_eq.c   word_eq.h
+      word_ne.c   word_ne.h
+      word_not.c  word_not.h
+      word_neg.c  word_neg.h
+      field_get.c field_get.h   # the place doors: (at, width) /
+      field_set.c field_set.h   # (at, width, v) — the body split
+      value_copy.c value_copy.h
+
   arch/                          # arch objects (named leaves, no code)
     __init__.h                   # declares the Faces x86_64/aarch64/wasm32
     __init__.py

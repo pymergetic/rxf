@@ -15,6 +15,7 @@
 #include "pymergetic/rxf/intrinsic/edition/__bind__.hpp"
 #include "pymergetic/rxf/intrinsic/flow/__bind__.hpp"
 #include "pymergetic/rxf/intrinsic/index/__bind__.hpp"
+#include "pymergetic/rxf/intrinsic/op/__bind__.hpp"
 
 namespace nb = nanobind;
 
@@ -36,4 +37,6 @@ NB_MODULE(core, m) {
     pymergetic::rxf::intrinsic::flow::__bind__(flow_m);
     nb::module_ ed_m = intrinsic_m.def_submodule("edition", "the version & editions");
     pymergetic::rxf::intrinsic::edition::__bind__(ed_m);
+    nb::module_ op_m = intrinsic_m.def_submodule("op", "the operator doors");
+    pymergetic::rxf::intrinsic::op::__bind__(op_m);
 }

@@ -54,12 +54,24 @@
  *
  * THE OPERATOR SLOTS (language.md — the operator doors): the
  * body's operators lower to call steps whose target word carries
- * the SLOT INDEX — the runner's alias resolution answers it (the
- * tests' hook today, the operator doors' alias tables when the
- * genesis ships them). The slot order is language.md's operator
- * list: word.add 0 … value.copy 15. A field step's argv names the
- * base object and THE FIELD OBJECT (the offset rides the field's
- * layout.offset — resolved at translate time, referenced by id).
+ * the SLOT INDEX — the alias-table law answers it (code.md:
+ * code.alias.count pairs of slot number and Impl id on the
+ * composed Impl; the runner binds the door's Impl, picks its
+ * binary for the running arch and CALLS it — round 15). The
+ * slot order is language.md's operator list: word.add 0 …
+ * value.copy 15. A field step's argv names the base object and
+ * THE FIELD OBJECT (the offset rides the field's layout.offset —
+ * resolved at translate time, referenced by id).
+ *
+ * THE ALIAS WIRING (round 15): for every slot the stream uses,
+ * the lowering resolves the op cluster's door through the
+ * band's tree — pymergetic.rxf.intrinsic.op.<door> — and lays
+ * the (slot, door Impl id) pair on the composed function's
+ * Impl beside code.alias.count. The door Impls are ordinary
+ * band citizens: the caller's tree carries them (the seed's
+ * op cluster, or the test's wiring) with a binary for the
+ * running arch; a door the tree does not hold refuses the
+ * lowering (REFUSE_NAME — a slot must name exactly one Impl).
  *
  * THE ID ORDER (the writer's law): objects mint and lay in the
  * same rising order — the source order. A function's Impl id is

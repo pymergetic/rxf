@@ -58,6 +58,23 @@ add_library(rxf_floor STATIC
   ${RXF_PKG}/intrinsic/flow/run.c
   ${RXF_PKG}/intrinsic/flow/lower.c
   ${RXF_PKG}/intrinsic/flow/print.c
+  ${RXF_PKG}/intrinsic/op/__init__.c
+  ${RXF_PKG}/intrinsic/op/word_add.c
+  ${RXF_PKG}/intrinsic/op/word_sub.c
+  ${RXF_PKG}/intrinsic/op/word_mul.c
+  ${RXF_PKG}/intrinsic/op/word_div.c
+  ${RXF_PKG}/intrinsic/op/word_mod.c
+  ${RXF_PKG}/intrinsic/op/word_lt.c
+  ${RXF_PKG}/intrinsic/op/word_gt.c
+  ${RXF_PKG}/intrinsic/op/word_le.c
+  ${RXF_PKG}/intrinsic/op/word_ge.c
+  ${RXF_PKG}/intrinsic/op/word_eq.c
+  ${RXF_PKG}/intrinsic/op/word_ne.c
+  ${RXF_PKG}/intrinsic/op/word_not.c
+  ${RXF_PKG}/intrinsic/op/word_neg.c
+  ${RXF_PKG}/intrinsic/op/field_get.c
+  ${RXF_PKG}/intrinsic/op/field_set.c
+  ${RXF_PKG}/intrinsic/op/value_copy.c
   ${RXF_PKG}/intrinsic/edition/make.c
   ${RXF_PKG}/intrinsic/edition/move.c
   ${RXF_PKG}/intrinsic/edition/release.c
@@ -74,7 +91,8 @@ nanobind_add_module(core NB_STATIC
   ${RXF_PKG}/intrinsic/bootstrap/__bind__.cpp
   ${RXF_PKG}/intrinsic/compiler/__bind__.cpp
   ${RXF_PKG}/intrinsic/flow/__bind__.cpp
-  ${RXF_PKG}/intrinsic/edition/__bind__.cpp)
+  ${RXF_PKG}/intrinsic/edition/__bind__.cpp
+  ${RXF_PKG}/intrinsic/op/__bind__.cpp)
 target_link_libraries(core PRIVATE rxf_floor)
 target_include_directories(core PRIVATE ${RXF_SRC})
 

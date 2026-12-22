@@ -10,9 +10,14 @@ in the payload of its Impl. This package carries the doors:
 - run: the runner loop — one intrinsic, the steps are stackless;
   the live bind (round 12) resolves composed callees through the
   band (version.face.current), the continuation chain parks the
-  caller's frame, answer_for keeps the slot path
+  caller's frame, answer_for keeps the non-operator slots
+- run_of: the whole-program door (round 15) — run a lowered
+  function's Impl from the band: its payload is the stream, its
+  alias table resolves the operator slots to the op doors'
+  binaries for the arch
 - lower: the read door of the rxf language (round 13) — text to
-  band objects, the tour subset
+  band objects, the tour subset; lays the alias pairs on the
+  composed Impl (round 15)
 - print: the print door (round 14) — the objects back to text,
   the canonical form; the round trip lives on the objects
 
@@ -32,12 +37,14 @@ step = _flow.step
 value_make = _flow.value_make
 lower = _flow.lower
 print = _flow.print
+run_of = _flow.run_of
 
 __all__ = [
     "compose_make",
     "lower",
     "print",
     "run",
+    "run_of",
     "step",
     "value_make",
 ]

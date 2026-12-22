@@ -58,12 +58,19 @@ two binds of the table there:
   word carries a slot index, the runner's Impl carries the alias
   pairs (`code.alias.count`), and the slot pins the Impl id.
 
-Both binds are **built** (round 12): the runner resolves a target
-that names a composed Face live — lookup, `version.face.current`,
-the Impl, whose payload IS the callee's stream — and a target that
-does not resolve live falls to the runner's answer hook, the
-stand-in the slot path answers (the python bridge today, the
-operator doors' alias tables when the translator lowers them).
+Both binds are **built** (rounds 12 and 15): the runner resolves a
+target that names a composed Face live — lookup,
+`version.face.current`, the Impl, whose payload IS the callee's
+stream — and the OPERATOR SLOTS resolve through the alias pairs
+to the operator doors' binaries: the pair pins the door's Impl
+id, the door's Face re-resolves `current` (a re-point — a new
+edition plus one `current` move — changes the answer with the
+stream bytes unchanged), the binary pair picks the arch, the
+runner pins (`code.use.count +1`), calls the entry with the
+resolved words or places, and unpins on the way back. The
+non-operator targets fall to the runner's answer hook, the
+stand-in the callers that mix in doors not yet on the band pass
+(the python bridge); `answer_for` NULL names a pure composition.
 The live bind follows the edition: a later Impl of the callee's
 Face (with the stream as its payload) plus one `current` move
 changes what the NEXT call reaches — the caller's stream bytes
@@ -162,7 +169,7 @@ and the step format does not change — the slot law
 | `value.make` | box a u64 as an object (a literal, a variable's first value) | built (round 11) |
 | `word.get`/`word.set` on any object | read/write a payload word | `word_get`/`word_set` cover header words; the payload word of a value object is its one word — the package face of `flow` carries the two helpers (`__init__.h`), no new door |
 | `compose.make` | lay a Face + Impl whose payload is a step stream | built (round 11) |
-| `flow.run` | the runner loop above; one intrinsic, a run per call; the live bind through `version.face.current`, the continuation chain for composed calls, the answer hook for the slot path | built (rounds 11–12; round 12 is the live bind) |
+| `flow.run` | the runner loop above; one intrinsic, a run per call; the live bind through `version.face.current`, the continuation chain for composed calls, the alias-table bind for the operator slots (round 15 — the slot path resolves through the band), the answer hook for the doors not yet on the band | built (rounds 11–15; round 15 is the operator slots) |
 | `flow.step` | execute exactly one step and answer the next pc | built (round 11) — the proof door: a step at a time, every kind checkable |
 | `flow.lower` | the read door of the rxf language: text to band objects (language.md — the translator) | built (round 13) — the tour subset; the print door `flow.print` is its twin (the round trip) |
 | `flow.print` | the print door: the laid objects back to text, the canonical form (language.md — the round-trip law) | built (round 14) — the mirror of lower: the same constructs, the same order; the round trip proven on the objects (`lower(print(O)) == O`), the printer idempotent on its own output |

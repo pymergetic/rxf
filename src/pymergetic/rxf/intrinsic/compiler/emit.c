@@ -824,13 +824,23 @@ static int emit_stmt(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
     switch (st->kind) {
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_DECL:
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_ASSIGN: {
-        /* local = expr: evaluate into rax, store through the slot */
+        /* local = expr: evaluate into rax, store through the slot.
+         * A PARAMETER assignment (round 15's field_set door:
+         * v = v / 256) writes the spill slot — the prologue's law
+         * (a parameter sits at [rbp-8*(nlocals+i+1)], a local at
+         * [rbp-8*(i+1)]); without the branch the param's slot
+         * index underflows and the store lands ABOVE rbp —
+         * inside the CALLER's frame (the door corrupts the
+         * runner's locals: the bug the pure-band swap proof
+         * caught, O3-only in the host seats' stack layout). */
         if (eval_to_rax(e, fn, st->expr) != 0) {
             return -1;
         }
-        /* mov [rbp - disp], rax — the slot store (the disp32
-         * law when the frame is deep) */
-        emit_store_local_rax(e, st->local - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS);
+        if (st->local < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS) {
+            emit_store_local_rax(e, fn->nlocals + st->local);
+        } else {
+            emit_store_local_rax(e, st->local - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS);
+        }
         return 0;
     }
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_PSTORE: {
