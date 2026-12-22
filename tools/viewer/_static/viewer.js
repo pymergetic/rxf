@@ -547,14 +547,65 @@
 
   function renderDeep(d) {
     var detail = $("detail");
-    // the words (family-colored rows, refs clickable)
+    // THE VERSION BLOCK: what the version words spell, as UI — the
+    // Face row (head, count, current), the Impl ring (prev, next),
+    // the edition question answered at a glance
+    var fam = {};
+    (d.refs || []).forEach(function (w) { fam[w.family + "." + w.field] = w.value; });
+    var vrows = [];
+    var hasFace = fam["version.face.head"] !== undefined || fam["version.face.current"] !== undefined;
+    var hasImpl = fam["version.impl.bind"] !== undefined || fam["version.impl.prev"] !== undefined;
+    if (hasFace) {
+      vrows.push(["edition line", [
+        "head #" + (fam["version.face.head"] !== undefined ? fam["version.face.head"] : "—"),
+        fam["version.face.count"] !== undefined ? fam["version.face.count"] + (fam["version.face.count"] === 1 ? " edition" : " editions") : "",
+        "live #" + (fam["version.face.current"] !== undefined ? fam["version.face.current"] : "—")
+      ].filter(Boolean).join("  ·  ")]);
+    }
+    if (hasImpl && fam["version.impl.prev"] !== undefined) {
+      vrows.push(["edition ring", "prev #" + fam["version.impl.prev"] +
+        (fam["version.impl.next"] !== undefined ? "  ·  next #" + fam["version.impl.next"] : "") +
+        (fam["version.impl.prev"] === (d.id !== null ? d.id : fam["identity.me"]) ? "  ·  the only edition" : "")]);
+    }
+    if (vrows.length) {
+      var vblock = el("div", "dwords vblock");
+      vrows.forEach(function (vr) {
+        var r = el("div", "dword");
+        r.style.setProperty("--fam", "var(--caps-fam-version)");
+        r.appendChild(el("span", "wf", vr[0]));
+        var vs = el("span", "wv", vr[1]);
+        vs.style.color = "var(--caps-fam-version)";
+        r.appendChild(vs);
+        r.appendChild(el("span", "wp", ""));
+        vblock.appendChild(r);
+      });
+      detail.appendChild(vblock);
+    }
+    // the words (family-colored rows, refs clickable) — COUNT words
+    // that produce pair lists are SKIPPED here: the pairs section
+    // below carries their payload (the count is the pairs' header,
+    // showing both doubles the same fact)
+    // the count words whose pair lists are shown below: skip them here
+    var COUNT_STEMS = { bases: "inherit.bases.count", includes: "code.include.count",
+                        binaries: "code.binary.count", aliases: "code.alias.count",
+                        fields: "layout.field.count" };
+    var countShown = {};
+    (d.pairs || []).forEach(function (p) {
+      var stem = COUNT_STEMS[p.field];
+      if (stem) countShown[stem] = true;
+    });
     var h = el("h3", null, "words");
     detail.appendChild(h);
     var words = el("div", "dwords");
-    if (!d.refs || !d.refs.length) {
+    var kept = (d.refs || []).filter(function (w) {
+      return !countShown[w.family + "." + w.field];
+    });
+    if (!(d.refs || []).length) {
       words.appendChild(el("div", "sub", "no words — a bare object"));
+    } else if (!kept.length) {
+      words.appendChild(el("div", "sub", "every word is a count — the pairs below carry them"));
     }
-    (d.refs || []).forEach(function (w) { words.appendChild(wordRow(w, true)); });
+    kept.forEach(function (w) { words.appendChild(wordRow(w, true)); });
     detail.appendChild(words);
 
     // the pair lists

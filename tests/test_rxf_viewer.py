@@ -292,7 +292,8 @@ def test_the_sample_builder_names_the_serve_command() -> None:
 
 
 def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
-    """The seed band the owner opens: 365 objects, every one wired
+    """The seed band the owner opens: 369 objects (365 + the four
+    section borders of round S1+B1), every one wired
     with a display path, and no two objects share a path — the
     seed hangs 72 unnamed Impls under the root, so the viewer
     routes each Impl through its bound Face (version.impl.bind)
@@ -307,8 +308,8 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     out = tmp_path / "seed.band"
     out.write_bytes(bb)
     graph = BandFile(out).graph()
-    assert graph["world"]["world_mint"] == 365
-    assert len(graph["objects"]) == 365
+    assert graph["world"]["world_mint"] == 369
+    assert len(graph["objects"]) == 369
     paths = [o["path"] for o in graph["objects"]]
     assert None not in paths
     dupes = [p for p, c in collections.Counter(paths).items() if c > 1]
