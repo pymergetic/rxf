@@ -3,13 +3,13 @@
 A program in the rxf language is translated into band objects ({doc}`code` —
 *Intrinsic and function*: "a program written in the rxf language is
 translated into them; the translator itself is composed of intrinsics").
-This page is the language: the surface (decided — the draft-0 talk of
-November: **it looks and behaves like Python, it is typed like C++**), the
-objects it lowers to, the primitives the genesis must ship, and the
-**naming law** that keeps every one of them uniform.
+The language **looks and behaves like Python, and is typed like
+C++**. This page is the language: the surface, the objects it lowers
+to, the primitives the genesis must ship, and the **naming law** that
+keeps every one of them uniform.
 
-The companion samples are `docs/samples/echo.rx` (the surface) and the
-object dumps in this page (the lowering).
+The companion sample is `docs/samples/echo.rx` (the surface); the
+object dumps in this page are the lowering.
 
 ## The surface
 
@@ -43,7 +43,7 @@ def Option<Packet> echo(Packet p) recursion none:
     return p
 ```
 
-The law of the look (draft 0, sections 1–10, kept):
+The law of the look:
 
 - **Python outside**: layout by indentation, `def` / `class` / `struct` /
   `import` / `from`, docstrings, `#` comments, variables that refer to
@@ -65,7 +65,7 @@ The law of the look (draft 0, sections 1–10, kept):
 ## The lowering: text to objects
 
 The text is never the truth: **it is printed from the objects and read
-back** (draft 0 §6). The translator lays, per construct:
+back**. The translator lays, per construct:
 
 | the text | the objects |
 |---|---|
@@ -152,9 +152,9 @@ pymergetic.rxf.templates
 
 ## The primitives the genesis must ship
 
-Draft 0 §6: "The language does not define them: it **assumes they
-exist**, and the genesis of an image creates them before the first line
-of any program is read."
+The language does not define them: it **assumes they exist**, and
+the genesis of an image creates them before the first line of any
+program is read.
 
 ### 1. The scalar types (the genesis objects)
 
@@ -164,9 +164,10 @@ immutable value objects; a typed slot holds them inline.
 
 ### 2. The `type` caps family (the band-format work)
 
-A new family on **type Impls** — the 12b/12c member registry moved from
-the emit call **onto the band** (the compiler reads it like the include
-lists: Impl metadata, never headers — {doc}`code` — the include law):
+A new family on **type Impls**: the member registry lives **on the
+band**, not in the compiler's call (the compiler reads it like the
+include lists: Impl metadata, never headers — {doc}`code` — the
+include law):
 
 | word | on | like | meaning |
 |---|---|---|---|
@@ -192,7 +193,7 @@ One intrinsic per operator (the fn dialect's "every operator one leaf
 call" carried up): `word.add`, `word.sub`, `word.mul`, `word.div`,
 `word.mod`, `word.lt`, `word.gt`, `word.le`, `word.ge`, `word.eq`,
 `word.ne`, `word.not`, `word.neg`, `field.get`, `field.set`, `value.copy`
-(shallow — draft 0 §5). The translator lowers every operator to a call
+(shallow). The translator lowers every operator to a call
 step with a **slot index**; the runner's Impl carries the alias pairs —
 the {doc}`code` alias-table law, the runner as the one re-pointable
 border.
@@ -203,7 +204,7 @@ border.
 |---|---|
 | `flow.lex` | the door exists as an intrinsic (stage 5) |
 | `flow.parse` | the door exists as an intrinsic (stage 5) — the tree: modules, types, fields, defs, statements |
-| `flow.lower` | **the new work**: the tree to objects — type Impls with field lists, function Impls with step streams, value objects for locals; names resolve through the module tree (inside-out, draft 0 §6) |
+| `flow.lower` | **the new work**: the tree to objects — type Impls with field lists, function Impls with step streams, value objects for locals; names resolve through the module tree (inside-out) |
 | `compose.make` | exists ({doc}`flow` — the doors) |
 | `flow.run` | exists — the proof runner |
 
@@ -213,16 +214,16 @@ the band: the translator that translates the translator.
 
 ## What is deliberately not in v1
 
-- **Belts and carriers** (draft 0 §10): a later block; the language
+- **Belts and carriers**: a later block; the language
   runs without them.
-- **Deep copy** (the name is open, draft 0 §12.2).
-- **Flattened non-tail recursion** (draft 0 §12.1): tail recursion rides
+- **Deep copy** (the name is open).
+- **Flattened non-tail recursion**: tail recursion rides
   the {doc}`flow` continuation — the call step parks, the callee returns
   to the stored pc; nothing grows.
-- **`atomic` blocks** (draft 0 §11): the write-set law is the band's,
+- **`atomic` blocks**: the write-set law is the band's,
   not the language's.
 
-## Open (for the owner)
+## Open
 
 1. The recursion clause's default spelling — proposal: required, no
    default (`recursion none` written out).
