@@ -1,7 +1,7 @@
 """The seed band: the docs' tree as a real band.
 
 The seed is the first RXF image (docs/specs/architecture/seed.md):
-370 objects in walk order — the name tree (root, modules, Faces),
+483 objects in walk order — the name tree (root, modules, Faces),
 the Impls (the scalar ones carry layout.width), the Sources and
 Headers (the floor's OWN texts — 40 units and 40 headers ship as
 payloads), the Binaries (the placeholder signatures this round;
@@ -18,7 +18,7 @@ from the info fields), the code words on the Impls (source.text,
 binary pairs after the last word), the layout words on the scalar
 Impls (layout.width, caps 5), the border words (weight, caps 6 —
 the extension byte), and proves the answer with the
-floor's own reader: open finds the stamp, walk counts 370, find
+floor's own reader: open finds the stamp, walk counts 483, find
 resolves pymergetic.rxf.intrinsic.core.measure to its id, lookup
 answers every id, the source of measure reads back as its own
 unit's bytes.
@@ -188,7 +188,7 @@ def real_binary_bytes_of(
 def build_seed(
     seal: Callable[[bytes], bytes] | None = None,
 ) -> tuple[bytearray, dict]:
-    """The seed band: 370 objects in walk order + the id→offset map.
+    """The seed band: 483 objects in walk order + the id→offset map.
 
     ``seal`` (round S1 — build_sample --lz4): a payload transform for
     the Source and Header payloads — the sealed bytes ride the band
@@ -215,7 +215,7 @@ def build_seed(
     # temp border closes the walk, world.end names it. The borders
     # module (round S2 — seed.md's tree) lays through the generic
     # module path below: the parse answers its parent (rxf) and its
-    # children (the four borders); only its id (369, the mint's
+    # children (the four borders); only its id (482, the mint's
     # next fresh answer) and its place in the core section (the
     # non-binary catalog) differ from the S1 shape.
     borders = [e for e in entries if e["kind"] == "border"]
@@ -248,7 +248,7 @@ def build_seed(
     # the original border opening the binaries, the binaries, the
     # state border (the state section ships empty), the temp border
     # closing the walk. The IDS stay the tree's walk ids (the
-    # borders are 365..368, the module 369); the band's byte order
+    # borders are 478..481, the module 482); the band's byte order
     # is the section order — the index pairs (band.save) map every
     # id to its offset, so the two orders may differ.
     section_order = sorted(
@@ -278,10 +278,15 @@ def build_seed(
         parent = e["parent"]
 
         if kind == "root":
-            # the root: identity, index (512 pairs), bag, border, world, magic
+            # the root: identity, index (2048 pairs — the K1 amendment:
+            # the root's own room, grown past round 17's 1024 stopgap;
+            # the multi-table save (K1) carries the overflow past ANY
+            # root size, the room is the root's own, never an
+            # object-count law), bag, border, world, magic. The root's
+            # reserve stays 0: it IS the band's start (id-index.md).
             words = [
                 (2, C2_ME, oid),
-                (2, 0x10, 512),  # index.size
+                (2, 0x10, 2048),  # index.size
                 (2, 0x20, 0),  # index.count (filled by save)
                 (2, 0x40, 0),  # index.prev
                 (2, 0x80, 0),  # index.next
@@ -289,12 +294,13 @@ def build_seed(
                 # (round S2: the borders moved under pymergetic.rxf.borders)
                 (3, C3_BAG_COUNT, 1),
                 (6, C6_BORDER_WEIGHT, 255),
-                (6, C6_WORLD_MINT, 370),
+                (6, C6_BORDER_RESERVE, 0),
+                (6, C6_WORLD_MINT, 483),
                 (6, C6_WORLD_SIZE, 0),
                 (6, C6_WORLD_END, world_end),
                 (6, C6_MAGIC, MAGIC),
             ]
-            payload = bytes(512 * 16)  # the index table room
+            payload = bytes(2048 * 16)  # the index table room
             obj = make_leaf(None, words, b"", payload)
             lay(obj, oid)
             continue
@@ -330,10 +336,23 @@ def build_seed(
             if kind == "border":
                 # the border shape (groups.md): the border family only —
                 # the weight word rides caps 6 (the extension byte);
-                # the root's own border shape minus world/magic
+                # the root's own border shape minus world/magic. The
+                # reserve word (K1's amendment): the WANTED free room in
+                # front of the border, a policy word alloc consults
+                # when it places (id-index.md: "The word is the
+                # intention. The ... bytes that are there are the
+                # fact") — ~4 KiB for the growable sections, the
+                # closing temp border ~10% of the band ahead of it.
+                # The builder writes the words only: the physical gap
+                # is alloc's placement, not the seed's lay.
+                reserve = 4096
+                if info["band.border.weight"] == 80:
+                    # the temp border closes the walk: ~10% ahead
+                    # (of the seed's ~150 KiB, rounded to the word)
+                    reserve = 16384
                 words += [
                     (6, C6_BORDER_WEIGHT, info["band.border.weight"]),
-                    (6, C6_BORDER_RESERVE, 0),
+                    (6, C6_BORDER_RESERVE, reserve),
                 ]
             if kind == "face":
                 # the version words (version.md — Faces carry version.face.*):
@@ -501,31 +520,35 @@ def make_leaf(
 
 @pytest.fixture()
 def seed() -> tuple[bytearray, dict]:
-    """The built seed band: 370 objects, saved (the pairs follow the walk)."""
+    """The built seed band: 483 objects, saved (the pairs follow the walk)."""
     band, offsets = build_seed()
     bb = bytearray(band)
     assert band_save(bb, len(bb)) is True
     return bb, offsets
 
 
-def test_the_seed_holds_370_objects() -> None:
-    """seed.md: 94 named objects, 72 Impls, 80 Sources and Headers, 120
-    Binaries, 4 section borders, the borders module that holds them
-    (round S2) — 370 objects."""
+def test_the_seed_holds_483_objects() -> None:
+    """seed.md: 110 named objects (the op cluster's module and 16
+    door Faces join; the round-S2 borders module rides the mint's
+    last id), 88 Impls (the 16 op door Impls join), 112 Sources and
+    Headers (the op doors' units join), 168 Binaries (the op doors'
+    three per arch join), 4 section borders — 483 objects. Round 17
+    lands the op doors as seed objects (plan.md's round-15 note
+    retires: the genesis lowers against the shipped doors)."""
     entries = parse_seed()
     from collections import Counter
 
     kinds = Counter(e["kind"] for e in entries)
     assert kinds["root"] == 1
-    assert kinds["module"] == 18
-    assert kinds["face"] == 72
-    assert kinds["impl"] == 72
-    assert kinds["source"] == 40
-    assert kinds["header"] == 40
-    assert kinds["binary"] == 120
+    assert kinds["module"] == 19  # + pymergetic.rxf.intrinsic.op
+    assert kinds["face"] == 88  # + the 16 op door Faces
+    assert kinds["impl"] == 88
+    assert kinds["source"] == 56
+    assert kinds["header"] == 56
+    assert kinds["binary"] == 168
     assert kinds["arch"] == 3
     assert kinds["border"] == 4
-    assert len(entries) == 370
+    assert len(entries) == 483
 
 
 def test_open_answers_the_world_words(seed: tuple[bytearray, dict]) -> None:
@@ -533,17 +556,17 @@ def test_open_answers_the_world_words(seed: tuple[bytearray, dict]) -> None:
     opened = band_open(bb)
     assert isinstance(opened, dict)
     assert opened["root_off"] == 0
-    assert opened["world_mint"] == 370
+    assert opened["world_mint"] == 483
     assert opened["world_size"] == len(bb)
     assert opened["border_weight"] == 255
 
 
 def test_the_walk_counts_every_object(seed: tuple[bytearray, dict]) -> None:
-    """The band opens and walks: 370 steps, gate to gate."""
+    """The band opens and walks: 483 steps, gate to gate."""
     bb, _ = seed
     steps = band_walk(bb, len(bb))
     assert isinstance(steps, list)
-    assert len(steps) == 370
+    assert len(steps) == 483
 
 
 def test_find_resolves_the_doors(seed: tuple[bytearray, dict]) -> None:
@@ -584,7 +607,7 @@ def test_the_sources_ship_the_floor(seed: tuple[bytearray, dict]) -> None:
         text = bytes_get(bb, off, 0)
         assert text == data, f"source {src['id']} does not match its unit"
         matched += 1
-    assert matched == 40  # every door's unit ships
+    assert matched == 56  # every door's unit ships (the op doors join)
 
 
 def test_the_headers_ship_the_floor(seed: tuple[bytearray, dict]) -> None:
@@ -601,20 +624,22 @@ def test_the_headers_ship_the_floor(seed: tuple[bytearray, dict]) -> None:
         text = bytes_get(bb, off, 0)
         assert text == data, f"header {hdr['id']} does not match its text"
         matched += 1
-    assert matched == 40  # every door's header ships
+    assert matched == 56  # every door's header ships (the op doors join)
 
 
 def test_the_impls_wire_their_world(seed: tuple[bytearray, dict]) -> None:
     """code.md — Function Impl: the words on the Impl (bind, source.text,
-    the binary pairs after the last word)."""
+    the binary pairs after the last word). The op cluster shifts the
+    mint order (round 17): measure's Impl is 144 now (the 16 op
+    Faces walked before the Impls), its source 200."""
     bb, _ = seed
-    impl_off = lookup(bb, 127)
+    impl_off = lookup(bb, 144)
     assert impl_off is not None
     assert word_get(bb, impl_off, 4, C4_IMPL_BIND) == 47
-    assert word_get(bb, impl_off, 7, C7_SOURCE_TEXT) == 169
+    assert word_get(bb, impl_off, 7, C7_SOURCE_TEXT) == 202
     assert word_get(bb, impl_off, 7, C7_BINARY_COUNT) == 3
     face_off = lookup(bb, 47)
-    assert word_get(bb, face_off, 4, C4_FACE_CURRENT) == 127
+    assert word_get(bb, face_off, 4, C4_FACE_CURRENT) == 144
 
 
 def test_the_binaries_name_their_archs(seed: tuple[bytearray, dict]) -> None:
@@ -665,24 +690,36 @@ def test_the_sections_exist_as_borders(seed: tuple[bytearray, dict]) -> None:
     borders = [e for e in entries if e["kind"] == "border"]
     by_id = {e["id"]: e for e in entries}
     borders_module = next(e for e in entries if e["kind"] == "module" and e["name"] == "borders")
-    assert [e["id"] for e in borders] == [365, 366, 367, 368]  # the S1 ids stay (id ≠ position)
+    assert [e["id"] for e in borders] == [478, 479, 480, 481]  # the S1 ids moved with the op cluster (round 17): id ≠ position
     for e in borders:
         info = parse_info(e["info"])
         off = lookup(bb, e["id"])
         assert off is not None
         assert word_get(bb, off, 6, C6_BORDER_WEIGHT) == info["band.border.weight"]
+        # the reserve word (round K1's amendment — id-index.md: "free
+        # room wanted in front of a border"): a POLICY word, the
+        # wanted room, ~4 KiB for the growable sections, ~10% of the
+        # band ahead of the closing temp border; the root keeps 0
+        # (it IS the start). The physical gap is alloc's placement,
+        # not the seed's lay — the word names the intention.
+        want_reserve = 16384 if info["band.border.weight"] == 80 else 4096
+        assert word_get(bb, off, 6, C6_BORDER_RESERVE) == want_reserve, (
+            f"border {e['id']} carries its reserve word"
+        )
         # the parent word names the borders module (round S2), not the root
         assert word_get(bb, off, 3, C3_LINK_PARENT) == borders_module["id"]
         assert by_id[e["id"]]["parent"] == borders_module["id"]
         # the border's dotted path answers find (the bare name no longer
         # hangs in the root's bag — round S2 moved it under the module)
         assert find(bb, f"pymergetic.rxf.borders.{e['name']}".encode()) == off
+    # the root's reserve stays 0: it IS the band's start
+    assert word_get(bb, 0, 6, C6_BORDER_RESERVE) == 0
 
 
 def test_the_borders_module_holds_the_borders(seed: tuple[bytearray, dict]) -> None:
     """Round S2 (seed.md — the borders module): the four section borders
     live under pymergetic.rxf.borders in the NAME tree — a module object
-    under rxf (id 369, the next fresh id past the S1 ids), holding the
+    under rxf (id 482, the mint's last answer — after the borders and past the op cluster's ids), holding the
     four borders in its bag in walk order; the dotted paths resolve
     (the payoff: the borders are addressable), while the byte positions
     stay the S1 law (each border still the first object of its
@@ -690,7 +727,7 @@ def test_the_borders_module_holds_the_borders(seed: tuple[bytearray, dict]) -> N
     bb, _ = seed
     entries = parse_seed()
     borders_module = next(e for e in entries if e["kind"] == "module" and e["name"] == "borders")
-    assert borders_module["id"] == 369  # the mint's answer, after the S1 border ids
+    assert borders_module["id"] == 482  # the mint's answer, the last id (the op cluster shifted the mint)
     assert borders_module["parent"] == 2  # under rxf: pymergetic.rxf.borders
 
     mod_off = find(bb, b"pymergetic.rxf.borders")
@@ -698,17 +735,17 @@ def test_the_borders_module_holds_the_borders(seed: tuple[bytearray, dict]) -> N
     assert mod_off == lookup(bb, borders_module["id"])
 
     # the bag: the four borders in walk order (core, original, state, temp)
-    assert word_get(bb, mod_off, 3, C3_BAG_HEAD) == 365
+    assert word_get(bb, mod_off, 3, C3_BAG_HEAD) == 478
     assert word_get(bb, mod_off, 3, C3_BAG_COUNT) == 4
 
     # the dotted paths resolve: pymergetic.rxf.borders.{core,...}
-    for name, oid in (("core", 365), ("original", 366), ("state", 367), ("temp", 368)):
+    for name, oid in (("core", 478), ("original", 479), ("state", 480), ("temp", 481)):
         off = find(bb, f"pymergetic.rxf.borders.{name}".encode())
         assert off is not None, f"pymergetic.rxf.borders.{name} does not resolve"
         assert off == lookup(bb, oid)
         # the parent word names the module (the name tree), while the
         # section law stays: the border still opens its section
-        assert word_get(bb, off, 3, C3_LINK_PARENT) == 369
+        assert word_get(bb, off, 3, C3_LINK_PARENT) == 482
 
     # the root's bag holds one child (pymergetic); rxf's bag grew by
     # the borders module (the round-S2 tree arrangement)
@@ -748,14 +785,14 @@ def test_the_objects_land_in_their_sections(seed: tuple[bytearray, dict]) -> Non
             section = section_of_weight(weight)
         seen.setdefault(section, []).append(oid)
     assert seen["root"] == [0]  # only the root itself
-    assert seen["core"][0] == 365  # the core border opens the core section
-    assert seen["core"][-1] == 369  # the borders module closes the catalog (round S2)
-    assert seen["original"][0] == 366
-    assert seen["original"][-1] == 364  # the last Binary
-    assert seen["state"] == [367]  # the border alone: state ships empty
-    assert seen["temp"] == [368]  # the closing border
-    assert len(seen["core"]) == 1 + 245  # the border + the catalog + the borders module
-    assert len(seen["original"]) == 1 + 120  # the border + the 120 binaries
+    assert seen["core"][0] == 478  # the core border opens the core section
+    assert seen["core"][-1] == 482  # the borders module closes the catalog (round S2)
+    assert seen["original"][0] == 479
+    assert seen["original"][-1] == 477  # the last Binary (the op cluster's wasm32 door)
+    assert seen["state"] == [480]  # the border alone: state ships empty
+    assert seen["temp"] == [481]  # the closing border
+    assert len(seen["core"]) == 1 + 309 + 1  # the border + the catalog (the op cluster joins) + the borders module
+    assert len(seen["original"]) == 1 + 168  # the border + the 168 binaries (the op doors' three per arch join)
     # the C law mirror: the border weights land the objects in the five
     # sections (the of() door's arithmetic — living_band.c proves the C side)
     assert [section_of_weight(w) for w in (255, 224, 176, 144, 80)] == [
@@ -772,11 +809,11 @@ def test_world_end_names_the_temp_border(seed: tuple[bytearray, dict]) -> None:
     opened = band_open(bb)
     assert isinstance(opened, dict)
     # the root's own word: caps 6 bit 6
-    assert word_get(bb, 0, 6, C6_WORLD_END) == 368
-    temp_off = lookup(bb, 368)
+    assert word_get(bb, 0, 6, C6_WORLD_END) == 481
+    temp_off = lookup(bb, 481)
     assert temp_off is not None
     assert word_get(bb, temp_off, 6, C6_BORDER_WEIGHT) == 80
-    assert opened["world_end"] == 368
+    assert opened["world_end"] == 481
 
 
 def test_the_seed_ships_real_binaries() -> None:
@@ -790,7 +827,7 @@ def test_the_seed_ships_real_binaries() -> None:
     bb, _offsets = build_seed()
 
     # the SEAT's binary leaf: seed.md's tree names it (the seat Face
-    # 80, its Impl 154, the binaries under it — the x86_64 one). A
+    # 80, its Impl 171 (round 17's shift), the binaries under it — the x86_64 one). A
     # calling unit's payload would bake the trampoline address (the
     # resolution is run time); the SEAT calls nothing — its bytes
     # stand alone. Look the id up and execute exactly it.
@@ -798,7 +835,7 @@ def test_the_seed_ships_real_binaries() -> None:
 
     entries = parse_seed()
     by_id = {e["id"]: e for e in entries}
-    seat_impl = by_id[154]  # seed.md: the seat Face 80's live Impl
+    seat_impl = by_id[171]  # seed.md: the seat Face 80's live Impl (the round-17 shift: the op Faces walked before the Impls)
     bin_kids = [
         k for k in entries
         if k["parent"] == seat_impl["id"] and k["kind"] == "binary"

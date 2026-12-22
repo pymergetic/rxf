@@ -332,6 +332,14 @@ the rule of the sections holds for it. It is made in the section of its
 parent, never in a heavier one. There is no section of its own for the alloc
 objects.
 
+**The built state (round K1).** A ring member's parent is the ring's head —
+the root — so the tables the save lays belong to the root's section. The
+save makes them at the frontier, the writer's only fresh space (an object
+laid, never a byte moved); the alloc rounds own the placement when
+compaction learns to carry them. The owner's long-term law puts one table
+behind each border — the section's own lookup room — a follow-up round
+wires; the id→offset ring stays one ring today.
+
 ## A border: weight and reserve
 
 Only borders carry weight. The band is sorted by the weight of its borders,

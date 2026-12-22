@@ -76,8 +76,11 @@ CHAPTERS_DIR = (
 
 # the room behind the seed's frontier: the docs tree (2 shared + 6
 # chapter modules) + every chapter's objects (doc, notes, imports,
-# consts) — the largest chapter proved under 64 KiB
+# consts) — the largest chapter proved under 64 KiB. The book band
+# (round K1: every chapter in ONE band) needs the six chapters'
+# objects together, so its room is wider.
 ROOM = 65536
+BOOK_ROOM = 262144
 
 
 @dataclass
@@ -147,13 +150,6 @@ def build_chapter_band(name: str) -> tuple[bytearray, int]:
     module (flow.lower fills its bag). The rxf module's item ring
     gains ``docs`` behind ``intrinsic``; the seed's own objects
     never move. Answers the band and the chapter module's id.
-
-    ONE CHAPTER PER BAND — the root's pair table holds 512 pairs
-    (id-index.md) and the seed already fills 370: the whole book
-    in one band would overflow the table (band.save writes only
-    the root's today). The demo band proves the chapter lowers;
-    the day a second alloc table rides the save, the chapters can
-    share one band again.
     """
     from tests.test_rxf_seed_band import build_seed
 
@@ -195,6 +191,97 @@ def build_chapter_band(name: str) -> tuple[bytearray, int]:
     # rebuild the pairs: the tree's new members must resolve
     assert band_save(bb, frontier) is True
     return bb, chapter_id
+
+
+def build_book_band() -> tuple[bytearray, dict[str, int]]:
+    """THE BOOK BAND (round K1): every chapter in ONE band.
+
+    The D2 workaround (one chapter per band — the root's pair
+    table overflowed) relaxes: the multi-table save (band.save's
+    ring growth, id-index.md — How the tables grow) carries the
+    whole book, seed and six chapters together, on one band —
+    the seed's 483 objects plus the docs tree plus every
+    chapter's objects (~730 pairs) ride the root's table and the
+    tables the save lays behind it. Answers the band and the
+    chapter module ids by name.
+    """
+    from tests.test_rxf_seed_band import build_seed
+
+    band, _offsets = build_seed()
+    bb = bytearray(band)
+    assert band_save(bb, len(band)) is True
+    frontier = len(band)
+    bb.extend(b"\x00" * BOOK_ROOM)
+
+    # the docs module (the tree root of the documentation)
+    docs_id = mint(bb)
+    docs_off, frontier = _module_node(bb, frontier, docs_id, b"docs", 2)
+
+    # splice docs into rxf's item ring: behind intrinsic, before types
+    rxf_off = find(bb, b"pymergetic.rxf")
+    rxf_count = word_get(bb, rxf_off, 3, C3_BAG_COUNT)
+    intrinsic_off = find(bb, b"pymergetic.rxf.intrinsic")
+    intrinsic_id = word_get(bb, intrinsic_off, 2, C2_ME)
+    intrinsic_next = word_get(bb, intrinsic_off, 3, C3_ITEM_NEXT)
+    assert word_set(bb, rxf_off, 3, C3_BAG_COUNT, rxf_count + 1) is True
+    assert word_set(bb, docs_off, 3, C3_ITEM_PREV, intrinsic_id) is True
+    assert word_set(bb, docs_off, 3, C3_ITEM_NEXT, intrinsic_next) is True
+    assert word_set(bb, intrinsic_off, 3, C3_ITEM_NEXT, docs_id) is True
+    types_off = lookup(bb, intrinsic_next)
+    assert word_set(bb, types_off, 3, C3_ITEM_PREV, docs_id) is True
+
+    # the api module under docs, one empty chapter module per chapter
+    api_id = mint(bb)
+    api_off, frontier = _module_node(bb, frontier, api_id, b"api", docs_id)
+    assert word_set(bb, docs_off, 3, C3_BAG_HEAD, api_id) is True
+    assert word_set(bb, docs_off, 3, C3_BAG_COUNT, 1) is True
+    chapter_ids: dict[str, int] = {}
+    prev_chapter = 0
+    for name in CHAPTERS:
+        chapter_id = mint(bb)
+        _chapter_off, frontier = _module_node(
+            bb, frontier, chapter_id, name.encode(), api_id
+        )
+        prev_chapter = chapter_id
+        chapter_ids[name] = chapter_id
+    assert word_set(bb, api_off, 3, C3_BAG_COUNT, len(CHAPTERS)) is True
+
+    # rebuild the pairs: the tree's new members must resolve (the
+    # chapter ring's wiring below walks by id)
+    assert band_save(bb, frontier) is True
+
+    # the chapter item ring, in book order, closed on the first
+    prev_chapter = 0
+    first_id = 0
+    for name in CHAPTERS:
+        chapter_id = chapter_ids[name]
+        chapter_off = lookup(bb, chapter_id)
+        if prev_chapter == 0:
+            assert word_set(bb, api_off, 3, C3_BAG_HEAD, chapter_id) is True
+            first_id = chapter_id
+        else:
+            prev_off = lookup(bb, prev_chapter)
+            assert word_set(bb, prev_off, 3, C3_ITEM_NEXT, chapter_id) is True
+            assert word_set(bb, chapter_off, 3, C3_ITEM_PREV, prev_chapter) is True
+        prev_chapter = chapter_id
+    last_off = lookup(bb, prev_chapter)
+    assert word_set(bb, last_off, 3, C3_ITEM_NEXT, first_id) is True
+    first_off = lookup(bb, first_id)
+    assert word_set(bb, first_off, 3, C3_ITEM_PREV, prev_chapter) is True
+
+    # lower every chapter onto its own module, in book order
+    for name in CHAPTERS:
+        text = (CHAPTERS_DIR / f"{name}.rx").read_bytes()
+        chapter_id = chapter_ids[name]
+        frontier = word_get(bb, 0, 6, 0x08)  # world.size: where the save froze
+        made = lower(bb, frontier, chapter_id, text)
+        assert made is not None, f"{name}: the lowering door answers"
+        assert made["refuse"] == 0, (
+            f"{name}: the chapter stays in the subset — refuse word {made['refuse']}"
+        )
+        # rebuild the pairs so the freshly minted ids resolve
+        assert band_save(bb, made["frontier"]) is True
+    return bb, chapter_ids
 
 
 def _ring_of(bb: bytearray, module_off: int) -> list[int]:

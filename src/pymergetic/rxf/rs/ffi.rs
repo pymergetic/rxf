@@ -2030,6 +2030,23 @@ unsafe extern "C" {
         io_out_len: *mut usize,
     ) -> ::std::os::raw::c_int;
 }
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_compress_deflate(
+        src: *const u8,
+        src_len: usize,
+        dst: *mut u8,
+        dst_cap: usize,
+        out_len: *mut usize,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_compress_inflate(
+        src: *const u8,
+        src_len: usize,
+        out: *mut u8,
+        io_out_len: *mut usize,
+    ) -> ::std::os::raw::c_int;
+}
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub struct pymergetic_rxf_intrinsic_run_made_t {

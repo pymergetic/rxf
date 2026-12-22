@@ -1,11 +1,27 @@
-//! The compress doors (pack, unpack) — a byte range to sealed
-//! LZ4 bytes and back.
+//! The compress doors (pack, unpack, deflate, inflate) — a byte
+//! range to sealed LZ4 bytes and back, and the DEFLATE law (the
+//! round K1 pair: the raw RFC 1951 stream, the default for
+//! Source and Header payloads).
 
 use super::{BandResult, Door, refused};
 use crate::rxf::ffi;
+use std::sync::{Mutex, OnceLock};
 
 const PACK: Door = "pymergetic.rxf.intrinsic.compress.pack";
 const UNPACK: Door = "pymergetic.rxf.intrinsic.compress.unpack";
+const DEFLATE: Door = "pymergetic.rxf.intrinsic.compress.deflate";
+const INFLATE: Door = "pymergetic.rxf.intrinsic.compress.inflate";
+
+/// The compressor's lock: the C unit keeps its hash chain and
+/// token buffer in static room (the same law flow.lower's buffers
+/// hold — rust-seat.md's Known limits), so the wrapper
+/// serializes the DEFLATE doors across threads. pack/unpack carry
+/// no cross-call state and ride unlocked.
+static DEFLATE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+
+fn deflate_lock() -> &'static Mutex<()> {
+    DEFLATE_LOCK.get_or_init(|| Mutex::new(()))
+}
 
 /// The seal of the law (compress/__init__.h): the 4 bytes every
 /// packed range carries in front.
@@ -66,6 +82,70 @@ pub fn unpack_into(src: &[u8], out: &mut [u8]) -> BandResult<usize> {
 pub fn unpack(src: &[u8], room: usize) -> BandResult<Vec<u8>> {
     let mut out = vec![0u8; room];
     let len = unpack_into(src, &mut out)?;
+    out.truncate(len);
+    Ok(out)
+}
+
+// ---- the DEFLATE law (round K1 — the second compression law,
+// the standard for Source/Header payloads) ----
+
+/// The worst-case room deflate may need (the header's cap formula:
+/// the stored fallback rides 5 bytes a block, never a growth).
+pub fn deflate_room(src_len: usize) -> usize {
+    src_len + src_len / 65535 * 5 + 64
+}
+
+/// Deflate the byte range into raw DEFLATE bytes (RFC 1951, the
+/// fixed-Huffman + stored encoder). Answers the stream. The call
+/// holds the compressor's lock (the C unit's static room — one
+/// compressor at a time).
+pub fn deflate(src: &[u8]) -> BandResult<Vec<u8>> {
+    let _guard = deflate_lock().lock().unwrap_or_else(|p| p.into_inner());
+    let cap = deflate_room(src.len());
+    let mut dst = vec![0u8; cap];
+    let mut len = 0usize;
+    let rc = unsafe {
+        ffi::pymergetic_rxf_intrinsic_compress_deflate(
+            src.as_ptr(),
+            src.len(),
+            dst.as_mut_ptr(),
+            dst.len(),
+            &mut len,
+        )
+    };
+    if rc != 0 {
+        return refused(DEFLATE, 0);
+    }
+    dst.truncate(len);
+    Ok(dst)
+}
+
+/// Inflate raw DEFLATE bytes into `out`; answers the written
+/// length. `out.len()` names the cap (a sealed payload's header
+/// names the room; an unknown stream retries with more). The call
+/// holds the lock beside deflate (the seat's serialization law).
+pub fn inflate_into(src: &[u8], out: &mut [u8]) -> BandResult<usize> {
+    let _guard = deflate_lock().lock().unwrap_or_else(|p| p.into_inner());
+    let mut len = out.len();
+    let rc = unsafe {
+        ffi::pymergetic_rxf_intrinsic_compress_inflate(
+            src.as_ptr(),
+            src.len(),
+            out.as_mut_ptr(),
+            &mut len,
+        )
+    };
+    if rc != 0 {
+        return refused(INFLATE, 0);
+    }
+    Ok(len)
+}
+
+/// Inflate raw DEFLATE bytes into a fresh Vec of `room` bytes
+/// truncated to the answer.
+pub fn inflate(src: &[u8], room: usize) -> BandResult<Vec<u8>> {
+    let mut out = vec![0u8; room];
+    let len = inflate_into(src, &mut out)?;
     out.truncate(len);
     Ok(out)
 }

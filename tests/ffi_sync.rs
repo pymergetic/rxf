@@ -123,6 +123,8 @@ fn the_wrapped_set_is_pinned() {
         "pymergetic_rxf_intrinsic_op_field_set",
         "pymergetic_rxf_intrinsic_op_value_copy",
         "pymergetic_rxf_intrinsic_op_name_of",
+        "pymergetic_rxf_intrinsic_compress_deflate",
+        "pymergetic_rxf_intrinsic_compress_inflate",
     ];
     // every wrapped door exists in the committed FFI face
     let committed = std::fs::read_to_string(
@@ -135,10 +137,10 @@ fn the_wrapped_set_is_pinned() {
             "the wrapped door {door} is missing from the committed FFI face"
         );
     }
-    // the count: the wrappers this round (H1's nachzug: 22 + 49)
+    // the count: the wrappers this round (K1: 71 + the two DEFLATE doors)
     assert_eq!(
         wrapped.len(),
-        71,
+        73,
         "the wrapper set grew — update the crate docs and this pin"
     );
 }

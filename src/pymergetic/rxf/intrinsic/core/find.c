@@ -100,15 +100,15 @@ static int offset_of_id(const uint8_t *band, size_t band_len, uint64_t id, size_
         /* the pairs ride in the payload: id (8) then offset (8) */
         for (uint64_t i = 0; i < count; ++i) {
             size_t pair = table.payload_off + 16u * (size_t)i;
-            if (pair + 16u > table_off + table.total_len) {
+            if (pair + 16u > table.total_len) {
                 return -1; /* a pair past the object */
             }
             uint64_t pid = pymergetic_rxf_intrinsic_core_word_read(
-                pymergetic_rxf_intrinsic_core_ptr_add(band, pair), 8u
+                pymergetic_rxf_intrinsic_core_ptr_add(band, table_off + pair), 8u
             );
             if (pid == id) {
                 *out_offset = (size_t)pymergetic_rxf_intrinsic_core_word_read(
-                    pymergetic_rxf_intrinsic_core_ptr_add(band, pair + 8u), 8u
+                    pymergetic_rxf_intrinsic_core_ptr_add(band, table_off + pair + 8u), 8u
                 );
                 return 0;
             }

@@ -292,7 +292,7 @@ def test_the_sample_builder_names_the_serve_command() -> None:
 
 
 def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
-    """The seed band the owner opens: 370 objects (round S1/B1's 369
+    """The seed band the owner opens: 483 objects (round 17: the op cluster joins; the S1/B1/S2 ids shift with the mint order
     plus the round-S2 borders module), every one wired
     with a display path, and no two objects share a path — the
     seed hangs 72 unnamed Impls under the root, so the viewer
@@ -308,8 +308,8 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     out = tmp_path / "seed.band"
     out.write_bytes(bb)
     graph = BandFile(out).graph()
-    assert graph["world"]["world_mint"] == 370
-    assert len(graph["objects"]) == 370
+    assert graph["world"]["world_mint"] == 483
+    assert len(graph["objects"]) == 483
     paths = [o["path"] for o in graph["objects"]]
     assert None not in paths
     dupes = [p for p, c in collections.Counter(paths).items() if c > 1]
@@ -336,8 +336,8 @@ def test_the_sample_band_names_the_five_sections(tmp_path: Path) -> None:
     graph = BandFile(out).graph()
     sections = collections.Counter(o["section"] for o in graph["objects"])
     assert sections["root"] == 1  # the root itself
-    assert sections["core"] == 246  # the core border + the 244 catalog + the borders module
-    assert sections["original"] == 121  # the original border + the 120 binaries
+    assert sections["core"] == 311  # the core border + the 309 catalog (the op cluster joins) + the borders module
+    assert sections["original"] == 169  # the original border + the 168 binaries (the op doors' three per arch)
     assert sections["state"] == 1  # the state border: the section ships empty
     assert sections["temp"] == 1  # the closing temp border
     # the borders themselves name their sections (the weights of seed.md)
@@ -353,73 +353,82 @@ def test_the_sample_band_names_the_five_sections(tmp_path: Path) -> None:
     # not identity): the tree pane reads link.parent, so the borders
     # show under the module node automatically
     by_id = {o["id"]: o for o in graph["objects"]}
-    for name, oid in (("core", 365), ("original", 366), ("state", 367), ("temp", 368)):
-        assert by_id[oid]["parent"] == 369
+    for name, oid in (("core", 478), ("original", 479), ("state", 480), ("temp", 481)):
+        assert by_id[oid]["parent"] == 482
         assert by_id[oid]["path"] == f"pymergetic.rxf.borders.{name}"
-    borders_mod = by_id[369]
+    borders_mod = by_id[482]
     assert borders_mod["kind"] == "module"
     assert borders_mod["path"] == "pymergetic.rxf.borders"
-    assert by_id[369]["children"] == [365, 366, 367, 368]  # the bag in walk order
+    assert by_id[482]["children"] == [478, 479, 480, 481]  # the bag in walk order
     # world.end names the last border (groups.md — the world words)
-    assert graph["world"]["world_end"] == 368
+    assert graph["world"]["world_end"] == 481
 
 
 def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
-    """Round S1 (intrinsics.md — Compression): build_sample --lz4 ships
-    a band whose Source and Header payloads ride sealed — the 16-byte
-    header (magic RXFLZ4__ + original_len u64 LE) in front of the LZ4
-    block stream. The viewer opens it as bytes, quirks clean, and every
-    sealed payload unseals back to the plain seed's bytes (the C door
-    round trip — the compressor is never a second implementation)."""
+    """Rounds S1/K1 (intrinsics.md — Compression): build_sample
+    seals the fat Source/Header payloads — the DEFAULT (no flag)
+    rides the DEFLATE law (magic RXFDFLT_, the raw RFC 1951
+    stream), ``--lz4`` rides the LZ4 law (magic RXFLZ4__). Both
+    samples open as bytes, quirks clean, and every sealed payload
+    unseals back to the SAME original bytes through the C doors
+    (the compressor is never a second implementation)."""
     import collections
 
-    from tools.viewer.build_sample import SEAL_MAGIC, Seal, sealed_is
+    from tools.viewer.build_sample import DEFLATE_MAGIC, LZ4_MAGIC, Seal, sealed_is
     from tools.viewer.build_sample import main as build_main
 
-    # the plain sample (the law: the same builder without the flag)
-    plain_path = tmp_path / "plain.band"
-    assert build_main([str(plain_path)]) == 0
-    # the sealed sample
-    sealed_path = tmp_path / "sealed.band"
-    assert build_main(["--lz4", str(sealed_path)]) == 0
-    assert sealed_path.stat().st_size < plain_path.stat().st_size, (
-        "the sealed sample must be smaller: the sources compress"
+    # the default sample (the owner's law: deflate, no flag)
+    dfl_path = tmp_path / "deflate.band"
+    assert build_main([str(dfl_path)]) == 0
+    # the lz4 sample (the S1 seal, kept)
+    lz4_path = tmp_path / "lz4.band"
+    assert build_main(["--lz4", str(lz4_path)]) == 0
+    assert lz4_path.stat().st_size > dfl_path.stat().st_size, (
+        "deflate carries the sources denser than lz4: the default sample is smaller"
     )
 
-    plain = BandFile(plain_path)
-    sealed = BandFile(sealed_path)
-    pg = plain.graph()
-    sg = sealed.graph()
-    assert sg["quirks"] == []  # the viewer reads sealed bytes as bytes
-    assert len(sg["objects"]) == 370
-    sby = {o["id"]: o for o in sg["objects"]}
+    dfl = BandFile(dfl_path)
+    lz4 = BandFile(lz4_path)
+    dg = dfl.graph()
+    lg = lz4.graph()
+    assert lg["quirks"] == []  # the viewer reads sealed bytes as bytes
+    assert len(lg["objects"]) == 483
+    lby = {o["id"]: o for o in lg["objects"]}
 
-    # the code objects (the seed's ids 165..244: Sources and Headers):
-    # every fat payload rides sealed, every sealed payload unseals to
-    # the plain sample's bytes
+    # the code objects (the Sources and Headers — the kind filter
+    # walks the graph's own objects): every fat payload rides
+    # sealed under ITS OWN law, and both laws unseal to the same
+    # original bytes
     seal = Seal()
     try:
-        sealed_count = 0
-        for o in pg["objects"]:
-            if not o["id"] or not (165 <= o["id"] <= 244):
+        dfl_count = 0
+        lz4_count = 0
+        for o in dg["objects"]:
+            if o.get("kind") not in ("source", "header"):
                 continue
-            so = sby[o["id"]]
-            p0, p1 = o["regions"]["payload"]
-            s0, s1 = so["regions"]["payload"]
-            p_payload = bytes(plain.band[o["off"] + p0 : o["off"] + p1])
-            s_payload = bytes(sealed.band[so["off"] + s0 : so["off"] + s1])
-            if sealed_is(s_payload):
-                sealed_count += 1
-                assert s_payload[:8] == SEAL_MAGIC
-                assert seal.unseal(s_payload) == p_payload, (
-                    f"payload {o['id']} does not round-trip"
-                )
-            else:
-                assert s_payload == p_payload  # plain rides unchanged
-        assert sealed_count > 60  # the fat payloads seal (the seed ships 80)
+            do = o
+            lo = lby[o["id"]]
+            d0, d1 = do["regions"]["payload"]
+            l0, l1 = lo["regions"]["payload"]
+            d_payload = bytes(dfl.band[do["off"] + d0 : do["off"] + d1])
+            l_payload = bytes(lz4.band[lo["off"] + l0 : lo["off"] + l1])
+            if sealed_is(d_payload):
+                dfl_count += 1
+                assert d_payload[:8] == DEFLATE_MAGIC
+            if sealed_is(l_payload):
+                lz4_count += 1
+                assert l_payload[:8] == LZ4_MAGIC
+            # both laws open to the same original bytes
+            assert seal.unseal(d_payload) == seal.unseal(l_payload), (
+                f"payload {o['id']}: the two laws answer different originals"
+            )
+        assert dfl_count > 60  # the fat payloads seal (the seed ships 112 source/header pairs)
+        assert lz4_count > 60  # the same law's honest count (the two
+        # laws' save-nothing cutoffs differ: LZ4's cheaper stream
+        # seals payloads deflate's header does not pay for)
     finally:
         seal.close()
 
     # the sections survive the seal: the borders wire the same five
-    sections = collections.Counter(o["section"] for o in sg["objects"])
-    assert sections["core"] == 246 and sections["original"] == 121
+    sections = collections.Counter(o["section"] for o in lg["objects"])
+    assert sections["core"] == 311 and sections["original"] == 169

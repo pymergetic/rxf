@@ -1,26 +1,27 @@
 """Build the seed band from the docs' tree.
 
 The seed is the first RXF image (docs/specs/architecture/seed.md):
-370 objects — 94 named (the round-S2 borders module joins them),
-72 Impls (the scalar ones carry layout.width), 80 Sources and
-Headers, 120 Binaries, 4 section borders (core, original, state,
-temp) — every intrinsic carries its unit, its header and one
-binary per architecture. The tree sits in ``seed.md`` as HTML; the
-writer parses it, lays every object in walk order (id order) and
-answers the band.
+483 objects — 110 named (the op cluster's module and 16 door
+Faces join them, and the round-S2 borders module), 88 Impls (the
+scalar ones carry layout.width; the 16 op door Impls join), 112
+Sources and Headers (the op doors' units join), 168 Binaries
+(the op doors' three per arch join), 4 section borders (core,
+original, state, temp) — every intrinsic carries its unit, its
+header and one binary per architecture. The tree sits in
+``seed.md`` as HTML; the writer parses it, lays every object in
+walk order (id order) and answers the band.
 
 The sources ship the floor's own texts: the Source object of
 ``intrinsic.core.measure`` holds the bytes of
 ``src/pymergetic/rxf/intrinsic/core/measure.c`` — the seed
 carries its own sources, so a rebuild from inside needs no
-filesystem (code.md — Compiler).
+filesystem (code.md — Compiler). The op doors' Sources ship
+their own unit texts the same way (``intrinsic/op/<door>.c``).
 
-The binaries are placeholders in this round: the seed ships 120
-binary objects whose payloads are the door *signatures* (the
-name + arch as bytes), not compiled code — the floor's own
-compiler emits the real bytes in the self-host round
-(code.md: "compiled EXTERNALLY first ... then the same sources
-run from the band as intrinsics").
+The binaries: the units the floor's own compiler reads carry
+REAL bytes (round 12a's law — the op door bodies are inside the
+compiler subset); the rest keep the signature placeholders until
+the compiler grows.
 """
 
 from __future__ import annotations
@@ -73,8 +74,8 @@ def parse_seed() -> list[dict]:
         else:
             if stack:
                 stack.pop()
-    if len(entries) != 370:
-        raise ValueError(f"the seed holds 370 objects, parsed {len(entries)}")
+    if len(entries) != 483:
+        raise ValueError(f"the seed holds 483 objects, parsed {len(entries)}")
     return entries
 
 

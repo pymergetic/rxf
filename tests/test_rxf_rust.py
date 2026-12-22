@@ -39,8 +39,9 @@ def test_the_rust_seat_proves_the_tour() -> None:
     assert done.returncode == 0, f"the rust seat failed:\n{done.stdout}\n{done.stderr}"
     # the tour tests ran (the seat's law, not just an empty suite):
     # round H1's nachzug grew the seat 11 -> 21 (the housekeeping
-    # families beside the tour) — the pin says twenty-one now.
-    assert "running 21 tests" in done.stdout, "the seat's twenty-one tests must run"
+    # families beside the tour), round K1's compress pair grew it
+    # to 22 — the pin says twenty-two now.
+    assert "running 22 tests" in done.stdout, "the seat's twenty-two tests must run"
 
 
 def test_the_rust_seat_lints_clean() -> None:

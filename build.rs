@@ -125,6 +125,8 @@ fn main() {
         // compress
         "intrinsic/compress/pack.c",
         "intrinsic/compress/unpack.c",
+        "intrinsic/compress/deflate.c",
+        "intrinsic/compress/inflate.c",
         // run (the async runner cluster)
         "intrinsic/run/make.c",
         "intrinsic/run/grow.c",

@@ -49,7 +49,7 @@ The section holds three forms:
 | `edition` | {doc}`edition` | 3 |
 | `compiler` | {doc}`compiler` | 5 |
 | `bootstrap` | {doc}`bootstrap` | 4 |
-| `compress` | {doc}`compress` | 2 |
+| `compress` | {doc}`compress` | 4 |
 | `run` | {doc}`run` | 5 |
 | `flow` | {doc}`flow` | 6 |
 | `op` | {doc}`op` | 16 |

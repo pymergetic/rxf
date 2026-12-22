@@ -1,12 +1,30 @@
 /* pymergetic.rxf.intrinsic.band.save — compact, index, freeze —
  * the image a restart can open.
  *
- * The job (docs/specs/architecture/intrinsics.md — Band reader &
- * writer): the last writer step. The pairs follow the objects
+ * The job (docs/specs/architecture/intrinsics.md — Band reader
+ * & writer): the last writer step. The pairs follow the objects
  * (id-index.md); save rebuilds the index tables over the band as
  * it stands, writes world.size (the frontier of the living band)
  * and freezes the image: what a restart's `open` reads back.
  * Compaction is alloc's half (Stage 6); save freezes what stands.
+ *
+ * Round K1 — the multi-table save (id-index.md — How the tables
+ * grow): the root's table saturates at its own size and the
+ * overflow rides new alloc objects behind it — every table twice
+ * the one before, up to 2^20 pairs, the ring closed through
+ * index.prev/next. A new table is an object like the others:
+ * identity.me (a fresh id from the mint) and the four index
+ * words, no tree words, no name — id-index.md's picture — made
+ * at the frontier, the writer's only fresh space. The section
+ * law (id-index.md: "an alloc object is made in the section of
+ * its parent") names the ring's head as the parent — the root —
+ * so the tables belong to the root's section; the owner's
+ * long-term law puts one table behind each border, the section's
+ * own lookup room — a follow-up round wires it (the ring stays
+ * one ring today). The save's working room holds 3584 pairs
+ * (three tiers of the law from a 512 root); a band past it is
+ * refused whole, never half-frozen — a later round streams the
+ * sort and lifts the bound.
  *
  * Naming (docs/specs/architecture/module-layout.md): the file is
  * the path — every name below carries the prefix of this folder.
@@ -21,14 +39,16 @@
 extern "C" {
 #endif
 
-/* Freeze the band: rebuild the root's index pairs from a walk
- * (index.build collected them), rewrite world.size to the
- * frontier. The caller holds the root's gate lock (a world word
- * is a root edit, groups.md). The pairs must be in rising id
- * order and fit the root's table (count <= index.size); a band
- * that needs a second table is a later stage — the seed's root
- * holds every pair. Returns 0 on success; -1 when the band is
- * malformed or the pairs do not fit. */
+/* Freeze the band: rebuild the index tables from a walk (index.
+ * build collects and sorts the pairs — the root saturates at its
+ * own index.size, the overflow rides the ring's tail tables, new
+ * ones laid at the frontier when the room runs out), rewrite
+ * world.size to the frontier the freeze ends at (the tables
+ * moved it). The caller holds the root's gate lock (a world word
+ * is a root edit, groups.md). The pairs must be unique and the
+ * mint must sit above every existing id. Returns 0 on success;
+ * -1 when the band is malformed, the room is short, or the
+ * pairs outrun the save's working room. */
 int pymergetic_rxf_intrinsic_band_save(
     uint8_t *band, size_t band_len, size_t frontier
 );

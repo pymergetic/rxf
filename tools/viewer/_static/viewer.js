@@ -786,7 +786,7 @@
     // no mid-word knick; the numbers stay together
     if (d.sealed) {
       var chip = el("span", "bstatus real seal-chip");
-      chip.appendChild(document.createTextNode("sealed LZ4"));
+      chip.appendChild(document.createTextNode("sealed " + (d.sealed.law || "LZ4").toUpperCase()));
       chip.appendChild(el("span", "seal-n", fmt(d.sealed.sealed_len) + " B"));
       chip.appendChild(document.createTextNode("→"));
       chip.appendChild(el("span", "seal-n", fmt(d.sealed.original_len) + " B"));

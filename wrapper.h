@@ -94,6 +94,8 @@
 #include "pymergetic/rxf/intrinsic/compress/__init__.h"
 #include "pymergetic/rxf/intrinsic/compress/pack.h"
 #include "pymergetic/rxf/intrinsic/compress/unpack.h"
+#include "pymergetic/rxf/intrinsic/compress/deflate.h"
+#include "pymergetic/rxf/intrinsic/compress/inflate.h"
 
 #include "pymergetic/rxf/intrinsic/run/__init__.h"
 #include "pymergetic/rxf/intrinsic/run/make.h"

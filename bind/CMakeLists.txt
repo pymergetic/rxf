@@ -78,6 +78,8 @@ add_library(rxf_floor STATIC
   ${RXF_PKG}/intrinsic/edition/make.c
   ${RXF_PKG}/intrinsic/edition/move.c
   ${RXF_PKG}/intrinsic/edition/release.c
+  ${RXF_PKG}/intrinsic/compress/deflate.c
+  ${RXF_PKG}/intrinsic/compress/inflate.c
 )
 target_include_directories(rxf_floor PUBLIC ${RXF_SRC})
 target_compile_options(rxf_floor PRIVATE

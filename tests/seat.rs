@@ -728,6 +728,33 @@ mod housekeeping {
     }
 
     #[test]
+    fn the_deflate_doors_round_trip() {
+        // round K1: the second compression law — deflate a
+        // match-rich range, inflate it back, and the stored
+        // fallback holds on the incompressible case
+        let text: Vec<u8> = b"the band is the law, the band is the answer; ".repeat(24);
+        let stream = compress::deflate(&text).expect("the range deflates");
+        assert!(stream.len() < text.len(), "a match-rich range shrinks");
+        let back = compress::inflate(&stream, text.len()).expect("the stream inflates");
+        assert_eq!(back, text, "deflate/inflate answers the original");
+
+        // the subset text (a real floor source) round-trips too
+        let stream = compress::deflate(SUBSET).expect("the subset deflates");
+        let back = compress::inflate(&stream, SUBSET.len()).expect("it inflates");
+        assert_eq!(back, SUBSET, "the subset round-trips");
+
+        // the incompressible case: stored blocks, never a growth
+        let mut flat = Vec::new();
+        for i in 0..1000u32 {
+            flat.push((i % 251) as u8);
+        }
+        let stored = compress::deflate(&flat).expect("the flat range deflates");
+        assert!(stored.len() <= flat.len() + flat.len() / 65535 * 5 + 16);
+        let back = compress::inflate(&stored, flat.len()).expect("the stored stream inflates");
+        assert_eq!(back, flat, "the stored fallback round-trips");
+    }
+
+    #[test]
     fn the_alloc_doors_place_and_reclaim() {
         // of: the weight ladder (the header snippet's law)
         assert_eq!(alloc::of(255), 255);

@@ -88,8 +88,15 @@ SUITE holds, not a side build.
   race inside one process; the seat's tests serialize their
   build+lower+run sequences with a lock. The reentrancy fix is
   the floor's, not the seat's.
-- The wrapper set closed with round H1's nachzug: every door
-  with a linked C unit is wrapped (71 — the pin in
-  `tests/ffi_sync.rs` holds the list); the honest exceptions are
-  the static-inline snippets of the package faces (no symbol to
-  link) — the crate docs name them.
+- `compress.deflate` keeps its hash chain and token buffer in
+  static room (round K1's committed shape) — the same law: the
+  wrapper holds a lock around the DEFLATE doors
+  (`compress.rs`), so parallel seats stay honest; the reentrancy
+  fix is the floor's. `band.save` holds its working pairs on the
+  stack (no cross-call state) — the K1 multi-table save races
+  nothing.
+- The wrapper set closed with round H1's nachzug and grew with
+  K1's compress pair: every door with a linked C unit is wrapped
+  (73 — the pin in `tests/ffi_sync.rs` holds the list); the
+  honest exceptions are the static-inline snippets of the package
+  faces (no symbol to link) — the crate docs name them.

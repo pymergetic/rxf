@@ -31,7 +31,7 @@ deliberately does not have is the last section.
     <tr><td><code>intrinsic.edition</code></td><td><code>edition_make</code> <code>current_move</code> <code>edition_release</code></td></tr>
     <tr><td><code>intrinsic.compiler</code></td><td><code>compile</code> <code>lex</code> <code>parse</code> <code>emit</code></td></tr>
     <tr><td><code>intrinsic.bootstrap</code></td><td><code>seat</code> <code>setup</code> <code>pack</code> <code>unpack</code></td></tr>
-    <tr><td><code>intrinsic.compress</code></td><td><code>pack</code> <code>unpack</code></td></tr>
+    <tr><td><code>intrinsic.compress</code></td><td><code>pack</code> <code>unpack</code> <code>deflate</code> <code>inflate</code></td></tr>
     <tr><td><code>intrinsic.run</code></td><td><code>make</code> <code>grow</code> <code>park</code> <code>resume</code> <code>release</code></td></tr>
     <tr><td><code>intrinsic.op</code></td><td><code>word_add</code> <code>word_sub</code> <code>word_mul</code> <code>word_div</code> <code>word_mod</code> <code>word_lt</code> <code>word_gt</code> <code>word_le</code> <code>word_ge</code> <code>word_eq</code> <code>word_ne</code> <code>word_not</code> <code>word_neg</code> <code>field_get</code> <code>field_set</code> <code>value_copy</code></td></tr>
   </tbody>
@@ -102,6 +102,20 @@ the scan under everything else:
 `band_walk` is the reader of last resort: no index required, one
 object at a time, the frontier as its bound. Everything faster builds
 on it.
+
+**The multi-table save (round K1).** `band_save` rebuilds the
+id→offset tables over the band as it stands — and the ring GROWS
+({doc}`object/addressing/id-index` — *How the tables grow*): the
+root's table saturates honestly at its own `index.size`, and the
+overflow rides second and further alloc objects behind it, every
+table twice the one before, up to 2^20 pairs. A new table is an
+object like the others — `identity.me` (a fresh id from the mint)
+and the four index words, no tree words, no name — laid at the
+frontier; its own pair rides its own payload. `lookup` and `find`
+walk the ring through `index.next` until it closes on the root
+again. The D2 one-chapter-per-band workaround retires: the whole
+book — the seed and every chapter of the documentation — loads on
+one band.
 
 ## Allocation &amp; sections
 
@@ -244,38 +258,53 @@ an edition of a Face like any other, refreshed at every pack.
 Intrinsic sources rarely travel alone; they ship as an image. An
 image may carry **sealed bytes**: payload of an object that is
 compressed as a whole, with the law of the compression named inside
-the seal. The floor offers LZ4 (the leaf names the job, the module the law — `compress.pack`, `compress.unpack`):
+the seal. The floor offers two laws (round K1): LZ4 (the leaf names
+the job, the module the law — `compress.pack`, `compress.unpack`)
+and DEFLATE (`compress.deflate`, `compress.inflate`):
 
 | intrinsic | job |
 |---|---|
 | `pack` | a byte range to sealed LZ4 bytes (the streaming compressor) |
 | `unpack` | sealed bytes to a byte range (the streaming decompressor) |
+| `deflate` | a byte range to raw DEFLATE bytes (RFC 1951's fixed-Huffman writer, stored blocks for the incompressible runs) |
+| `inflate` | raw DEFLATE bytes to a byte range (the FULL RFC 1951 reader: stored, fixed and dynamic blocks) |
 
 Both are streaming (the floor law): a cursor in, a cursor out, a
-block at a time. `unpack` is enough for the seat to read a
-compressed image; `pack` exists so the floor can write one again.
-The seal lives in the object's payload — no caps bit, no format rule:
-compression is a payload shape, and `code.edition.bind` still names
-the object the bytes belong to.
+block at a time. `unpack`/`inflate` are enough for the seat to read a
+compressed image; `pack`/`deflate` exist so the floor can write one
+again. The seal lives in the object's payload — no caps bit, no
+format rule: compression is a payload shape, and
+`code.edition.bind` still names the object the bytes belong to.
 
-**The seal's byte layout (round S1).** A sealed payload carries its
-own 16-byte header in front of the `compress.pack` stream, so a
-reader can tell sealed from plain without any band word:
+**The two laws.** LZ4 is the round-1 law: the raw LZ4 BLOCK format,
+greedy and byte-cheap. DEFLATE (round K1) is the standard for
+Source and Header payloads — the owner's law: the Huffman codes
+spend bits where the LZ4 format spends bytes, so C sources compress
+denser (the honest asymmetry inside the pair: the encoder writes
+the simple subset — fixed-Huffman blocks and stored blocks, a
+greedy LZ77 over the 32 KiB window — while the decoder reads the
+WHOLE RFC 1951, so it opens what any standard writer emits, not
+only this floor's own bytes).
+
+**The seal's byte layout (rounds S1/K1).** A sealed payload carries
+its own 16-byte header in front of the law's stream, so a reader
+can tell sealed from plain without any band word:
 
 | offset | bytes | meaning |
 |---|---|---|
-| 0..7 | `RXFLZ4__` | the payload seal's magic (8 bytes, ASCII, underscores pad) |
+| 0..7 | `RXFLZ4__` or `RXFDFLT_` | the payload seal's magic (8 bytes, ASCII, underscore pads) — the magic names the law |
 | 8..15 | `original_len` | the plain payload's length, u64 little endian |
-| 16.. | the LZ4 block stream | `compress.pack`'s output (itself sealed `lz40` — the law named twice: the payload shape outside, the compression law inside) |
+| 16.. | the law's stream | LZ4: `compress.pack`'s block stream (itself sealed `lz40` — the law named twice: the payload shape outside, the compression law inside). DEFLATE: the raw RFC 1951 stream, no wrapper — the magic outside IS the stream's name |
 
-The reader's law: the magic matches → the payload is sealed —
-unpack the stream behind the header and check the answer against
-`original_len`; no match → a **plain payload**, the bytes stand as
-they are (the seal is opt-in — an image may carry plain and sealed
-payloads side by side). A sealed payload whose length word lies is
-refused. `tools/viewer/build_sample.py --lz4` ships a sample band
-whose Source and Header payloads ride sealed (the viewer shows
-them as bytes this round; unpacking for display is a follow-up).
+The reader's law: a magic matches → the payload is sealed — open
+the stream behind the header through the law's door and check the
+answer against `original_len`; no match → a **plain payload**, the
+bytes stand as they are (the seal is opt-in — an image may carry
+plain and sealed payloads side by side). A sealed payload whose
+length word lies is refused. `tools/viewer/build_sample.py` ships
+a sample band whose Source and Header payloads ride sealed under
+DEFLATE — the default, no flag (`--lz4` names the round-S1 law);
+the viewer unseals both magics for display.
 
 ## The async runner
 

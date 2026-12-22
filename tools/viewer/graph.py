@@ -560,9 +560,9 @@ def hex_dump(data: bytes, base: int, limit: int = 4096) -> list[dict]:
 def _pairs_len_of(lay: dict) -> int:
     """The bytes the pair lists take (the count-produced room)."""
     total = 0
-    for (k, bit), (_fam, _field, width) in PAIR_LISTS.items():
+    for (k, bit), (_fam, _field, _width, per_pair) in PAIR_LISTS.items():
         if (k, bit) in lay["pair_counts"]:
-            total += lay["pair_counts"][(k, bit)] * width
+            total += lay["pair_counts"][(k, bit)] * _width * per_pair
     return total
 
 
@@ -1034,9 +1034,10 @@ class BandFile:
         # the name bytes
         n0, n1 = obj["regions"]["name"]
         out["name_bytes"] = bytes(buf[off + n0 : off + n1]).hex() if obj["name_len"] else None
-        # the payload hex dump — a sealed payload (the S1 law: the
-        # RXFLZ4__ magic + the original length) shows its UNSEALED
-        # text and a chip; a plain payload reads as before
+        # the payload hex dump — a sealed payload (the seal law: a
+        # magic that names the compression law + the original
+        # length) shows its UNSEALED text and a chip naming the
+        # law; a plain payload reads as before
         p0, p1 = obj["regions"]["payload"]
         payload = bytes(buf[off + p0 : off + p1])
         out["payload_hex"] = payload.hex() if obj["payload_len"] <= 8192 else None
@@ -1044,8 +1045,10 @@ class BandFile:
         out["sealed"] = None
         orig = unseal(payload)
         if orig is not None:
+            law = "deflate" if payload[:8] == b"RXFDFLT_" else "lz4"
             out["sealed"] = {"original_len": sealed_len(payload),
-                             "sealed_len": obj["payload_len"]}
+                             "sealed_len": obj["payload_len"],
+                             "law": law}
             payload = orig
         try:
             text = payload.decode("utf-8")
