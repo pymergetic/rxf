@@ -4,4 +4,5 @@
 :hidden:
 
 architecture/index
+api/index
 ```

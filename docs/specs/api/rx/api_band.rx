@@ -1,0 +1,21 @@
+"""The band: one byte range, every object in it."""
+
+from pymergetic.rxf.types.uint import u16, u32
+
+u32 MAGIC = 0x62306678
+"""The stamp of a band, little endian."""
+
+## A band is self-describing: a reader that knows the object format
+## walks it from the start and tells what every stretch of bytes is.
+## The root object stands at offset 0 and carries the world words.
+
+struct Root:
+    """The first object of a band."""
+    u32 border_weight
+    u32 world_offset
+    u32 world_mint
+    u32 world_size
+
+def u32 magic_word() recursion none:
+    """The stamp the open door compares."""
+    return MAGIC

@@ -1,0 +1,21 @@
+"""The flow: compose, run, and the round trip of the language."""
+
+from pymergetic.rxf.types.uint import u16, u32
+
+u16 SLOT_WORD_ADD = 0
+"""The operator slot of word.add."""
+
+## A composed function has no binary and no stack: its body is
+## call steps in the payload of its Impl, and the runner walks
+## them one step at a time. The lower door lays the steps from
+## .rx text; the print door writes them back, canonical.
+
+struct Step:
+    """One record of the stream: call, branch, jump or return."""
+    u16 kind
+    u16 target
+    u16 argc
+
+def u32 double(u32 v) recursion none:
+    """The example of a composed function body."""
+    return v + v

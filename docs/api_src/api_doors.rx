@@ -1,0 +1,20 @@
+"""The object doors: read and write the words of one object."""
+
+from pymergetic.rxf.types.uint import u16, u32
+
+u32 CAPS_IDENTITY_ME = 1
+"""The bit that switches the identity.me word on."""
+
+## The core doors speak in caps bits: a word is named by the byte
+## it rides and the bit in it, and the place follows from the caps
+## alone — never cached, derived every time.
+
+struct Header:
+    """The gate, the extension, the caps of an object."""
+    u32 gate
+    u32 ncaps
+    u32 nexts
+
+def u32 read_word(u32 off, u32 caps_k, u32 bit) recursion none:
+    """The word the caps bit switches on."""
+    return off + caps_k + bit

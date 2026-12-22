@@ -1,0 +1,446 @@
+# The `compiler` cluster
+
+pymergetic.rxf.intrinsic.compiler — the C face of the compiler. The cluster
+(docs/specs/architecture/intrinsics.md — The compiler): compile, lex, parse, emit. The
+compiler is code.md's compiler-as-intrinsic: it reads sources and writes new binaries.
+Its parts are jobs of their own — the floor offers its stages as Faces so upgrades
+re-point one at a time. This header is the package face: the shared shapes — the token
+of the lexer, the tree and the statements of the parser — nothing here compiles into a
+unit of its own. The language is the snippet C of the floor (intrinsics.md — The
+canonical accessors: no libc, no builtins). Round 3 adds the call (code.md — the alias
+table: the unit calls slots, never ids; every distinct callee name gets one slot, the
+CALL nodes carry the slot index, the Impl's code.alias.count pairs (slot, Impl id) name
+the targets — the binary holds only slot numbers) and the logic words a door body
+speaks: && || ! over the comparisons, / % and the unary minus. Round 2 carried the
+subset a real door body needs: uint64_t copy(uint64_t dst, uint64_t src, uint64_t n) {
+uint64_t i = 0; while (i < n) { dst[i] = src[i]; i = i + 1; } return n; } — local
+variables with assignment, while and if/else over the comparisons (== != < > <= >=),
+byte loads and stores through `name[expr]` (a pointer is a u64), the arithmetic of
+round 1 (+ - *) over parameters, locals and numbers, and return with or without a
+value. Round 10 grows the subset to the struct shape of the real door bodies (see the
+NODE_MEMBER law below for the honesty cut): typedef-name locals, member reads, the cast
+to a door type and the bare call statement. Later rounds grow the subset further; the
+emit for x86_64 is real machine code, aarch64 and wasm32 are the cross-emit rounds to
+come. Naming (docs/specs/architecture/module-layout.md): the file is the path — every
+name below carries the prefix of this folder.
+
+## `pymergetic_rxf_intrinsic_compiler_token_t`
+
+| member | says |
+|---|---|
+| `kind` | TOKEN_*: what it is |
+| `text` | the spelling |
+| `len` | the spelling length |
+| `value` | TOKEN_NUMBER: the value |
+
+## `pymergetic_rxf_intrinsic_compiler_node_t`
+
+the expression node: `param` doubles as the base slot index of an INDEX_* node and the
+SLOT index of a CALL node; `number` is the value of a NUMBER node. A CALL's children
+are its argument expressions (post-order, left to right), its right the count.
+
+| member | says |
+|---|---|
+| `kind` | NODE_*: what it is |
+| `param` | NODE_PARAM / INDEX_*: the slot index |
+| `number` | NODE_NUMBER: the value |
+| `left` | the left child, NODE_NONE when a leaf |
+| `right` | the right child, NODE_NONE when a leaf |
+
+## `pymergetic_rxf_intrinsic_compiler_stmt_t`
+
+the statement: what it says, with the expression roots and block ranges it needs. A
+range [start, end) names statements of the same function array; an empty else is start
+== end.
+
+| member | says |
+|---|---|
+| `kind` | STMT_*: what it is |
+| `expr` | the main expression root (cond/init/rhs/return/index) |
+| `expr2` | STMT_STORE: the value expression root |
+| `local` | DECL/ASSIGN: the local slot |
+| `base_local` | STORE/INDEX: the base slot (a param or a local) |
+| `base_is_param` | STORE: 1 when the base names a parameter |
+| `body_start` | WHILE: the body; IF: the then branch |
+| `body_end` | — |
+| `else_start` | IF: the else branch (== else_end when none) |
+| `else_end` | — |
+
+## `pymergetic_rxf_intrinsic_compiler_function_t`
+
+| member | says |
+|---|---|
+| `name` | the function name |
+| `nparams` | how many parameters |
+| `params` | — |
+| `nlocals` | how many local slots |
+| `locals` | — |
+| `sum` | — |
+| `local_rooms` | — |
+| `local_types` | — |
+| `nstmts` | how many statements |
+| `stmts` | — |
+| `nnodes` | how many tree nodes |
+| `nodes` | — |
+| `slot` | — |
+| `ncalls` | how many slots the unit calls |
+| `calls` | — |
+| `here` | — |
+| `nargs_all` | how many arg roots the table holds |
+| `call_args` | — |
+| `define` | — |
+| `index` | — |
+| `nmembers` | how many distinct field names the tree read |
+| `members` | — |
+
+## The constants of `pymergetic.rxf.intrinsic.compiler`
+
+| constant | value | says |
+|---|---|---|
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_END` | `0u` | the text is over |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_IDENT` | `1u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_NUMBER` | `2u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_PUNCT` | `3u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_KEYWORD` | `4u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX` | `64u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS` | `6u` | the SysV argument registers |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_LOCALS` | `64u` | round 8: the seat's validation walk |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_NODES` | `512u` | round 8: the seat's validation walk |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_STMTS` | `128u` | round 8: the seat carries 50+ statements |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_CALLS` | `8u` | the unit calls at most this many slots |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_MEMBERS` | `32u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE` | `0xFFFFu` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_NONE` | `0xFFFFu` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NUMBER` | `0u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_PARAM` | `1u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADD` | `2u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_SUB` | `3u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MUL` | `4u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LT` | `5u` | a < b |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_GT` | `6u` | a > b |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LE` | `7u` | a <= b |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_GE` | `8u` | a >= b |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_EQ` | `9u` | a == b |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NE` | `10u` | a != b |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_INDEX_PARAM` | `11u` | param[expr]: a byte load |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_INDEX_LOCAL` | `12u` | local[expr]: a byte load |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_CALL` | `13u` | name(args): a slot call |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_AND` | `14u` | a && b |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_OR` | `15u` | a || b |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NOT` | `16u` | !a |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_DIV` | `17u` | a / b |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MOD` | `18u` | a % b |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NEG` | `19u` | -a |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADDR` | `20u` | &param or &local |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_DEREF` | `21u` | *param or *local: a u64 load |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MEMBER` | `22u` | slot.field: a value read |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_DECL` | `0u` | uint64_t x = e; |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_ASSIGN` | `1u` | x = e; |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_STORE` | `2u` | x[e] = v; — a byte store |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE` | `3u` | while (e) block |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF` | `4u` | if (e) block (else block)? |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_RETURN` | `5u` | return e?; |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_PSTORE` | `6u` | *IDENT = expr; |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_EXPR` | `7u` | expr; — the answer dropped |
+
+## `pymergetic.rxf.intrinsic.compiler.compile`
+
+pymergetic.rxf.intrinsic.compiler.compile — the one-shot: sources + include list of an
+Impl → binaries for arch ids. The job (docs/specs/architecture/intrinsics.md — The
+compiler; docs/specs/architecture/code.md — Compiler): the compiler takes one
+architecture id, resolves that id to the arch object, reads the name of that object,
+and builds the Binary for that name (code.md: in the seed, id 40 is x86_64). On the
+band alone: read the function Impl's code.source.text, lex, parse, emit, lay the
+Binary, write the code.binary.count pair on the Impl. Round 1 carries the band-side
+half: the source sits in a Source object's payload, the Binary lands on fresh space
+(band.write), the pair rewrites under the caller's lock. Naming
+(docs/specs/architecture/module-layout.md): the file is the path — every name below
+carries the prefix of this folder.
+
+The law: {doc}`../architecture/code`, {doc}`../architecture/intrinsics`,
+{doc}`../architecture/module-layout`.
+
+### `pymergetic_rxf_intrinsic_compiler_compile`
+
+```c
+int pymergetic_rxf_intrinsic_compiler_compile(uint8_t *band, size_t band_len, size_t *io_frontier, uint64_t arch_id, const uint8_t *text, size_t text_len, pymergetic_rxf_intrinsic_compiler_compiled_t *out)
+```
+
+Compile the unit text for an arch and lay the Binary onto the band: lex + parse + emit
++ make (the Binary object: identity, code words, the PIC payload) + write. The arch id
+resolves to its name through the alloc pairs (the arch object's name, as code.md shows:
+id 40 → x86_64). The band must carry the arch tree under pymergetic.rxf.arch for the
+resolution; the mint/bag/index upkeep is the caller's (the test wires it the writer's
+way). Round 1: the arch id must be one the emitter knows (x86_64) and the arch name is
+not yet required — the Binary stores the id in code.binary.arch (code.md: "The Binary
+stores the same id in code.binary.arch"). Returns 0 on success; -1 when the text does
+not parse, the arch is not known, or the band lacks the room.
+
+**Refusals.** Returns 0 on success; -1 when the text does not parse, the arch is not
+known, or the band lacks the room.
+
+### `pymergetic_rxf_intrinsic_compiler_compiled_t`
+
+the compile answers: where the Binary landed and its entry
+
+| member | says |
+|---|---|
+| `binary_off` | where band.write laid the Binary |
+| `binary_id` | the id minted for it |
+| `entry` | code.binary.entry of the Binary |
+| `code_len` | how many PIC bytes the payload holds |
+
+**C++** — `pymergetic::rxf::intrinsic::compiler::compile`:
+
+```cpp
+static inline int compile(uint8_t *band, size_t band_len, size_t &frontier, uint64_t arch_id, const uint8_t *text, size_t text_len, compiled_t &out)
+```
+
+**Python** — `from pymergetic.rxf.intrinsic.compiler import compile`.
+
+## `pymergetic.rxf.intrinsic.compiler.emit`
+
+pymergetic.rxf.intrinsic.compiler.emit — the tree to PIC bytes for one arch. The job
+(docs/specs/architecture/intrinsics.md — The compiler): the third stage. The Binary
+stores PIC bytes (docs/specs/architecture/code.md — Binary: "The bytes hold no absolute
+address... Moving the object in the band leaves the bytes unchanged"). Round 1 emits
+x86_64 machine code through the SysV calling convention (the first 6 arguments in rdi,
+rsi, rdx, rcx, r8, r9, the answer in rax); aarch64 and wasm32 are the cross-emit rounds
+to come. The entry is a relative offset into the payload (code.binary.entry), so the
+bytes run wherever the object sits. Naming (docs/specs/architecture/module-layout.md):
+the file is the path — every name below carries the prefix of this folder.
+
+The law: {doc}`../architecture/code`, {doc}`../architecture/intrinsics`,
+{doc}`../architecture/module-layout`.
+
+### `pymergetic_rxf_intrinsic_compiler_emit`
+
+```c
+int pymergetic_rxf_intrinsic_compiler_emit(uint64_t arch_id, const pymergetic_rxf_intrinsic_compiler_function_t *fn, pymergetic_rxf_intrinsic_compiler_bridge_t bridge, const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len, const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len, pymergetic_rxf_intrinsic_compiler_emitted_t *out)
+```
+
+Emit the function for an arch. The bridge carries the calls: every CALL loads its slot
+and the arguments and enters the bridge; the bridge answers the callee's result. A NULL
+bridge refuses a unit that calls. members/members_len register the field offsets of the
+unit's struct values (NULL refuses a member-reading unit — round 10's default stays).
+Returns 0 on success; -1 when the arch is not one the emitter knows, a call has no
+bridge, a member has no registered offset, or the tree does not fit the buffer. out
+answers the bytes and the slot count (the alias table the caller writes on the Impl).
+
+**Refusals.** Returns 0 on success; -1 when the arch is not one the emitter knows, a
+call has no bridge, a member has no registered offset, or the tree does not fit the
+buffer.
+
+### `pymergetic_rxf_intrinsic_compiler_emitted_t`
+
+the emit buffer: the PIC bytes and where the entry sits. The slot count names how many
+distinct callees the unit calls — the caller writes the alias table (code.alias.count
+pairs of slot number and Impl id) on the Impl; the binary holds only the slot numbers
+(code.md — the alias table).
+
+| member | says |
+|---|---|
+| `room` | — |
+| `code` | — |
+| `code_len` | how many bytes were emitted |
+| `entry` | the entry offset into the payload (code.binary.entry) |
+| `nslots` | how many slots the unit calls |
+
+### `pymergetic_rxf_intrinsic_compiler_bridge_t`
+
+the call bridge of the host seats: the emitted CALL loads the slot number into rdi and
+the arguments into the SysV registers and jumps here — the bridge (the test's
+dispatcher) resolves the slot through the alias table and jumps to the target's entry.
+The firmware seat resolves through the band itself (core.call's law); the bridge is the
+host proof of the same law: the binary holds no address, only the slot.
+
+```c
+typedef uint64_t(*pymergetic_rxf_intrinsic_compiler_bridge_t)(uint64_t slot, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6)
+```
+
+### `pymergetic_rxf_intrinsic_compiler_member_t`
+
+A member-offset registration: the caller names where a field sits (round 12b — the
+layout-aware emit). The unit text keeps slot.field symbolic (round 10's law); the
+Binary law forbids baking a guess, so the offset must be REGISTERED by the caller — the
+seed/self-build reads the layout the way the header walk spells it, the host tests
+register the struct's truth.
+
+| member | says |
+|---|---|
+| `name` | the field's spelling (the member table's) |
+| `offset` | the byte offset inside the struct value |
+
+### `pymergetic_rxf_intrinsic_compiler_type_t`
+
+A type-size registration (round 12c — the room round): the caller names each typedef's
+SIZE. A struct local reserves its type's room in the frame (a plain value local holds
+8); the member offsets then read inside the local's OWN room — the slot-width boundary
+of round 12b dissolves: the frame grows to the struct's honest size. The offsets are
+relative to the local's room start.
+
+| member | says |
+|---|---|
+| `name` | the typedef's spelling (the local_types table's) |
+| `size` | the struct's size in bytes (8-aligned) |
+
+### The constants of `pymergetic.rxf.intrinsic.compiler.emit`
+
+| constant | value | says |
+|---|---|---|
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64` | `40u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64` | `41u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32` | `42u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_WASM_NAME` | `'f'` | — |
+
+**C++** — `pymergetic::rxf::intrinsic::compiler::emit`:
+
+```cpp
+static inline int emit(uint64_t arch_id, const function_t &fn, emitted_t &out)
+```
+
+**Python** — `from pymergetic.rxf.intrinsic.compiler import arch_aarch64, arch_wasm32,
+arch_x86_64, emit`.
+
+## `pymergetic.rxf.intrinsic.compiler.lex`
+
+pymergetic.rxf.intrinsic.compiler.lex — text to tokens. The job
+(docs/specs/architecture/intrinsics.md — The compiler): the first stage. Streaming law
+(intrinsics.md — Streaming): a cursor in, a token at a time — nothing slurps the whole
+input. The lexer is a helper of the parse door and a Face of its own (upgrades re-point
+one stage at a time). Naming (docs/specs/architecture/module-layout.md): the file is
+the path — every name below carries the prefix of this folder.
+
+The law: {doc}`../architecture/intrinsics`, {doc}`../architecture/module-layout`.
+
+### `pymergetic_rxf_intrinsic_compiler_lex`
+
+```c
+int pymergetic_rxf_intrinsic_compiler_lex(pymergetic_rxf_intrinsic_compiler_lex_t *cursor, pymergetic_rxf_intrinsic_compiler_token_t *out)
+```
+
+Read the next token. Returns 0 on success; -1 on a malformed spelling (a token longer
+than TOKEN_MAX). TOKEN_END answers the end of the text.
+
+**Refusals.** Returns 0 on success; -1 on a malformed spelling (a token longer than
+TOKEN_MAX).
+
+### `pymergetic_rxf_intrinsic_compiler_lex_t`
+
+The lex cursor: where the read stands. Start at pos 0; each step answers one token and
+moves on.
+
+| member | says |
+|---|---|
+| `text` | the source text |
+| `text_len` | — |
+| `pos` | the read cursor |
+
+**C++** — `pymergetic::rxf::intrinsic::compiler::lex`:
+
+```cpp
+static inline int lex(lex_t &cursor, token_t &out)
+```
+
+**Python** — the binding of this package carries no name of this leaf.
+
+## `pymergetic.rxf.intrinsic.compiler.link`
+
+pymergetic.rxf.intrinsic.compiler.link — write the code Impl of a function: the source
+object, the alias table, the binary pairs — the floor's own face on the band. The job
+(docs/specs/architecture/code.md — Compiler, the program flow): "Write the Source and
+Header objects, code.source.text on the Impl. For each architecture: write the Binary,
+write the code.binary.count pair." The Impl's words (object/caps/code.md — a function
+Impl of init): type.face, type.impl, both inherit counters,
+version.impl.prev/next/bind, code.source.text → Source, code.alias.count → N pairs of
+(slot, Impl id), code.binary.count → N pairs of (arch id, binary id) The pair lists
+ride after the last word in bit order (bit-map.md): the include ids, then the binary
+pairs, then the alias pairs. Round 4 carries the source + alias + binary triple
+(include lists are a later round — the headers ride the same law when the floor
+compiles its own units). The bridge law (round 3): the emitted CALLs hold only slot
+numbers. The alias table maps slots to Impls; link writes the pairs so the band-side
+caller resolves them — code.md's "the unit calls slot 0, 1, 2 …" made traceable on the
+band. Naming (docs/specs/architecture/module-layout.md): the file is the path — every
+name below carries the prefix of this folder.
+
+The law: {doc}`../architecture/code`, {doc}`../architecture/module-layout`.
+
+### `pymergetic_rxf_intrinsic_compiler_link`
+
+```c
+int pymergetic_rxf_intrinsic_compiler_link(uint8_t *band, size_t band_len, size_t *io_frontier, uint64_t arch_id, const uint8_t *text, size_t text_len, const uint64_t *alias_impls, unsigned nalias, pymergetic_rxf_intrinsic_compiler_bridge_t bridge, pymergetic_rxf_intrinsic_compiler_linked_t *out)
+```
+
+Link one function: parse + emit the unit text, write the Source object (the text as
+payload), the Impl (identity, both inherit counters, version.impl.prev/next/bind
+self-closed, code.source.text → the Source, the alias pairs from the parse's call
+table, code.binary.arch/entry/use.count, the binary pair (arch id, binary id) after the
+last word in bit order), and the Binary object (the PIC payload). Everything lands on
+fresh space; the index pairs for the three objects ride the root's table (the same law
+as edition.make). alias_impls: for every slot the parse named (in slot order), the Impl
+id the slot points at — code.md's alias table: every slot names exactly one Impl.
+nalias must equal the parse's call count; 0 slots need no array. The
+version.impl.prev/next words self-close (round 4: the edition ring insert is
+edition.make's job when the Face already stands; link's Impl is the FIRST edition —
+prev/next point at itself until the ring hangs it). Returns 0 on success; -1 when the
+text does not parse, the arch is not known, a slot has no Impl, or the band lacks room.
+
+**Refusals.** Returns 0 on success; -1 when the text does not parse, the arch is not
+known, a slot has no Impl, or the band lacks room.
+
+### `pymergetic_rxf_intrinsic_compiler_linked_t`
+
+the link answers: the Impl, the Source, the Binary
+
+| member | says |
+|---|---|
+| `impl_id` | the Impl link wrote |
+| `impl_off` | where it landed |
+| `source_id` | the Source object |
+| `source_off` | where it landed |
+| `binary_id` | the Binary object |
+| `binary_off` | where it landed |
+| `entry` | code.binary.entry |
+| `code_len` | the PIC bytes in the Binary's payload |
+| `nslots` | the alias table's size (slot -> impl id) |
+
+**C++** — `pymergetic::rxf::intrinsic::compiler::link`:
+
+```cpp
+static inline int link(uint8_t *band, size_t band_len, size_t &frontier, uint64_t arch_id, const uint8_t *text, size_t text_len, const uint64_t *alias_impls, unsigned nalias, bridge_t bridge, linked_t &out)
+```
+
+**Python** — the binding of this package carries no name of this leaf.
+
+## `pymergetic.rxf.intrinsic.compiler.parse`
+
+pymergetic.rxf.intrinsic.compiler.parse — tokens to the tree of the unit. The job
+(docs/specs/architecture/intrinsics.md — The compiler): the second stage. The tree of
+round 1 is one function of the subset (the package face names its shape): parameters, a
+return expression of + - * over parameters and numbers. Streaming law: a small stack —
+the parser refuses what does not fit (MAX_NODES), it never slurps. Naming
+(docs/specs/architecture/module-layout.md): the file is the path — every name below
+carries the prefix of this folder.
+
+The law: {doc}`../architecture/intrinsics`, {doc}`../architecture/module-layout`.
+
+### `pymergetic_rxf_intrinsic_compiler_parse`
+
+```c
+int pymergetic_rxf_intrinsic_compiler_parse(const uint8_t *text, size_t text_len, pymergetic_rxf_intrinsic_compiler_function_t *out)
+```
+
+Parse one function of the subset out of the text: uint64_t name(uint64_t a, uint64_t b)
+{ return a + b * 2; } Returns 0 on success; -1 on a syntax error or when the tree does
+not fit. out answers the function: name, parameters, the expression tree.
+
+**Refusals.** Returns 0 on success; -1 on a syntax error or when the tree does not fit.
+
+**C++** — `pymergetic::rxf::intrinsic::compiler::parse`:
+
+```cpp
+static inline int parse(const uint8_t *text, size_t text_len, function_t &out)
+```
+
+**Python** — `from pymergetic.rxf.intrinsic.compiler import parse`.
+
