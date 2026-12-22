@@ -71,7 +71,7 @@ class RxLexer(RegexLexer):
             (r"[A-Za-z_]\w*", Name),
             (r"->", Operator),
             (r"<<|>>|[-+*/%&|^~<>=!]=?", Operator),
-            (r"[:,.]", Punctuation),
+            (r"[:,.()\[\]{}]", Punctuation),
             (r"\s+", Whitespace),
         ],
         "docstring": [
