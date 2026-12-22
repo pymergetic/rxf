@@ -66,11 +66,18 @@ The law of the look:
 - **Recursion is an error unless declared** (`recursion none | tail | N |
   unbounded`); the graph of the body derives what a call costs.
 - **Comments are one hash away from objects**: `#` is presentation, `##`
-  is a note object. `# …` vanishes in the round trip — like layout and
-  whitespace, presentation the printer never writes back. `## …` lowers
+  is a note object, `### … ###` is a **block note**. `# …` vanishes in
+  the round trip — like layout and whitespace, presentation the
+  printer never writes back. `## …` lowers
   to a **note** object: a child of the node whose block holds the line,
   unnamed, its text the payload, its place in the parent's bag the
-  place it prints back to. A note survives the round trip byte for
+  place it prints back to. `### <first line>` opens a block and a line
+  of only `###` closes it: the block lowers to **one** note object whose
+  payload is the trimmed block text (leading/trailing blank lines drop;
+  the content's relative indentation stays as written; a `##` line
+  inside an open block is content — blocks never nest). The canonical
+  print form: opener, content verbatim, closer `###`. A note survives
+  the round trip byte for
   byte; a hash comment does not survive at all. Docstrings are the
   third kind: `"""…"""` lowers to a **doc** object (below), one per
   node.
@@ -204,6 +211,7 @@ the same way, but only the band it lands in is authoritative.
 | the file | a **module** node in the tree (no `module` line — the place is the path) |
 | the docstring | a **doc** object under the module |
 | a `## …` line | a **note** object under the node whose block holds the line |
+| a `### … ###` block | one **note** object: the trimmed block text is the payload (the round-trip law holds on the objects) |
 | a `# …` line | nothing — presentation, like layout and whitespace |
 | `import` / `from` | an **import** object per name, *referring* to the node it names — never a copy |
 | `u16 MTU = 1500` | a named value object under the module, immutable |
@@ -223,6 +231,16 @@ the same way, but only the band it lands in is authoritative.
 | enum members | **value objects** under the enum's Face: the member's payload word is its number (language.md's naming law — `Dir.upstream` resolves to the member object) |
 | `refuse TooLong` | the status word into the status object; the stream ends refused |
 | `Option<Packet>` | an instantiated type object — same arguments, same object |
+| `class Echo:` | a type **Face** + its first **Impl** (layout.width + the field pairs) whose **type.face names the class catalog Face** (`pymergetic.rxf.types.class` — what an object IS); the fields carry markers and defaults (`default.<field>` value objects under the Impl hold the declared words) |
+| a class field `static u32 created = 0` | a **field object** with `layout.marker` (const 1 / static 2 / weak 4) and the default word; a class/struct-typed field is a **reference** (an id word of 8 bytes) |
+| a nested `class Stats:` | a type Face under the OUTER class's Impl (the tree law: a nested definition is a node) |
+| a method `def swap(Echo self, Packet p):` | a function Face under the class's Impl; `self` rides the argv bind like every parameter |
+| `self.method(p)` | a **call step** on the method's Face, the base as the first argv word |
+| a nested `def span(Packet q):` | a function Face under the OUTER def's Impl (a nested definition is a node, not a closure) |
+| `Packet(src, dst, 0, direction)` | the **constructor-as-make**: an instance object (the type's field defaults as the payload) + **field.set steps** writing the args at run time; a holder literal temp carries the instance's id (the reference law) |
+| `copy(p)` | a **value.copy slot call** — the shallow copy: the words copied, the refs shared |
+| `none` | the **none value object** (the empty Option): a module child auto-laid on first use |
+| `### … ###` | one **note** object: the trimmed block payload (the print form spells the opener, content, closer) |
 | `recursion none` | a named value object under the function Impl; the call graph derives the rest |
 
 The body of `swap` as steps (the {doc}`flow` word format):
@@ -376,6 +394,17 @@ carries its `layout.width` word today.
 list; a **template.instantiate** door lays the instantiated type — same
 arguments, same object. The genesis ships `none` (the empty Option).
 
+**Built (round 17).** The lowering carries the instantiation law
+itself: the first `Option<Packet>` in a type position resolves
+through the shared type resolver (scalars, module structs/classes,
+then the template route) and lays the instantiated type — a Face
+named by the argument types (`option<packet>`, the lowercase
+spelling) whose Impl carries the parameter type's Face id in
+`layout.ref.face`; the second use finds the SAME object (the
+spelling table pins it — same arguments, same object). The import
+resolves against the band's templates tree (the naming law: the
+text's CamelCase Option walks the band's lowercase `option`).
+
 ### 4. The operator doors
 
 **Built (round 15).** One intrinsic per operator (the fn dialect's
@@ -403,8 +432,8 @@ unchanged.
 |---|---|
 | `flow.lex` | the door exists as an intrinsic (stage 5) |
 | `flow.parse` | the door exists as an intrinsic (stage 5) — the tree: modules, types, fields, defs, statements |
-| `flow.lower` | **built (round 16 — the full tour)** — `intrinsic/flow/lower.{c,h}`: the text to objects, the whole tour vocabulary of `docs/samples/echo.rx` — the multi-line docstrings (embedded blank lines included), the notes, the referring imports, the named consts, the **enum** (a type Face + its Impl, the members as value objects under it), the struct (Face + Impl with `layout.width` + the field pairs + the field objects), the defs (Face + Impl whose payload IS the step stream; frame objects under the Impl; the operator slots carry the field/word calls; the param frames carry `layout.ref.face` typing them; an undeclared refusal word auto-lays as a named value object), **the elif chain** (nested branch steps with then/else indices), **the while loop** (the exit IS a branch back — a JUMP closes the cycle; no new step kind), the numbers (decimal and 0x-hex literals as translator value objects), the arithmetic folds with C precedence and parens, the composed **calls** (the live bind; `recursion tail` rides the continuation), the bare **`Fn<SIG> NAME = def` binding** (a value object whose payload names the def's Face — never an instantiation), and the double member paths (`self.stats.seen` — a field.get chain). The constructs outside the tour still refuse with the word that names them: class, template instantiation (`Fn<>`/`Option<>` in a type position), the constructor call and the copy builtin (the instance-allocation shapes), an unresolved import (the net.slip law: the import IS the version requirement) |
-| `flow.print` | **built (round 16 — the mirror)** — `intrinsic/flow/print.{c,h}`: the objects back to text, the same constructs, the same order, ONE canonical form (print.h names it: 4-space indents, one blank line between top-level constructs, bag order). The round trip is proven on the objects — `lower(print(O)) == O` — and the printer is idempotent on its own output (byte-exact, the printer versus itself); the printed text is the canonical spelling of the tour, equivalent never byte-identical to the hand-written form. Round 16 adds the mirrors: the while line, the elif chain (reconstructed from the else indices), the enum block, the Fn binding's SIG, the param types through the frame pins, the parenthesized folds (the grouping the stream's shapes carry) and the DECL types (the frame's `layout.ref.face`) |
+| `flow.lower` | **built (round 17 — the full tour, no cuts)** — `intrinsic/flow/lower.{c,h}`: the text to objects, the whole tour vocabulary of `docs/samples/echo.rx` — the multi-line docstrings (embedded blank lines included), the notes, the referring imports, the named consts, the **enum** (a type Face + its Impl, the members as value objects under it), the struct (Face + Impl with `layout.width` + the field pairs + the field objects), the defs (Face + Impl whose payload IS the step stream; frame objects under the Impl; the operator slots carry the field/word calls; the param frames carry `layout.ref.face` typing them; an undeclared refusal word auto-lays as a named value object), **the elif chain** (nested branch steps with then/else indices), **the while loop** (the exit IS a branch back — a JUMP closes the cycle; no new step kind), the numbers (decimal and 0x-hex literals as translator value objects), the arithmetic folds with C precedence and parens, the composed **calls** (the live bind; `recursion tail` rides the continuation), the bare **`Fn<SIG> NAME = def` binding** (a value object whose payload names the def's Face — never an instantiation), and the double member paths (`self.stats.seen` — a field.get chain). The constructs outside the tour still refuse with the word that names them: class, template instantiation (`Fn<>`/`Option<>` in a type position), the constructor call and the copy builtin (the instance-allocation shapes), an unresolved import (the net.slip law: the import IS the version requirement) | ROUND 17 adds: the **class** (a type Face + Impl whose type.face pins the class catalog; markers; defaults; the nested class; methods with self on the argv), the **template instantiation** (the shared type resolver lays option<packet> — same arguments, same object), the **constructor call** (the instance-as-defaults + run-time field.sets), the **copy builtin** (value.copy — shallow), the **method call** (self.method(args)), the **nested def** (a Face under the outer def's Impl), the **none literal**, the **expression statement**, and the **block note** (### … ###, the trimmed payload)
+| `flow.print` | **built (round 17 — the mirror)** — `intrinsic/flow/print.{c,h}`: the objects back to text, the same constructs, the same order, ONE canonical form (print.h names it: 4-space indents, one blank line between top-level constructs, bag order). The round trip is proven on the objects — `lower(print(O)) == O` — and the printer is idempotent on its own output (byte-exact, the printer versus itself); the printed text is the canonical spelling of the tour, equivalent never byte-identical to the hand-written form. Round 16 adds the mirrors: the while line, the elif chain (reconstructed from the else indices), the enum block, the Fn binding's SIG, the param types through the frame pins, the parenthesized folds (the grouping the stream's shapes carry) and the DECL types (the frame's `layout.ref.face`) | Round 17 adds the mirrors: the class block (the markers, the defaults, the nested class and methods inside), the ctor call spelling, the copy builtin, the none value, the enum member path, the block note's opener/content/closer
 | `compose.make` | exists ({doc}`flow` — the doors) |
 | `flow.run` | exists — the proof runner (the live bind: round 12) |
 
@@ -470,4 +499,12 @@ versioning the band has, and the language inherits it.
 3. Belt basics (capacity, full/empty ends, the named unit of intent) —
    a later block.
 4. Operators and literals beyond the u64 words; strings and arrays as
-   first-class objects.
+   first-class objects. Round 17's honest cut: the tour's arithmetic is
+   u64 — the string and array **literals** (a bytes-like value object
+   whose payload IS the bytes; an array of T-shaped words whose width
+   comes from T's `layout.width`) and the operators on them stay out;
+   the door refuses an operator on a non-word with the word that names
+   it. The payload-shape decision is settled in lower.h (a value object
+   with the payload = the bytes, type.face = the string Face of the
+   seed's catalog — id 16); the implementation is the round-18
+   selfhost's baseline.

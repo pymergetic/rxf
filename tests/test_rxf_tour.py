@@ -1,31 +1,31 @@
-"""flow.lower/flow.print — the FULL TOUR (round 16): every construct
-echo.rx names lowers, runs and prints — the driver-fed equivalent
-of docs/samples/echo.rx.
+"""flow.lower/flow.print — the FULL TOUR (round 17): every construct
+echo.rx names lowers, runs and prints — the COMPLETE
+docs/samples/echo.rx, no driver cuts.
 
-THE DRIVER FEED (lower.h — the tour's honest cut): the sample's
-still-refused constructs strip from the driver's feed, every other
-line VERBATIM: the Option import (template instantiation), the
-net.slip import (the unresolved-import law: the import IS the
-version requirement — the band without the module refuses; the
-driver skips the line, no stub band module was added), the class
-Echo block (class), and make/duplicate (the constructor call and
-the copy builtin — the instance-allocation shapes are the later
-rounds' constructs). The constructs this round BUILDS: the
-multi-line module docstring, the enum (Dir — members as value
-objects under the enum's Face), the numbers in conditions and as
-return values (hex literals), the elif chain, the while loop (the
-branch back), the bare Fn<> binding, the double member paths, the
-tail-recursive call (the live bind), and the arithmetic folds.
+ROUND 17 GREW THE SUBSET (lower.h's laws): the class block (the
+markers const/static/weak, the field defaults, the nested class
+Stats, the methods swap/handle with the nested def span), the
+template instantiation (Option<Packet> — same arguments, same
+object; lower lays the instantiated Face), the constructor call
+(Packet(src, dst, 0, direction) — the instance-as-defaults +
+run-time field.sets), the copy builtin (copy(p) — the shallow
+copy), the method call (self.swap(p) — the argv bind carries
+self), the none literal (the empty Option), and the expression
+statement. The net.slip note retired: the round-17 sample carries
+no slip line; the door still refuses an unresolved import.
 
-THE PROOFS: the tour lowers onto the band; the struct lays with
-its layout words; checksum's while loop RUNS through flow.run and
-answers the Fletcher-16 style value (2 rounds, sum1/sum2);
-flags_of's elif chain answers per branch; length_of refuses
-TooLong past the MTU; hop's tail recursion answers seen=10 for
-budget=10 — ALL WITHOUT answer_for (round 15's law: the operators
-resolve through the alias table, the calls through the live
-bind). The print mirror: the new constructs print back and the
-round-trip law holds — lower(print(O)) == O on the objects.
+THE PROOFS: the tour lowers onto the band; the class lays its
+layout words + the catalog pin; handle() RUNS on a made Echo
+instance (a Stats instance spliced into the stats field) through
+the operator doors and the live bind; make builds the Packet
+through the ctor; duplicate answers the same reference;
+checksum's while loop answers the Fletcher-16 value; flags_of's
+elif chain answers per branch; length_of refuses TooLong past the
+MTU; hop's tail recursion answers seen=10 — ALL WITHOUT
+answer_for (the operators resolve through the alias table, the
+calls through the live bind). The print mirror prints the whole
+tour back, the printed text re-lowers, and the printer is
+idempotent on its own output.
 """
 
 from __future__ import annotations
@@ -827,6 +827,198 @@ def test_the_full_tour_prints_relowers_and_stays_idempotent() -> None:
     # the printed text re-lowers
     band2, module_id2, made2 = _lower_text(printed["text"])
     assert made2["nobjects"] >= 170, "the re-lowered tour lays the family"
+
+    # the printer is idempotent on its own output
+    printed2 = fprint(band2, module_id2)
+    assert printed2 is not None and printed2["refuse"] == 0
+    assert printed2["text"] == printed["text"], "print(lower(print(O))) == print(O) as text"
+
+
+def test_the_seed_band_carries_the_op_doors() -> None:
+    """WORK ITEM D's PAYOFF (plan.md's round-15 note retired): the
+    op doors sit in the SEED tree — pymergetic.rxf.intrinsic.op
+    with the 16 door Faces, their Impls and their binaries. The
+    proof: the seed band resolves every door path through find,
+    and the tour's operator slots resolve against THE SEED ITSELF
+    (a band carrying only the seed tree + the lowering module —
+    no test-wired op cluster: the doors answer from the shipped
+    seed)."""
+    from pymergetic.rxf.intrinsic.band import save as band_save
+    from pymergetic.rxf.intrinsic.band import write as band_write
+    from pymergetic.rxf.intrinsic.core import find as core_find
+    from pymergetic.rxf.intrinsic.core import make as core_make
+    from pymergetic.rxf.intrinsic.core import word_get
+    from pymergetic.rxf.intrinsic.index import mint
+    from tests.test_rxf_seed_band import build_seed
+
+    band, _offsets = build_seed()
+    bb = bytearray(band)
+    assert band_save(bb, len(bb)) is True
+    for door in (
+        b"pymergetic.rxf.intrinsic.op",
+        b"pymergetic.rxf.intrinsic.op.word_add",
+        b"pymergetic.rxf.intrinsic.op.word_gt",
+        b"pymergetic.rxf.intrinsic.op.field_get",
+        b"pymergetic.rxf.intrinsic.op.field_set",
+        b"pymergetic.rxf.intrinsic.op.value_copy",
+    ):
+        off = core_find(bb, door)
+        assert off is not None, f"{door.decode()} resolves through the seed tree"
+
+    # THE LOWERING AGAINST THE SEED: a module node at the frozen
+    # frontier, the full tour lowers — the alias pairs resolve
+    # through the SEED's op doors (the round-15 hand wiring is
+    # GONE from this band). The freeze is band_save (the pairs
+    # law); setup's compile half is not this test's door. The
+    # TEMPLATES STUB rides the test band (the band-lays-it law —
+    # the brief's honest cut: the seed ships the op doors this
+    # round; the genesis's templates tree is the selfhost's
+    # wiring): pymergetic.rxf.templates with the option Face.
+    from pymergetic.rxf.intrinsic.core import find as cfind
+
+    bb.extend(b"\x00" * (4 * 1024 * 1024))
+    frontier = word_get(bb, 0, 6, 0x08)  # world.size: where the save froze
+    rxf_off = cfind(bb, b"pymergetic.rxf")
+    rxf_id = word_get(bb, rxf_off, 2, 0x01)
+    rxf_count = word_get(bb, rxf_off, 3, 0x02)
+
+    def lay_node(nid: int, name: bytes, parent: int, bag_head: int, impl: int = 0) -> int:
+        nonlocal frontier
+        words = [
+            (2, 0x01, nid),
+            (3, 0x04, nid),
+            (3, 0x08, nid),
+            (3, 0x10, parent),
+            (3, 0x01, bag_head),
+            (3, 0x02, 1 if bag_head else 0),
+        ]
+        if impl:
+            words += [(4, 0x01, impl), (4, 0x02, 1), (4, 0x04, impl)]
+        node = core_make({"words": words, "name": name})
+        off, frontier = band_write(bb, frontier, node)
+        return off
+
+    templates_id = mint(bb)
+    option_impl = mint(bb)
+    option_id = mint(bb)
+    templates_off = lay_node(templates_id, b"templates", rxf_id, option_id)
+    lay_node(option_id, b"option", templates_id, 0, option_impl)
+    impl_words = [
+        (2, 0x01, option_impl),
+        (3, 0x10, option_id),
+        (3, 0x40, 0),
+        (3, 0x80, 0),
+        (4, 0x08, option_impl),
+        (4, 0x10, option_impl),
+        (4, 0x20, option_id),
+    ]
+    impl_obj = core_make({"words": impl_words})
+    _, frontier = band_write(bb, frontier, impl_obj)
+    # the rings: templates splices into rxf's ITEM RING (the
+    # circular list of rxf's children — head.prev names the last
+    # child); the templates ring holds option
+    from pymergetic.rxf.intrinsic.core import word_set
+
+    head_child = word_get(bb, rxf_off, 3, 0x01)
+    head_off = lookup(bb, head_child)
+    last_child = word_get(bb, head_off, 3, 0x04)  # the ring's tail
+    last_off2 = lookup(bb, last_child)
+    assert word_set(bb, templates_off, 3, 0x04, last_child) is True
+    assert word_set(bb, templates_off, 3, 0x08, head_child) is True
+    assert word_set(bb, last_off2, 3, 0x08, templates_id) is True
+    assert word_set(bb, head_off, 3, 0x04, templates_id) is True
+    assert word_set(bb, rxf_off, 3, 0x02, rxf_count + 1) is True
+
+    tour_id = mint(bb)
+    obj = core_make(
+        {
+            "words": [
+                (2, 0x01, tour_id),
+                (3, 0x04, tour_id),
+                (3, 0x08, tour_id),
+                (3, 0x10, 0),
+                (3, 0x01, 0),
+                (3, 0x02, 0),
+            ],
+            "name": b"tour",
+        }
+    )
+    _, frontier = band_write(bb, frontier, obj)
+    assert band_save(bb, frontier), "the save names the tour module"
+    made = lower(bb, frontier, tour_id, TOUR)
+    assert made is not None, "the door answers"
+    assert made["refuse"] == 0, (
+        f"the full tour lowers against the SEED band — refuse {made['refuse']}"
+    )
+    assert made["nobjects"] >= 170, "the family lays against the seed"
+    assert band_save(bb, frontier), "the save names the lowered family"
+
+
+def test_the_block_note_lowers_prints_and_round_trips() -> None:
+    """ROUND 17 — THE BLOCK NOTE (the owner's law): `### <first
+    line>` opens the block, a lone `###` closes it; ONE note object
+    carries the TRIMMED payload (leading/trailing blank lines drop,
+    the relative indentation stays as written). The print mirror: the
+    canonical form spells the opener, the content verbatim, the
+    closer `###`; the printed text re-lowers (the round trip holds on
+    the objects) and the printer stays idempotent. Two `##` lines
+    stay TWO line notes (the existing law pins it) and a `##` inside
+    an open block is CONTENT."""
+    text = (
+        b'"""Module doc."""\n'
+        b"### First line of the block\n"
+        b"\n"
+        b"content line two\n"
+        b"   indented third\n"
+        b"\n"
+        b"### \n"
+        b"## A line note stays a line note\n"
+        b"## Second line note\n"
+    )
+    band, module_id, _made = _lower_text(text)
+
+    # the two note shapes: the block (multi-line payload) + the two
+    # line notes — three unnamed payload children beside the doc
+    moff = lookup(band, module_id)
+    payloads: list[bytes] = []
+    cur = word_get(band, moff, 3, C3_BAG_HEAD)
+    for _ in range(word_get(band, moff, 3, C3_BAG_COUNT)):
+        coff = lookup(band, cur)
+        nm = bytes_get(band, coff, bytes_name)
+        if not nm:
+            payloads.append(_payload_of(band, coff))
+        cur = word_get(band, coff, 3, C3_ITEM_NEXT)
+    block = next(p for p in payloads if b"\n" in p)
+    lines = [p for p in payloads if b"\n" not in p]
+    assert block == b"First line of the block\n\ncontent line two\n   indented third", (
+        "the trimmed payload: leading/trailing blanks drop, the indentation stays"
+    )
+    assert lines == [b"A line note stays a line note", b"Second line note"], (
+        "the ## line notes stay line notes"
+    )
+
+    # the print mirror: the canonical form
+    printed = fprint(band, module_id)
+    assert printed is not None and printed["refuse"] == 0
+    out = printed["text"].decode()
+    assert "### First line of the block\n\ncontent line two\n   indented third\n###" in out, (
+        "the block note prints: opener + content verbatim + closer"
+    )
+    assert "## A line note stays a line note" in out
+    assert "## Second line note" in out
+
+    # the round trip: the printed text re-lowers to the same shapes
+    band2, module_id2, _made2 = _lower_text(printed["text"])
+    moff2 = lookup(band2, module_id2)
+    payloads2: list[bytes] = []
+    cur = word_get(band2, moff2, 3, C3_BAG_HEAD)
+    for _ in range(word_get(band2, moff2, 3, C3_BAG_COUNT)):
+        coff = lookup(band2, cur)
+        nm = bytes_get(band2, coff, bytes_name)
+        if not nm:
+            payloads2.append(_payload_of(band2, coff))
+        cur = word_get(band2, coff, 3, C3_ITEM_NEXT)
+    assert block in payloads2, "the block payload survives the round trip"
 
     # the printer is idempotent on its own output
     printed2 = fprint(band2, module_id2)

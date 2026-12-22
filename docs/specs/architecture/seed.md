@@ -14,13 +14,21 @@ edition, so head, current and that Impl are the same object.
 Ids run in walk order: the named tree first (root, modules, Faces,
 arches), then every Impl, then the Source and Header of each function
 Impl, then the binaries of those Impls; the four section borders
-(core, original, state, temp) keep their round-S1 ids (365–368) and
-the borders module that holds them (round S2) takes the next fresh
-id (369) — an id is the mint's answer, never a position, while the
+(core, original, state, temp) walk at the section breaks and the
+borders module that holds them (round S2) takes the mint's last
+fresh id — an id is the mint's answer, never a position, while the
 BAND lays each border as the first object of its section (the index
-pairs map every id to its offset, so the two orders may differ). The
-floor counts 94 named objects, 72 Impls, 80 Sources and Headers, 120
-binaries and 4 borders — 370 objects. Every intrinsic of {doc}`intrinsics` carries its unit, its
+pairs map every id to its offset, so the two orders may differ).
+The floor counts 110 named objects (round 17: the op cluster's
+module and its 16 door Faces join; the round-S2 borders module
+rides the mint's last id), 88 Impls (the 16 op door Impls join),
+112 Sources and Headers (the op doors' units join), 168 binaries
+(the op doors' three per arch join) and 4 borders — 483 objects.
+The op doors ship as seed objects (plan.md's round-15 note
+retired): every operator of {doc}`intrinsics` — the operator
+doors — carries its unit, its header and one binary per
+architecture like every intrinsic of the cluster submodules. Every
+intrinsic of {doc}`intrinsics` carries its unit, its
 header and one binary per architecture, grouped in the submodules of
 `intrinsic`. The `run` Face (`pymergetic.rxf.types.run`) is the type
 of a run: one instance per intrinsic call, created in the `temp`
@@ -898,17 +906,19 @@ consult them when they place.
 
 **The seed lays the borders itself** (round S1): a border object is
 the FIRST object of its section, in the band's walk order — the root
-border (weight 255) opens the band, the core border (id 365, weight
-224) stands right behind the root and opens the catalog (Faces,
-Impls, Sources, Headers), the original border (id 366, weight 176)
+border (weight 255) opens the band, the core border (weight 224)
+stands right behind the root and opens the catalog (Faces,
+Impls, Sources, Headers), the original border (weight 176)
 stands after the last Header and before the first Binary — the
 binaries are the original section's whole content — the state border
-(id 367, weight 144) follows the last Binary (the state section ships
+(weight 144) follows the last Binary (the state section ships
 empty: no seed object lands there, the border reserves the room for
-later upgrades), and the temp border (id 368, weight 80) closes the
-walk. That POSITION law is unchanged by round S2: an object's id
-says nothing about its position — position is band byte order (the
-section-opener law), identity is the mint.
+later upgrades), and the temp border (weight 80) closes the
+walk. That POSITION law is unchanged by round S2 and round 17
+(the op cluster shifted every minted id; the borders walk at
+478–481 now, the borders module at 482 — id ≠ position): an
+object's id says nothing about its position — position is band
+byte order (the section-opener law), identity is the mint.
 
 **Round S2 — the borders module**: in the NAME tree the four borders
 stop hanging as direct children of the root and live under
@@ -918,12 +928,14 @@ stop hanging as direct children of the root and live under
 the borders module; their byte positions stay exactly what round S1
 laid (each stays the first object of its section — the name-tree
 move changes zero band physics). The borders module itself takes
-the next fresh id (369 — the ids of the borders stay 365–368: the
-mint, not the position, owns identity), so `find` resolves the
+the mint's last fresh id (482 after round 17's op cluster — the
+ids of the borders walk at 478–481: the mint, not the position,
+owns identity), so `find` resolves the
 borders by their paths —
 `pymergetic.rxf.borders.{core,original,state,temp}` — the payoff of
 the arrangement, not a new format law. `world.end` (the root's
-word, caps 6 bit 6) still names the temp border's id: 368,
+word, caps 6 bit 6) still names the temp border's id: 481 (round
+17's mint order),
 unchanged — id, not position.
 
 A border is a type Face 12 (`pymergetic.rxf.types.border`)
@@ -931,7 +943,7 @@ object: alloc identity words, the weight word (`band.border.weight`,
 caps 6 — borders pay the extension byte), and the tree words
 (`tree.item.{prev,next}`, `tree.link.parent` → the borders module —
 the root's own border shape minus world/magic). `world.end` names
-the id of the LAST border: the temp border, 368.
+the id of the LAST border: the temp border, 481.
 
 The layout words ride the scalar type Impls (round S1): every scalar
 Impl — `u8`..`u64`, `i8`..`i64`, `f32`, `f64`, `bool` — carries

@@ -143,13 +143,14 @@ src/pymergetic/rxf/
 
     op/                          # the operator doors (16 — round 15)
       __init__.h  __init__.c  __init__.py  __bind__.cpp
-      # NOTE (round 15): the door FACES + binaries are wired by
-      # the tests this round (tests/test_rxf_lower.py's
-      # build_lower_band, tests/rxf_c/{lower,print,op_doors,
-      # op_repoint}.c); the SEED tree wiring — the op cluster laid
-      # as seed objects so the genesis lowers against the shipped
-      # doors — is a later round's work (the seed parser is a
-      # test fixture; the docs say so here instead).
+      # ROUND 17 LANDED THE SEED WIRING: the op cluster sits in
+      # the seed tree (seed.md — pymergetic.rxf.intrinsic.op with
+      # the 16 door Faces, their Impls, Sources, Headers and one
+      # binary per arch); the round-15 note — the doors wired by
+      # the tests only — retired. The tour bands keep their own
+      # hand wiring (the tour band carries only the types and
+      # templates stubs plus the op doors it runs; the SEED is
+      # the shipped image, not the test band).
       word_add.c word_add.h     # each door: one .c + one .h
       word_sub.c word_sub.h     # -> pymergetic.rxf.intrinsic.op.word_add
       word_mul.c word_mul.h

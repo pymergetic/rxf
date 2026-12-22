@@ -189,6 +189,25 @@
  * layout.width names the INSTANCE's width, never the
  * reference's.
  *
+ * ROUND 17 — THE BLOCK NOTE (language.md — the owner's law):
+ * `### <first line>` opens a block, a line of only `###`
+ * closes it; the block lowers to ONE note object whose payload
+ * is the trimmed block text (leading/trailing blank lines
+ * drop, the content's relative indentation stays as written, a
+ * `##` line inside an open block is content — blocks never
+ * nest; an empty block is an empty note). The print door
+ * spells the canonical form: opener, content verbatim, closer.
+ *
+ * ROUND 17 — THE STRINGS/ARRAYS CUT (language.md — Open 4):
+ * the string and array LITERALS stay out this round (the tour's
+ * arithmetic is u64 — an operator on a non-word refuses). The
+ * PAYLOAD-SHAPE DECISION, settled for the implementation: a
+ * string literal lowers to a value object whose payload IS the
+ * bytes (type.face = the string Face of the seed's catalog),
+ * an array of T lowers to a payload of T-shaped words (the
+ * width from T's layout.width); the arithmetic on them stays a
+ * later round's operator work.
+ *
  * THE OPERATOR SLOTS (language.md — the operator doors): the
  * body's operators lower to call steps whose target word carries
  * the SLOT INDEX — the alias-table law answers it (code.md:

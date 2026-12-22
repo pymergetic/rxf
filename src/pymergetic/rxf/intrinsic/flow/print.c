@@ -1586,18 +1586,43 @@ static uint64_t construct_print_nested(
         return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_NONE;
     }
 
-    /* the note object: unnamed, the payload the text */
+    /* the note object: unnamed, the payload the text. TWO shapes
+     * (round 17): a SINGLE-LINE payload (no '\n' inside) prints
+     * the line note `## <text>`; a MULTI-LINE payload (the block
+     * note) prints the opener `### <first line>`, the content
+     * lines verbatim, the closer `###` — the canonical print form
+     * of language.md's block-note law. The stream-carrying Impls
+     * also have payloads — the note is a module child; the
+     * caller's context decides. The module walk hands only
+     * module children here: an unnamed payload child is a note */
     if (lay.name_bytes == 0u && lay.payload_bytes != 0u) {
-        /* the stream-carrying Impls also have payloads — the note
-         * is a module child; the caller's context decides. The
-         * module walk hands only module children here: an
-         * unnamed payload child is a note */
+        const uint8_t *payload = band + off + lay.payload_off;
+        size_t plen = lay.payload_bytes;
+        int has_nl = 0;
+        for (size_t c = 0u; c < plen; ++c) {
+            if (payload[c] == (uint8_t)'\n') {
+                has_nl = 1;
+                break;
+            }
+        }
+        if (!has_nl) {
+            if (!*io_first) {
+                sink_str(s, "\n");
+            }
+            *io_first = 0;
+            sink_str(s, "## ");
+            sink_bytes(s, payload, plen);
+            return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_NONE;
+        }
+        /* the block note: `### <first line>` + the content lines
+         * verbatim + the closer `###` */
         if (!*io_first) {
             sink_str(s, "\n");
         }
         *io_first = 0;
-        sink_str(s, "## ");
-        sink_bytes(s, band + off + lay.payload_off, lay.payload_bytes);
+        sink_str(s, "### ");
+        sink_bytes(s, payload, plen);
+        sink_str(s, "\n###");
         return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_NONE;
     }
 

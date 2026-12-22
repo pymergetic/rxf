@@ -206,28 +206,40 @@ the first argv word (self rides the argv bind — flow.md). A bare call line (an
 expression statement) lowers its call and drops the answer. ROUND 17 — THE REFERENCE
 CAP (run.h's law): a field typed to a class/struct holds the INSTANCE ID — the runner
 caps every field read/write at 8 bytes (an id word); the type Impl's layout.width names
-the INSTANCE's width, never the reference's. THE OPERATOR SLOTS (language.md — the
-operator doors): the body's operators lower to call steps whose target word carries the
-SLOT INDEX — the alias-table law answers it (code.md: code.alias.count pairs of slot
-number and Impl id on the composed Impl; the runner binds the door's Impl, picks its
-binary for the running arch and CALLS it — round 15). The slot order is language.md's
-operator list: word.add 0 … value.copy 15. A field step's argv names the base object
-and THE FIELD OBJECT (the offset rides the field's layout.offset — resolved at
-translate time, referenced by id). THE ALIAS WIRING (round 15): for every slot the
-stream uses, the lowering resolves the op cluster's door through the band's tree —
-pymergetic.rxf.intrinsic.op.<door> — and lays the (slot, door Impl id) pair on the
-composed function's Impl beside code.alias.count. The door Impls are ordinary band
-citizens: the caller's tree carries them (the seed's op cluster, or the test's wiring)
-with a binary for the running arch; a door the tree does not hold refuses the lowering
-(REFUSE_NAME — a slot must name exactly one Impl). THE ID ORDER (the writer's law):
-objects mint and lay in the same rising order — the source order. A function's Impl id
-is reserved beside its Face (compose.make's reservation law) and laid before its
-children; the children mint as the stream build needs them and lay in mint order. The
-lowering is deterministic: the same band state and the same text lay the same ids and
-offsets (round D's round-trip proof depends on it). THE RESERVED NAMES: doc, recursion,
-status — the lowering's own convention objects; a text that declares a local of these
-names refuses. Naming (docs/specs/architecture/module-layout.md): the file is the path
-— every name below carries the prefix of this folder.
+the INSTANCE's width, never the reference's. ROUND 17 — THE BLOCK NOTE (language.md —
+the owner's law): `### <first line>` opens a block, a line of only `###` closes it; the
+block lowers to ONE note object whose payload is the trimmed block text
+(leading/trailing blank lines drop, the content's relative indentation stays as
+written, a `##` line inside an open block is content — blocks never nest; an empty
+block is an empty note). The print door spells the canonical form: opener, content
+verbatim, closer. ROUND 17 — THE STRINGS/ARRAYS CUT (language.md — Open 4): the string
+and array LITERALS stay out this round (the tour's arithmetic is u64 — an operator on a
+non-word refuses). The PAYLOAD-SHAPE DECISION, settled for the implementation: a string
+literal lowers to a value object whose payload IS the bytes (type.face = the string
+Face of the seed's catalog), an array of T lowers to a payload of T-shaped words (the
+width from T's layout.width); the arithmetic on them stays a later round's operator
+work. THE OPERATOR SLOTS (language.md — the operator doors): the body's operators lower
+to call steps whose target word carries the SLOT INDEX — the alias-table law answers it
+(code.md: code.alias.count pairs of slot number and Impl id on the composed Impl; the
+runner binds the door's Impl, picks its binary for the running arch and CALLS it —
+round 15). The slot order is language.md's operator list: word.add 0 … value.copy 15. A
+field step's argv names the base object and THE FIELD OBJECT (the offset rides the
+field's layout.offset — resolved at translate time, referenced by id). THE ALIAS WIRING
+(round 15): for every slot the stream uses, the lowering resolves the op cluster's door
+through the band's tree — pymergetic.rxf.intrinsic.op.<door> — and lays the (slot, door
+Impl id) pair on the composed function's Impl beside code.alias.count. The door Impls
+are ordinary band citizens: the caller's tree carries them (the seed's op cluster, or
+the test's wiring) with a binary for the running arch; a door the tree does not hold
+refuses the lowering (REFUSE_NAME — a slot must name exactly one Impl). THE ID ORDER
+(the writer's law): objects mint and lay in the same rising order — the source order. A
+function's Impl id is reserved beside its Face (compose.make's reservation law) and
+laid before its children; the children mint as the stream build needs them and lay in
+mint order. The lowering is deterministic: the same band state and the same text lay
+the same ids and offsets (round D's round-trip proof depends on it). THE RESERVED
+NAMES: doc, recursion, status — the lowering's own convention objects; a text that
+declares a local of these names refuses. Naming
+(docs/specs/architecture/module-layout.md): the file is the path — every name below
+carries the prefix of this folder.
 
 The law: {doc}`../architecture/module-layout`.
 

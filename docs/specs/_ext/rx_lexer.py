@@ -52,7 +52,12 @@ class RxLexer(RegexLexer):
         "root": [
             (r'"""', String.Doc, "docstring"),
             # ## lowers to a note object; # is presentation only — the
-            # note carries its own scope so the surface shows the law
+            # note carries its own scope so the surface shows the law.
+            # Round 17 — the BLOCK NOTE: `### … ###` lowers to ONE
+            # note object (the trimmed block); the opener and the
+            # closer carry their own scope so the surface shows the
+            # block. A `##` line inside a block is content.
+            (r"###.*$", Comment.Predoc),
             (r"##.*$", Comment.Special),
             (r"#.*$", Comment.Single),
             (r'"', String.Double, "string"),

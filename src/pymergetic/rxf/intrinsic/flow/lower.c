@@ -142,6 +142,7 @@ static void camel_lower(const char *src, char *out, size_t cap) {
 #define NODE_CALL 18u    /* a call statement or a return's call argument */
 #define NODE_CLASS 19u   /* class Name: — a type Face + Impl + fields/methods */
 #define NODE_EXPRSTMT 20u /* a bare call statement (self.swap(p)) */
+#define NODE_BLOCKNOTE 21u /* round 17 — the ### block note: one object, the trimmed payload */
 /* the IF node's chain: an IF/ELIF whose else arm holds another
  * branch names it through base (the chained node's index); an
  * ELSE node names its head through parent (the statement walk
@@ -1350,6 +1351,140 @@ static uint64_t parse_module(
                 }
                 p->nodes[doc].text_len = (uint16_t)(rest_len - 6u);
                 p->nodes[owner].doc = doc;
+            }
+            continue;
+        }
+        if (rest_len >= 3u && spells(rest, 3u, "###")) {
+            /* ROUND 17 — THE BLOCK NOTE (language.md — the owner's
+             * law): `### <first line>` opens the block; a line of
+             * only `###` closes it. ONE note object: the payload
+             * is the TRIMMED block text (the first line rides the
+             * opener's content; leading/trailing blank lines drop;
+             * the relative indentation stays as written; a `##`
+             * line inside an open block is CONTENT — blocks never
+             * nest). An EMPTY block is an empty note (payload 0).
+             * The node carries the OPEN line index; the trim and
+             * the payload happen at the close. */
+            if (open_node != LOWER_NONE) {
+                return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT; /* notes inside bodies: outside */
+            }
+            /* the opener: `###` alone (the closer when a block is
+             * open — but no block is open here, so an empty
+             * block) or `### text` (the block's first line) */
+            size_t first_len = rest_len - 3u;
+            const uint8_t *first = rest + 3u;
+            if (first_len > 0u && first[0] == (uint8_t)' ') {
+                ++first;
+                --first_len;
+            }
+            uint16_t note = node_add(p, NODE_BLOCKNOTE, (uint16_t)li, LOWER_NONE);
+            if (note == LOWER_NONE) {
+                return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_OVERFLOW;
+            }
+            /* collect the block lines into one contiguous payload:
+             * the opener's first line, then every line until a
+             * line whose trimmed content is exactly `###` */
+            {
+                static uint8_t joined[LOWER_MAX_TEXT];
+                size_t jn = 0u;
+                for (size_t c = 0u; c < first_len; ++c) {
+                    if (jn >= sizeof(joined)) {
+                        return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_OVERFLOW;
+                    }
+                    joined[jn++] = first[c];
+                }
+                size_t lj = li + 1u;
+                int closed = 0;
+                while (lj < nlines && !closed) {
+                    line_t *cl = &lines[lj];
+                    const uint8_t *cline = text + cl->at;
+                    size_t clen = cl->len;
+                    const uint8_t *crest = cline;
+                    /* the closer: a line whose trimmed content is
+                     * exactly `###` (leading and trailing
+                     * whitespace are presentation) */
+                    {
+                        size_t ls = 0u;
+                        while (ls < clen && crest[ls] == (uint8_t)' ') {
+                            ++ls;
+                        }
+                        size_t tlen = clen;
+                        while (tlen > ls && crest[tlen - 1u] == (uint8_t)' ') {
+                            --tlen;
+                        }
+                        if (tlen - ls == 3u && spells(crest + ls, 3u, "###")) {
+                            closed = 1;
+                            ++lj;
+                            continue;
+                        }
+                    }
+                    /* the content line joins VERBATIM (the trim law:
+                     * the relative indentation stays as written) */
+                    if (jn >= sizeof(joined)) {
+                        return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_OVERFLOW;
+                    }
+                    joined[jn++] = (uint8_t)'\n';
+                    if (clen > sizeof(joined) - jn) {
+                        return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_OVERFLOW;
+                    }
+                    for (size_t c = 0u; c < clen; ++c) {
+                        joined[jn++] = crest[c];
+                    }
+                    ++lj;
+                }
+                if (!closed) {
+                    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
+                }
+                /* THE TRIM LAW: leading/trailing blank lines drop;
+                 * the content's relative indentation stays. An
+                 * all-blank block is an empty note (payload 0) */
+                size_t start_at = 0u;
+                while (start_at < jn) {
+                    /* a blank line at the head: up to the first \n */
+                    size_t nl = start_at;
+                    while (nl < jn && joined[nl] != (uint8_t)'\n') {
+                        /* blank means only spaces */
+                        if (joined[nl] != (uint8_t)' ') {
+                            break;
+                        }
+                        ++nl;
+                    }
+                    if (nl < jn && joined[nl] == (uint8_t)'\n') {
+                        start_at = nl + 1u;
+                        continue;
+                    }
+                    break;
+                }
+                size_t end_at = jn;
+                while (end_at > start_at) {
+                    size_t nl = end_at;
+                    while (nl > start_at && joined[nl - 1u] != (uint8_t)'\n'
+                           && joined[nl - 1u] != (uint8_t)' ') {
+                        break; /* a content byte: stop */
+                    }
+                    /* walk back over a trailing blank line */
+                    size_t back = end_at;
+                    int only_blank = 1;
+                    size_t ls = back;
+                    while (ls > start_at && joined[ls - 1u] != (uint8_t)'\n') {
+                        if (joined[ls - 1u] != (uint8_t)' ') {
+                            only_blank = 0;
+                        }
+                        --ls;
+                    }
+                    if (ls > start_at && joined[ls - 1u] == (uint8_t)'\n' && only_blank) {
+                        end_at = ls - 1u;
+                        continue;
+                    }
+                    break;
+                }
+                if (text_add(p, joined + start_at, end_at - start_at, &p->nodes[note].text_at)
+                    != 0) {
+                    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_OVERFLOW;
+                }
+                p->nodes[note].text_len = (uint16_t)(end_at - start_at);
+                (void)start_at;
+                li = (uint16_t)(lj - 1u); /* past the consumed lines */
             }
             continue;
         }
@@ -5445,7 +5580,11 @@ int pymergetic_rxf_intrinsic_flow_lower(
             out->doc_id = id;
             break;
         }
-        case NODE_NOTE: {
+        case NODE_NOTE:
+        case NODE_BLOCKNOTE: {
+            /* the note (line and block shapes share the lay: ONE
+             * unnamed payload child of the module — the block note
+             * carries the trimmed multi-line payload) */
             uint64_t id = 0u;
             size_t off = 0u;
             if (child_lay(

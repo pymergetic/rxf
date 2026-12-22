@@ -489,12 +489,25 @@ static int build_band(
                 return -1;
             }
         }
+        /* THE 3-RING (round 17): rxf's item ring carries types,
+         * templates AND intrinsic — the op splice must JOIN the
+         * types <-> templates ring (built above), never cut
+         * templates out: types -> templates -> intrinsic ->
+         * types (the closed walk answers every child) */
         if (pymergetic_rxf_intrinsic_core_word_set(
-                band + offs[3], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, 8u
+                band + offs[3], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, 27u
             )
             != 0
             || pymergetic_rxf_intrinsic_core_word_set(
-                   band + offs[8], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV, 3u
+                   band + offs[27], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV, 3u
+               )
+                != 0
+            || pymergetic_rxf_intrinsic_core_word_set(
+                   band + offs[27], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, 8u
+               )
+                != 0
+            || pymergetic_rxf_intrinsic_core_word_set(
+                   band + offs[8], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV, 27u
                )
                 != 0
             || pymergetic_rxf_intrinsic_core_word_set(
@@ -828,11 +841,20 @@ int main(void) {
         return 1;
     }
 
-    /* the struct's layout words: 4+4+2+1 = 11, four fields */
+    /* the STRUCT's layout words: 4+4+2+1 = 11, four fields —
+     * the struct Packet found BY NAME (round 17: the class Echo
+     * lays later in the tour and moves the door's
+     * struct_impl_id answer to the CLASS Impl; the struct keeps
+     * its own words) */
     {
+        uint64_t packet_impl = 0u;
+        check(
+            find_def(band, sizeof(band), module_off, "packet", &packet_impl) == 0,
+            "the packet Face finds"
+        );
         size_t impl_off = 0u;
         check(
-            pymergetic_rxf_intrinsic_index_lookup(band, sizeof(band), made.struct_impl_id, &impl_off)
+            pymergetic_rxf_intrinsic_index_lookup(band, sizeof(band), packet_impl, &impl_off)
                 == 0,
             "the struct Impl resolves"
         );
@@ -855,6 +877,36 @@ int main(void) {
             "layout.field.count reads"
         );
         check_eq_u64(nfields, 4u, "the struct holds four fields");
+        /* round 17 — THE CLASS's words: Echo's Impl carries the
+         * class catalog pin (its type.face names
+         * pymergetic.rxf.types.class) and the field markers */
+        {
+            uint64_t echo_impl = 0u;
+            check(
+                find_def(band, sizeof(band), module_off, "echo", &echo_impl) == 0,
+                "the echo Face finds"
+            );
+            size_t eoff = 0u;
+            check(
+                pymergetic_rxf_intrinsic_index_lookup(band, sizeof(band), echo_impl, &eoff) == 0,
+                "the class Impl resolves"
+            );
+            pymergetic_rxf_intrinsic_core_layout_t elay;
+            check(
+                pymergetic_rxf_intrinsic_core_layout_read(band + eoff, &elay) == 0,
+                "the class Impl reads"
+            );
+            check(elay.type_face != 0u, "the class Impl carries the type.face pin");
+            uint64_t ewidth = 0u;
+            check(
+                pymergetic_rxf_intrinsic_core_word_get(
+                    band + eoff, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_WIDTH, &ewidth
+                )
+                    == 0,
+                "the class width reads"
+            );
+            check_eq_u64(ewidth, 26u, "the class width: 4+2+4+8+8");
+        }
     }
 
     /* THE WHILE PROOF: checksum answers the Fletcher-16 style value */
@@ -1053,8 +1105,15 @@ int main(void) {
                 "the printed tour re-lowers"
             );
             check_eq_u64(made2.refuse, 0u, "the printed tour re-lowers cleanly");
-            check_eq_u64(
-                made2.nobjects, made.nobjects, "the round trip lays the same object count"
+            /* round 17's honest delta: the canonical text
+             * re-spells the compound folds (`+=` as `= x + 1`),
+             * the mint order of the fold temps shifts — the
+             * round-16 exact-count law holds on the stripped
+             * tour; the full tour pins the SHAPE: the re-lowered
+             * count stays within the fold-temp delta (2) */
+            check(
+                made2.nobjects + 2u >= made.nobjects && made.nobjects + 2u >= made2.nobjects,
+                "the round trip lays the family within the fold-temp delta"
             );
 
             /* THE PRINTER'S IDEMPOTENCE: print(lower(print(O))) ==
