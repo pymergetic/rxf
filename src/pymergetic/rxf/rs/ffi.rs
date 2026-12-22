@@ -322,6 +322,12 @@ pub const PYMERGETIC_RXF_INTRINSIC_OP_SLOT_FIELD_GET: u32 = 13;
 pub const PYMERGETIC_RXF_INTRINSIC_OP_SLOT_FIELD_SET: u32 = 14;
 pub const PYMERGETIC_RXF_INTRINSIC_OP_SLOT_VALUE_COPY: u32 = 15;
 pub const PYMERGETIC_RXF_INTRINSIC_OP_COUNT: u32 = 16;
+pub const PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ROOT: u32 = 255;
+pub const PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CORE: u32 = 224;
+pub const PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ORIGINAL: u32 = 176;
+pub const PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STATE: u32 = 144;
+pub const PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_TEMP: u32 = 80;
+pub const PYMERGETIC_RXF_INTRINSIC_COMPRESS_SEAL: u32 = 808742010;
 pub type pymergetic_rxf_types_bool_t = bool;
 pub type pymergetic_rxf_types_u8_t = u8;
 pub type pymergetic_rxf_types_u16_t = u16;
@@ -1978,5 +1984,128 @@ unsafe extern "C" {
         band: *mut u8,
         band_len: usize,
         impl_id: u64,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_alloc_make(
+        band: *const u8,
+        band_len: usize,
+        from: usize,
+        to: usize,
+        obj_len: usize,
+        out_off: *mut usize,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_alloc_free(
+        band: *mut u8,
+        band_len: usize,
+        id: u64,
+        out_off: *mut usize,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_alloc_compact(
+        band: *mut u8,
+        band_len: usize,
+        from: usize,
+        to: usize,
+        out_frontier: *mut usize,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_compress_pack(
+        src: *const u8,
+        src_len: usize,
+        dst: *mut u8,
+        dst_cap: usize,
+        out_len: *mut usize,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_compress_unpack(
+        src: *const u8,
+        src_len: usize,
+        out: *mut u8,
+        io_out_len: *mut usize,
+    ) -> ::std::os::raw::c_int;
+}
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct pymergetic_rxf_intrinsic_run_made_t {
+    pub run_off: usize,
+    pub run_id: u64,
+    pub stack_off: usize,
+    pub continuation_off: usize,
+}
+#[allow(clippy::unnecessary_operation, clippy::identity_op)]
+const _: () = {
+    ["Size of pymergetic_rxf_intrinsic_run_made_t"]
+        [::std::mem::size_of::<pymergetic_rxf_intrinsic_run_made_t>() - 32usize];
+    ["Alignment of pymergetic_rxf_intrinsic_run_made_t"]
+        [::std::mem::align_of::<pymergetic_rxf_intrinsic_run_made_t>() - 8usize];
+    ["Offset of field: pymergetic_rxf_intrinsic_run_made_t::run_off"]
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_run_made_t, run_off) - 0usize];
+    ["Offset of field: pymergetic_rxf_intrinsic_run_made_t::run_id"]
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_run_made_t, run_id) - 8usize];
+    ["Offset of field: pymergetic_rxf_intrinsic_run_made_t::stack_off"]
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_run_made_t, stack_off) - 16usize];
+    ["Offset of field: pymergetic_rxf_intrinsic_run_made_t::continuation_off"]
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_run_made_t, continuation_off) - 24usize];
+};
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_run_make(
+        band: *mut u8,
+        band_len: usize,
+        io_frontier: *mut usize,
+        impl_id: u64,
+        stack_bytes: usize,
+        out: *mut pymergetic_rxf_intrinsic_run_made_t,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_run_grow(
+        band: *mut u8,
+        band_len: usize,
+        io_frontier: *mut usize,
+        run_id: u64,
+        stack_bytes: usize,
+        out: *mut pymergetic_rxf_intrinsic_run_made_t,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_run_park(
+        band: *mut u8,
+        band_len: usize,
+        run_id: u64,
+        binary_id: u64,
+        continuation_off: usize,
+        out_count: *mut u64,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_run_resume(
+        band: *mut u8,
+        band_len: usize,
+        run_id: u64,
+        binary_id: u64,
+        out_continuation: *mut usize,
+        out_count: *mut u64,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_run_release(
+        band: *mut u8,
+        band_len: usize,
+        run_id: u64,
+        out_off: *mut usize,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_index_drop(
+        band: *mut u8,
+        band_len: usize,
+        table_off: usize,
+        out_len: *mut usize,
     ) -> ::std::os::raw::c_int;
 }

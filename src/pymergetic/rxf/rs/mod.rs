@@ -16,28 +16,34 @@
 //! (the header walk lives in `core/__init__.h` and is reached
 //! through the doors — measure, word_get, len_get, bytes_get).
 //!
-//! THE WRAPPED SET (this round's cut — enough for the tour proof,
-//! not all 47 doors; the wrapper-pin test in tests/ffi_sync.rs
-//! holds the list):
+//! THE WRAPPED SET (the housekeeping round H1 closed the TODO:
+//! every door with a linked C unit is wrapped; the wrapper-pin
+//! test in tests/ffi_sync.rs holds the list):
 //!
 //! * core: measure, find, word_get, word_set, len_get, bytes_get,
-//!   bytes_set, make (measure+write as one step)
+//!   bytes_set, make (measure+write as one step), init, call_live,
+//!   call_pin, call_unpin
 //! * band: open, walk, write, save
 //! * flow: lower, print (+print_into), run (the runner loop),
-//!   run_of (the whole-program door — round 15's law: alias
-//!   pairs, no stand-in), value_make, value_word +
+//!   run_arch, run_of (the whole-program door — round 15's law:
+//!   alias pairs, no stand-in), step, value_make, value_word +
 //!   value_word_write (the payload word of an id), compose
-//! * index: lookup, mint
-//! * bootstrap: setup (the save: pairs + freeze)
+//! * index: lookup, mint, next, build_collect, drop
+//! * bootstrap: setup, setup_arch, pack, pack_seated, unpack,
+//!   seat_scan
+//! * compiler: lex, parse, emit, compile, link
+//! * edition: make, move, release
+//! * alloc: make, free, compact, of (the weight ladder — a
+//!   header snippet, spelled from the same constants)
+//! * compress: pack, unpack
+//! * run: make, grow, park, resume, release
+//! * op: the 16 operator doors + name_of
 //!
-//! TODO (the doors not wrapped this round): core init/call_live/
-//! call_pin/call_unpin, index next/build_collect/drop (drop has
-//! no C unit yet), bootstrap pack/pack_seated/unpack/seat_scan/
-//! setup_arch, compiler lex/parse/emit/compile/link, flow step/
-//! run_arch, edition make/move/release, alloc make/free/compact/
-//! of, compress pack/unpack, run make/park/resume/grow/release,
-//! op word_*/field_*/value_copy (the direct C calls — the runner
-//! reaches them through the band's binaries).
+//! The doors NOT wrapped, honestly: the static-inline snippets
+//! of the package faces (bootstrap's scan/seat-entry, the
+//! value-word helpers) carry no symbol to link — their answers
+//! ride through the doors that own the walk (seat_scan IS a
+//! linked unit and wrapped; the entry constant answers 0).
 
 use crate::rxf::ffi;
 
@@ -159,13 +165,28 @@ pub struct Walked {
     pub id: Option<u64>,
 }
 
+/// The allocation & sections doors — make, free, compact, of.
+pub mod alloc;
 /// The band tour: every door the rust seat proves, one wrapper per door.
 pub mod band;
-/// The bootstrap doors — setup (the save: pairs + freeze).
+/// The bootstrap doors — setup, setup_arch, pack, pack_seated,
+/// unpack, seat_scan.
 pub mod bootstrap;
-/// The object doors (core) — measure, words, bytes, find, make.
+/// The compiler doors — lex, parse, emit, compile, link.
+pub mod compiler;
+/// The compress doors — pack, unpack.
+pub mod compress;
+/// The object doors (core) — measure, words, bytes, find, make,
+/// init, the call bind/pin/unpin.
 pub mod core;
-/// The flow doors — lower, print, run, run_of, value, compose.
+/// The edition doors — make, move, release.
+pub mod edition;
+/// The flow doors — lower, print, run, run_arch, run_of, step,
+/// value, compose.
 pub mod flow;
-/// The id & index doors — lookup, mint.
+/// The id & index doors — lookup, mint, next, build_collect, drop.
 pub mod index;
+/// The operator doors — word.*, field.*, value.copy, name_of.
+pub mod op;
+/// The run doors — make, grow, park, resume, release.
+pub mod run;

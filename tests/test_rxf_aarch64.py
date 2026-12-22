@@ -358,3 +358,146 @@ def test_the_refusals(emitter: Path) -> None:
     assert emit(b"uint64_t f(uint64_t a) { return 42; }", arch_aarch64) is not None
     assert emit(b"uint64_t f(uint64_t a) { return 42; }", arch_x86_64) is not None
     assert emit(b"uint64_t f(uint64_t a) { return g(a); }", arch_aarch64) is None
+
+
+# ---- the operator doors (round H1): the op cluster's 16 bodies  ----
+# through the aarch64 cross-emit — the same texts the C seat's
+# op_doors.c DOORS table holds (the door law: the unit text IS
+# the door's body), emitted for arch 41 and executed under qemu.
+
+OP_DOOR_CASES = [
+    # the word doors: real operand values (door name, text, a, b, want)
+    ("word_add", "uint64_t f(uint64_t a, uint64_t b) { return a + b; }", 21, 34, 55),
+    ("word_sub", "uint64_t f(uint64_t a, uint64_t b) { return a - b; }", 100, 37, 63),
+    ("word_mul", "uint64_t f(uint64_t a, uint64_t b) { return a * b; }", 6, 7, 42),
+    ("word_div", "uint64_t f(uint64_t a, uint64_t b) { return a / b; }", 200, 25, 8),
+    ("word_mod", "uint64_t f(uint64_t a, uint64_t b) { return a % b; }", 47, 5, 2),
+    ("word_lt", "uint64_t f(uint64_t a, uint64_t b) { return a < b; }", 3, 9, 1),
+    ("word_gt", "uint64_t f(uint64_t a, uint64_t b) { return a > b; }", 3, 9, 0),
+    ("word_le", "uint64_t f(uint64_t a, uint64_t b) { return a <= b; }", 8, 8, 1),
+    ("word_ge", "uint64_t f(uint64_t a, uint64_t b) { return a >= b; }", 7, 8, 0),
+    ("word_eq", "uint64_t f(uint64_t a, uint64_t b) { return a == b; }", 4, 4, 1),
+    ("word_ne", "uint64_t f(uint64_t a, uint64_t b) { return a != b; }", 4, 5, 1),
+    ("word_not", "uint64_t f(uint64_t a) { return !a; }", 0, 0, 1),
+    ("word_neg", "uint64_t f(uint64_t a) { return 0 - a; }", 5, 0, (2**64 - 5) & 0xFF),
+    # the field doors: the pointer rides arg0 (the exec driver's data page),
+    # the width arg1; the body's at[i] byte loads/stores are the compiler's
+    # INDEX law — the SAME door bodies the C seat proves (field_get reads
+    # the pattern's first width bytes little-endian, field_set writes them)
+    (
+        "field_get",
+        (
+            "uint64_t f(uint64_t at, uint64_t width) { uint64_t v = 0; uint64_t i = width;"
+            " while (i > 0) { i = i - 1; v = v * 256 + at[i]; } return v; }"
+        ),
+        4,
+        0,
+        0,  # the answer: the pattern bytes 0..3 little-endian (patched below)
+    ),
+    (
+        "field_set",
+        (
+            "uint64_t f(uint64_t at, uint64_t width, uint64_t v) { uint64_t i = 0;"
+            " while (i < width) { at[i] = v % 256; v = v / 256; i = i + 1; } return v; }"
+        ),
+        4,
+        0,
+        0,  # the answer: v divided down by width bytes (0x332211 -> 0)
+    ),
+    ("value_copy", "uint64_t f(uint64_t v) { return v; }", 42, 0, 42),
+]
+
+
+def op_case_answer(name: str, a: int, b: int) -> int:
+    """The semantic answer of an op door case, computed the way the
+    door's own C law spells it (the python seat's own arithmetic —
+    the same answers the runner's binary must produce)."""
+    if name == "word_add":
+        return (a + b) & 0xFF
+    if name == "word_sub":
+        return (a - b) & 0xFF
+    if name == "word_mul":
+        return (a * b) & 0xFF
+    if name == "word_div":
+        return (a // b) & 0xFF
+    if name == "word_mod":
+        return (a % b) & 0xFF
+    if name == "word_lt":
+        return int(a < b)
+    if name == "word_gt":
+        return int(a > b)
+    if name == "word_le":
+        return int(a <= b)
+    if name == "word_ge":
+        return int(a >= b)
+    if name == "word_eq":
+        return int(a == b)
+    if name == "word_ne":
+        return int(a != b)
+    if name == "word_not":
+        return int(a == 0)
+    if name == "word_neg":
+        return (2**64 - a) & 0xFF
+    if name == "value_copy":
+        return a & 0xFF
+    if name == "field_get":
+        # the data page pattern: byte i = (i*7 + 3) & 0xFF — the
+        # width a bytes little-endian (a 4 here)
+        v = 0
+        for i in reversed(range(a)):
+            v = v * 256 + ((i * 7 + 3) & 0xFF)
+        return v & 0xFF
+    if name == "field_set":
+        # writes 0x332211 little-endian, answers v emptied by
+        # width bytes: (0x332211 >> (8*a)) & 0xFF — with a=4: 0
+        return (0x332211 >> (8 * a)) & 0xFF
+    raise AssertionError(f"unknown op door {name}")
+
+
+def test_the_op_doors_emit_for_aarch64(emitter: Path) -> None:
+    """Every operator door's unit text parses and emits aarch64
+    bytes that decode word for word (llvm-mc accepts every word)."""
+    gcc, mc = toolchain()
+    assert gcc is not None and mc is not None
+    with tempfile.TemporaryDirectory() as td:
+        for name, text, _a, _b, _want in OP_DOOR_CASES:
+            blob = Path(td) / "door.bin"
+            emit_module(gcc, emitter, text, blob)
+            lines = mc_disassemble(mc, blob)
+            inst_count = blob.read_bytes().__len__() // 4
+            decoded = sum(1 for line in lines if ":" in line and "\t" in line)
+            assert decoded >= inst_count, (
+                f"op door {name}: only {decoded} of {inst_count} decode"
+            )
+
+
+@pytest.mark.skipif(not qemu_available(), reason="qemu-aarch64 is not installed")
+def test_the_op_doors_run_under_qemu(exec_driver: Path) -> None:
+    """The operator doors' binaries execute: each door's body,
+    emitted for aarch64, answers its law under qemu. The field
+    doors ride the data page (arg0 = its address, the pattern the
+    byte-load proof uses); field_set writes then answers the
+    divided-down word."""
+    with tempfile.TemporaryDirectory() as td:
+        for name, text, a, b, _want in OP_DOOR_CASES:
+            src = Path(td) / "door.c"
+            src.write_text(text)
+            elf = Path(td) / "door.elf"
+            data_addr = 0x405000  # the driver's data page (R+W)
+            if name == "field_get":
+                args = [str(data_addr), str(a)]
+            elif name == "field_set":
+                # the word 0x332211 into the width a bytes
+                args = [str(data_addr), str(a), "0x332211"]
+            else:
+                args = [str(a), str(b)]
+            done = subprocess.run(
+                [str(exec_driver), str(src), str(elf), *args],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            assert done.returncode == 0, f"the driver failed on {name}:\n{done.stderr}"
+            got = run_guest(elf)
+            want = op_case_answer(name, a, b)
+            assert got == (want & 0xFF), f"op door {name}: got {got}, want {want & 0xFF}"

@@ -88,5 +88,8 @@ SUITE holds, not a side build.
   race inside one process; the seat's tests serialize their
   build+lower+run sequences with a lock. The reentrancy fix is
   the floor's, not the seat's.
-- The wrapper set is the tour's cut, not all 47 doors — the crate
-  docs hold the TODO list.
+- The wrapper set closed with round H1's nachzug: every door
+  with a linked C unit is wrapped (71 — the pin in
+  `tests/ffi_sync.rs` holds the list); the honest exceptions are
+  the static-inline snippets of the package faces (no symbol to
+  link) — the crate docs name them.

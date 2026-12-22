@@ -46,10 +46,11 @@ fn normalize(s: &str) -> String {
 
 #[test]
 fn the_wrapped_set_is_pinned() {
-    // The safe face wraps exactly these C doors this round (the
-    // crate docs' list): every wrapper calls exactly one C door,
-    // and the FFI face exposes every linked door — the pin keeps
-    // a wrapper rename from drifting the seat's law.
+    // The safe face wraps exactly these C doors (the crate docs'
+    // list — round H1 closed the TODO): every wrapper calls
+    // exactly one C door, and the FFI face exposes every linked
+    // door — the pin keeps a wrapper rename from drifting the
+    // seat's law.
     let wrapped: &[&str] = &[
         "pymergetic_rxf_intrinsic_core_measure",
         "pymergetic_rxf_intrinsic_core_find",
@@ -60,19 +61,68 @@ fn the_wrapped_set_is_pinned() {
         "pymergetic_rxf_intrinsic_core_bytes_set",
         "pymergetic_rxf_intrinsic_core_make_measure",
         "pymergetic_rxf_intrinsic_core_make_write",
+        "pymergetic_rxf_intrinsic_core_call_live",
+        "pymergetic_rxf_intrinsic_core_call_pin",
+        "pymergetic_rxf_intrinsic_core_call_unpin",
+        "pymergetic_rxf_intrinsic_core_init",
         "pymergetic_rxf_intrinsic_band_open",
         "pymergetic_rxf_intrinsic_band_walk",
         "pymergetic_rxf_intrinsic_band_write",
         "pymergetic_rxf_intrinsic_band_save",
         "pymergetic_rxf_intrinsic_index_lookup",
         "pymergetic_rxf_intrinsic_index_mint",
+        "pymergetic_rxf_intrinsic_index_next",
+        "pymergetic_rxf_intrinsic_index_build_collect",
+        "pymergetic_rxf_intrinsic_index_drop",
         "pymergetic_rxf_intrinsic_bootstrap_setup",
+        "pymergetic_rxf_intrinsic_bootstrap_setup_arch",
+        "pymergetic_rxf_intrinsic_bootstrap_pack",
+        "pymergetic_rxf_intrinsic_bootstrap_pack_seated",
+        "pymergetic_rxf_intrinsic_bootstrap_unpack",
+        "pymergetic_rxf_intrinsic_bootstrap_seat_scan",
+        "pymergetic_rxf_intrinsic_compiler_lex",
+        "pymergetic_rxf_intrinsic_compiler_parse",
+        "pymergetic_rxf_intrinsic_compiler_emit",
+        "pymergetic_rxf_intrinsic_compiler_compile",
+        "pymergetic_rxf_intrinsic_compiler_link",
         "pymergetic_rxf_intrinsic_flow_lower",
         "pymergetic_rxf_intrinsic_flow_print",
         "pymergetic_rxf_intrinsic_flow_run",
+        "pymergetic_rxf_intrinsic_flow_run_arch",
         "pymergetic_rxf_intrinsic_flow_run_of",
+        "pymergetic_rxf_intrinsic_flow_step",
         "pymergetic_rxf_intrinsic_flow_value_make",
         "pymergetic_rxf_intrinsic_flow_compose_make",
+        "pymergetic_rxf_intrinsic_edition_make",
+        "pymergetic_rxf_intrinsic_edition_move",
+        "pymergetic_rxf_intrinsic_edition_release",
+        "pymergetic_rxf_intrinsic_alloc_make",
+        "pymergetic_rxf_intrinsic_alloc_free",
+        "pymergetic_rxf_intrinsic_alloc_compact",
+        "pymergetic_rxf_intrinsic_compress_pack",
+        "pymergetic_rxf_intrinsic_compress_unpack",
+        "pymergetic_rxf_intrinsic_run_make",
+        "pymergetic_rxf_intrinsic_run_grow",
+        "pymergetic_rxf_intrinsic_run_park",
+        "pymergetic_rxf_intrinsic_run_resume",
+        "pymergetic_rxf_intrinsic_run_release",
+        "pymergetic_rxf_intrinsic_op_word_add",
+        "pymergetic_rxf_intrinsic_op_word_sub",
+        "pymergetic_rxf_intrinsic_op_word_mul",
+        "pymergetic_rxf_intrinsic_op_word_div",
+        "pymergetic_rxf_intrinsic_op_word_mod",
+        "pymergetic_rxf_intrinsic_op_word_lt",
+        "pymergetic_rxf_intrinsic_op_word_gt",
+        "pymergetic_rxf_intrinsic_op_word_le",
+        "pymergetic_rxf_intrinsic_op_word_ge",
+        "pymergetic_rxf_intrinsic_op_word_eq",
+        "pymergetic_rxf_intrinsic_op_word_ne",
+        "pymergetic_rxf_intrinsic_op_word_not",
+        "pymergetic_rxf_intrinsic_op_word_neg",
+        "pymergetic_rxf_intrinsic_op_field_get",
+        "pymergetic_rxf_intrinsic_op_field_set",
+        "pymergetic_rxf_intrinsic_op_value_copy",
+        "pymergetic_rxf_intrinsic_op_name_of",
     ];
     // every wrapped door exists in the committed FFI face
     let committed = std::fs::read_to_string(
@@ -85,10 +135,10 @@ fn the_wrapped_set_is_pinned() {
             "the wrapped door {door} is missing from the committed FFI face"
         );
     }
-    // the count: the wrappers this round
+    // the count: the wrappers this round (H1's nachzug: 22 + 49)
     assert_eq!(
         wrapped.len(),
-        22,
+        71,
         "the wrapper set grew — update the crate docs and this pin"
     );
 }

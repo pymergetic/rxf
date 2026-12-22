@@ -13,6 +13,10 @@
 //! * the live bind (rxf_c/flow_live.c): a composed caller's call
 //!   names the callee Face, a later edition answers differently on
 //!   the next call — the stream bytes never change
+//! * the housekeeping nachzug (round H1): the wrapper families the
+//!   TODO named — edition, alloc, compress, run, op, compiler,
+//!   the bootstrap image doors, the core bind, index next/build/
+//!   drop — each proven by a couple of real calls, the seat's law
 
 mod band_builder;
 
@@ -609,5 +613,395 @@ mod live_bind {
                 assert_eq!(door, "pymergetic.rxf.intrinsic.flow.run");
             }
         }
+    }
+}
+
+/// THE HOUSEKEEPING NACHZUG (round H1) — the wrapper families the
+/// crate's TODO named, each proven by a couple of real calls.
+mod housekeeping {
+    use super::*;
+    use band_builder::root_spec;
+    use pymergetic_rxf::rxf::intrinsic::{alloc, bootstrap, compiler, compress, edition, op, run};
+
+    /// A plain root band: the reader sample's shape, saved.
+    fn plain_band() -> (Vec<u8>, usize) {
+        let mut b = Builder::new(8192);
+        let root = root_spec(16, 7);
+        b.lay(&root);
+        bootstrap::setup(&mut b.band, b.frontier, WORLD_OFFSET).expect("the save holds");
+        (b.band, b.frontier)
+    }
+
+    #[test]
+    fn the_operator_doors_answer_their_laws() {
+        // the word doors: real operand values
+        assert_eq!(op::word_add(3, 4), 7);
+        assert_eq!(op::word_sub(10, 3), 7);
+        assert_eq!(op::word_mul(6, 7), 42);
+        assert_eq!(op::word_div(42, 7), 6);
+        assert_eq!(op::word_mod(47, 5), 2);
+        assert_eq!(op::word_lt(3, 9), 1);
+        assert_eq!(op::word_gt(9, 3), 1);
+        assert_eq!(op::word_le(8, 8), 1);
+        assert_eq!(op::word_ge(8, 8), 1);
+        assert_eq!(op::word_eq(4, 4), 1);
+        assert_eq!(op::word_ne(4, 5), 1);
+        assert_eq!(op::word_not(0), 1);
+        assert_eq!(op::word_neg(5), u64::MAX - 4);
+        // the field doors: a little-endian 3-byte field
+        let at = [0x11u8, 0x22, 0x33, 0x44];
+        assert_eq!(op::field_get(&at, 3), 0x332211);
+        let mut into = [0u8; 4];
+        // field.set answers the word AFTER the divide-down (v
+        // emptied by width bytes of stores) — the C law
+        assert_eq!(op::field_set(&mut into, 3, 0x332211), 0);
+        assert_eq!(into, [0x11, 0x22, 0x33, 0]);
+        // value.copy: the word itself
+        assert_eq!(op::value_copy(42), 42);
+        // the slot's spelling
+        assert_eq!(op::name_of(0), Some("word_add"));
+        assert_eq!(op::name_of(15), Some("value_copy"));
+        assert_eq!(op::name_of(16), None);
+    }
+
+    #[test]
+    fn the_compiler_doors_lex_parse_emit() {
+        // LEX: the tokens of a tiny unit (the keywords carry
+        // their kind — the lexer's law)
+        let mut cursor = compiler::LexCursor::new(b"uint64_t f(uint64_t a) { return 42; }");
+        let t1 = cursor.read().expect("token 1").expect("the first token");
+        assert_eq!(
+            (t1.kind, t1.text.as_str()),
+            (compiler::TOKEN_KEYWORD, "uint64_t")
+        );
+        let mut count = 0usize;
+        while cursor.read().expect("the lex walks").is_some() {
+            count += 1;
+        }
+        assert!(count >= 8, "the tiny unit lexes to its tokens");
+
+        // PARSE + EMIT: the door shape for x86_64 (a real binary)
+        let fn_ = compiler::parse(b"uint64_t f(uint64_t a, uint64_t b) { return a + b; }")
+            .expect("the unit parses");
+        let emitted =
+            compiler::emit(compiler::ARCH_X86_64, &fn_, None, None, None).expect("the unit emits");
+        assert!(!emitted.code.is_empty());
+        // the canonical a+b prologue: push rbp; mov rbp, rsp
+        assert_eq!(&emitted.code[..3], &[0x55, 0x48, 0x89]);
+        // a calling unit refuses without a bridge
+        let calling = compiler::parse(b"uint64_t f(uint64_t a) { return g(a); }")
+            .expect("the calling unit parses");
+        assert!(compiler::emit(compiler::ARCH_X86_64, &calling, None, None, None).is_err());
+    }
+
+    #[test]
+    fn the_compiler_compile_lays_a_binary() {
+        let (mut band, frontier) = plain_band();
+        let (frontier, compiled) = compiler::compile(
+            &mut band,
+            frontier,
+            compiler::ARCH_X86_64,
+            b"uint64_t f(uint64_t a) { return a + 1; }",
+        )
+        .expect("compile lays the Binary");
+        assert!(compiled.binary_id != 0);
+        assert!(compiled.code_len > 0);
+        bootstrap::setup(&mut band, frontier, WORLD_OFFSET).expect("the save names it");
+        // the Binary resolves through the index
+        assert!(index::lookup(&band, compiled.binary_id).is_ok());
+        // a bad arch refuses
+        assert!(compiler::compile(&mut band, frontier, 99, b"uint64_t f() { return 0; }").is_err());
+    }
+
+    #[test]
+    fn the_compress_doors_round_trip() {
+        // a compressible range: the seal + the LZ4 block
+        let mut src = Vec::new();
+        for i in 0..200 {
+            src.push((i % 7) as u8);
+        }
+        let packed = compress::pack(&src).expect("the range packs");
+        assert_eq!(&packed[..4], &compress::SEAL.to_le_bytes());
+        assert!(packed.len() < src.len(), "the pattern compresses");
+        let back = compress::unpack(&packed, src.len()).expect("the sealed bytes unpack");
+        assert_eq!(back, src, "pack/unpack answers the original range");
+    }
+
+    #[test]
+    fn the_alloc_doors_place_and_reclaim() {
+        // of: the weight ladder (the header snippet's law)
+        assert_eq!(alloc::of(255), 255);
+        assert_eq!(alloc::of(230), 224);
+        assert_eq!(alloc::of(200), 176);
+        assert_eq!(alloc::of(150), 144);
+        assert_eq!(alloc::of(100), 80);
+        assert_eq!(alloc::of(3), 80);
+
+        let (mut band, frontier) = plain_band();
+        // make: a hole search over the range behind the frontier
+        let place = alloc::make(&band, 0, frontier, 16).expect("the first fit answers");
+        assert_eq!(place, frontier, "an empty range ends at its frontier");
+
+        // a live object through the doors: lay a value, free it
+        // (value.make mints its own id — the pair the save names)
+        let made = flow::value_make(&mut band, frontier, 5).expect("the value lays");
+        let size = core::measure(&band[made.off..]).expect("the value measures") as usize;
+        bootstrap::setup(&mut band, made.off + size, WORLD_OFFSET).expect("the save names it");
+        let off = alloc::free(&mut band, made.id).expect("the id resolves");
+        assert_eq!(off, made.off);
+        // a missing id refuses
+        assert!(alloc::free(&mut band, 9999).is_err());
+    }
+
+    #[test]
+    fn the_run_doors_park_and_resume() {
+        // the run family needs a live Impl: the live-bind band's
+        // law — the save after each object, the pairs name what
+        // the next door looks up.
+        let mut b = Builder::new(8192);
+        let mut root = root_spec(64, 7);
+        root.type_face = Some(12);
+        b.lay(&root);
+        let mut band = b.band;
+        let mut frontier = b.frontier;
+        let n = flow::value_make(&mut band, frontier, 7).expect("the value lays");
+        frontier = n.off + core::measure(&band[n.off..]).expect("the value measures") as usize;
+        bootstrap::setup(&mut band, frontier, WORLD_OFFSET).expect("the save names the value");
+        // a composed Impl to run against (its id names the run)
+        let steps: [u64; 6] = [0, 100, 1, n.id, 0, 3];
+        let callee = flow::compose(&mut band, frontier, b"bump", &steps).expect("the fn lays");
+        frontier = callee.impl_off
+            + core::measure(&band[callee.impl_off..]).expect("the Impl measures") as usize;
+        bootstrap::setup(&mut band, frontier, WORLD_OFFSET).expect("the save names the function");
+
+        // MAKE: a run of the composed Impl
+        let (_frontier, made) =
+            run::make(&mut band, frontier, callee.impl_id, 128).expect("the run makes");
+        let frontier = _frontier;
+        // the continuation word's PLACE: the payload offset the
+        // run's own layout answers (stack_off == continuation_off,
+        // the word at the payload start — types/run.h)
+        assert_eq!(made.continuation_off, made.stack_off);
+
+        // GROW: the stack doubles, the id keeps. grow lays the new
+        // run at the frontier but keeps the OLD pair (the index
+        // still names the old place — the docs' law: the old
+        // bytes are the allocation's business); park/resume walk
+        // through lookup, so they see the OLD run. Prove grow's
+        // answer, then park/resume on the OLD run's own binary
+        // id (0: the pin target of this proof).
+        let (frontier, grown) =
+            run::grow(&mut band, frontier, made.run_id, 256).expect("the run grows");
+        assert_eq!(grown.run_id, made.run_id, "the grown run keeps the id");
+        assert!(
+            grown.run_off > made.run_off,
+            "the grown run lands on fresh space"
+        );
+
+        // PARK + RESUME on the run the INDEX names (the old
+        // place — grow kept the pair). The law of use.md: a pin
+        // that is not there is not unpinned — park drops an
+        // in-flight pin, so the honest proof pins FIRST. The pin
+        // target must carry a use.count word: compose's Impl
+        // lays none, but an edition.make Impl takes it as an
+        // extra word — lay edition B of the callee (the same law
+        // the living_band proof follows) and pin THAT. Grow
+        // moved the frontier; edition B lays there.
+        let callee_b: [u64; 6] = [0, 100, 1, n.id, 0, 3];
+        let callee_b_bytes: Vec<u8> = callee_b.iter().flat_map(|w| w.to_le_bytes()).collect();
+        let extra = [edition::ExtraWord {
+            caps_k: 7,
+            bit: caps::C7_USE_COUNT,
+            value: 0,
+        }];
+        let (_frontier, ed2) = edition::make(
+            &mut band,
+            frontier,
+            callee.face_id,
+            &extra,
+            Some(&callee_b_bytes),
+        )
+        .expect("edition B lays (the pin target)");
+
+        let _pin = core::call_pin(&mut band, ed2.impl_id).expect("the call pins its binary");
+        let count = run::park(&mut band, made.run_id, ed2.impl_id, 16).expect("the run parks");
+        assert_eq!(count, 0, "park drops the in-flight pin");
+        let (cont, count) =
+            run::resume(&mut band, made.run_id, ed2.impl_id).expect("the run resumes");
+        assert_eq!(cont, 16, "the continuation answers what park wrote");
+        assert_eq!(count, 1, "resume's pin rises");
+
+        // RELEASE: the offset answers (the index's place)
+        let off = run::release(&mut band, made.run_id).expect("the run releases");
+        assert_eq!(off, made.run_off);
+        // a missing run refuses
+        assert!(run::release(&mut band, 9999).is_err());
+    }
+
+    #[test]
+    fn the_edition_doors_make_move_release() {
+        // the live-bind shape through the SAFE wrappers (the raw
+        // FFI proof moves up a layer — H1's law). The save after
+        // each object is the live-bind test's own law: the pairs
+        // must name what the next door looks up.
+        let mut b = Builder::new(8192);
+        let mut root = root_spec(64, 7);
+        root.type_face = Some(12);
+        b.lay(&root);
+        let mut band = b.band;
+        let mut frontier = b.frontier;
+        let n = flow::value_make(&mut band, frontier, 7).expect("the value lays");
+        frontier = n.off + core::measure(&band[n.off..]).expect("the value measures") as usize;
+        bootstrap::setup(&mut band, frontier, WORLD_OFFSET).expect("the save names the value");
+        let callee_a: [u64; 6] = [0, 100, 1, n.id, 0, 3];
+        let callee = flow::compose(&mut band, frontier, b"bump", &callee_a).expect("the fn lays");
+        frontier = callee.impl_off
+            + core::measure(&band[callee.impl_off..]).expect("the Impl measures") as usize;
+        bootstrap::setup(&mut band, frontier, WORLD_OFFSET).expect("the save names the function");
+
+        // MAKE: a second edition of the callee Face (a new stream)
+        let callee_b: [u64; 6] = [0, 200, 1, n.id, 0, 3];
+        let callee_b_bytes: Vec<u8> = callee_b.iter().flat_map(|w| w.to_le_bytes()).collect();
+        let (frontier, made2) = edition::make(
+            &mut band,
+            frontier,
+            callee.face_id,
+            &[],
+            Some(&callee_b_bytes),
+        )
+        .expect("the second edition lays");
+        assert_ne!(made2.impl_id, callee.impl_id);
+        bootstrap::setup(&mut band, frontier, WORLD_OFFSET).expect("the save names it");
+
+        // MOVE: current swings to edition B
+        edition::move_(&mut band, callee.face_id, made2.impl_id).expect("current moves");
+        // a move at an Impl of another Face refuses
+        assert!(edition::move_(&mut band, callee.face_id, callee.face_id).is_err());
+
+        // RELEASE: the first edition unhooks (not current, no
+        // readers — edition.make lays the reverse word: 0).
+        // NOTE: compose's Impl predates the ring round and
+        // carries no reverse word; the E2 Impl (edition.make's
+        // own) does — release proves on IT after current moves.
+        edition::move_(&mut band, callee.face_id, made2.impl_id).expect("current moved first");
+        assert!(
+            edition::release(&mut band, made2.impl_id).is_err(),
+            "the CURRENT edition never unhooks"
+        );
+        // the first edition (compose's Impl) has no reverse word:
+        // release refuses it honestly (the law's shape)
+        assert!(edition::release(&mut band, callee.impl_id).is_err());
+    }
+
+    #[test]
+    fn the_bootstrap_image_doors_pack_and_scan() {
+        let (band, _frontier) = plain_band();
+        // PACK: a fake seat of 16 bytes in front
+        let seat: &[u8] = &[0xAAu8; 16];
+        let mut image = vec![0u8; seat.len() + band.len()];
+        image[..seat.len()].copy_from_slice(seat);
+        let band_off = bootstrap::pack(&mut image, seat.len(), &band).expect("the image packs");
+        assert_eq!(band_off, seat.len());
+
+        // SEAT_SCAN finds the band (the magic walk)
+        let found = bootstrap::seat_scan(&image).expect("the scan finds the band");
+        assert_eq!(found, band_off);
+
+        // UNPACK answers the same world words the band open does
+        let unpacked = bootstrap::unpack(&image).expect("the image unpacks");
+        assert_eq!(unpacked.band_off, band_off);
+        assert_eq!(unpacked.opened.world_offset, WORLD_OFFSET);
+        // an image without a band refuses
+        let junk = vec![0u8; 64];
+        assert!(bootstrap::seat_scan(&junk).is_err());
+    }
+
+    #[test]
+    fn the_core_bind_doors_pin_and_unpin() {
+        // call_live/pin/unpin over the lower band's operator door
+        let mut b = Builder::new(32768);
+        b.lay(&root_spec(256, 23));
+        b.lay(&band_builder::module_spec(1, b"pymergetic", 0, 2, 1));
+        b.lay(&band_builder::module_spec(2, b"rxf", 1, 3, 1));
+        b.lay(&band_builder::module_spec(3, b"intrinsic", 2, 9, 1));
+        b.lay(&band_builder::module_spec(9, b"op", 3, 0, 0));
+        // one operator door: word_add
+        let ids = band_builder::mint_family(&mut b.band);
+        b.lay(&band_builder::face_spec(
+            ids.face_id,
+            b"word_add",
+            9,
+            ids.impl_id,
+        ));
+        b.ring_into(9, ids.face_id);
+        let mut ispec = band_builder::impl_spec(ids.impl_id, ids.face_id, ids.face_id);
+        ispec
+            .words
+            .retain(|w| !(w.caps_k == 3 && w.bit == caps::C3_LINK_PARENT));
+        word(&mut ispec, 3, caps::C3_LINK_PARENT, ids.face_id);
+        word(&mut ispec, 7, caps::C7_BINARY_COUNT, 1);
+        let mut pairs = Vec::new();
+        pairs.extend_from_slice(&flow::ARCH_X86_64.to_le_bytes());
+        pairs.extend_from_slice(&ids.bin_id.to_le_bytes());
+        ispec.pairs = Some(pairs);
+        b.lay(&ispec);
+        let mut bspec = MakeSpec::default();
+        word(&mut bspec, 2, caps::C2_IDENTITY_ME, ids.bin_id);
+        word(&mut bspec, 7, caps::C7_BINARY_ARCH, flow::ARCH_X86_64);
+        word(&mut bspec, 7, caps::C7_BINARY_ENTRY, 0);
+        word(&mut bspec, 7, caps::C7_USE_COUNT, 0);
+        word(&mut bspec, 7, caps::C7_EDITION_BIND, ids.impl_id);
+        bspec.payload = Some(b"stub".to_vec());
+        bspec.payload_long = true;
+        b.lay(&bspec);
+        bootstrap::setup(&mut b.band, b.frontier, WORLD_OFFSET).expect("the save holds");
+        let band = b.band;
+
+        // CALL_LIVE: the path resolves the Face, current names the Impl
+        let bind = core::call_live(
+            &band,
+            b"pymergetic.rxf.intrinsic.op.word_add",
+            flow::ARCH_X86_64,
+        )
+        .expect("the bind resolves");
+        assert_eq!(bind.impl_id, ids.impl_id);
+        assert_eq!(bind.binary_id, ids.bin_id);
+        // a wrong arch refuses (no pair for it on the Impl)
+        assert!(core::call_live(&band, b"pymergetic.rxf.intrinsic.op.word_add", 41).is_err());
+
+        // PIN/UNPIN: the use count moves 0 -> 1 -> 0
+        let mut band = band;
+        assert_eq!(core::call_pin(&mut band, ids.bin_id).expect("pin"), 1);
+        assert_eq!(core::call_unpin(&mut band, ids.bin_id).expect("unpin"), 0);
+        // a missing binary refuses
+        assert!(core::call_pin(&mut band, 9999).is_err());
+    }
+
+    #[test]
+    fn the_index_doors_next_build_drop() {
+        let (mut band, frontier) = plain_band();
+        // NEXT: the mint peek — answers without taking
+        let next_id = index::next(&band).expect("the peek answers");
+        assert_eq!(next_id, 7, "the root's mint word names 7");
+        let minted = index::mint(&mut band).expect("the mint takes");
+        assert_eq!(minted, next_id, "mint takes what next peeked");
+        let after = index::next(&band).expect("the peek answers again");
+        assert_eq!(after, next_id + 1, "the mint moved the frontier");
+
+        // BUILD_COLLECT: the walk's pairs in rising id order. The
+        // plain band holds ONE object (the root, identity.me 0);
+        // mint above took an id but laid no object — the walk
+        // finds the root's pair alone. The save law: pairs name
+        // what stands, not what minted.
+        let (pairs, built) =
+            index::build_collect(&band[..frontier], 16).expect("the walk collects");
+        assert!(built.consistent, "the minted ids rise strictly");
+        assert_eq!(built.count as usize, pairs.len());
+        assert_eq!(built.count, 1, "only the root stands");
+        assert_eq!(pairs[0].0, 0, "the root's pair");
+
+        // DROP: the root (the first table) never drops; a place
+        // outside the band refuses too
+        assert!(index::drop(&mut band, 0).is_err());
     }
 }

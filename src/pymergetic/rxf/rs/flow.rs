@@ -9,7 +9,9 @@ use std::ffi::{c_uint, c_void};
 const LOWER: Door = "pymergetic.rxf.intrinsic.flow.lower";
 const PRINT: Door = "pymergetic.rxf.intrinsic.flow.print";
 const RUN: Door = "pymergetic.rxf.intrinsic.flow.run";
+const RUN_ARCH: Door = "pymergetic.rxf.intrinsic.flow.run_arch";
 const RUN_OF: Door = "pymergetic.rxf.intrinsic.flow.run_of";
+const STEP: Door = "pymergetic.rxf.intrinsic.flow.step";
 const VALUE_MAKE: Door = "pymergetic.rxf.intrinsic.flow.value";
 const VALUE_WORD: Door = "pymergetic.rxf.intrinsic.flow.value_word";
 const COMPOSE: Door = "pymergetic.rxf.intrinsic.flow.compose";
@@ -58,6 +60,10 @@ pub struct Ran {
 
 /// The arch ids (emit.h): 40 is x86_64, 41 aarch64, 42 wasm32.
 pub const ARCH_X86_64: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64 as u64;
+/// The aarch64 arch id (41).
+pub const ARCH_AARCH64: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64 as u64;
+/// The wasm32 arch id (42).
+pub const ARCH_WASM32: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32 as u64;
 
 /// Lower the .rx text onto the band: the objects land under the
 /// module the caller names.
@@ -288,6 +294,85 @@ fn ran_of_raw(out: ffi::pymergetic_rxf_intrinsic_flow_ran_t) -> Ran {
         ended: out.ended != 0,
         last_word: out.last_word,
     }
+}
+
+/// Run the stream for a NAMED ARCH — the operator-door bind of
+/// the run law: the slot targets call their door's binary for
+/// `arch_id`. Same law, same answers, same refusals as `run`.
+pub fn run_arch(
+    band: &mut [u8],
+    steps: &[u64],
+    answer_for: AnswerForBox<'_>,
+    max_steps: usize,
+    arch_id: u64,
+) -> BandResult<Ran> {
+    let mut ctx = AnswerCtx {
+        answer_for,
+        band: band.as_ptr(),
+        band_len: band.len(),
+    };
+    let cb = if ctx.answer_for.is_some() {
+        Some(answer_trampoline as unsafe extern "C" fn(u64, *const u64, c_uint, *mut c_void) -> u64)
+    } else {
+        None
+    };
+    let mut out = unsafe { std::mem::zeroed::<ffi::pymergetic_rxf_intrinsic_flow_ran_t>() };
+    let rc = unsafe {
+        ffi::pymergetic_rxf_intrinsic_flow_run_arch(
+            band.as_mut_ptr(),
+            band.len(),
+            steps.as_ptr(),
+            steps.len(),
+            cb,
+            (&mut ctx as *mut AnswerCtx).cast::<c_void>(),
+            max_steps,
+            arch_id,
+            &mut out,
+        )
+    };
+    if rc != 0 {
+        return refused(RUN_ARCH, 0);
+    }
+    Ok(ran_of_raw(out))
+}
+
+/// The answer of one step (step.h's `stepped_t`): where the pc
+/// stands, whether the stream ended, the CALL result word.
+#[derive(Debug, Clone, Copy)]
+pub struct Stepped {
+    /// The next pc (in words); == end after a return.
+    pub pc: usize,
+    /// 1 when the step was a return (the stream ended).
+    pub ended: bool,
+    /// CALL: the answer that landed in the result object.
+    pub result: u64,
+}
+
+/// Execute one step of the stream at pc (a word index into the
+/// Impl's payload): CALL, BRANCH, JUMP or RETURN. `value_off`
+/// answers a value object's payload word place through the band
+/// walk — pass the band and the step's id words resolve.
+pub fn step(band: &mut [u8], steps: &[u64], pc: usize, answer: u64) -> BandResult<Stepped> {
+    let mut out = unsafe { std::mem::zeroed::<ffi::pymergetic_rxf_intrinsic_flow_stepped_t>() };
+    let rc = unsafe {
+        ffi::pymergetic_rxf_intrinsic_flow_step(
+            band.as_mut_ptr(),
+            band.len(),
+            steps.as_ptr(),
+            steps.len(),
+            pc,
+            answer,
+            &mut out,
+        )
+    };
+    if rc != 0 {
+        return refused(STEP, 0);
+    }
+    Ok(Stepped {
+        pc: out.pc,
+        ended: out.ended != 0,
+        result: out.result,
+    })
 }
 
 /// The answer of value.make: where the value landed.

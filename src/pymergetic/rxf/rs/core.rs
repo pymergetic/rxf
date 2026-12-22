@@ -1,5 +1,6 @@
 //! The core doors (measure, find, word_get/word_set, len_get,
-//! bytes_get/bytes_set, make) — the object walk every seat proves.
+//! bytes_get/bytes_set, make, init, call_live/call_pin/call_unpin)
+//! — the object walk every seat proves and the live bind.
 
 use super::{BandResult, BytesWhich, Door, LenWhich, Word, refused};
 use crate::rxf::ffi;
@@ -12,6 +13,10 @@ const LEN_GET: Door = "pymergetic.rxf.intrinsic.core.len_get";
 const BYTES_GET: Door = "pymergetic.rxf.intrinsic.core.bytes_get";
 const BYTES_SET: Door = "pymergetic.rxf.intrinsic.core.bytes_set";
 const MAKE: Door = "pymergetic.rxf.intrinsic.core.make";
+const INIT: Door = "pymergetic.rxf.intrinsic.core.init";
+const CALL_LIVE: Door = "pymergetic.rxf.intrinsic.core.call_live";
+const CALL_PIN: Door = "pymergetic.rxf.intrinsic.core.call_pin";
+const CALL_UNPIN: Door = "pymergetic.rxf.intrinsic.core.call_unpin";
 
 /// Measure the whole object at `obj`: gate to end, padded to 8.
 pub fn measure(obj: &[u8]) -> BandResult<u64> {
@@ -276,4 +281,107 @@ fn raw_of(spec: &MakeSpec) -> ffi::pymergetic_rxf_intrinsic_core_make_t {
     spec.to_raw(&mut raw);
     let _ = spec.pin_borrows(&mut raw);
     raw
+}
+
+/// The bind answer: the Impl the call reaches, the Binary for
+/// the arch, and its entry word (call.h's `call_t`).
+#[derive(Debug, Clone, Copy)]
+pub struct CallBind {
+    /// The Impl the call binds.
+    pub impl_id: u64,
+    /// The Binary for the arch.
+    pub binary_id: u64,
+    /// The arch of the binary.
+    pub arch_id: u64,
+    /// code.binary.entry of the Binary.
+    pub entry: u64,
+}
+
+/// Bind live: a dotted path names the Face, version.face.current
+/// names the Impl, the wanted arch's pair names the Binary.
+pub fn call_live(band: &[u8], path: &[u8], arch_id: u64) -> BandResult<CallBind> {
+    let mut out = unsafe { std::mem::zeroed::<ffi::pymergetic_rxf_intrinsic_core_call_t>() };
+    let rc = unsafe {
+        ffi::pymergetic_rxf_intrinsic_core_call_live(
+            band.as_ptr(),
+            band.len(),
+            path.as_ptr(),
+            path.len(),
+            arch_id,
+            &mut out,
+        )
+    };
+    if rc != 0 {
+        return refused(CALL_LIVE, 0);
+    }
+    Ok(CallBind {
+        impl_id: out.impl_id,
+        binary_id: out.binary_id,
+        arch_id: out.arch_id,
+        entry: out.entry,
+    })
+}
+
+/// Pin: code.use.count +1 on the Binary. The caller of the jump
+/// holds the pin. Answers the use count after the pin.
+pub fn call_pin(band: &mut [u8], binary_id: u64) -> BandResult<u64> {
+    let mut count = 0u64;
+    let rc = unsafe {
+        ffi::pymergetic_rxf_intrinsic_core_call_pin(
+            band.as_mut_ptr(),
+            band.len(),
+            binary_id,
+            &mut count,
+        )
+    };
+    if rc != 0 {
+        return refused(CALL_PIN, 0);
+    }
+    Ok(count)
+}
+
+/// Unpin: code.use.count −1 on the Binary — the way back.
+pub fn call_unpin(band: &mut [u8], binary_id: u64) -> BandResult<u64> {
+    let mut count = 0u64;
+    let rc = unsafe {
+        ffi::pymergetic_rxf_intrinsic_core_call_unpin(
+            band.as_mut_ptr(),
+            band.len(),
+            binary_id,
+            &mut count,
+        )
+    };
+    if rc != 0 {
+        return refused(CALL_UNPIN, 0);
+    }
+    Ok(count)
+}
+
+/// The hand-off: resolve the arch, bind the init Face live for
+/// it, pin it once (the seat pins init and never unpins).
+/// Answers the bind and the use count after the pin (1).
+pub fn init(band: &mut [u8], arch_id: u64) -> BandResult<(CallBind, u64)> {
+    let mut bind = unsafe { std::mem::zeroed::<ffi::pymergetic_rxf_intrinsic_core_call_t>() };
+    let mut pin = 0u64;
+    let rc = unsafe {
+        ffi::pymergetic_rxf_intrinsic_core_init(
+            band.as_mut_ptr(),
+            band.len(),
+            arch_id,
+            &mut bind,
+            &mut pin,
+        )
+    };
+    if rc != 0 {
+        return refused(INIT, 0);
+    }
+    Ok((
+        CallBind {
+            impl_id: bind.impl_id,
+            binary_id: bind.binary_id,
+            arch_id: bind.arch_id,
+            entry: bind.entry,
+        },
+        pin,
+    ))
 }

@@ -117,6 +117,24 @@ fn main() {
         "intrinsic/edition/make.c",
         "intrinsic/edition/move.c",
         "intrinsic/edition/release.c",
+        // alloc (round H1's nachzug: the placement doors link for the rust seat)
+        "intrinsic/alloc/make.c",
+        "intrinsic/alloc/free.c",
+        "intrinsic/alloc/compact.c",
+        "intrinsic/alloc/of.c",
+        // compress
+        "intrinsic/compress/pack.c",
+        "intrinsic/compress/unpack.c",
+        // run (the async runner cluster)
+        "intrinsic/run/make.c",
+        "intrinsic/run/grow.c",
+        "intrinsic/run/park.c",
+        "intrinsic/run/resume.c",
+        "intrinsic/run/release.c",
+        // index drop (the table ring's unhook)
+        "intrinsic/index/drop.c",
+        // bootstrap seat (the image scan door)
+        "intrinsic/bootstrap/seat.c",
     ];
     let mut build = cc::Build::new();
     build

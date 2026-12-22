@@ -84,3 +84,22 @@
 #include "pymergetic/rxf/intrinsic/edition/make.h"
 #include "pymergetic/rxf/intrinsic/edition/move.h"
 #include "pymergetic/rxf/intrinsic/edition/release.h"
+
+#include "pymergetic/rxf/intrinsic/alloc/__init__.h"
+#include "pymergetic/rxf/intrinsic/alloc/make.h"
+#include "pymergetic/rxf/intrinsic/alloc/free.h"
+#include "pymergetic/rxf/intrinsic/alloc/compact.h"
+#include "pymergetic/rxf/intrinsic/alloc/of.h"
+
+#include "pymergetic/rxf/intrinsic/compress/__init__.h"
+#include "pymergetic/rxf/intrinsic/compress/pack.h"
+#include "pymergetic/rxf/intrinsic/compress/unpack.h"
+
+#include "pymergetic/rxf/intrinsic/run/__init__.h"
+#include "pymergetic/rxf/intrinsic/run/make.h"
+#include "pymergetic/rxf/intrinsic/run/grow.h"
+#include "pymergetic/rxf/intrinsic/run/park.h"
+#include "pymergetic/rxf/intrinsic/run/resume.h"
+#include "pymergetic/rxf/intrinsic/run/release.h"
+
+#include "pymergetic/rxf/intrinsic/index/drop.h"
