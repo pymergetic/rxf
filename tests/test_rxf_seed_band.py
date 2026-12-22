@@ -529,23 +529,35 @@ def test_the_seed_ships_real_binaries() -> None:
 
     bb, _offsets = build_seed()
 
-    # scan the band for a binary object holding real x86 code (the
-    # push-rbp prologue the emitter writes)
+    # the SEAT's binary leaf: seed.md's tree names it (the seat Face
+    # 80, its Impl 154, the binaries under it — the x86_64 one). A
+    # calling unit's payload would bake the trampoline address (the
+    # resolution is run time); the SEAT calls nothing — its bytes
+    # stand alone. Look the id up and execute exactly it.
     import pymergetic.rxf.core as _ext
 
-    at = 0
-    seat_code = None
-    while at < len(bb):
-        ln = _ext.intrinsic.core.measure(bb, at)
-        if ln is None or ln == 0:
-            break
-        obj = bytes(bb[at : at + ln])
-        marker = obj.find(b"\x55\x48\x89\xe5")
-        if marker >= 0 and marker < 128:
-            seat_code = obj[marker:]
-            break
-        at += ln
-    assert seat_code is not None, "the seed carries the seat's real binary"
+    entries = parse_seed()
+    by_id = {e["id"]: e for e in entries}
+    seat_impl = by_id[154]  # seed.md: the seat Face 80's live Impl
+    bin_kids = [
+        k for k in entries
+        if k["parent"] == seat_impl["id"] and k["kind"] == "binary"
+    ]
+    x86_bin = next(k for k in bin_kids if parse_info(k["info"]).get("arch") == ARCH_X86_64)
+    # the save builds the root's pair table (the lookup reads it)
+    from pymergetic.rxf.intrinsic.bootstrap import setup as band_setup
+
+    assert band_setup(bb, len(bb), 0x40000000), "the save names every object"
+    off = lookup(bb, x86_bin["id"])
+    assert off is not None, "the seat's x86 binary is in the band"
+    # the object's honest length (the measure door) — the payload
+    # rides inside; a fixed slice would cut the code mid-stream
+    obj_len = _ext.intrinsic.core.measure(bb, off)
+    assert obj_len is not None and obj_len > 0
+    obj = bytes(bb[off : off + obj_len])
+    marker = obj.find(b"\x55\x48\x89\xe5")
+    assert marker >= 0, "the seat binary holds real x86 code"
+    seat_code = obj[marker:]
 
     # the packed image: seat bytes in front, the band behind
     import sys
