@@ -183,8 +183,9 @@
       ? (border.words.find(function (x) { return x.field === "weight"; }) || {value: "?"}).value
       : null;
     if (border) {
+      var reserve = (border.words.find(function (x) { return x.field === "reserve"; }) || {value: null}).value;
       sw.appendChild(document.createTextNode(String(w)));
-      sw.title = border.path + " · weight " + w + " · id " + border.id + " · " + fmt(border.len) + " B @ " + fmt(border.off);
+      sw.title = border.path + " · weight " + w + (reserve ? " · reserve " + fmt(reserve) + " B" : "") + " · id " + border.id + " · " + fmt(border.len) + " B @ " + fmt(border.off);
       (function (b) {
         sw.addEventListener("click", function () { select(b, null); });
         sw.addEventListener("mouseenter", function (ev) { showTip(b, ev); });
@@ -194,6 +195,13 @@
       objects = objects.filter(function (o) { return o !== border; });
     }
     head.appendChild(sw);
+    // THE RESERVE BADGE: beside the dot, its own element — never
+    // inside the tiny circle; the badge IS the policy word's face
+    if (border && reserve) {
+      var rb = el("span", "reserve-badge", "+" + fmt(reserve) + " B");
+      rb.title = "border.reserve — the free-room policy: " + fmt(reserve) + " bytes wanted in front of this border (alloc places)";
+      head.appendChild(rb);
+    }
     head.appendChild(el("span", "name", s));
     var bytes = 0;
     objects.forEach(function (o) { bytes += o.len; });
