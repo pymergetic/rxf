@@ -150,7 +150,7 @@ void __bind__(nb::module_ &cmp_m) {
     cmp_m.def(
         "emit",
         [](nb::bytes &text, nb::handle arch_id, nb::handle bridge,
-           nb::object members) -> nb::object {
+           nb::object members, nb::object types) -> nb::object {
             pymergetic_rxf_intrinsic_compiler_function_t fn;
             if (pymergetic_rxf_intrinsic_compiler_parse(
                     reinterpret_cast<const uint8_t *>(text.data()), text.size(), &fn
@@ -203,11 +203,40 @@ void __bind__(nb::module_ &cmp_m) {
                     ++members_len;
                 }
             }
+            /* the type-size registry (round 12c — the room round):
+             * a dict of typedef name -> struct size; a struct local
+             * reserves its type's room in the frame */
+            pymergetic_rxf_intrinsic_compiler_type_t types_table[32];
+            size_t types_len = 0u;
+            if (!types.is_none()) {
+                nb::dict td = nb::cast<nb::dict>(types);
+                for (auto key : td.keys()) {
+                    if (types_len >= 32u) {
+                        return nb::none();
+                    }
+                    if (!PyUnicode_Check(key.ptr())) {
+                        return nb::none();
+                    }
+                    Py_ssize_t size = 0;
+                    const char *name = PyUnicode_AsUTF8AndSize(key.ptr(), &size);
+                    if (name == nullptr || size < 0
+                        || (size_t)size >= PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX) {
+                        return nb::none();
+                    }
+                    types_table[types_len].name = strdup(name);
+                    types_table[types_len].size = nb::cast<uint32_t>(td[key]);
+                    ++types_len;
+                }
+            }
             pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
             int rc = pymergetic_rxf_intrinsic_compiler_emit(
                 nb::cast<uint64_t>(arch_id), &fn, cb,
-                (members_len != 0u) ? members_table : nullptr, members_len, &emitted
+                (members_len != 0u) ? members_table : nullptr, members_len,
+                (types_len != 0u) ? types_table : nullptr, types_len, &emitted
             );
+            for (size_t i = 0u; i < types_len; ++i) {
+                free(const_cast<char *>(types_table[i].name));
+            }
             for (size_t i = 0u; i < members_len; ++i) {
                 free(const_cast<char *>(members_table[i].name));
             }
@@ -220,6 +249,7 @@ void __bind__(nb::module_ &cmp_m) {
         nb::arg("arch_id"),
         nb::arg("bridge") = nb::none(),
         nb::arg("members") = nb::none(),
+        nb::arg("types") = nb::none(),
         "The PIC bytes of one function for an arch. The bridge (a Callable) resolves"
         " the slots of a calling unit: bridge(slot, a1..a5) answers the callee's u64."
         " None when the arch is not known, the text does not parse or a calling unit"

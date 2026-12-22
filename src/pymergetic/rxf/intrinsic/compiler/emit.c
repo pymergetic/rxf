@@ -62,6 +62,8 @@ typedef struct {
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge; /* the call resolver */
     const pymergetic_rxf_intrinsic_compiler_member_t *members; /* round 12b */
     size_t members_len;
+    const pymergetic_rxf_intrinsic_compiler_type_t *types; /* round 12c */
+    size_t types_len;
 } emitter_t;
 
 static void put(emitter_t *e, uint8_t b) {
@@ -112,6 +114,61 @@ static void emit_epilogue(emitter_t *e) {
     put(e, 0xECu);              /* mov rsp, rbp */
     put(e, 0x5Du);              /* pop rbp */
     put(e, 0xC3u);              /* ret */
+}
+
+/* Round 12c (the room round): the room of local i — 8 for a plain
+ * value local; the registered type size for a struct local. Returns
+ * 0 when a struct local's type has no registered size (the Binary
+ * law: no guess bakes into the bytes). */
+static uint32_t local_room_of(
+    const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+    const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len, unsigned i
+) {
+    uint32_t r = fn->local_rooms[i];
+    if (r != 0u) {
+        return r; /* a plain local: 8 */
+    }
+    if (fn->local_types[i][0] == '\0') {
+        return 0u; /* unreachable: add_local set 8 */
+    }
+    const char *tname = fn->local_types[i];
+    for (size_t k = 0u; k < types_len; ++k) {
+        size_t j = 0u;
+        while (tname[j] != '\0' && types[k].name[j] != '\0' && tname[j] == types[k].name[j]) {
+            ++j;
+        }
+        if (tname[j] == '\0' && types[k].name[j] == '\0') {
+            return types[k].size;
+        }
+    }
+    return 0u; /* no registered size */
+}
+
+/* Round 12c: the base displacement of local i — the frame keeps the
+ * plain 8-stride for the plain locals; a struct local's base drops
+ * by the EXTRA room of the struct locals at or below it, so the
+ * member reads [base, base+room) stay inside the frame:
+ *   disp_i = 8*(i+1) + sum_{k<=i} (room_k - 8)   (all extras below rbp)
+ * plus its own extra? The struct's room rides BELOW its 8-slot:
+ * the base = rbp - 8*(i+1) - extra_leq_i, where extra_leq_i sums
+ * (room_k - 8) for every struct k <= i. */
+static int local_disp_of(
+    const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+    const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len, unsigned i,
+    uint32_t *out_disp
+) {
+    uint32_t disp = 8u * (i + 1u);
+    for (unsigned k = 0u; k <= i; ++k) {
+        uint32_t room = local_room_of(fn, types, types_len, k);
+        if (room == 0u) {
+            return -1;
+        }
+        if (room > 8u) {
+            disp += room - 8u;
+        }
+    }
+    *out_disp = disp;
+    return 0;
 }
 
 /* the local slot i lives at [rbp-8*(i+1)]. Round 8: a deep frame
@@ -463,14 +520,29 @@ static int emit_expr(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
         if (!found) {
             return -1; /* the field has no registered offset */
         }
-        /* the struct lives IN the frame slots: the callee filled it
-         * through &slot (the ADDR the unit passed), so the member
-         * reads through the slot's ADDRESS — lea rax, [rbp - disp]
-         * (the ADDR law), then mov rax, [rax + off] */
+        /* the struct lives IN the local's room (round 12c): the
+         * callee filled it through &slot; the member reads through
+         * the local's BASE — the room-aware displacement — then
+         * [base + off] inside the room */
         if (n->param < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS) {
             emit_local_addr_rax(e, fn->nlocals + n->param);
         } else {
-            emit_local_addr_rax(e, n->param - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS);
+            unsigned li = n->param - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS;
+            uint32_t disp = 0u;
+            if (local_disp_of(fn, e->types, e->types_len, li, &disp) != 0) {
+                return -1; /* the struct local's type has no registered size */
+            }
+            put(e, 0x48u);
+            put(e, 0x8Du);
+            if (disp <= 127u) {
+                put(e, 0x45u);
+                put(e, (uint8_t)(256u - disp));
+            } else {
+                put(e, 0x85u);
+                for (unsigned b = 0; b < 4u; ++b) {
+                    put(e, (uint8_t)((0u - disp) >> (8u * b)));
+                }
+            }
         }
         /* mov rax, [rax + off] — the registered offset. The modrm
          * 0x40 (mod01, reg=rax, rm=rax) carries the register law;
@@ -490,17 +562,32 @@ static int emit_expr(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
         return 0;
     }
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADDR: {
-        /* &slot (round 7): the address of the frame slot — a
-         * pointer is a u64 (code.md). The prologue's law: a
-         * parameter spills to [rbp-8*(nlocals+i+1)], a local sits
-         * at [rbp-8*(i+1)] — the lea names the same disp. */
+        /* &slot (round 7/12c): the address of the frame slot — a
+         * pointer is a u64 (code.md). A struct local names its
+         * ROOM base (the callee writes the struct through it);
+         * the room-aware displacement carries the extras. */
         if (n->param < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS) {
             put(e, 0x48u); /* lea rax, [rbp+disp8] */
             put(e, 0x8Du);
             put(e, 0x45u);
             put(e, (uint8_t)(256u - 8u * (fn->nlocals + n->param + 1u)));
         } else {
-            emit_local_addr_rax(e, n->param - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS);
+            unsigned li = n->param - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS;
+            uint32_t disp = 0u;
+            if (local_disp_of(fn, e->types, e->types_len, li, &disp) != 0) {
+                return -1;
+            }
+            put(e, 0x48u);
+            put(e, 0x8Du);
+            if (disp <= 127u) {
+                put(e, 0x45u);
+                put(e, (uint8_t)(256u - disp));
+            } else {
+                put(e, 0x85u);
+                for (unsigned b = 0; b < 4u; ++b) {
+                    put(e, (uint8_t)((0u - disp) >> (8u * b)));
+                }
+            }
         }
         emit_push_rax(e);
         return 0;
@@ -1222,10 +1309,13 @@ static int pymergetic_rxf_intrinsic_compiler_emit_wasm(
     const pymergetic_rxf_intrinsic_compiler_function_t *fn,
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
     const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len,
+    const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len,
     pymergetic_rxf_intrinsic_compiler_emitted_t *out
 ) {
     (void)members;
     (void)members_len;
+    (void)types;
+    (void)types_len;
     (void)bridge;
     wasm_t e;
     e.code = out->code;
@@ -1357,6 +1447,8 @@ typedef struct {
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge; /* the call resolver */
     const pymergetic_rxf_intrinsic_compiler_member_t *members; /* round 12b */
     size_t members_len;
+    const pymergetic_rxf_intrinsic_compiler_type_t *types; /* round 12c */
+    size_t types_len;
 } a64_t;
 
 static void aput(a64_t *e, uint32_t insn) {
@@ -1538,13 +1630,45 @@ static int emit_a64_expr(a64_t *e, a64_fixups_t *f,
  * index (0..5), a local is MAX_PARAMS + its own index. The frame lays
  * TWO windows: the params first, then the locals — so a param lands at
  * frame_base + 8*param, a local at frame_base + 8*(nparams + local).
- * The x86 emitter keeps the same law through its rbp windows. */
-static size_t a64_slot_place(size_t frame_base, unsigned nparams, unsigned slot) {
+ * The x86 emitter keeps the same law through its rbp windows.
+ *
+ * Round 12c (the room round): a struct local's BASE drops by the
+ * extra room of the struct locals at or below it — this helper
+ * takes the room walk (the aarch64 emitter's frame keeps the same
+ * law the x86 one spells). */
+static size_t a64_slot_place(
+    size_t frame_base, unsigned nparams, unsigned slot,
+    const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+    const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len
+) {
     if (slot < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS) {
         return frame_base + 8u * (size_t)slot;
     }
     unsigned local = slot - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS;
-    return frame_base + 8u * ((size_t)nparams + (size_t)local);
+    size_t place = frame_base + 8u * ((size_t)nparams + (size_t)local);
+    /* the room extras: every struct local at or below this one adds
+     * its extra (room - 8) ABOVE the frame window */
+    for (unsigned k = 0u; k <= local; ++k) {
+        uint32_t room = 8u;
+        if (fn->local_rooms[k] == 0u && fn->local_types[k][0] != '\0') {
+            const char *tname = fn->local_types[k];
+            for (size_t i = 0u; i < types_len; ++i) {
+                size_t j = 0u;
+                while (tname[j] != '\0' && types[i].name[j] != '\0'
+                       && tname[j] == types[i].name[j]) {
+                    ++j;
+                }
+                if (tname[j] == '\0' && types[i].name[j] == '\0') {
+                    room = types[i].size;
+                    break;
+                }
+            }
+        }
+        if (room > 8u) {
+            place += room - 8u;
+        }
+    }
+    return place;
 }
 
 /* ldr x0, [x29, #imm]: opc=01 V=0 111001 size=11, imm12 = imm/8,
@@ -1584,7 +1708,7 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
         a64_mov_imm(e, 0u, n->number);
         return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_PARAM:
-        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param));
+        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param, fn, e->types, e->types_len));
         return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADD:
         a64_pop_x1(e);
@@ -1674,7 +1798,7 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
         /* the index child sits on the stack (the walker pushed it):
          * pop it into x1, load the base into x0, ldrb w0, [x0, x1] */
         a64_pop_x1(e);
-        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param));
+        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param, fn, e->types, e->types_len));
         a64_ldrb_reg(e);
         return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MEMBER: {
@@ -1701,7 +1825,7 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
         if (!found) {
             return -1;
         }
-        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param));
+        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param, fn, e->types, e->types_len));
         /* ldr x0, [x0, #off] — imm12 = off/8 (the u64 words stay
          * aligned; a non-multiple offset refuses) */
         if ((off & 7u) != 0u || off > 32760u) {
@@ -1713,7 +1837,7 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADDR: {
         /* &slot (round 7): the frame slot's address — x29 plus the
          * slot place (a pointer is a u64, code.md) */
-        size_t place = a64_slot_place(frame_base, nparams, n->param);
+        size_t place = a64_slot_place(frame_base, nparams, n->param, fn, e->types, e->types_len);
         a64_mov_imm(e, 0u, (uint64_t)place);
         /* add x0, x29, x0: ADD (shifted register) sf=1 — the Rn
          * field is x29 (29): 0x8B000000 | rm<<16 | rn<<5 | rd with
@@ -1724,7 +1848,7 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_DEREF: {
         /* *slot (round 7): load the pointer's u64, then the u64 it
          * names: ldr x0, [x0] */
-        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param));
+        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param, fn, e->types, e->types_len));
         aput(e, 0xF9400000u | (0u << 10) | (0u << 5) | 0u); /* ldr x0, [x0] */
         return 0;
     }
@@ -1860,7 +1984,7 @@ static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
         }
         /* mov x1, x0; str x1, [sp, #slot] */
         a64_mov(e, 1u, 0u);
-        a64_str_x1_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, st->local));
+        a64_str_x1_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, st->local, fn, e->types, e->types_len));
         return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_RETURN:
         if (st->expr != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
@@ -1886,7 +2010,7 @@ static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
             a64_mov_imm(e, 0u, 0u);
         }
         /* the pointer slot value into x1 through the two-window place */
-        a64_ldr_x1_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, st->local));
+        a64_ldr_x1_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, st->local, fn, e->types, e->types_len));
         /* str x0, [x1]: 11111001 00 imm12 00 Rn Rt — imm12 = 0 */
         aput(e, 0xF9000000u | (0u << 10) | (1u << 5) | 0u);
         return 0;
@@ -1957,7 +2081,7 @@ static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
         /* the index sits in x0 (the expr left it there — no push):
          * mov x1, x0; the base loads from its two-window slot */
         a64_mov(e, 1u, 0u); /* x1 = the index */
-        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, st->base_local));
+        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, st->base_local, fn, e->types, e->types_len));
         a64_strb_reg(e); /* strb w2, [x0, x1] */
         return 0;
     default:
@@ -1969,6 +2093,7 @@ static int pymergetic_rxf_intrinsic_compiler_emit_aarch64(
     const pymergetic_rxf_intrinsic_compiler_function_t *fn,
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
     const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len,
+    const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len,
     pymergetic_rxf_intrinsic_compiler_emitted_t *out
 ) {
     a64_t e;
@@ -1979,6 +2104,8 @@ static int pymergetic_rxf_intrinsic_compiler_emit_aarch64(
     e.bridge = bridge;
     e.members = members;
     e.members_len = members_len;
+    e.types = types;
+    e.types_len = types_len;
     a64_fixups_t f;
     f.n = 0u;
     f.err = 0;
@@ -2104,14 +2231,17 @@ int pymergetic_rxf_intrinsic_compiler_emit(
     uint64_t arch_id, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
     const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len,
+    const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len,
     pymergetic_rxf_intrinsic_compiler_emitted_t *out
 ) {
     if (arch_id == PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32) {
-        return pymergetic_rxf_intrinsic_compiler_emit_wasm(fn, bridge, members, members_len, out);
+        return pymergetic_rxf_intrinsic_compiler_emit_wasm(
+            fn, bridge, members, members_len, types, types_len, out
+        );
     }
     if (arch_id == PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64) {
         return pymergetic_rxf_intrinsic_compiler_emit_aarch64(
-            fn, bridge, members, members_len, out
+            fn, bridge, members, members_len, types, types_len, out
         );
     }
     if (arch_id != PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64) {
@@ -2125,6 +2255,8 @@ int pymergetic_rxf_intrinsic_compiler_emit(
     e.bridge = bridge;
     e.members = members;
     e.members_len = members_len;
+    e.types = types;
+    e.types_len = types_len;
     fixups_t f;
     f.n = 0u;
     f.err = 0;
@@ -2132,14 +2264,46 @@ int pymergetic_rxf_intrinsic_compiler_emit(
     out->entry = 0u; /* the entry is the payload start (round 2) */
 
     /* the prologue: the frame with room for the locals AND the
-     * parameter spills. The parameters live in the SysV
-     * registers; the body may use those registers as scratch
-     * (the byte loads/stores take rcx/rdx), so the prologue
-     * spills every parameter into its own frame slot first —
-     * the body reads parameters only through the slots. The
-     * spill slots sit BEHIND the user locals:
-     * [rbp-8*(i+1)] for user local i, then the params below. */
-    emit_prologue(&e, fn->nlocals + fn->nparams);
+     * parameter spills. Round 12c (the room round): a struct
+     * local reserves its TYPE's registered size (the type table);
+     * a plain value local holds 8. The frame room is the sum —
+     * the locals' slots walk their own rooms apart, the member
+     * offsets read inside the local's own room. The slot ADDRESS
+     * helpers take the room stride into account (below). */
+    {
+        size_t room = 0u;
+        for (unsigned i = 0u; i < fn->nlocals; ++i) {
+            uint32_t r = fn->local_rooms[i];
+            if (r == 0u) {
+                /* the type decides: look it up in the table */
+                if (fn->local_types[i][0] == '\0') {
+                    return -1; /* a plain local must carry its 8 */
+                }
+                const char *tname = fn->local_types[i];
+                int found = 0;
+                for (size_t k = 0u; k < e.types_len; ++k) {
+                    size_t j = 0u;
+                    while (tname[j] != '\0' && e.types[k].name[j] != '\0'
+                           && tname[j] == e.types[k].name[j]) {
+                        ++j;
+                    }
+                    if (tname[j] == '\0' && e.types[k].name[j] == '\0') {
+                        r = e.types[k].size;
+                        found = 1;
+                        break;
+                    }
+                }
+                if (!found || r == 0u) {
+                    return -1; /* the Binary law: no registered size, no bytes */
+                }
+                room += r;
+            } else {
+                room += r;
+            }
+        }
+        room += 8u * fn->nparams; /* the spills */
+        emit_prologue(&e, (unsigned)((room + 7u) / 8u)); /* the slot count the helpers stride on */
+    }
     for (unsigned i = 0; i < fn->nparams && i < 6u; ++i) {
         /* mov [rbp - disp], reg — the slot i at -8*(nlocals+i+1);
          * the disp32 law when the frame is deep (round 8: the

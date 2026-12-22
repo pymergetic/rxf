@@ -107,8 +107,11 @@ def test_the_word_doors_emit() -> None:
     """word_get.c and word_set.c read no member (the helpers do):
     both emit — the typedef local, the &slot arguments and the
     bare call statement lower to real x86_64 bytes."""
+    # the typedef local (lay) needs its registered room (round 12c):
+    # the layout_t table — the same truth the member tests carry
+    types = {"pymergetic_rxf_intrinsic_core_layout_t": 208}
     for unit in (WORD_GET_C, WORD_SET_C):
-        code = emit(unit.read_bytes(), arch_x86_64, lambda *args: 0)
+        code = emit(unit.read_bytes(), arch_x86_64, lambda *args: 0, None, types)
         assert code is not None, f"{unit.name}: the word door must emit"
         assert len(code) > 0
 

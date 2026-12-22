@@ -95,7 +95,7 @@ int pymergetic_rxf_intrinsic_compiler_link(
         return -1; /* every slot needs exactly one Impl (code.md) */
     }
     pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
-    if (pymergetic_rxf_intrinsic_compiler_emit(arch_id, &fn, bridge, 0, 0, &emitted) != 0) {
+    if (pymergetic_rxf_intrinsic_compiler_emit(arch_id, &fn, bridge, 0, 0, 0, 0, &emitted) != 0) {
         return -1;
     }
 

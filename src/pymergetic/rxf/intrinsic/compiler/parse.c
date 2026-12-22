@@ -208,6 +208,8 @@ static int add_local(pymergetic_rxf_intrinsic_compiler_function_t *fn, const cha
         fn->locals[fn->nlocals][i] = name[i];
     }
     fn->locals[fn->nlocals][name_len] = '\0';
+    fn->local_rooms[fn->nlocals] = 8u;  /* the value local's room */
+    fn->local_types[fn->nlocals][0] = '\0'; /* plain until 12c says more */
     ++fn->nlocals;
     return 0;
 }
@@ -739,9 +741,23 @@ static int parse_stmt(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t 
             }
         }
         if (is_decl) {
+            /* the type spelling rides the local's row (round 12c —
+             * the room round): the emit matches it against the
+             * registered type sizes and reserves the struct's room */
+            char tname[PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
+            size_t tlen = p->tok.len;
+            if (tlen >= PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX) {
+                return -1;
+            }
+            for (size_t i = 0; i < tlen; ++i) {
+                tname[i] = p->tok.text[i];
+            }
+            tname[tlen] = '\0';
             next(p); /* the typedef name: an identifier, layout unknown */
+            int pointer_of_type = 0;
             if (at_punct(p, '*')) {
                 next(p); /* a pointer of a header type: the star rides the spelling */
+                pointer_of_type = 1;
             }
             if (!at_ident(p)) {
                 return -1; /* unreachable: the probe said IDENT */
@@ -759,8 +775,26 @@ static int parse_stmt(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t 
             if (add_local(fn, name, name_len) != 0) {
                 return -1;
             }
+            unsigned lrow = fn->nlocals - 1u;
             fn->stmts[s].local =
-                (uint8_t)(fn->nlocals - 1u + PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS);
+                (uint8_t)(lrow + PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS);
+            /* the local's room: 8 for a value or a pointer of the
+             * type; the struct's registered size for a by-value
+             * struct local (round 12c). The room field stays 0 for
+             * plain locals — the emit's default law (8) applies. */
+            if (!pointer_of_type) {
+                size_t n = tlen;
+                if (n >= PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX) {
+                    n = PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX - 1u;
+                }
+                for (size_t i = 0; i < n; ++i) {
+                    fn->local_types[lrow][i] = tname[i];
+                }
+                fn->local_types[lrow][n] = '\0';
+                /* the room is the emit's business (the registered
+                 * size); 0 marks "the type table decides" */
+                fn->local_rooms[lrow] = 0u;
+            }
             if (at_punct(p, '=')) {
                 next(p);
                 int e = parse_expr(p, fn);

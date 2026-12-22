@@ -90,6 +90,18 @@ typedef struct {
     uint32_t offset;  /* the byte offset inside the struct value */
 } pymergetic_rxf_intrinsic_compiler_member_t;
 
+/* A type-size registration (round 12c — the room round): the
+ * caller names each typedef's SIZE. A struct local reserves its
+ * type's room in the frame (a plain value local holds 8); the
+ * member offsets then read inside the local's OWN room — the
+ * slot-width boundary of round 12b dissolves: the frame grows
+ * to the struct's honest size. The offsets are relative to the
+ * local's room start. */
+typedef struct {
+    const char *name;  /* the typedef's spelling (the local_types table's) */
+    uint32_t size;      /* the struct's size in bytes (8-aligned) */
+} pymergetic_rxf_intrinsic_compiler_type_t;
+
 /* Emit the function for an arch. The bridge carries the calls:
  * every CALL loads its slot and the arguments and enters the
  * bridge; the bridge answers the callee's result. A NULL bridge
@@ -104,6 +116,7 @@ int pymergetic_rxf_intrinsic_compiler_emit(
     uint64_t arch_id, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
     const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len,
+    const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len,
     pymergetic_rxf_intrinsic_compiler_emitted_t *out
 );
 
@@ -119,7 +132,7 @@ inline constexpr uint64_t arch_aarch64 = PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_
 inline constexpr uint64_t arch_wasm32 = PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32;
 
 static inline int emit(uint64_t arch_id, const function_t &fn, emitted_t &out) {
-    return pymergetic_rxf_intrinsic_compiler_emit(arch_id, &fn, 0, nullptr, 0, &out);
+    return pymergetic_rxf_intrinsic_compiler_emit(arch_id, &fn, 0, nullptr, 0, nullptr, 0, &out);
 }
 } /* namespace pymergetic::rxf::intrinsic::compiler */
 #endif /* __cplusplus */

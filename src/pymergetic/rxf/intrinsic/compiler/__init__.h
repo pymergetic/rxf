@@ -181,6 +181,15 @@ typedef struct {
     char params[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS][PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
     unsigned nlocals;                                        /* how many local slots */
     char locals[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_LOCALS][PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
+    /* round 12c (the room round): each local's ROOM in bytes — a
+     * plain value local holds 8 (one u64); a struct local holds the
+     * registered size (the emit ABI's type table names it). The
+     * frame reserves the sum; the member offsets read inside the
+     * local's own room. */
+    uint32_t local_rooms[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_LOCALS];
+    /* each local's TYPE spelling ("" for a plain value local): the
+     * emit matches it against the registered type sizes */
+    char local_types[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_LOCALS][PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
     unsigned nstmts;                                         /* how many statements */
     pymergetic_rxf_intrinsic_compiler_stmt_t stmts[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_STMTS];
     unsigned nnodes;                                         /* how many tree nodes */
