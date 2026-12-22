@@ -635,13 +635,13 @@
     var r = el("div", "dword");
     r.style.setProperty("--fam", famColor(w.family));
     r.appendChild(el("span", "wf", w.family + "." + w.field));
-    var v = el("span", "wv", fmt(w.value));
-    // THE MAGIC FACE: a magic word spells its bytes — the stamp is
-    // ASCII by law ('rxf0bj!', magic.md), and a word that names a
-    // byte pattern shows the pattern, not just the number
+    // THE MAGIC FACE: the stamp IS bytes (magic.md: 'rxf0bj!'
+    // little endian) — the integer is meaningless to a reader; the
+    // word shows HEX (the honest word face) + the ASCII spelling
+    var v;
     if (w.family === "magic" && w.field === "value") {
-      // JS >> is a SIGNED 32-bit shift — a u64 magic breaks it; go
-      // through BigInt for the honest byte view
+      // JS >> is a SIGNED 32-bit shift — a u64 magic breaks it;
+      // BigInt does the honest byte view
       var big = BigInt(w.value);
       var bytes = [];
       for (var i = 0n; i < 8n; i++) bytes.push(Number((big >> (8n * i)) & 0xFFn));
@@ -652,10 +652,15 @@
         else if (b === 0) { /* the null pad rides silent */ }
         else printable = false;
       });
+      var hex = big.toString(16).padStart(16, "0");
+      v = el("span", "wv magic-face");
+      v.appendChild(el("code", null, "0x" + hex));
       if (printable && ascii) {
         v.appendChild(document.createTextNode("  \u201c" + ascii + "\u201d"));
-        v.title = "0x" + big.toString(16).padStart(16, "0") + " \u2014 the stamp spells " + ascii + " (little endian)";
       }
+      v.title = hex + " \u2014 the stamp spells " + (printable && ascii ? ascii : "(not printable)") + " (little endian)";
+    } else {
+      v = el("span", "wv", fmt(w.value));
     }
     if (clickable && w.target) {
       v.classList.add("link");

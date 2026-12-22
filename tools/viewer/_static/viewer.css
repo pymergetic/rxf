@@ -652,3 +652,11 @@ html, body {
 /* the magic face: the stamp's ASCII rides beside the word, in the
    magic family color — a word that spells bytes shows its spelling */
 .dword .wv em { font-style: normal; color: var(--caps-fam-magic, #84cc16); font-weight: 700; letter-spacing: .03em; }
+
+/* the magic face: hex (the word's honest face) + the ASCII spelling */
+.dword .wv.magic-face code {
+  font-family: var(--mono);
+  color: var(--caps-fam-magic, #84cc16);
+  font-weight: 700;
+  letter-spacing: .02em;
+}
