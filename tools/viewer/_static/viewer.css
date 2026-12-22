@@ -127,7 +127,7 @@ html, body {
 }
 
 .detail {
-  width: 420px;
+  width: 525px;
   flex: none;
   border-left: 1px solid var(--line);
   background: var(--panel);
@@ -608,3 +608,25 @@ html, body {
   text-align: center;
 }
 .border-chip:hover { background: repeating-linear-gradient(-45deg, rgba(14,165,233,.3) 0 4px, transparent 4px 8px); }
+
+/* ---- the seal chip: one line, numbers stay together ------------------ */
+
+.seal-chip { white-space: nowrap; }
+.seal-chip .seal-n { font-weight: 700; margin: 0 3px; }
+
+/* ---- the C source rendering (source/header payloads) ---------------- */
+
+.ptext.csrc {
+  font-family: var(--mono); font-size: 10px; line-height: 1.5;
+  white-space: pre-wrap; word-break: break-all;
+  background: var(--bg-2, rgba(127,127,127,.05));
+  border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; margin: 4px 0;
+  max-height: 420px; overflow-y: auto;
+}
+.csrc .cc { color: #71717a; font-style: italic; }   /* comments */
+.csrc .cs { color: #84cc16; }                        /* strings */
+.csrc .cp { color: #b45309; }                        /* preprocessor */
+.csrc .ck { color: #ec4899; }                        /* keywords */
+.csrc .cn { color: #f59e0b; }                        /* numbers */
+.csrc .co { color: #94a3b8; }                        /* operators */

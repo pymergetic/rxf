@@ -740,14 +740,23 @@
 
     // the payload
     detail.appendChild(el("h3", null, "payload — " + fmt(d.payload_len) + " B"));
-    // the seal chip: the sealed bytes' sizes and the unsealed text below
+    // the seal chip: sizes on ONE line, the unpacked answer on the next —
+    // no mid-word knick; the numbers stay together
     if (d.sealed) {
-      var chip = el("span", "bstatus real",
-        "sealed LZ4 · " + fmt(d.sealed.sealed_len) + " B → " + fmt(d.sealed.original_len) + " B unpacked");
+      var chip = el("span", "bstatus real seal-chip");
+      chip.appendChild(document.createTextNode("sealed LZ4"));
+      chip.appendChild(el("span", "seal-n", fmt(d.sealed.sealed_len) + " B"));
+      chip.appendChild(document.createTextNode("→"));
+      chip.appendChild(el("span", "seal-n", fmt(d.sealed.original_len) + " B"));
+      chip.appendChild(document.createTextNode("unpacked"));
       detail.lastChild.appendChild(chip);
     }
     if (d.payload_text) {
-      detail.appendChild(el("div", "ptext", d.payload_text));
+      // a source/header payload renders SYNTAX HIGHLIGHTED: the payload
+      // is C text (the floor's own unit texts) — reuse the docs' rx lexer
+      // law? no: this is C. A tiny C highlighter in the house colors:
+      // comments, keywords, strings, numbers — the docs' palette
+      detail.appendChild(renderC(d.payload_text, d.off));
     }
     var dump = el("div", "dump");
     (d.payload_dump || []).forEach(function (r) {
@@ -806,6 +815,36 @@
     var o = null;
     g.objects.forEach(function (x) { if (x.id === id) o = x; });
     if (o) select(o, null);
+  }
+
+  // ---- the C source highlighter (the payload text of sources/headers) ----
+
+  var C_KEYWORDS = ("if else return while for do break continue static const "
+    + "void int char unsigned signed long short float double size_t uint8_t uint16_t "
+    + "uint32_t uint64_t int8_t int16_t int32_t int64_t bool struct enum typedef "
+    + "union extern inline switch case default goto sizeof").split(" ");
+
+  function renderC(text, off) {
+    var pre = el("pre", "ptext csrc");
+    // tokenize: comments, strings, preprocessor, keywords, numbers
+    var re = /(\/\*[\s\S]*?\*\/)|(\/\/[^\n]*)|("(?:[^"\\\n]|\\.)*")|(#\w+[^\n]*)|(\b[A-Za-z_]\w*\b)|(\b0x[0-9A-Fa-f]+\b|\b\d+\b)|([{}()\[\];,.<>=+\-*/%!&|~^:?]+)/g;
+    var m, last = 0;
+    function put(cls, s) {
+      var sp = el("span", cls, s);
+      pre.appendChild(sp);
+    }
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) put("", text.slice(last, m.index));
+      if (m[1] || m[2]) put("cc", m[1] || m[2]);
+      else if (m[3]) put("cs", m[3]);
+      else if (m[4]) put("cp", m[4]);
+      else if (m[5]) put(C_KEYWORDS.indexOf(m[5]) >= 0 ? "ck" : "", m[5]);
+      else if (m[6]) put("cn", m[6]);
+      else if (m[7]) put("co", m[7]);
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) put("", text.slice(last));
+    return pre;
   }
 
   // ---- the breadcrumbs ------------------------------------------------------------
