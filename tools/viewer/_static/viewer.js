@@ -175,10 +175,18 @@
     // THE BORDER RULE: a border is the section's structure, not a
     // member — it opens the section; it renders as the section's
     // own opener chip in the head (not as a tile among the dots)
-    var border = objects.find(function (o) { return o.kind === "border"; });
+    var border = objects.find(function (o) {
+      return o.kind === "border" ||
+        (o.kind === "root" && (o.words || []).some(function (w) { return w.field === "weight"; }));
+    });
     if (border) {
       var bchip = el("button", "border-chip");
-      bchip.title = border.path + " · weight " + (border.words.find(function (w) { return w.field === "weight"; }) || {value: "?"}).value;
+      // THE BORDER IS AN OBJECT: the chip shows it as one — the
+      // WEIGHT rides on it (the section's scale), the info icon
+      // opens the full detail (id, path, all words) like every object
+      var w = (border.words.find(function (x) { return x.field === "weight"; }) || {value: "?"}).value;
+      bchip.appendChild(document.createTextNode(String(w)));
+      bchip.title = border.path + " · weight " + w + " · id " + border.id + " · " + fmt(border.len) + " B @ " + fmt(border.off) + " — click for the full object";
       bchip.addEventListener("click", function () { select(border, null); });
       head.appendChild(bchip);
       objects = objects.filter(function (o) { return o.kind !== "border"; });
