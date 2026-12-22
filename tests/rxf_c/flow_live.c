@@ -21,9 +21,7 @@
 #include "pymergetic/rxf/intrinsic/flow/__init__.h"
 #include "pymergetic/rxf/intrinsic/flow/compose.h"
 #include "pymergetic/rxf/intrinsic/flow/run.h"
-#include "pymergetic/rxf/intrinsic/flow/step.h"
 #include "pymergetic/rxf/intrinsic/flow/value.h"
-#include "pymergetic/rxf/intrinsic/index/next.h"
 #include "pymergetic/rxf/types/object.h"
 
 #include <inttypes.h>
