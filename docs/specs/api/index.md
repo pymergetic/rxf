@@ -25,13 +25,18 @@ The section holds three forms:
    the caps bit map (the ABI vocabulary).
 2. **The narratives** — the user journey in prose: opening a band,
    walking objects, laying objects, the boot chain, running
-   composed functions, the lower/print loop. The chapters point at
-   the generated reference.
-3. **The .rx chapters** — documentation written as `.rx` files
-   (the two-way law): lowered and printed through the python
-   seat's `flow.lower` and `flow.print`; the test proves the round
-   trip. They are the seed of the band-born documentation the
-   viewer will render ({doc}`rx_chapters`).
+   composed functions, the lower/print loop. The chapters are
+   BAND OBJECTS (round D2): their sources are `.rx` files in
+   `src/pymergetic/rxf/docs/api/`, lowered at build onto the
+   seed band — the page renders the lowered objects (the doc
+   child's prose, the note children's sections, the import
+   children's door links).
+3. **The .rx chapters** — the D1 chapters (band, doors, flow)
+   written as `.rx` files: lowered and printed through the
+   python seat's `flow.lower` and `flow.print`; the test proves
+   the round trip. They stay in `docs/api_src/` this round; a
+   later round may merge them into the docs tree
+   ({doc}`rx_chapters`).
 
 ## The clusters
 

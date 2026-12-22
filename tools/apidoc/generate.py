@@ -1,6 +1,6 @@
-"""The page writer: headers as data become MyST pages, deterministically.
+"""The page writer: headers and band objects become MyST pages, deterministically.
 
-THE FORMS (docs/specs/api/index.md — the D1 round):
+THE FORMS (docs/specs/api/index.md — the D1/D2 rounds):
 
 1. THE CLUSTER PAGES — one MyST page per cluster (core, index,
    band, alloc, edition, compiler, bootstrap, compress, run, op)
@@ -8,16 +8,21 @@ THE FORMS (docs/specs/api/index.md — the D1 round):
    every door a section with its C signature, the semantics from
    the header comment, the refusals, the C++ wrapper and the
    python name.
-2. THE NARRATIVES — pure-comment headers (``docs/api_src/
-   narrative_*.h``) rendered into prose chapters: the user journey
-   through the doors, pointing at the generated reference.
-3. THE .RX CHAPTERS — documentation chapters written as .rx
-   files (``docs/api_src/*.rx``), lowered and printed through the
+2. THE NARRATIVES — band objects (round D2): the chapter sources
+   are .rx files (``src/pymergetic/rxf/docs/api/*.rx``), lowered
+   through flow.lower onto the seed band (``lower_chapters`` —
+   the demo band pattern); THIS module renders the lowered
+   objects to the prose pages. The chapter's doc object carries
+   the intro, its note children the sections (in bag order), its
+   import children the door links — the page is what the band
+   says, nothing else.
+3. THE .RX CHAPTERS — the D1 chapters written as .rx files
+   (``docs/api_src/*.rx``), lowered and printed through the
    python seat's flow doors (the two-way law). The test proves
    the round trip; the pages copy the sources beside the docs so
    sphinx renders them with the rx lexer.
 
-Determinism: the same headers produce byte-identical pages. No
+Determinism: the same sources make byte-identical pages. No
 timestamps, no absolute paths, no environment in the output.
 """
 
@@ -27,6 +32,7 @@ import re
 import shutil
 from pathlib import Path
 
+from .lower_chapters import lower_chapters
 from .parse import (
     Header,
     python_face_map,
@@ -320,70 +326,123 @@ def types_page(tree: list[Header]) -> str:
 
 
 # ---------------------------------------------------------------------------
-# the narratives
+# the narratives (round D2: the chapters are band objects)
 
 
-NARRATIVE_ORDER = [
-    "narrative_open_a_band.h",
-    "narrative_walk_objects.h",
-    "narrative_lay_objects.h",
-    "narrative_boot_chain.h",
-    "narrative_run_composed.h",
-    "narrative_lower_print.h",
-]
+def _door_ref(path: str) -> str:
+    """The {doc} target a door's dotted module path renders as.
 
-
-def narrative_files() -> list[Path]:
-    """The narrative pseudo-headers in their fixed chapter order."""
-    return [API_SRC / name for name in NARRATIVE_ORDER if (API_SRC / name).exists()]
-
-
-def render_narrative(path: Path) -> str:
-    """A pure-comment header as a narrative MyST page.
-
-    The pseudo-header is all comment — the extractor strips the
-    box stars and emits the prose. A heading line inside the
-    comment starts with `#`: the first is the page title, the
-    rest shift one level down.
+    A door of an intrinsic cluster pages at its cluster:
+    ``pymergetic.rxf.intrinsic.band.open`` points at the band
+    cluster page. The scalar type faces (types.uint) point at the
+    types page. Anything else names its module path relative to
+    pymergetic.rxf — the honest fallback the reference spells.
     """
-    text = path.read_text()
-    comment = re.match(r"\s*/\*(.*?)\*/", text, flags=re.DOTALL)
-    if not comment:
-        raise ValueError(f"{path}: a narrative is one comment block")
-    body = comment.group(1)
+    parts = path.split(".")
+    if parts[:3] == ["pymergetic", "rxf", "types"]:
+        return "types"
+    if parts[:3] == ["pymergetic", "rxf", "intrinsic"]:
+        cluster = parts[3]
+        return cluster if cluster != "index" else "cluster_index"
+    return ".".join(parts[2:])
 
-    lines: list[str] = []
-    saw_title = False
-    for raw in body.splitlines():
-        stripped = raw.strip()
-        line = stripped[1:].lstrip() if stripped.startswith("*") else stripped
-        if not line:
-            if lines and lines[-1] != "":
-                lines.append("")
-            continue
-        if line.startswith("#") and not saw_title:
-            level = len(line) - len(line.lstrip("#"))
-            heading = line[level:].strip()
-            lines.append(f"# {heading}")
-            saw_title = True
-        else:
-            lines.append(line)
-    return "\n".join(lines).strip() + "\n"
+
+def _is_heading(note: str) -> bool:
+    """A heading note: its text ends with a colon.
+
+    The section convention the .rx chapters follow (the D2
+    heading law): a section opens with a heading note — one short
+    line ending in a colon (`## The magic first:`) — and the
+    notes after it join into the section's body. Body prose never
+    ends a note with a colon, so the rule is total: the band's
+    note objects alone decide the page's section breaks.
+    """
+    return note.strip().endswith(":")
+
+
+def _chapter_sections(chapter) -> list[tuple[str, str]]:
+    """The chapter's sections: (heading, body) from the note objects.
+
+    A heading note opens a section (its colon stripped for the
+    page); the body notes after it join with spaces into ONE
+    paragraph — the section's prose. Notes before the first
+    heading (none today) would ride the intro.
+    """
+    out: list[tuple[str, list[str]]] = []
+    for note in chapter.sections:
+        text = note.strip()
+        if _is_heading(text):
+            out.append((text[:-1], []))
+        elif out:
+            out[-1][1].append(text)
+        # a note before the first heading: the chapter has none
+    return [(head, " ".join(body)) for head, body in out]
+
+
+def render_chapter(chapter) -> str:
+    """One lowered chapter as a MyST page — the objects' own words.
+
+    The law (round D2): the page renders what the band says —
+    the doc object's payload (the intro), the note children (the
+    sections, in bag order), the import children (the door
+    links with their full dotted paths), the consts (a named
+    value with its own doc). Nothing is invented; the page never
+    pads.
+    """
+    lines = [f"# {_title_of(chapter)}", ""]
+    lines += para(chapter.intro)
+    lines.append("")
+    if chapter.consts:
+        for name, value, doc in chapter.consts:
+            lines.append(f"**`{name}` = {value}** — {doc}")
+            lines.append("")
+    for heading, body in _chapter_sections(chapter):
+        lines.append(f"## {heading}")
+        lines.append("")
+        if body:
+            lines += para(body)
+            lines.append("")
+    if chapter.imports:
+        lines.append("## The doors of this chapter")
+        lines.append("")
+        by_module: dict[str, list[str]] = {}
+        for imp in chapter.imports:
+            if imp.path.startswith("pymergetic.rxf.types."):
+                continue  # the scalar type import: the const's carrier, no door
+            module, _, leaf = imp.path.rpartition(".")
+            by_module.setdefault(module, []).append(leaf)
+        for module in sorted(by_module):
+            names = ", ".join(by_module[module])
+            lines.append(f"- {{doc}}`{_door_ref(module)}` — `from {module} import {names}`.")
+        lines.append("")
+    return "\n".join(lines) + "\n"
+
+
+def _title_of(chapter) -> str:
+    """The chapter's title: the intro's first line, the head before
+    the colon (`Opening a band: the reader's first door.`)."""
+    first = chapter.intro.strip().splitlines()[0]
+    return first.split(":")[0].strip().rstrip(".")
 
 
 def narrative_pages() -> list[tuple[str, str]]:
-    """Every narrative chapter as (stem, page)."""
-    return [(path.stem, render_narrative(path)) for path in narrative_files()]
+    """Every narrative chapter as (stem, page) — from the objects."""
+    return [
+        (f"narrative_{ch.name}", render_chapter(ch)) for ch in lower_chapters()
+    ]
 
 
 def rx_chapter_page() -> str:
-    """The .rx chapters page: the band-born documentation sources.
+    """The .rx chapters page: the D1 chapter sources (band-born docs).
 
-    The chapters are .rx files — lowered and printed through the
-    python seat's flow doors (the two-way law); the test proves
-    the round trip. This page carries each chapter's source in
-    full: they are the seed of the band-born documentation the
-    viewer will render.
+    The D1 chapters (band, doors, flow) are .rx files — lowered and
+    printed through the python seat's flow doors (the two-way law);
+    the test proves the round trip. This page carries each chapter's
+    source in full. The narrative chapters of round D2 moved into
+    the docs tree (``src/pymergetic/rxf/docs/api/``) and lower onto
+    the seed band at build — the narratives render FROM the objects;
+    these D1 chapters stay in ``docs/api_src/`` this round (a later
+    round may merge them into the docs tree).
     """
     lines = [
         "# The .rx chapters",
@@ -397,6 +456,10 @@ def rx_chapter_page() -> str:
         "objects. The constructs stay to what lower supports today:",
         "docstrings, `##` notes, imports, consts, structs, defs.",
         "```",
+        "",
+        "The narrative chapters (round D2) grew past this page: their",
+        "sources live in `src/pymergetic/rxf/docs/api/` and their pages",
+        "render from the LOWERED OBJECTS — see the narratives.",
         "",
     ]
     for rx in sorted(API_SRC.glob("*.rx")):
@@ -467,13 +530,17 @@ def index_page(tree: list[Header]) -> str:
         "   the caps bit map (the ABI vocabulary).",
         "2. **The narratives** — the user journey in prose: opening a band,",
         "   walking objects, laying objects, the boot chain, running",
-        "   composed functions, the lower/print loop. The chapters point at",
-        "   the generated reference.",
-        "3. **The .rx chapters** — documentation written as `.rx` files",
-        "   (the two-way law): lowered and printed through the python",
-        "   seat's `flow.lower` and `flow.print`; the test proves the round",
-        "   trip. They are the seed of the band-born documentation the",
-        "   viewer will render ({doc}`rx_chapters`).",
+        "   composed functions, the lower/print loop. The chapters are",
+        "   BAND OBJECTS (round D2): their sources are `.rx` files in",
+        "   `src/pymergetic/rxf/docs/api/`, lowered at build onto the",
+        "   seed band — the page renders the lowered objects (the doc",
+        "   child's prose, the note children's sections, the import",
+        "   children's door links).",
+        "3. **The .rx chapters** — the D1 chapters (band, doors, flow)",
+        "   written as `.rx` files: lowered and printed through the",
+        "   python seat's `flow.lower` and `flow.print`; the test proves",
+        "   the round trip. They stay in `docs/api_src/` this round; a",
+        "   later round may merge them into the docs tree",            "   ({doc}`rx_chapters`).",
         "",
         "## The clusters",
         "",

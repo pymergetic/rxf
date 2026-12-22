@@ -10,6 +10,10 @@ objects. The constructs stay to what lower supports today:
 docstrings, `##` notes, imports, consts, structs, defs.
 ```
 
+The narrative chapters (round D2) grew past this page: their
+sources live in `src/pymergetic/rxf/docs/api/` and their pages
+render from the LOWERED OBJECTS — see the narratives.
+
 ## `api_band.rx` — The band: one byte range, every object in it
 
 ```rx

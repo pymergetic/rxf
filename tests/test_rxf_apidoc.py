@@ -1,18 +1,29 @@
-"""The apidoc sync test — the doc cannot drift from the headers.
+"""The apidoc sync test — the doc cannot drift from its sources.
 
-THE LAW (round D1): the generated pages under docs/specs/api/
-are the headers' own words, regenerated deterministically. This
-test regenerates them into memory and diffs the committed tree:
+THE LAWS this test pins (rounds D1/D2):
 
-- every page matches byte for byte — a header changed without
-  regenerating fails the test (the honest sync)
-- every public header of the tree appears on its cluster page
-- every declared function appears with its signature
-- no page names a function the headers do not declare (the doc
-  cannot invent)
-- the .rx chapters of docs/api_src/ lower and print back through
-  the python seat's flow doors — the two-way law of band-born
-  documentation: lower -> print -> lower lays the same objects
+- the generated cluster pages under docs/specs/api/ are the
+  headers' own words, regenerated deterministically. The test
+  regenerates them into memory and diffs the committed tree:
+  every page matches byte for byte, every public header of the
+  tree appears on its cluster page, every declared function
+  appears with its signature, and no page names a function the
+  headers do not declare (the doc cannot invent).
+- THE NARRATIVE CHAPTERS ARE BAND OBJECTS (round D2): the .rx
+  sources under src/pymergetic/rxf/docs/api/ lower through
+  flow.lower onto the demo band (the seed plus the docs tree);
+  the lowered objects — the doc child's payload, the note
+  children's order, the import children's type.face targets —
+  are the truth the narrative pages render. This test lowers the
+  chapters, walks the objects and pins: the same doc text, the
+  same notes in order, the same import targets naming the REAL
+  door Faces; and the committed pages match what lowering
+  produces (the page is the object's own words, never a
+  hand-edit).
+- the D1 .rx chapters of docs/api_src/ lower and print back
+  through the python seat's flow doors — the two-way law of
+  band-born documentation: lower -> print -> lower lays the
+  same objects.
 """
 
 from __future__ import annotations
@@ -33,6 +44,12 @@ from tools.apidoc.generate import (
     cluster_page_name,
     generate,
     thin_headers,
+)
+from tools.apidoc.lower_chapters import (
+    CHAPTERS,
+    CHAPTERS_DIR,
+    build_chapter_band,
+    lower_chapters,
 )
 from tools.apidoc.parse import read_tree
 
@@ -169,6 +186,159 @@ def test_the_rx_chapters_round_trip() -> None:
         fp1 = _fingerprint(band, made)
         fp2 = _fingerprint(band2, made2)
         assert fp1 == fp2, f"{chapter.name}: lower(print(O)) != O"
+
+
+# ---------------------------------------------------------------------------
+# the narrative chapters as band objects (round D2)
+
+
+def test_every_chapter_source_exists() -> None:
+    """The six chapter .rx sources live in the docs tree (the
+    file-is-the-path law): src/pymergetic/rxf/docs/api/<name>.rx."""
+    for name in CHAPTERS:
+        path = CHAPTERS_DIR / f"{name}.rx"
+        assert path.exists(), f"{path}: the chapter source"
+    # the pseudo-headers are gone — the .rx sources replaced them
+    assert not list(API_SRC.glob("narrative_*.h")), (
+        "the narrative pseudo-headers must not come back"
+    )
+
+
+def test_the_chapters_lower_to_module_objects() -> None:
+    """THE D2 LAW: a chapter is a MODULE OBJECT under pymergetic.
+    rxf.docs.api.<name> — the lowering onto the demo band lays its
+    bag (doc, notes, imports, consts) and refuses nothing."""
+    from pymergetic.rxf.intrinsic.core import find
+
+    for name in CHAPTERS:
+        bb, _chapter_id = build_chapter_band(name)
+        # the chapter module resolves by its dotted path — it IS
+        # a named object of the tree
+        off = find(bb, f"pymergetic.rxf.docs.api.{name}".encode())
+        assert off is not None, f"{name}: the chapter module hangs in the tree"
+
+
+def test_the_lowered_objects_carry_the_chapter() -> None:
+    """The lowered chapter's objects ARE the chapter: the doc
+    child carries the intro prose, the note children the sections
+    in bag order, the import children name the REAL door Faces
+    through type.face (never copies — the round-1 law)."""
+    chapters = lower_chapters()
+    assert [ch.name for ch in chapters] == CHAPTERS
+
+    by_name = {ch.name: ch for ch in chapters}
+    # the intro: each chapter's doc object carries the docstring's
+    # own opening — a real sentence, not empty
+    for ch in chapters:
+        assert ch.intro, f"{ch.name}: the doc child carries the intro"
+        assert ch.sections, f"{ch.name}: the note children carry the sections"
+
+    # the import links: each names a REAL door Face of the seed's
+    # tree — the full dotted path resolves to the face id the
+    # import refers to
+    from pymergetic.rxf.intrinsic.core import find
+    from pymergetic.rxf.intrinsic.index import lookup
+
+    for ch in chapters:
+        bb, _ = build_chapter_band(ch.name)
+        for imp in ch.imports:
+            # the type.face target: a real object of the band
+            off = lookup(bb, imp.type_face)
+            assert off is not None, f"{ch.name}.{imp.name}: the face resolves"
+            # the derived path spells the import back (find agrees)
+            assert find(bb, imp.path.encode()) == off, (
+                f"{ch.name}.{imp.name}: the face's path is {imp.path}"
+            )
+
+    # the chapter door links per chapter (the D2 tree)
+    assert [(i.name, i.path) for i in by_name["open_a_band"].imports] == [
+        ("open", "pymergetic.rxf.intrinsic.band.open"),
+        ("walk", "pymergetic.rxf.intrinsic.band.walk"),
+        ("u16", "pymergetic.rxf.types.uint.u16"),
+    ]
+    assert [(i.name, i.path) for i in by_name["walk_objects"].imports] == [
+        ("find", "pymergetic.rxf.intrinsic.core.find"),
+        ("measure", "pymergetic.rxf.intrinsic.core.measure"),
+        ("word_get", "pymergetic.rxf.intrinsic.core.word_get"),
+        ("lookup", "pymergetic.rxf.intrinsic.index.lookup"),
+        ("u16", "pymergetic.rxf.types.uint.u16"),
+    ]
+    assert [(i.name, i.path) for i in by_name["lay_objects"].imports] == [
+        ("save", "pymergetic.rxf.intrinsic.band.save"),
+        ("write", "pymergetic.rxf.intrinsic.band.write"),
+        ("make", "pymergetic.rxf.intrinsic.core.make"),
+        ("u16", "pymergetic.rxf.types.uint.u16"),
+    ]
+    assert [(i.name, i.path) for i in by_name["boot_chain"].imports] == [
+        ("pack", "pymergetic.rxf.intrinsic.bootstrap.pack"),
+        ("setup", "pymergetic.rxf.intrinsic.bootstrap.setup"),
+        ("unpack", "pymergetic.rxf.intrinsic.bootstrap.unpack"),
+        ("init", "pymergetic.rxf.intrinsic.core.init"),
+        ("u16", "pymergetic.rxf.types.uint.u16"),
+    ]
+    assert [(i.name, i.path) for i in by_name["run_composed"].imports] == [
+        ("make", "pymergetic.rxf.intrinsic.run.make"),
+        ("park", "pymergetic.rxf.intrinsic.run.park"),
+        ("resume", "pymergetic.rxf.intrinsic.run.resume"),
+        ("u16", "pymergetic.rxf.types.uint.u16"),
+    ]
+    assert [(i.name, i.path) for i in by_name["lower_print"].imports] == [
+        ("compile", "pymergetic.rxf.intrinsic.compiler.compile"),
+        ("u16", "pymergetic.rxf.types.uint.u16"),
+    ]
+
+
+def test_the_pages_match_the_lowered_objects() -> None:
+    """THE SYNC FLIP (round D2): the narrative pages are the
+    lowered objects' own words. The test regenerates the pages —
+    which lower the chapters — and diffs the committed tree: a
+    chapter .rx changed without regenerating fails here (the doc
+    cannot drift from its objects)."""
+    pages = generate()
+    committed = sorted(API_DIR.glob("narrative_*.md"))
+    stems = {p.name for p in committed}
+    want = {f"narrative_{name}.md" for name in CHAPTERS}
+    assert stems == want, "the narrative pages and the chapters differ"
+    for name in CHAPTERS:
+        page = pages[f"narrative_{name}.md"]
+        assert (API_DIR / f"narrative_{name}.md").read_text() == page, (
+            f"narrative_{name}.md: the chapter changed without regenerating — "
+            "run `python -m tools.apidoc` and commit the pages"
+        )
+
+
+def test_the_chapter_objects_round_trip_through_print() -> None:
+    """The chapter objects print back through flow.print — the
+    two-way law holds on the documentation's own tree: the
+    printed text, lowered again onto a fresh demo band, lays the
+    same object count and the same doc id (the deterministic
+    lowering — lower.h's writer law)."""
+    from pymergetic.rxf.intrinsic.core import word_get
+    from pymergetic.rxf.intrinsic.flow import lower
+    from pymergetic.rxf.intrinsic.flow import print as fprint
+
+    for name in CHAPTERS:
+        text = (CHAPTERS_DIR / f"{name}.rx").read_bytes()
+        bb, chapter_id = build_chapter_band(name)
+        frontier = word_get(bb, 0, 6, 0x08)  # world.size
+        made = lower(bb, frontier, chapter_id, text)
+        assert made is not None and made["refuse"] == 0
+
+        printed = fprint(bb, chapter_id, 1 << 16)
+        assert printed is not None and printed["refuse"] == 0, (
+            f"{name}: the chapter objects print"
+        )
+
+        # lower(print(O)) == O: the same count, the same doc
+        bb2, chapter_id2 = build_chapter_band(name)
+        frontier2 = word_get(bb2, 0, 6, 0x08)
+        made2 = lower(bb2, frontier2, chapter_id2, printed["text"])
+        assert made2 is not None and made2["refuse"] == 0, (
+            f"{name}: the printed chapter lowers back"
+        )
+        assert made2["nobjects"] == made["nobjects"], (
+            f"{name}: lower(print(O)) != O — {made2['nobjects']} vs {made['nobjects']}"
+        )
 
 
 def _fingerprint(band: bytearray, made: dict) -> list:

@@ -45,9 +45,9 @@ objects: `<name>.c` is the Source, `<name>.h` the Header of `pymergetic.rxf.<pat
 
 The extension module is `pymergetic.rxf.core`. It never has the name of its package, and it is private: everybody imports
 the module of the folder (`pymergetic.rxf.intrinsic.core`, `.types`), or the short names that `pymergetic.rxf` re-exports.
-A module that is python only (`analyst`, `bootstrap`, `gaps`, `native`, `schema`, `shared`, `stable`, `viewer`) is a
-folder with an `__init__.py` as well, and has no C name; the parts of a module (the windows of the viewer) are files in its
-folder. The package itself holds no module as a file: there is no `pymergetic/rxf/analyst.py`.
+A module that is python only (`analyst`, `bootstrap`, `docs`, `gaps`, `native`, `schema`, `shared`, `stable`, `viewer`) is a
+folder with an `__init__.py` as well, and has no C name; the parts of a module (the windows of the viewer, the `.rx` chapters
+of `docs`) are files in its folder. The package itself holds no module as a file: there is no `pymergetic/rxf/analyst.py`.
 
 ## Reason
 

@@ -1,68 +1,47 @@
 # Walking objects
 
-`band.walk` is the reader of last resort: no index required,
-one object at a time, the frontier as its bound. Everything
-faster builds on it — this chapter walks a user through a
-full scan and then the faster doors that replace it.
+Walking objects: one object at a time, the frontier the bound. `band.walk` is the
+reader of last resort: no index required, one object at a time, the frontier as its
+bound. Everything faster builds on it — this chapter walks a user through a full scan
+and then the faster doors that replace it.
+
+**`MAX_NAME_BYTES` = 255** — Names carry no dot and are at most 255 bytes.
 
 ## The cursor
 
-The walk carries a cursor — where the walk stands. Start at
-offset 0; each step answers one object and moves on:
+The walk carries a cursor — where the walk stands. Start at offset 0; each step answers
+one object (its offset, its size and — when the object carries it — its id) and moves
+on. The walk stops at the frontier or refuses a malformed object; it never guesses.
 
-```c
-pymergetic_rxf_intrinsic_band_walk_t cursor = {0, band_len};
-pymergetic_rxf_intrinsic_band_step_t step;
-while (pymergetic_rxf_intrinsic_band_walk(band, band_len, &cursor, &step) == 1) {
-/ * step.off, step.len, step.id: one object * /
-}
-```
+## The names — find
 
-The step answers the offset, the size and — when the object
-carries it — the id. The walk stops at the frontier or
-refuses a malformed object; it never guesses.
+A dotted path names an object by where it hangs — pymergetic.rxf.intrinsic.core.find
+turns the path into an offset by walking the tree — down by tree.bag.head, sideways by
+tree.item.next, comparing names. Names carry no dot and are at most 255 bytes.
 
-## The names: find
+## The ids — lookup
 
-A dotted path names an object by where it hangs:
-`pymergetic.rxf.intrinsic.core.find` turns the path into an
-offset by walking the tree — down by `tree.bag.head`,
-sideways by `tree.item.next`, comparing names:
-
-```c
-size_t off = 0;
-pymergetic_rxf_intrinsic_core_find(band, band_len,
-path, path_len, &off);
-```
-
-Names carry no dot and are at most 255 bytes. The python face
-takes bytes and answers the offset:
-
-```python
-from pymergetic.rxf.intrinsic.core import find
-
-off = find(band, b"pymergetic.rxf.intrinsic.init")
-```
-
-## The ids: lookup
-
-An id is the second way an object is addressed. The id→offset
-tables — the alloc pairs — answer it at once:
-`pymergetic.rxf.intrinsic.index.lookup` is the fast door.
-When churn has moved objects, `index.build` collects the
-pairs again; `index.next` mints the next fresh id.
+An id is the second way an object is addressed. The id-to-offset tables — the alloc
+pairs — answer it at once — pymergetic.rxf.intrinsic.index.lookup is the fast door.
+When churn has moved objects, index.build collects the pairs again; index.next mints
+the next fresh id.
 
 ## Reading what an object carries
 
-Once the offset is known, the core doors read the object —
-the vocabulary of every walker:
+Once the offset is known, the core doors read the object — the vocabulary of every
+walker: measure answers the whole size (gate to end), word_get one word named by its
+caps bit, len_get the 1- or 8-byte length fields, bytes_get the payload or the name as
+bytes. Each has a write companion (word_set, bytes_set) under the caller's gate lock.
 
-- `core.measure` — the whole size, gate to end.
-- `core.word_get` — one word, named by its caps bit.
-- `core.len_get` — the 1- or 8-byte length fields.
-- `core.bytes_get` — the payload or the name as bytes.
+## The full law
 
-Each has a write companion (`word_set`, `bytes_set`) under
-the caller's gate lock. The full signatures, semantics and
-refusals live in {doc}`core`; the caps bits the words
-answer to live in {doc}`types`.
+The signatures, the semantics and the refusals of every door in this chapter live in
+the reference pages: the core cluster (measure, find, word_get), the index cluster
+(lookup), the band cluster (walk). The caps bits the words answer to live in the types
+page.
+
+## The doors of this chapter
+
+- {doc}`core` — `from pymergetic.rxf.intrinsic.core import find, measure, word_get`.
+- {doc}`cluster_index` — `from pymergetic.rxf.intrinsic.index import lookup`.
+
