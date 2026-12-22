@@ -96,7 +96,16 @@ int pymergetic_rxf_intrinsic_flow_compose_make(
     face.words[2].caps_k = 4u;
     face.words[2].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT;
     face.words[2].value = impl_id;
-    face.nwords = 3u;
+    /* the edition ring (round 14 — the live-bind law): head names
+     * the live edition, count 1; a later edition.make inserts
+     * before head, current_move swings the live bind */
+    face.words[3].caps_k = 4u;
+    face.words[3].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_HEAD;
+    face.words[3].value = impl_id;
+    face.words[4].caps_k = 4u;
+    face.words[4].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_COUNT;
+    face.words[4].value = 1u;
+    face.nwords = 5u;
     face.pairs = 0;
     face.pairs_bytes = 0u;
     size_t face_off = 0u;
