@@ -316,14 +316,15 @@ static inline int pymergetic_rxf_intrinsic_core_pairs_len(
         unsigned caps_k;   /* which caps byte */
         uint8_t bit;       /* which bit of it */
         size_t per_entry;  /* bytes one count entry produces */
-    } spec[4] = {
+    } spec[5] = {
         {3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT, 16u},
+        {5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT, 16u},
         {7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT, 8u},
         {7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT, 16u},
         {7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_ALIAS_COUNT, 16u},
     };
     size_t total = 0u;
-    for (unsigned i = 0; i < 4u; ++i) {
+    for (unsigned i = 0; i < 5u; ++i) {
         uint8_t byte = pymergetic_rxf_intrinsic_core_caps_get(&lay->header, spec[i].caps_k);
         if ((byte & spec[i].bit) == 0u) {
             continue;

@@ -16,21 +16,21 @@ object dumps in this page are the lowering.
 ```rx
 """Echo: bounce a packet back to where it came from."""
 
-from pymergetic.rxf.types import uint16_t, uint32_t
+from pymergetic.rxf.types.uint import u16, u32
 from pymergetic.rxf.templates import Option
 
-uint16_t MTU = 1500
+u16 MTU = 1500
 """Largest payload in bytes."""
 
 struct Packet:
     """One datagram."""
-    uint32_t src
-    uint32_t dst
-    uint16_t length
+    u32 src
+    u32 dst
+    u16 length
 
 def swap(Packet self):
     """Swap the two addresses in place."""
-    uint32_t tmp = self.src
+    u32 tmp = self.src
     self.src = self.dst
     self.dst = tmp
 
@@ -46,10 +46,14 @@ def Option<Packet> echo(Packet p) recursion none:
 The law of the look:
 
 - **Python outside**: layout by indentation, `def` / `class` / `struct` /
-  `import` / `from`, docstrings, `#` comments, variables that refer to
-  objects, CamelCase for types, ALL_CAPS for constants.
-- **C++ inside**: the type before the name everywhere (`uint32_t tmp`,
-  `def uint16_t checksum(Packet self)`), `<>` for templates, `const` /
+  `import` / `from`, docstrings, comments, variables that refer to
+  objects, CamelCase for types, ALL_CAPS for constants. A template is a
+  type: its name is CamelCase in text like every other type
+  (`Option<Packet>`, `List<Record>`, `Fn<u16(Packet)>`, `Belt<Record>`)
+  — lowercase is the band path's spelling (`templates.list`), never
+  the text's.
+- **C++ inside**: the type before the name everywhere (`u32 tmp`,
+  `def u16 checksum(Packet self)`), `<>` for templates, `const` /
   `static` / `weak` as member markers, fixed widths.
 - **Everything is an object, numbers included**; a typed slot may hold a
   number inline without an id — representation, not language.
@@ -61,34 +65,149 @@ The law of the look:
   ends refused; the source refuses the same way (a word and a line).
 - **Recursion is an error unless declared** (`recursion none | tail | N |
   unbounded`); the graph of the body derives what a call costs.
+- **Comments are one hash away from objects**: `#` is presentation, `##`
+  is a note object. `# …` vanishes in the round trip — like layout and
+  whitespace, presentation the printer never writes back. `## …` lowers
+  to a **note** object: a child of the node whose block holds the line,
+  unnamed, its text the payload, its place in the parent's bag the
+  place it prints back to. A note survives the round trip byte for
+  byte; a hash comment does not survive at all. Docstrings are the
+  third kind: `"""…"""` lowers to a **doc** object (below), one per
+  node.
 
 ## The lowering: text to objects
 
 The text is never the truth: **it is printed from the objects and read
-back**. The translator lays, per construct:
+back** — one loop, two doors, one truth on the band. The read door
+(`flow.lower`) lays objects for every construct; the print door walks
+the same objects back to text. A text that was never printed from a
+band lowers back to that band byte for byte — the round trip *is* the
+format's proof (the reader/writer prove it on their samples); a
+hand-written text lowers the same way, but only the band it lands in
+is authoritative.
+
+```{raw} html
+<div class="lower-map">
+  <div class="lower-lanes">
+    <div class="lower-lanes__lane">the text — the surface you write</div>
+    <div class="lower-lanes__lane"><span class="lower-lane__arrow">read ⇄</span><span class="lower-lane__arrow lower-lane__arrow--print">⇄ print</span></div>
+    <div class="lower-lanes__lane">the objects — the band, one per construct</div>
+  </div>
+  <div class="lower-rows">
+    <div class="lower-src">"""docstring"""</div>
+    <div class="lower-mid"><span class="lower-mid__line"></span>1:1</div>
+    <div class="lower-objs">
+      <div class="lower-obj" style="--lower-kind: var(--lower-kind-doc)"><span class="lower-obj__kind">doc</span><span class="lower-obj__name">doc</span><span class="lower-obj__note">under the module</span></div>
+    </div>
+
+    <div class="lower-src">from … import u16</div>
+    <div class="lower-mid"><span class="lower-mid__line"></span>ref</div>
+    <div class="lower-objs">
+      <div class="lower-obj" style="--lower-kind: var(--lower-kind-import)"><span class="lower-obj__kind">import</span><span class="lower-obj__name">import</span><span class="lower-obj__note">refers, never copies</span></div>
+    </div>
+
+    <div class="lower-src">u16 MTU = 1500</div>
+    <div class="lower-mid"><span class="lower-mid__line"></span>1:1</div>
+    <div class="lower-objs">
+      <div class="lower-obj" style="--lower-kind: var(--lower-kind-value)"><span class="lower-obj__kind">value</span><span class="lower-obj__name">MTU</span><span class="lower-obj__note">named, immutable</span></div>
+    </div>
+
+    <div class="lower-src">enum Dir: …</div>
+    <div class="lower-mid"><span class="lower-mid__line"></span>1:1</div>
+    <div class="lower-objs">
+      <div class="lower-obj" style="--lower-kind: var(--lower-kind-face)"><span class="lower-obj__kind">Face</span><span class="lower-obj__name">dir</span></div>
+      <div class="lower-obj" style="--lower-kind: var(--lower-kind-impl)"><span class="lower-obj__kind">Impl</span><span class="lower-obj__name">dir@V1</span></div>
+      <div class="lower-obj" style="--lower-kind: var(--lower-kind-value)"><span class="lower-obj__kind">value</span><span class="lower-obj__name">upstream</span></div>
+    </div>
+
+    <div class="lower-src">struct Packet:</div>
+    <div class="lower-mid"><span class="lower-mid__line"></span>1:1</div>
+    <div class="lower-objs">
+      <div class="lower-obj" style="--lower-kind: var(--lower-kind-face)"><span class="lower-obj__kind">Face</span><span class="lower-obj__name">packet</span></div>
+      <div class="lower-obj" style="--lower-kind: var(--lower-kind-impl)"><span class="lower-obj__kind">Impl</span><span class="lower-obj__name">packet@V1</span><span class="lower-obj__note">the layout</span></div>
+    </div>
+
+    <div class="lower-src">&nbsp;&nbsp;u32 src</div>
+    <div class="lower-mid"><span class="lower-mid__line"></span>1:1</div>
+    <div class="lower-objs">
+      <div class="lower-obj" style="--lower-kind: var(--lower-kind-field)"><span class="lower-obj__kind">field</span><span class="lower-obj__name">src</span><span class="lower-obj__note">offset · width · type ref · markers</span></div>
+    </div>
+
+    <div class="lower-src">def swap(…):</div>
+    <div class="lower-mid"><span class="lower-mid__line"></span>1:1</div>
+    <div class="lower-objs">
+      <div class="lower-obj" style="--lower-kind: var(--lower-kind-face)"><span class="lower-obj__kind">Face</span><span class="lower-obj__name">swap</span></div>
+      <div class="lower-obj" style="--lower-kind: var(--lower-kind-impl)"><span class="lower-obj__kind">Impl</span><span class="lower-obj__name">swap@V1</span></div>
+    </div>
+
+    <div class="lower-src">&nbsp;&nbsp;p.src = p.dst</div>
+    <div class="lower-mid"><span class="lower-mid__line"></span>stream</div>
+    <div class="lower-objs">
+      <div class="lower-obj" style="--lower-kind: var(--lower-kind-step)"><span class="lower-obj__kind">step</span><span class="lower-obj__name">call field.set</span><span class="lower-obj__note">the Impl's payload</span></div>
+    </div>
+
+    <div class="lower-src">&nbsp;&nbsp;refuse TooLong</div>
+    <div class="lower-mid"><span class="lower-mid__line"></span>word</div>
+    <div class="lower-objs">
+      <div class="lower-obj" style="--lower-kind: var(--lower-kind-refuse)"><span class="lower-obj__kind">status</span><span class="lower-obj__name">TooLong</span><span class="lower-obj__note">the run ends refused</span></div>
+    </div>
+
+    <div class="lower-src">Option&lt;Packet&gt;</div>
+    <div class="lower-mid"><span class="lower-mid__line"></span>1:1</div>
+    <div class="lower-objs">
+      <div class="lower-obj" style="--lower-kind: var(--lower-kind-type)"><span class="lower-obj__kind">type</span><span class="lower-obj__name">option&lt;packet&gt;</span><span class="lower-obj__note">same args, same object</span></div>
+    </div>
+
+    <div class="lower-src">## …</div>
+    <div class="lower-mid"><span class="lower-mid__line"></span>1:1</div>
+    <div class="lower-objs">
+      <div class="lower-obj" style="--lower-kind: var(--lower-kind-doc)"><span class="lower-obj__kind">note</span><span class="lower-obj__name">note</span><span class="lower-obj__note">a child in the parent's bag — prints back as ##</span></div>
+    </div>
+
+    <div class="lower-src"># comment</div>
+    <div class="lower-mid"><span class="lower-mid__line"></span>—</div>
+    <div class="lower-objs">
+      <div class="lower-obj" style="--lower-kind: var(--lower-kind-doc)"><span class="lower-obj__kind">—</span><span class="lower-obj__name">presentation only</span><span class="lower-obj__note">never written back — layout and whitespace are the same</span></div>
+    </div>
+
+    <div class="lower-doors">
+      <div class="lower-doors__cell">
+        <span class="lower-door">flow.lower — the read door: text → tree → objects</span>
+      </div>
+      <div class="lower-doors__cell"></div>
+      <div class="lower-doors__cell">
+        <span class="lower-door lower-door--print">flow.print — the print door: objects → text</span>
+      </div>
+      <div class="lower-foot">Both doors are band programs, not a host tool: they run on every seat the same way, and the translator ladder (below) grows them from the floor's own lex/parse doors.</div>
+    </div>
+  </div>
+</div>
+```
 
 | the text | the objects |
 |---|---|
 | the file | a **module** node in the tree (no `module` line — the place is the path) |
 | the docstring | a **doc** object under the module |
+| a `## …` line | a **note** object under the node whose block holds the line |
+| a `# …` line | nothing — presentation, like layout and whitespace |
 | `import` / `from` | an **import** object per name, *referring* to the node it names — never a copy |
-| `uint16_t MTU = 1500` | a named value object under the module, immutable |
+| `u16 MTU = 1500` | a named value object under the module, immutable |
 | `struct Packet:` | a **type Face** + its first **Impl** (the edition = the layout) |
-| a field line `uint32_t src` | a **field object** under the type Impl: offset, width, type reference, markers |
+| a field line `u32 src` | a **field object** under the type Impl: offset, width, type reference, markers |
 | `def swap(Packet self):` | a **function Face** + its first **Impl** |
 | the body | the Impl's payload: the **step stream** of {doc}`flow` |
-| a local `uint32_t tmp` | a `value.make` step at the head of the stream; the symbol table is the stream's own slots |
+| a local `u32 tmp` | a `value.make` step at the head of the stream; the symbol table is the stream's own slots |
 | `self.src` | a **field step**: the offset resolves from the type Impl *at translate time* |
 | `p.swap()` | a **call step**, target = the Face id — the live bind |
 | `if` / `while` | **branch steps** (then / else indices; the loop's exit is a branch back) |
 | `refuse TooLong` | the status word into the status object; the stream ends refused |
 | `Option<Packet>` | an instantiated type object — same arguments, same object |
-| `recursion none` | words on the function Impl; the call graph derives the rest |
+| `recursion none` | a named value object under the function Impl; the call graph derives the rest |
 
 The body of `swap` as steps (the {doc}`flow` word format):
 
 ```
-step 0: call  field_get(p, offset 0)  -> tmp     # uint32_t tmp = self.src
+step 0: call  field_get(p, offset 0)  -> tmp     # u32 tmp = self.src
 step 1: call  field_get(p, offset 8)  -> v        # self.dst read
 step 2: call  field_set(p, offset 0, v)           # self.src = ...
 step 3: call  field_set(p, offset 8, tmp)
@@ -119,16 +238,20 @@ path printed in a refusal word.
 | caps family | `<family>.<role>` lowercase, dots inside the name | `code.alias.count`, `inherit.bases.count` |
 | door (intrinsic) | one job per leaf, the file is the path, verb or noun as the tree says | `flow.value`, `edition.move`, `word_get` |
 | type Face | a noun, CamelCase in text, the path is lowercase | `pymergetic.rxf.types.packet` |
-| scalar type | the C name, kept as-is | `uint16_t` (`pymergetic.rxf.types.uint16_t`) |
-| template | a noun under `templates`, instantiation by `<>` | `pymergetic.rxf.templates.option`, `Option<Packet>` |
+| scalar type | the band's width token — one set for every reader | `u16` (`pymergetic.rxf.types.uint.u16`) |
+| template | a noun under `templates`, CamelCase in text like every type, instantiation by `<>` | `pymergetic.rxf.templates.option`, `Option<Packet>` — and `templates.list`, `List<Record>` |
 | constant | ALL_CAPS in text, a value object in the band | `MTU` |
 | refusal word | CamelCase, a named value object under the module | `TooLong` |
+| doc | a **doc** object under its node, one per node | the module's docstring |
+| note | a **note** object in the parent's bag — `##` in text, `#` never lowers | a `##` line |
+| recursion clause | a named value object under the function Impl | `recursion = 1` (`tail`) |
 | field | lowercase like the text, its object carries offset/width | `src` |
 | marker | the closed set, lowercase | `const` `static` `weak` |
 
 Where the seed already follows it (`pymergetic.rxf.types.source` — a
 type Face), the language joins the same tree — **no second namespace**.
-The scalars land beside the existing type Faces:
+The scalars land under the width modules the seed already ships
+(`types.uint.*`, `types.int.*`, `types.float.*`):
 
 ```
 pymergetic.rxf.types
@@ -136,18 +259,19 @@ pymergetic.rxf.types
 ├─ source        (existing)
 ├─ binary        (existing)
 ├─ run           (existing)
-├─ uint8_t       (the genesis ships these)
-├─ uint16_t
-├─ uint32_t
-├─ uint64_t
-├─ int8_t ... int64_t
+├─ uint          (the genesis ships these)
+│  ├─ u8  u16  u32  u64
+├─ int
+│  ├─ i8  i16  i32  i64
+├─ float
+│  ├─ f32  f64
 ├─ bool
 └─ none
 
 pymergetic.rxf.templates
 ├─ option        Option<T>
-├─ list          list<T>
-└─ fn            fn<uint16_t(Packet)>
+├─ list          List<T>
+└─ fn            Fn<u16(Packet)>
 ```
 
 ## The primitives the genesis must ship
@@ -159,31 +283,73 @@ program is read.
 ### 1. The scalar types (the genesis objects)
 
 Each scalar is a type Face + Impl whose Impl carries the **type family**
-of words (below): `type.width` (the Impl's word), no fields. Numbers are
+of words (below): `layout.width` (the Impl's word), no fields. Numbers are
 immutable value objects; a typed slot holds them inline.
 
-### 2. The `type` caps family (the band-format work)
+### 2. The `layout` caps family (the band-format work)
 
-A new family on **type Impls**: the member registry lives **on the
-band**, not in the compiler's call (the compiler reads it like the
-include lists: Impl metadata, never headers — {doc}`code` — the
-include law):
+The member registry lives **on the band**, not in the compiler's call
+(the compiler reads it like the include lists: Impl metadata, never
+headers — {doc}`code` — the include law). The words sit on **caps
+byte 5**, beside `ring.inst.*` — a new family `layout`, one name per
+bit, every name three parts (`<family>.<role>[.<part>]` — the
+field-path law of {doc}`object/caps/index`). The name separates the
+two jobs of `type` on caps 1: `type.face` / `type.impl` say **what an
+object is**; `layout.*` says **what a type or a field declares** —
+the same pin, a different question, never the same family twice:
+
+```
+caps 5 bit 0   ring.inst.prev      word: previous instance in the ring
+         bit 1   ring.inst.next      word: next instance in the ring
+         bit 2   layout.width          word: the value's width in bytes (type Impl)
+         bit 3   layout.field.count    word: N, then N pairs of field object id
+                                     and byte offset after the last word
+         bit 4   layout.offset         word: this field's byte offset (field object)
+         bit 5   layout.ref.face       word: Face id of the declared type (field object)
+         bit 6   layout.ref.impl       word: Impl id of the declared type, pinned at
+                                     lower time (field object)
+         bit 7   layout.marker         word: the closed set as a bitmask
+                                     (1=const, 2=static, 4=weak) (field object)
+```
 
 | word | on | like | meaning |
 |---|---|---|---|
-| `type.width` | type Impl | a plain word | the value's width in bytes |
-| `type.field.count` | type Impl | `inherit.bases.count` — a word, then the list | how many fields; the pairs follow the last word in bit order |
+| `layout.width` | type Impl | a plain word | the value's width in bytes |
+| `layout.field.count` | type Impl | `inherit.bases.count` — a word, then the list | how many fields; the pairs follow the last word in bit order |
 | (the field list) | after the last word | the count-then-ids rule | pairs of **field object id** and **byte offset** |
-| `type.marker` | field object | a plain word | the closed set: const, static, weak |
+| `layout.offset` | field object | a plain word | this field's byte offset in an instance |
+| `layout.ref.face` / `layout.ref.impl` | field object | `type.face` / `type.impl` — the same pin, pointed the other way | the declared type, Face for identity and Impl pinned for layout |
+| `layout.marker` | field object | a plain word | the closed set: const, static, weak |
+
+**A width lives once**: on the type Impl. A field does not copy the
+width of its declared type — a reader follows `layout.ref.impl` one hop
+and reads `layout.width` there. Two places for one number would drift;
+one place costs one hop the reader takes anyway (it checks the pin).
+The offset on the field and the offsets in the Impl's field list are
+the same number seen from both ends — the back-wire law again.
 
 Every field is also a **child object** of the type Impl (the tree law):
-it carries its own offset, width, type reference, markers — a reader
+it carries its own offset, its type reference, its markers — a reader
 holding one field finds the type without any list ({doc}`code` — the
 code graph's back-wire law, applied to layout).
 
+**Why caps 5, and what that costs.** Caps 1–4 are full (eight named
+bits each) and caps 6–7 belong to the special bytes (band, code): the
+layout words would push every struct and every composed function onto
+the extension — the opposite of "everyday objects never pay the
+extension". Caps 5 is the one everyday byte with room. Naming its
+free bits amends one standing promise: {doc}`object/caps/bit-map`
+said free bits of known bytes stay 0 forever. Caps 5 keeps the
+mechanism — a bit this grammar does not name must be 0, and a reader
+that knows fewer bits refuses a set bit it cannot read
+(`named_mask`) — but the *set* of named bits grows: an old reader
+meets `layout.width` and refuses that one object, never the band. No
+other everyday byte opens its free bits this way; the promise stays
+for every byte but this one.
+
 ### 3. The template doors
 
-`Option<T>`, `list<T>`, `fn<sig>`: Faces whose Impls hold the parameter
+`Option<T>`, `List<T>`, `Fn<sig>`: Faces whose Impls hold the parameter
 list; a **template.instantiate** door lays the instantiated type — same
 arguments, same object. The genesis ships `none` (the empty Option).
 
@@ -205,12 +371,52 @@ border.
 | `flow.lex` | the door exists as an intrinsic (stage 5) |
 | `flow.parse` | the door exists as an intrinsic (stage 5) — the tree: modules, types, fields, defs, statements |
 | `flow.lower` | **the new work**: the tree to objects — type Impls with field lists, function Impls with step streams, value objects for locals; names resolve through the module tree (inside-out) |
+| `flow.print` | **the new work's twin**: the objects back to text — the same constructs, the same order; the tour sample (`docs/samples/echo.rx`) is its proof: printed from a band, lowered back, byte for byte |
 | `compose.make` | exists ({doc}`flow` — the doors) |
 | `flow.run` | exists — the proof runner |
 
 The first `lower` runs as a floor intrinsic (as the compiler does
 today); from then on it is a composed program — the docs/19 ladder on
 the band: the translator that translates the translator.
+
+## The versioning of the language
+
+The band versions **objects**: a Face keeps the stable name, an Impl is
+one edition, `version.face.current` names the live one
+({doc}`object/caps/version`). The language itself has no version
+number anywhere — and that is a law, not an omission: **the version of
+a text is the set of editions it lowered into**. A program does not
+carry `language = 2026.3`; its module objects name their Impls, and
+those Impls *are* the version. Two bands that hold different editions
+of `flow.lower` are two bands at different language levels, and the
+difference is walkable: the Impl ring (`version.impl.prev` / `next`),
+object by object.
+
+That answers portability. Ids are per-band (`identity.me`), never
+portable across images — but a text is portable precisely because it
+carries **no ids**: names only. What crosses bands is the path
+(`pymergetic.rxf.types.uint.u16`), and each band resolves it against
+its own catalog. A text plus a target band is a complete, checkable
+pairing: the read door resolves every path against that band and
+refuses on the first name the band does not hold
+(`NoModule`/`NoName` — the refusal word is the path).
+
+| question | the band's answer |
+|---|---|
+| "which language is this text?" | the editions its module objects name — not a number |
+| "does this text run on that band?" | the read door says so: it resolves every path against the band and refuses on the first miss |
+| "a text from an older band?" | lowers into the newer band as long as every path it names exists there; layout editions stay pinned per instance |
+| "a text from a newer band?" | refuses at the first unknown name — the same word, no version parser needed |
+
+The one place a version word is allowed: a **requirement line**, not a
+version statement. `from pymergetic.rxf.types.uint import u16` *is* the
+requirement — the import is the version. If a door later needs a floor
+at least as new as the one it was written against, the requirement is
+a named value object in the band (the same mechanism as `MTU`), not a
+new language construct: the genesis ships `pymergetic.rxf.floor` as a
+value object, a door compares, and the refusal word names the missing
+piece. No second version vocabulary — the edition ring is the only
+versioning the band has, and the language inherits it.
 
 ## What is deliberately not in v1
 

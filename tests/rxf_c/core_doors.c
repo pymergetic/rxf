@@ -334,18 +334,19 @@ static void test_header_walk(void) {
     /* rebuild: gate 0x15 names caps 1 and 5 only */
     free_bit[0] = 0x45; /* gate: anchor + caps1 (bit2) + caps5 (bit6) */
     free_bit[1] = 0x04; /* caps4? no: caps1 — size.short */
-    free_bit[2] = 0x04; /* caps5: bit 2 is free — must be refused */
+    free_bit[2] = 0x04; /* caps5: layout.width — named by the grammar now */
     check(
         pymergetic_rxf_intrinsic_core_header_read(free_bit, &h) == 0,
-        "walk: the header with a free bit reads"
+        "walk: the header with a named caps 5 bit reads"
     );
     check(
-        pymergetic_rxf_intrinsic_core_header_grammar(&h) == -1,
-        "walk: a set free bit of caps 5 is refused"
+        pymergetic_rxf_intrinsic_core_header_grammar(&h) == 0,
+        "walk: a named bit of caps 5 is accepted (layout.width — bit-map.md names it)"
     );
+    free_bit[2] = 0x00; /* nothing free left: every caps 5 bit is named */
     check(
         pymergetic_rxf_intrinsic_core_measure(free_bit, &size) == -1,
-        "walk: measure refuses the free bit too (the layout walk checks the grammar)"
+        "walk: measure still refuses the shape (words missing — grammar passes, layout fails)"
     );
 }
 

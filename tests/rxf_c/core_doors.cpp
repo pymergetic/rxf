@@ -105,13 +105,15 @@ int main() {
     check(core::caps_get(h, 12u) == 0x33, "walk: caps 12 is 33");
     check(core::header_grammar(h) == -1, "walk: the grammar refuses the unnamed caps 12");
 
-    /* a free bit must be 0: caps 5 bit 2 */
+    /* caps 5 is full of named bits now: bit 2 is layout.width and the
+     * grammar accepts it (bit-map.md — caps 5 holds the type family);
+     * the refusal moves to the unnamed bytes, where it always lived */
     uint8_t free_bit[16] = {0};
     free_bit[0] = 0x45; /* gate: anchor + caps1 + caps5 */
     free_bit[1] = 0x04; /* caps1: size.short */
-    free_bit[2] = 0x04; /* caps5: bit 2 is free */
-    check(core::header_read(free_bit, h) == 0, "walk: the free-bit header reads");
-    check(core::header_grammar(h) == -1, "walk: a set free bit is refused");
+    free_bit[2] = 0x04; /* caps5: layout.width — named, accepted */
+    check(core::header_read(free_bit, h) == 0, "walk: the layout.width header reads");
+    check(core::header_grammar(h) == 0, "walk: the named caps 5 bit passes the grammar");
 
     if (failures != 0) {
         std::printf("%d failures\n", failures);

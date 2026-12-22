@@ -68,11 +68,24 @@ extern "C" {
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_HEAD 0x40u
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_COUNT 0x80u
 
-/* ---- caps byte 5: ring ---- */
+/* ---- caps byte 5: ring, and the layout family ---- */
+/* The layout words carry the member registry of a type: width and the
+ * field list on a type Impl, offset/reference/markers on a field
+ * object (docs/specs/architecture/language.md — the layout caps
+ * family). The family is `layout`, not `type`: type.face/impl on
+ * caps 1 say what an object IS, layout.* says what a type or a field
+ * DECLARES — the same pin, a different question. The names stay
+ * three parts like every field path; the free-bit promise is lifted
+ * for this one byte (bit-map.md — Known grammar). */
 
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_PREV 0x01u
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_NEXT 0x02u
-/* bits 2–7 free — a free bit must be 0 (bit-map.md) */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_WIDTH 0x04u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT 0x08u  /* bit 3: a word; N field-id+offset pairs after the last word */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_OFFSET 0x10u      /* bit 4: a word (field object) */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_REF_FACE 0x20u    /* bit 5: a word (field object) */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_REF_IMPL 0x40u    /* bit 6: a word (field object) */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_MARKER 0x80u      /* bit 7: a word — the bitmask (1=const 2=static 4=weak) */
 
 /* ---- caps bytes 6 and 7: the first extension byte ---- */
 /* gate bit 7 switches the extension byte; its bits 2–6 name caps 6..10.
@@ -109,9 +122,7 @@ extern "C" {
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_NAMED 0xFFu
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_NAMED 0xFFu
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_NAMED 0xFFu
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_NAMED \
-    (PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_PREV | \
-     PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_NEXT) /* bits 2–7 free */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_NAMED 0xFFu /* ring + the type layout family; no free bit left */
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_NAMED 0xFFu
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_NAMED 0xFFu
 /* caps 8–10 are free (mask 0); caps 11 and up are not named yet */

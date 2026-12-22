@@ -56,7 +56,10 @@ intrinsic call, the exception of a stackless band ({doc}`../../code`)
 its Impl, freed when the run ends.
 
 The holder end is {doc}`hold` on the Impl. A Face carries neither end.
-Bits 2–7 of caps 5 stay free.
+Bits 2–7 of caps 5 hold the `layout` family
+({doc}`../../language` — *the layout caps family*): `layout.width`,
+`layout.field.count` on a type Impl, `layout.offset`, `layout.ref.face`,
+`layout.ref.impl`, `layout.marker` on a field object.
 
 ## Where the words land
 

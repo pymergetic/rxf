@@ -5,21 +5,21 @@ free carriers take them, and a stage that waits is an object with a wait state. 
 agreed except what the earlier sections fix; belt, map and blocks are proposals.
 """
 
-from pymergetic.rxf.types import uint8_t, uint32_t
-from pymergetic.rxf.templates import belt
+from pymergetic.rxf.types.uint import u8, u32
+from pymergetic.rxf.templates import Belt
 
 class Record:
     """One parsed element."""
-    uint32_t key
-    uint32_t value
+    u32 key
+    u32 value
 
-def list<Record> parse_block(list<uint8_t> block):
+def List<Record> parse_block(List<u8> block):
     """Parse one block. Writes only what it made itself, so any carrier may take it."""
-    list<Record> out = list<Record>()
-    for uint32_t i in range(len(block)):
+    List<Record> out = List<Record>()
+    for u32 i in range(len(block)):
         out.append(parse_one(block, i))
     return out
 
-def list<Record> parse_all(list<uint8_t> source):
-    belt<list<Record>> parts = source.blocks(1000).map(parse_block)
+def List<Record> parse_all(List<u8> source):
+    Belt<List<Record>> parts = source.blocks(1000).map(parse_block)
     return parts.collect()

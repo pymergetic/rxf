@@ -250,12 +250,22 @@ is one family of fields.
         </div>
         </div>
       </div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__group caps-lane__group--layout caps-lane__group--span6">
+        <div class="caps-lane__group-name">layout</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--layout caps-lane__fam--span6">
+          <div class="caps-lane__fam-name">layout</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">width</div>
+            <div class="caps-lane__field">field.count</div>
+            <div class="caps-lane__field">offset</div>
+            <div class="caps-lane__field">ref.face</div>
+            <div class="caps-lane__field">ref.impl</div>
+            <div class="caps-lane__field">marker</div>
+          </div>
+        </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -671,8 +681,8 @@ on caps 1–5 and never pay the extension.
         <span class="caps-shape__byte-label">caps 4</span>
         <span class="caps-shape__tag caps-shape__tag--face">version.face.{head,count,current}</span>
       </div>
-      <span class="caps-shape__note">root Face: no type of its own, no inherit bit</span>
     </div>
+    <span class="caps-shape__note">root Face: no type of its own, no inherit bit</span>
   </div>
 
   <div class="caps-shape">
@@ -747,8 +757,41 @@ on caps 1–5 and never pay the extension.
       <div class="caps-shape__byte caps-shape__byte--5">
         <span class="caps-shape__byte-label">caps 5</span>
         <span class="caps-shape__tag caps-shape__tag--ring">ring.inst.{prev,next}</span>
+        <span class="caps-shape__tag caps-shape__tag--layout">layout.offset</span>
+        <span class="caps-shape__tag caps-shape__tag--layout">layout.ref.{face,impl}</span>
+        <span class="caps-shape__tag caps-shape__tag--layout">layout.marker</span>
       </div>
     </div>
+  </div>
+
+  <div class="caps-shape">
+    <div class="caps-shape__name">struct impl</div>
+    <div class="caps-shape__map">
+      <div class="caps-shape__byte caps-shape__byte--1">
+        <span class="caps-shape__byte-label">caps 1</span>
+        <span class="caps-shape__tag caps-shape__tag--type">type.{face,impl}</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--2">
+        <span class="caps-shape__byte-label">caps 2</span>
+        <span class="caps-shape__tag caps-shape__tag--identity">alloc.identity.{me,prev,next,name_len}</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--3">
+        <span class="caps-shape__byte-label">caps 3</span>
+        <span class="caps-shape__tag caps-shape__tag--bases">inherit.bases.count</span>
+        <span class="caps-shape__tag caps-shape__tag--reverse">inherit.reverse.count</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--4">
+        <span class="caps-shape__byte-label">caps 4</span>
+        <span class="caps-shape__tag caps-shape__tag--impl">version.impl.{prev,next,bind}</span>
+        <span class="caps-shape__tag caps-shape__tag--hold">hold.inst.{head,count}</span>
+      </div>
+      <div class="caps-shape__byte caps-shape__byte--5">
+        <span class="caps-shape__byte-label">caps 5</span>
+        <span class="caps-shape__tag caps-shape__tag--layout">layout.width</span>
+        <span class="caps-shape__tag caps-shape__tag--layout">layout.field.count</span>
+      </div>
+    </div>
+    <span class="caps-shape__note">a struct's Impl: the layout edition — width and the field list; its field children carry the other ends</span>
   </div>
 
   <div class="caps-shape">

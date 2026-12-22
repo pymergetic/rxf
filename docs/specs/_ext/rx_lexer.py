@@ -41,13 +41,19 @@ KEYWORD_OP = words(("and", "or", "not", "is"), suffix=r"\b")
 class RxLexer(RegexLexer):
     """The one language of the band."""
 
-    name: ClassVar[str] = "RX"
-    aliases: ClassVar[list[str]] = ["rx"]
-    filenames: ClassVar[list[str]] = ["*.rx"]
-
+    # pygments declares `name`/`aliases`/`filenames`/`tokens` as bare
+    # class attributes; the bare spelling (no annotations) is the
+    # library's own idiom and what pyright accepts as an override —
+    # ClassVar trips RUF012, the bare list does not.
+    name = "RX"
+    aliases = ["rx"]  # noqa: RUF012 — pygments' registration idiom
+    filenames = ["*.rx"]  # noqa: RUF012 — pygments' registration idiom
     tokens: ClassVar[dict] = {
         "root": [
             (r'"""', String.Doc, "docstring"),
+            # ## lowers to a note object; # is presentation only — the
+            # note carries its own scope so the surface shows the law
+            (r"##.*$", Comment.Special),
             (r"#.*$", Comment.Single),
             (r'"', String.Double, "string"),
             (r"\b(?:0x[0-9a-fA-F_]+|0b[01_]+|[0-9][0-9_]*)\b", Number),
@@ -62,8 +68,10 @@ class RxLexer(RegexLexer):
             (KEYWORD_OP, Operator.Word),
             (CONSTANT_LANGUAGE, Keyword.Constant),
             (r"\bself\b", Name.Builtin.Pseudo),
-            # the scalar types (the C names, kept as-is)
-            (r"\b(?:u?int(?:8|16|32|64)_t|size_t)\b", Keyword.Type),
+            # the scalar types — the band's width tokens, one set for
+            # every reader (docs/specs/architecture/language.md —
+            # the naming law; the seed's types.uint/int/float faces)
+            (r"\b(?:u8|u16|u32|u64|i8|i16|i32|i64|f32|f64)\b", Keyword.Type),
             (r"\b[A-Z][A-Z0-9_]+\b", Name.Constant),  # ALL_CAPS constants
             (r"\b[A-Z][A-Za-z0-9]*\b", Name.Class),   # CamelCase types
             (r"\b[a-z_]\w*(?=\s*\()", Name.Function),  # a call
@@ -86,9 +94,12 @@ class RxLexer(RegexLexer):
             (r'[^"\\]+', String.Double),
         ],
         "def-name": [
-            # the return type (a name or Option<T>), then the function name
+            # the return type (a scalar, a name or Option<T>) takes the
+            # SAME scope a use in the body takes — no second coloring of
+            # the same word; the name after it is the function
             (r"\s+", Whitespace),
-            (r"\b[A-Z][A-Za-z0-9]*(?:<[^>]*>)?\b", Keyword.Type),
+            (r"(?:u8|u16|u32|u64|i8|i16|i32|i64|f32|f64)\b", Keyword.Type),
+            (r"\b[A-Z][A-Za-z0-9]*\b", Name.Class),
             (r"<", Operator),
             (r">", Operator),
             (r"\b[a-z_]\w*(?=\s*\()", Name.Function),
@@ -105,6 +116,6 @@ class RxLexer(RegexLexer):
 def setup(sphinx):
     """Register the lexer with Sphinx (the docs' code blocks with the
     ``rx`` language render through this)."""
-    from sphinx.highlighting import lexers
+    import sphinx.highlighting  # type: ignore[import] — docs interpreter only
 
-    lexers["rx"] = RxLexer(startinline=True)
+    sphinx.highlighting.lexers["rx"] = RxLexer(startinline=True)

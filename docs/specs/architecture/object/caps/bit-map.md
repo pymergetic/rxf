@@ -40,7 +40,12 @@ Every bit of caps 1 to 5 and what it adds. A word is 8 bytes; *prefix*,
 | 4 | 7 | <span class="caps-tag fam--hold">hold.inst.count</span> | a word | words |
 | 5 | 0 | <span class="caps-tag fam--ring">ring.inst.prev</span> | a word | words |
 | 5 | 1 | <span class="caps-tag fam--ring">ring.inst.next</span> | a word | words |
-| 5 | 2–7 | free | | |
+| 5 | 2 | <span class="caps-tag fam--type">layout.width</span> | a word | words |
+| 5 | 3 | <span class="caps-tag fam--type">layout.field.count</span> | a word; N field-id+offset pairs follow the last word | words |
+| 5 | 4 | <span class="caps-tag fam--type">layout.offset</span> | a word | words |
+| 5 | 5 | <span class="caps-tag fam--type">layout.ref.face</span> | a word | words |
+| 5 | 6 | <span class="caps-tag fam--type">layout.ref.impl</span> | a word | words |
+| 5 | 7 | <span class="caps-tag fam--type">layout.marker</span> | a word | words |
 | 6 | 0 | <span class="caps-tag fam--border">band.border.weight</span> | a word | words |
 | 6 | 1 | <span class="caps-tag fam--border">band.border.reserve</span> | a word | words |
 | 6 | 2 | <span class="caps-tag fam--world">band.world.offset</span> | a word | words |
@@ -74,7 +79,12 @@ An old reader meets an object whose bits it does not know. The law:
   fields by naming a caps byte the older image never switched on —
   caps 8, 9, … — not by filling free bits of known bytes. Free bits
   of known bytes stay 0 forever, so the old reader and the new one
-  agree on every byte they both know.
+  agree on every byte they both know. **Caps 5 is the one
+  exception**: its bits 2–7 hold the `layout` family
+  ({doc}`../../language` — *the layout caps family*), named before any
+  image shipped with them set — a band that sets `layout.width` meets
+  an older reader that refuses that one object (the law above), and
+  every other byte keeps the forever-promise.
 - **Unknown parts are local.** What a reader cannot understand it
   refuses or skips for that one object; the band as a whole needs no
   version number. The `magic` stamp names the image, and the
@@ -89,5 +99,7 @@ Impl id follow the last word. A Face never sets either inherit bit.
 `code.include.count`, `code.binary.count` and `code.alias.count`
 produce their ids and pairs after the last word in the same way, in bit
 order: the `include` ids, then the `binary` pairs, then the `alias`
-pairs. A free bit must be 0. Caps 6–10 need the first extension
+pairs. A free bit must be 0 — the named mask of a byte decides which
+bits those are, and caps 5 names all eight (the `ring` and `type`
+families above). Caps 6–10 need the first extension
 byte. Bits of caps 11 and up are not named yet.

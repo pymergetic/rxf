@@ -1,60 +1,114 @@
-"""Echo: bounce a packet back to where it came from."""
+"""Echo: bounce a packet back to where it came from.
 
-import net.slip
-from pymergetic.rxf.types import uint16_t, uint32_t
+The tour of the surface: one program that carries every law of
+docs/specs/architecture/language.md — the look (Python outside,
+C++ inside), the objects each construct lowers to (the map on
+that page), and the naming law. Every line here lowers to the
+objects the lowering table names; nothing is a proposal.
+"""
+
+from pymergetic.rxf.types.uint import u8, u16, u32
 from pymergetic.rxf.templates import Option
 
-uint16_t MTU = 1500
+u16 MTU = 1500
 """Largest payload in bytes."""
+
+## The window check below is the MTU guard: notes are objects, children
+## of this module, and print back at their place in the bag.
+
+# a single hash is presentation only: the printer never writes it back
+
+enum Dir:
+    """Where a packet is headed."""
+    upstream = 1
+    downstream = 2
 
 struct Packet:
     """One datagram."""
-    uint32_t src
-    uint32_t dst
-    uint16_t length
+    u32 src
+    u32 dst
+    u16 length
+    u8 direction
 
 class Echo:
     """Swaps source and destination and sends the packet on."""
-    static uint32_t created = 0
-    net.slip.Line line
-    uint32_t count = 0
+    static u32 created = 0
+    const u16 WINDOW = 8
+    u32 count = 0
+    Option<Packet> last = none
 
     class Stats:
         """Counters kept by one echo."""
-        uint32_t seen = 0
-        uint32_t span_total = 0
+        u32 seen = 0
+        u32 span_total = 0
         weak Echo owner
 
     Stats stats
 
     def swap(Echo self, Packet p):
         """Swap the two addresses in place."""
-        uint32_t tmp = p.src
+        u32 tmp = p.src
         p.src = p.dst
         p.dst = tmp
 
     def Option<Packet> handle(Echo self, Packet p) recursion none:
-        def uint32_t span(Packet q):
+        """Bounce p unless it is empty, too long, or the window is full."""
+        def u32 span(Packet q):
+            """A nested def is a node, not a closure."""
             return q.dst - q.src
         self.stats.seen += 1
         self.stats.span_total += span(p)
-        if p.dst == 0:
+        if p.length == 0:
             return none
-        self.swap(p)
+        if p.length > MTU:
+            refuse TooLong
+        if self.count >= self.WINDOW:
+            return none
+        if p.direction == Dir.upstream:
+            self.swap(p)
         self.count += 1
+        self.last = p
         return p
 
-def Packet make(uint32_t src, uint32_t dst):
-    Packet p = Packet(src, dst, 0)
+def Packet make(u32 src, u32 dst, u8 direction):
+    """The constructor call: fields in declaration order."""
+    Packet p = Packet(src, dst, 0, direction)
     return p
 
 def Packet duplicate(Packet p):
+    """A shallow copy: the words copied, the refs shared."""
     Packet q = copy(p)
     return q
 
-def uint16_t length_of(Packet p):
-    if p.length > 65535:
+def u16 length_of(Packet p) recursion none:
+    """The wire length, refused past the MTU."""
+    if p.length > MTU:
         refuse TooLong
     return p.length
 
-fn<uint16_t(Packet)> measure = length_of
+def u8 flags_of(Packet p) recursion none:
+    """An elif chain: branch steps, then and else indices."""
+    if p.length == 0:
+        return 0x00
+    elif p.length > MTU:
+        refuse TooLong
+    return 0x01
+
+def u32 checksum(Packet p) recursion none:
+    """A while loop: the exit is a branch back."""
+    u32 sum1 = 0
+    u32 sum2 = 0
+    u32 round = 0
+    while round < 2:
+        sum1 = (sum1 + p.src + p.dst) % 255
+        sum2 = (sum2 + sum1) % 255
+        round += 1
+    return sum2 * 256 + sum1
+
+def u16 hop(u16 seen, u16 budget) recursion tail:
+    """Tail recursion rides the continuation; nothing grows."""
+    if seen >= budget:
+        return seen
+    return hop(seen + 1, budget)
+
+Fn<u16(Packet)> measure = length_of

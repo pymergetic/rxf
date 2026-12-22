@@ -15,6 +15,7 @@
   --caps-byte-ext: #94a3b8;
 
   --caps-fam-type: #3b82f6;
+  --caps-fam-layout: #475569;
   --caps-fam-payload: #06b6d4;
   --caps-fam-trash: #78716c;
   --caps-fam-size: #94a3b8;
@@ -204,6 +205,8 @@
 .caps-lane__group--inherit { --grp: var(--caps-fam-inherit); }
 .caps-lane__group--hold { --grp: var(--caps-fam-hold); }
 .caps-lane__group--ring { --grp: var(--caps-fam-ring); }
+.caps-lane__group--type { --grp: var(--caps-fam-type); }
+.caps-lane__group--layout { --grp: var(--caps-fam-layout); }
 .caps-lane__group--code { --grp: var(--caps-fam-code); color: var(--grp); }
 .caps-lane__group--face { --grp: var(--caps-fam-hub); color: var(--grp); }
 .caps-lane__group--impl { --grp: var(--caps-fam-rev); color: var(--grp); }
@@ -257,6 +260,9 @@
 }
 .caps-lane__group--ring > .caps-lane__group-ends {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.caps-lane__group--layout > .caps-lane__group-ends {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 .caps-lane__group--code > .caps-lane__group-ends {
   grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -421,6 +427,9 @@
 .caps-shape {
   display: grid;
   grid-template-columns: 5.5rem 1fr;
+  grid-template-areas:
+    "name map"
+    "note note";
   gap: 0.75rem;
   align-items: start;
   padding: 0.55rem 0.7rem;
@@ -431,6 +440,7 @@
 }
 
 .caps-shape__name {
+  grid-area: name;
   font-weight: 700;
   padding-top: 0.35rem;
 }
@@ -446,6 +456,7 @@
 }
 
 .caps-shape__map {
+  grid-area: map;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -544,10 +555,15 @@
   text-transform: lowercase;
 }
 
-/* what a shape carries of a family, in words */
+/* what a shape carries of a family, in words — full width, under the
+ * map: the hint never squeezes beside the byte rows */
 .caps-shape__note {
-  color: var(--color-foreground-muted);
+  grid-area: note;
+  color: var(--color-foreground-secondary);
   font-size: 0.72rem;
+  line-height: 1.45;
+  padding-top: 0.35rem;
+  border-top: 1px dashed var(--color-background-border);
 }
 
 /* ---- object ids, cards and references ------------------------------------ */
@@ -1308,6 +1324,7 @@ body[data-theme="dark"] .caps-tip {
 /* ---- family colours: one place, used by every component above ----------- */
 
 .caps-lane__fam--type, .caps-shape__tag--type, .fam--type { --fam: var(--caps-fam-type); }
+.caps-lane__fam--layout, .caps-shape__tag--layout, .fam--layout { --fam: var(--caps-fam-layout); }
 .caps-lane__fam--payload, .caps-shape__tag--payload, .fam--payload { --fam: var(--caps-fam-payload); }
 .caps-lane__fam--trash, .caps-shape__tag--trash, .fam--trash { --fam: var(--caps-fam-trash); }
 .caps-lane__fam--size, .caps-shape__tag--size, .fam--size { --fam: var(--caps-fam-size); }
@@ -1378,6 +1395,10 @@ body[data-theme="dark"] .caps-band__block:not(.caps-band__block--trash):not(.cap
   .caps-lane__row,
   .caps-shape {
     grid-template-columns: 1fr;
+    grid-template-areas:
+      "name"
+      "map"
+      "note";
   }
 }
 

@@ -17,7 +17,10 @@ bits inside them switch:
   (border, world)
 - {doc}`version` — caps byte 4 (`version.face.*`, `version.impl.*`)
 - {doc}`hold` — caps byte 4 bits 6–7 (`hold.inst.head`, `hold.inst.count`)
-- {doc}`ring` — caps byte 5 bits 0–1 (`ring.inst.prev`, `next`)
+- {doc}`ring` — caps byte 5 bits 0–1 (`ring.inst.prev`, `next`); bits 2–7
+  carry the `layout` family (`layout.width`, `layout.field.count`,
+  `layout.offset`, `layout.ref.face`, `layout.ref.impl`, `layout.marker` —
+  {doc}`../../language` names them)
 - {doc}`code` — caps byte 7, all eight bits (first extension): `code.source.text`, `code.include.count`, `code.binary.count`, `code.binary.arch`, `code.binary.entry`, `code.alias.count`, `code.use.count`, `code.edition.bind`
 - {doc}`bit-map` — every bit, and what it adds
 
@@ -30,7 +33,10 @@ ends `tree.bag`, `tree.item`, `tree.link` — `access`
 (`head`, `count`, `current`) and `version.impl` (`prev`, `next`, `bind`),
 then `hold.inst.head` and `hold.inst.count`. Caps byte 5 holds
 `ring.inst.prev` and `ring.inst.next` — the everyday words, no
-extension needed. The first extension byte switches caps 6 (`band`,
+extension needed — and, once the language lands, the `layout`
+family (`layout.width`, `layout.field.count` on a type Impl;
+`layout.offset`, `layout.ref.face`, `layout.ref.impl`, `layout.marker` on a
+field object). The first extension byte switches caps 6 (`band`,
 `magic`) and caps 7, the group `code`: `code.source.text`,
 `code.include.count` and `code.binary.count` on a function Impl,
 `code.alias.count` on an intrinsic Impl, and on the members

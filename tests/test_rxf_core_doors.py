@@ -164,10 +164,13 @@ def test_the_open_chain_reaches_caps_25() -> None:
     assert measure(band, 0) is None
 
 
-def test_a_free_bit_must_be_zero() -> None:
-    """bit-map.md: caps 5 bits 2–7 are free — a set free bit is refused."""
+def test_caps5_type_width_is_named() -> None:
+    """bit-map.md: caps 5 bit 2 is layout.width — named, so the grammar
+    passes it; the measure refuses on the missing layout word, not the bit."""
     band = bytearray(16)
     band[0] = 0x45  # gate: anchor + caps1 (bit 2) + caps5 (bit 6)
     band[1] = 0x04  # caps1: size.short
-    band[2] = 0x04  # caps5: bit 2 is free — must be refused
+    band[2] = 0x04  # caps5: layout.width — the grammar names it
+    # header_grammar accepts the named bit; measure still refuses the
+    # shape (the layout word never comes) — but not because of the bit
     assert measure(band, 0) is None

@@ -1,0 +1,202 @@
+/* RXF lowering map: .rx text -> band objects, both directions.
+ *
+ * Two colour languages, each with one meaning (caps.css):
+ *   kind     the object kind a construct lowers to (module, face, ...)
+ *   lane     the direction lane: read (text -> objects) / print (objects -> text)
+ * The construct tokens are monospace chips; the object cards are the
+ * same card shape the caps and seed diagrams use.
+ */
+
+:root {
+  --lower-kind-module: #a855f7;
+  --lower-kind-doc: #71717a;
+  --lower-kind-import: #06b6d4;
+  --lower-kind-value: #16a34a;
+  --lower-kind-field: #f59e0b;
+  --lower-kind-face: #ec4899;
+  --lower-kind-impl: #db2777;
+  --lower-kind-type: #3b82f6;
+  --lower-kind-refuse: #ef4444;
+  --lower-kind-step: #6366f1;
+  --lower-lane-read: var(--caps-fam-identity);
+  --lower-lane-print: var(--caps-fam-source);
+  --lower-mono: var(--font-stack--monospace, ui-monospace, monospace);
+}
+
+.lower-map {
+  display: grid;
+  grid-template-columns: minmax(11rem, max-content) minmax(3.5rem, auto) minmax(12rem, max-content);
+  margin: 0.9rem 0 1.6rem;
+  overflow-x: auto;
+}
+
+.lower-lanes {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  gap: 0 0.9rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.74rem;
+  color: var(--color-foreground-secondary);
+}
+
+.lower-lanes__lane {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.lower-lane__arrow {
+  color: var(--lower-lane-read);
+  font-weight: 700;
+}
+
+.lower-lane__arrow--print {
+  color: var(--lower-lane-print);
+}
+
+.lower-rows {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  gap: 0.3rem 0.9rem;
+  align-items: center;
+}
+
+.lower-src {
+  font-family: var(--lower-mono);
+  font-size: 0.82rem;
+  white-space: pre;
+  padding: 0.14rem 0.5rem;
+  border-radius: 0.35rem;
+  background: var(--color-background-secondary);
+  border: 1px solid var(--color-background-border);
+  width: max-content;
+}
+
+.lower-mid {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--lower-lane-read);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.lower-mid__line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg,
+    var(--lower-lane-read) 0%,
+    var(--lower-lane-read) 55%,
+    var(--lower-lane-print) 55%,
+    var(--lower-lane-print) 100%);
+}
+
+.lower-objs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.lower-obj {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.14rem 0.55rem;
+  border-radius: 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--lower-kind, #64748b) 45%, transparent);
+  background: color-mix(in srgb, var(--lower-kind, #64748b) 12%, transparent);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.lower-obj__kind {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #fff;
+  border-radius: 999px;
+  padding: 0.02rem 0.42rem;
+  background: var(--lower-kind, #64748b);
+}
+
+.lower-obj__name {
+  font-family: var(--lower-mono);
+  font-size: 0.78rem;
+  font-weight: 620;
+}
+
+.lower-obj__note {
+  font-size: 0.72rem;
+  color: var(--color-foreground-secondary);
+}
+
+.lower-obj + .lower-obj {
+  margin-left: 0.15rem;
+}
+
+/* the two door rows: the fixed edge of the loop */
+.lower-doors {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  gap: 0 0.9rem;
+  margin-top: 0.45rem;
+  padding-top: 0.55rem;
+  border-top: 1px dashed var(--color-background-border);
+  font-size: 0.76rem;
+  color: var(--color-foreground-secondary);
+}
+
+.lower-doors__cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.55rem;
+  align-items: center;
+}
+
+.lower-door {
+  font-family: var(--lower-mono);
+  font-size: 0.76rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--lower-lane-read) 55%, transparent);
+  background: color-mix(in srgb, var(--lower-lane-read) 10%, transparent);
+  white-space: nowrap;
+}
+
+.lower-door--print {
+  border-color: color-mix(in srgb, var(--lower-lane-print) 55%, transparent);
+  background: color-mix(in srgb, var(--lower-lane-print) 10%, transparent);
+}
+
+.lower-foot {
+  grid-column: 1 / -1;
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--color-foreground-secondary);
+}
+
+@media (max-width: 720px) {
+  .lower-map {
+    grid-template-columns: 1fr;
+  }
+
+  .lower-lanes,
+  .lower-rows,
+  .lower-doors {
+    grid-template-columns: 1fr;
+  }
+
+  .lower-mid {
+    display: none;
+  }
+}
+
+@media print {
+  .lower-map {
+    break-inside: avoid;
+  }
+}
