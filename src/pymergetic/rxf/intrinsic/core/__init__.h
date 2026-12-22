@@ -43,6 +43,9 @@ static inline uint8_t pymergetic_rxf_intrinsic_core_byte_get(const uint8_t *p) {
     return *p;
 }
 
+/* write one byte — the mirror of byte_get (the place arithmetic
+ * of intrinsics.md's five primitives: a byte through a uint8_t
+ * lvalue, nothing else) */
 static inline void pymergetic_rxf_intrinsic_core_byte_set(uint8_t *p, uint8_t v) {
     *p = v;
 }
@@ -56,6 +59,9 @@ static inline uint64_t pymergetic_rxf_intrinsic_core_word_read(const uint8_t *p,
     return v;
 }
 
+/* write a little-endian value of width w (1, 2, 4, 8) — the mirror
+ * of word_read; the bytes go out least-significant first the same
+ * way they came in (the border's word law, both directions) */
 static inline void pymergetic_rxf_intrinsic_core_word_write(uint8_t *p, unsigned w, uint64_t v) {
     for (unsigned i = 0; i < w; ++i) {
         p[i] = (uint8_t)(v >> (8 * i));

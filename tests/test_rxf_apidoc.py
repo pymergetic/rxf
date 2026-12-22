@@ -129,14 +129,13 @@ def test_thin_headers_are_reported_not_padded() -> None:
 
     The thin set is pinned here — a header comment that gained
     semantics must leave the set (and a thinned one must join it).
+    The three D1 finds (byte_set, word_write, word_sub) gained
+    their semantics — the set is empty until a new thin header
+    joins the tree.
     """
     tree = read_tree(PACKAGE, SRC_ROOT)
     thin = thin_headers(tree)
-    assert thin == [
-        "__init__.h: pymergetic_rxf_intrinsic_core_byte_set",
-        "__init__.h: pymergetic_rxf_intrinsic_core_word_write",
-        "word_sub.h: pymergetic_rxf_intrinsic_op_word_sub",
-    ], "the thin set changed — update this pin and the report"
+    assert thin == [], "the thin set changed — update this pin and the report"
 
 
 def test_the_determinism_same_tree_same_pages() -> None:

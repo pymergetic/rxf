@@ -29,6 +29,9 @@ one byte, read or written — always through a uint8_t lvalue
 static inline void pymergetic_rxf_intrinsic_core_byte_set(uint8_t *p, uint8_t v)
 ```
 
+write one byte — the mirror of byte_get (the place arithmetic of intrinsics.md's five
+primitives: a byte through a uint8_t lvalue, nothing else)
+
 ## `pymergetic_rxf_intrinsic_core_word_read`
 
 ```c
@@ -42,6 +45,10 @@ a little-endian value of width w (1, 2, 4, 8)
 ```c
 static inline void pymergetic_rxf_intrinsic_core_word_write(uint8_t *p, unsigned w, uint64_t v)
 ```
+
+write a little-endian value of width w (1, 2, 4, 8) — the mirror of word_read; the
+bytes go out least-significant first the same way they came in (the border's word law,
+both directions)
 
 ## `pymergetic_rxf_intrinsic_core_bit_count`
 

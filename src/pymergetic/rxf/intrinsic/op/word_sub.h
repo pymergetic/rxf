@@ -20,7 +20,10 @@
 extern "C" {
 #endif
 
-/* word.sub: a - b. */
+/* word.sub: a - b. The runner hands the two operand words; the
+ * answer is the difference. A borrow off the u64 floor wraps —
+ * the word is the word, no trap, no flag (the op law: the doors
+ * do word arithmetic, the runner does the id arithmetic). */
 uint64_t pymergetic_rxf_intrinsic_op_word_sub(uint64_t a, uint64_t b);
 
 #ifdef __cplusplus
