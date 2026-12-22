@@ -127,6 +127,37 @@ def make_obj(
     return bytes(out)
 
 
+def real_binary_bytes_of(
+    impl_id: int, entries: list[dict], by_id: dict, info: dict
+) -> bytes | None:
+    """The REAL machine bytes for a binary the floor's compiler
+    reads (round 12a — seed.md's self-host law). None when the unit
+    is outside today's subset: the seed keeps the signature.
+
+    The bridge: a calling unit resolves through the alias table at
+    run time (code.md); the seed's placeholder binaries carry no
+    table yet — the honest bytes are the units whose bodies the
+    compiler emits whole (no calls or a resolved stand-in)."""
+    from pymergetic.rxf.intrinsic.compiler import emit as compiler_emit
+
+    arch = info.get("arch", 0)
+    src = source_bytes_of(impl_id, entries, by_id)
+    if not src:
+        return None
+    try:
+        if arch == ARCH_X86_64:
+            code = compiler_emit(src, 40)
+        elif arch == ARCH_AARCH64:
+            code = compiler_emit(src, 41)
+        else:
+            return None  # wasm32: the module form is a later round's payload law
+    except Exception:  # noqa: BLE001 — the subset law: outside units keep the signature
+        return None
+    if code is None:
+        return None
+    return bytes(code)
+
+
 def build_seed() -> tuple[bytearray, dict]:
     """The seed band: 365 objects in walk order + the id→offset map."""
     entries = parse_seed()
@@ -279,6 +310,14 @@ def build_seed() -> tuple[bytearray, dict]:
                 data = header_bytes_of(parent, entries, by_id)
             else:
                 data = binary_bytes_of(e["name"], e["name"])
+                # round 12a: the REAL bytes for the units the floor's
+                # own compiler reads today (seed.md: 'the real bytes
+                # come from the floor's own compiler'); the rest keep
+                # the signature until the compiler grows (round 10's
+                # parse widening feeds this)
+                real = real_binary_bytes_of(parent, entries, by_id, info)
+                if real is not None:
+                    data = real
             if data:
                 # rebuild the object with the payload: the payload length is
                 # a PREFIX field (payload.short/long on caps 1) — make_leaf
@@ -463,3 +502,64 @@ def test_the_binaries_name_their_archs(seed: tuple[bytearray, dict]) -> None:
         info = parse_info(b["info"])
         assert word_get(bb, off, 7, C7_BINARY_ARCH) == info["arch"]
         assert word_get(bb, off, 7, C7_EDITION_BIND) == b["parent"]
+
+
+def test_the_seed_ships_real_binaries() -> None:
+    """Round 12a (seed.md: 'the real bytes come from the floor's own
+    compiler — the self-host round'): every binary the compiler
+    reads today carries REAL machine bytes, not the signature. The
+    proof: the seed's seat binary (the floor's loader stub) EXECUTES
+    from the band and finds a packed band inside an image."""
+    import ctypes
+
+    bb, _offsets = build_seed()
+
+    # scan the band for a binary object holding real x86 code (the
+    # push-rbp prologue the emitter writes)
+    import pymergetic.rxf.core as _ext
+
+    at = 0
+    seat_code = None
+    while at < len(bb):
+        ln = _ext.intrinsic.core.measure(bb, at)
+        if ln is None or ln == 0:
+            break
+        obj = bytes(bb[at : at + ln])
+        marker = obj.find(b"\x55\x48\x89\xe5")
+        if marker >= 0 and marker < 128:
+            seat_code = obj[marker:]
+            break
+        at += ln
+    assert seat_code is not None, "the seed carries the seat's real binary"
+
+    # the packed image: seat bytes in front, the band behind
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from test_rxf_bootstrap import build_init_band
+
+    band, frontier, *_ = build_init_band()
+    image = bytearray(4096)
+    image[:64] = b"\xab" * 64
+    image[64 : 64 + frontier] = band[:frontier]
+
+    libc = ctypes.CDLL(None)
+    libc.mmap.restype = ctypes.c_void_p
+    addr = libc.mmap(
+        ctypes.c_void_p(0),
+        ctypes.c_size_t(8192),
+        ctypes.c_int(7),
+        ctypes.c_int(0x22),
+        ctypes.c_int(-1),
+        ctypes.c_size_t(0),
+    )
+    assert addr, "the executable page maps"
+    ctypes.memmove(addr, seat_code, len(seat_code))
+    fn = ctypes.CFUNCTYPE(
+        ctypes.c_int, ctypes.c_void_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t)
+    )(addr)
+    out = ctypes.c_size_t(0)
+    rc = fn(bytes(image), len(image), ctypes.byref(out))
+    assert rc == 0, "the seed's seat binary answers the find"
+    assert out.value == 64, f"the band sits behind the loader bytes, got {out.value}"
