@@ -25,8 +25,6 @@
 #include "pymergetic/rxf/intrinsic/edition/make.h"
 #include "pymergetic/rxf/intrinsic/edition/move.h"
 #include "pymergetic/rxf/intrinsic/edition/release.h"
-#include "pymergetic/rxf/intrinsic/index/lookup.h"
-#include "pymergetic/rxf/intrinsic/index/next.h"
 #include "pymergetic/rxf/intrinsic/run/grow.h"
 #include "pymergetic/rxf/intrinsic/run/make.h"
 #include "pymergetic/rxf/intrinsic/run/park.h"
