@@ -168,29 +168,33 @@
   function renderTilesSection(root, objects, s) {
     var sec = el("div", "section");
     var head = el("div", "section-head");
-    var sw = el("span", "swatch");
-    sw.style.background = "var(--sec-" + s + ", #94a3b8)";
-    head.appendChild(sw);
-    head.appendChild(el("span", "name", s));
-    // THE BORDER RULE: a border is the section's structure, not a
-    // member — it opens the section; it renders as the section's
-    // own opener chip in the head (not as a tile among the dots)
+    // THE SWATCH IS THE BORDER: the colored dot before the section
+    // name no longer 'represents' the section — it IS the border
+    // object (root included: root's weight-255 word makes it the
+    // first border). Click it: the border's own detail opens; hover
+    // it: the weight and the object info ride the tooltip.
     var border = objects.find(function (o) {
       return o.kind === "border" ||
         (o.kind === "root" && (o.words || []).some(function (w) { return w.field === "weight"; }));
     });
+    var sw = el("button", "swatch border-swatch");
+    sw.style.setProperty("--sec", "var(--sec-" + s + ", #94a3b8)");
+    var w = border
+      ? (border.words.find(function (x) { return x.field === "weight"; }) || {value: "?"}).value
+      : null;
     if (border) {
-      var bchip = el("button", "border-chip");
-      // THE BORDER IS AN OBJECT: the chip shows it as one — the
-      // WEIGHT rides on it (the section's scale), the info icon
-      // opens the full detail (id, path, all words) like every object
-      var w = (border.words.find(function (x) { return x.field === "weight"; }) || {value: "?"}).value;
-      bchip.appendChild(document.createTextNode(String(w)));
-      bchip.title = border.path + " · weight " + w + " · id " + border.id + " · " + fmt(border.len) + " B @ " + fmt(border.off) + " — click for the full object";
-      bchip.addEventListener("click", function () { select(border, null); });
-      head.appendChild(bchip);
-      objects = objects.filter(function (o) { return o.kind !== "border"; });
+      sw.appendChild(document.createTextNode(String(w)));
+      sw.title = border.path + " · weight " + w + " · id " + border.id + " · " + fmt(border.len) + " B @ " + fmt(border.off);
+      (function (b) {
+        sw.addEventListener("click", function () { select(b, null); });
+        sw.addEventListener("mouseenter", function (ev) { showTip(b, ev); });
+        sw.addEventListener("mousemove", function (ev) { moveTip(ev); });
+        sw.addEventListener("mouseleave", hideTip);
+      })(border);
+      objects = objects.filter(function (o) { return o !== border; });
     }
+    head.appendChild(sw);
+    head.appendChild(el("span", "name", s));
     var bytes = 0;
     objects.forEach(function (o) { bytes += o.len; });
     head.appendChild(el("span", "meta",
@@ -222,8 +226,20 @@
   function renderRowsSection(root, objects, s, key) {
     var sec = el("div", "section");
     var head = el("div", "section-head");
-    var sw = el("span", "swatch");
+    // the same law as the tiles: the swatch IS the border object
+    var border = objects.find(function (o) {
+      return o.kind === "border" ||
+        (o.kind === "root" && (o.words || []).some(function (w) { return w.field === "weight"; }));
+    });
+    var sw = el("span", "swatch border-swatch");
     sw.style.background = "var(--sec-" + s + ", #94a3b8)";
+    if (border) {
+      var w = (border.words.find(function (x) { return x.field === "weight"; }) || {value: "?"}).value;
+      sw.appendChild(document.createTextNode(String(w)));
+      sw.title = border.path + " · weight " + w;
+      (function (b) { sw.addEventListener("click", function () { select(b, null); }); })(border);
+      objects = objects.filter(function (o) { return o !== border; });
+    }
     head.appendChild(sw);
     head.appendChild(el("span", "name", s));
     head.appendChild(el("span", "meta", fmt(objects.length) + " objects"));
