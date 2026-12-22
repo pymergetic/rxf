@@ -56,6 +56,7 @@ add_library(rxf_floor STATIC
   ${RXF_PKG}/intrinsic/flow/compose.c
   ${RXF_PKG}/intrinsic/flow/step.c
   ${RXF_PKG}/intrinsic/flow/run.c
+  ${RXF_PKG}/intrinsic/flow/lower.c
   ${RXF_PKG}/intrinsic/edition/make.c
   ${RXF_PKG}/intrinsic/edition/move.c
   ${RXF_PKG}/intrinsic/edition/release.c

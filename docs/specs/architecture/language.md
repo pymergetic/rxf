@@ -370,10 +370,10 @@ border.
 |---|---|
 | `flow.lex` | the door exists as an intrinsic (stage 5) |
 | `flow.parse` | the door exists as an intrinsic (stage 5) — the tree: modules, types, fields, defs, statements |
-| `flow.lower` | **the new work**: the tree to objects — type Impls with field lists, function Impls with step streams, value objects for locals; names resolve through the module tree (inside-out) |
+| `flow.lower` | **built (round 13)** — `intrinsic/flow/lower.{c,h}`: the text to objects, the tour subset (`docs/samples/echo_subset.rx`) — doc and note objects, referring imports, named consts, the struct (Face + Impl with `layout.width` + the field pairs + the field objects), the defs (Face + Impl whose payload IS the step stream; frame objects under the Impl; the operator slots carry the field/word calls; an undeclared refusal word auto-lays as a named value object). Constructs outside the subset refuse with the word that names them |
 | `flow.print` | **the new work's twin**: the objects back to text — the same constructs, the same order; the tour sample (`docs/samples/echo.rx`) is its proof: printed from a band, lowered back, byte for byte |
 | `compose.make` | exists ({doc}`flow` — the doors) |
-| `flow.run` | exists — the proof runner |
+| `flow.run` | exists — the proof runner (the live bind: round 12) |
 
 The first `lower` runs as a floor intrinsic (as the compiler does
 today); from then on it is a composed program — the docs/19 ladder on

@@ -9,6 +9,7 @@
 #include "pymergetic/rxf/intrinsic/flow/__bind__.hpp"
 
 #include "pymergetic/rxf/intrinsic/flow/compose.h"
+#include "pymergetic/rxf/intrinsic/flow/lower.h"
 #include "pymergetic/rxf/intrinsic/flow/run.h"
 #include "pymergetic/rxf/intrinsic/flow/step.h"
 #include "pymergetic/rxf/intrinsic/flow/value.h"
@@ -213,6 +214,43 @@ void __bind__(nb::module_ &flow_m) {
         " caller's frame). A Callable keeps the stand-in: it answers the callee's"
         " word for (target, args). Answers {'steps_run', 'ended', 'last_word'}."
         " None on a malformed stream, the cap or the depth."
+    );
+
+    /* lower: the read door of the rxf language — text to objects */
+    flow_m.def(
+        "lower",
+        [](nb::bytearray &band, nb::handle frontier, nb::handle module_id,
+           nb::bytes &text) -> nb::object {
+            size_t front = static_cast<size_t>(nb::cast<uint64_t>(frontier));
+            pymergetic_rxf_intrinsic_flow_lowered_t out;
+            if (pymergetic_rxf_intrinsic_flow_lower(
+                    static_cast<uint8_t *>(band.data()), band.size(), &front,
+                    nb::cast<uint64_t>(module_id),
+                    static_cast<const uint8_t *>(text.data()), text.size(), &out
+                )
+                != 0) {
+                return nb::none();
+            }
+            nb::dict d;
+            d["nobjects"] = nb::int_(out.nobjects);
+            d["refuse"] = nb::int_(out.refuse);
+            d["doc_id"] = nb::int_(out.doc_id);
+            d["struct_face_id"] = nb::int_(out.struct_face_id);
+            d["struct_impl_id"] = nb::int_(out.struct_impl_id);
+            d["first_fn_face_id"] = nb::int_(out.first_fn_face_id);
+            d["first_fn_impl_id"] = nb::int_(out.first_fn_impl_id);
+            d["frontier"] = nb::int_(out.frontier);
+            return d;
+        },
+        nb::arg("band"),
+        nb::arg("frontier"),
+        nb::arg("module_id"),
+        nb::arg("text"),
+        "The read door (round 13): lower the .rx text onto the band under the"
+        " module. Answers {'nobjects', 'refuse', 'doc_id', 'struct_face_id',"
+        " 'struct_impl_id', 'first_fn_face_id', 'first_fn_impl_id', 'frontier'}."
+        " refuse names the construct when the text steps outside the subset"
+        " (nothing lays). None on malformed arguments."
     );
 }
 

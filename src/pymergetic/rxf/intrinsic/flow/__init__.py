@@ -23,9 +23,11 @@ compose_make = _flow.compose_make
 run = _flow.run
 step = _flow.step
 value_make = _flow.value_make
+lower = _flow.lower
 
 __all__ = [
     "compose_make",
+    "lower",
     "run",
     "step",
     "value_make",

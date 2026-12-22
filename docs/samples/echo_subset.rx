@@ -1,0 +1,27 @@
+"""Echo: bounce a packet back to where it came from."""
+
+from pymergetic.rxf.types.uint import u16, u32
+
+u16 MTU = 1500
+"""Largest payload in bytes."""
+
+## The window check below is the MTU guard: notes are objects, children
+## of this module, and print back at their place in the bag.
+
+struct Packet:
+    """One datagram."""
+    u32 src
+    u32 dst
+    u16 length
+
+def swap(Packet self):
+    """Swap the two addresses in place."""
+    u32 tmp = self.src
+    self.src = self.dst
+    self.dst = tmp
+
+def u16 length_of(Packet p) recursion none:
+    """The wire length, refused past the MTU."""
+    if p.length > MTU:
+        refuse TooLong
+    return p.length
