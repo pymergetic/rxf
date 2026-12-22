@@ -245,14 +245,18 @@
     tip.innerHTML = "";
     tip.appendChild(el("div", "t1",
       (o.id !== null && o.id !== undefined ? "#" + o.id + " " : "") + (o.display || o.kind)));
-    // the type line: the resolved Face's name (the type axis — types/index)
+    // the type line: the resolved Face's name when the words carry one
+    // (type.face), else the kind the words spell (groups.md — Shapes)
     var faceName = null;
     if (o.type_face !== null && o.type_face !== undefined && state.by_id) {
       var face = state.by_id[o.type_face];
       faceName = face && (face.name || face.display) ? (face.name || face.display) : null;
     }
+    var typeLine = faceName
+      ? "type: " + faceName
+      : (o.kind && o.kind !== "bare" ? "kind: " + o.kind : null);
     tip.appendChild(el("div", "t2", (o.path || "") + " · " + fmt(o.len) + " B @ " + fmt(o.off)));
-    if (faceName) tip.appendChild(el("div", "t3", "type: " + faceName));
+    if (typeLine) tip.appendChild(el("div", "t3", typeLine));
     tip.style.display = "block";
     moveTip(ev);
   }
