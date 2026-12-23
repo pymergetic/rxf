@@ -14,6 +14,13 @@ The laws this proof holds (the owner's round text):
   ``[seat][band]`` image the way
   ``tests/test_rxf_pack_seated.py`` proves the loader does.
 
+Round V2 — THE DOCS BROWSE: the band's own documentation (the D2
+chapters, the docstrings, the notes — all band objects) reads in
+place. The graph grows the docs decoder (``docs`` entries with
+anchors), serve.py grows ``/api/band/<i>/docs``, the page grows
+the docs pane and the object detail's docs block — both
+directions navigate: doc → anchor object, object → its docs.
+
 The sample band here is the writer path of
 ``tests/test_rxf_bootstrap.py`` (build_init_band): root, border,
 the module tree, a Face with its Impl and a Binary — laid with
@@ -30,6 +37,7 @@ import pytest
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))  # tools/viewer lives at the package root
+sys.path.insert(0, str(HERE))  # the test helpers
 
 from pymergetic.rxf.intrinsic.band import save as band_save
 from pymergetic.rxf.intrinsic.bootstrap import pack, setup, unpack
@@ -479,3 +487,339 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
     sections = collections.Counter(o["section"] for o in lg["objects"])
     assert sections["bootstrap"] == 164 and sections["core"] == 220 and sections["original"] == 103
     assert sections["stdlib"] == 1 and sections["driver"] == 1 and sections["os"] == 1
+
+
+# ---------------------------------------------------------------------------
+# round V2 — the docs browse: the band's documentation reads in place
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def chapter_band(tmp_path: Path) -> tuple[Path, dict]:
+    """A real chapter band: the D2 path (lower_chapters builds the
+    demo band of one narrative chapter — the seed plus the docs
+    tree, the chapter lowered onto it), written to disk the way
+    serve.py would open it. Answers (the path, the lowering's
+    answer dict — the doc id rides it; ids follow the mint, never
+    a position)."""
+    from pymergetic.rxf.intrinsic.flow import lower
+    from tools.apidoc.lower_chapters import CHAPTERS_DIR, build_chapter_band
+
+    bb, chapter_id = build_chapter_band("open_a_band")
+    frontier = word_get(bb, 0, 6, 0x08)  # world.size: where the save froze
+    text = (CHAPTERS_DIR / "open_a_band.rx").read_bytes()
+    made = lower(bb, frontier, chapter_id, text)
+    assert made is not None and made["refuse"] == 0
+    assert band_save(bb, made["frontier"]) is True
+    out = tmp_path / "chapter.band"
+    out.write_bytes(bytes(bb[: made["frontier"]]))
+    return out, dict(made)
+
+
+def test_the_docs_decoder_answers_chapters_and_notes(chapter_band: tuple[Path, dict]) -> None:
+    """The graph's docs entries: the chapter's intro docstring, its
+    notes in bag order, the const's docstring bound to the const
+    — every entry with its anchor, its chapter, its import links.
+    The ids resolve by CONTENT (the lowering's doc_id answer), never
+    by mint position — the mint moves with the seed."""
+    path, made = chapter_band
+    graph = BandFile(path).graph()
+    docs = graph["docs"]
+    assert docs, "the chapter band carries docs entries"
+    kinds = [d["kind"] for d in docs]
+    assert "docstring" in kinds and "note" in kinds
+
+    # the intro docstring: anchored to the chapter module, the
+    # chapter field agrees, the text is the docstring's own prose
+    intro = next(d for d in docs if d["id"] == made["doc_id"])
+    assert intro["kind"] == "docstring"
+    assert intro["anchor"]["path"] == "pymergetic.rxf.docs.api.open_a_band"
+    assert intro["chapter"]["path"] == "pymergetic.rxf.docs.api.open_a_band"
+    assert intro["text"].startswith("Opening a band: the reader's first door.")
+
+    # the notes: bag order, all anchored to the chapter module —
+    # one note object per ## line (language.md's note law: every
+    # ## line is ONE note child; the page joins them into
+    # sections — the viewer shows the objects as they lay)
+    notes = [d for d in docs if d["kind"] == "note"]
+    assert len(notes) == 27  # the chapter's ## lines in bag order
+    assert notes[0]["text"] == "The magic first:"
+    for n in notes:
+        assert n["anchor"]["path"] == "pymergetic.rxf.docs.api.open_a_band"
+
+    # the const's docstring binds to the CONST (the pending-const
+    # law: the doc follows the value child in the module's bag)
+    const_doc = next(
+        d for d in docs
+        if d["kind"] == "docstring"
+        and d["anchor"]["path"].endswith(".BORDER_WEIGHT_ROOT")
+    )
+    assert const_doc["text"] == "The weight word of the root border (groups.md)."
+
+    # the chapter's door links ride the entries (the import
+    # children's type.face targets — refers, never a copy)
+    imports = intro["imports"]
+    assert [(i["name"], i["target"]["path"]) for i in imports] == [
+        ("open", "pymergetic.rxf.intrinsic.band.open"),
+        ("walk", "pymergetic.rxf.intrinsic.band.walk"),
+        ("u16", "pymergetic.rxf.types.uint.u16"),
+        ("BORDER_WEIGHT_ROOT", "pymergetic.rxf.types.uint.u16"),
+    ]
+
+
+def test_the_docs_anchors_resolve_both_ways(chapter_band: tuple[Path, dict]) -> None:
+    """Doc → anchor object and object → its docs: the anchor id the
+    entry carries opens the object's deep view, and the deep view's
+    docs block names the entry back (the two-way law)."""
+    path, made = chapter_band
+    band = BandFile(path)
+    graph = band.graph()
+    docs = graph["docs"]
+    intro = next(d for d in docs if d["id"] == made["doc_id"])
+
+    # doc -> anchor: the anchor resolves through the deep view
+    deep = band.deep(intro["anchor"]["off"])
+    assert deep["path"] == intro["anchor"]["path"]
+    # anchor -> docs: the chapter module's docs block names the
+    # intro, the notes, the const doc — every entry it anchors
+    bound = deep["docs"]
+    assert any(d["id"] == intro["id"] for d in bound)
+    notes = [d for d in docs if d["kind"] == "note"]
+    assert all(any(d["id"] == n["id"] for d in bound) for n in notes)
+
+    # the reverse direction through an IMPORTED door: band.open's
+    # deep view lists the chapter's docs (the type.face anchor)
+    open_face = next(o for o in graph["objects"] if o["path"] == "pymergetic.rxf.intrinsic.band.open")
+    door_docs = band.deep(open_face["off"])["docs"]
+    assert door_docs, "the door's docs block names the chapters that import it"
+    assert all(d["chapter"]["path"] == "pymergetic.rxf.docs.api.open_a_band" for d in door_docs)
+
+    # the const answers back too: its deep view names its docstring
+    const = next(o for o in graph["objects"] if o["name"] == "BORDER_WEIGHT_ROOT")
+    const_docs = band.deep(const["off"])["docs"]
+    assert len(const_docs) == 1
+    assert const_docs[0]["text"] == "The weight word of the root border (groups.md)."
+
+
+def test_a_sealed_doc_entry_unseals(tmp_path: Path) -> None:
+    """A sealed doc payload (the seal law: magic + original len +
+    the law's stream) unseals in the docs entry — the chip names
+    the law, the text is the original bytes (the floor's own
+    compress doors, never a second implementation)."""
+    from pymergetic.rxf.intrinsic.band import write as band_write
+    from pymergetic.rxf.intrinsic.core import make
+    from tools.viewer.build_sample import Seal
+
+    # the caps bits (types/object.h)
+    C2_ME = 0x01
+    C2_INDEX_SIZE = 0x10
+    C2_INDEX_COUNT = 0x20
+    C3_BAG_HEAD = 0x01
+    C3_BAG_COUNT = 0x02
+    C3_ITEM_PREV = 0x04
+    C3_ITEM_NEXT = 0x08
+    C3_LINK_PARENT = 0x10
+    C6_BORDER_WEIGHT = 0x01
+    C6_WORLD_OFFSET = 0x04
+    C6_WORLD_SIZE = 0x08
+    C6_WORLD_MINT = 0x10
+    C6_MAGIC = 0x80
+
+    intro = (
+        "Opening a band: the reader's first door.\n\n"
+        "Every RXF program starts the same way: bytes arrive, and "
+        "the first question is whether those bytes are a band. A "
+        "band is self-describing: its root object stands at the very "
+        "start, and the root carries a magic stamp. This chapter "
+        "walks a library user through the opening sequence — the "
+        "doors of the band cluster in their natural order — and "
+        "names the C, C++ and python faces of each step."
+    ).encode()
+
+    seal = Seal()
+    try:
+        sealed = seal.seal(intro, "lz4")
+        assert len(sealed) < len(intro), "the seal pays for itself"
+        band = bytearray(8192)
+        frontier = 0
+        root = make(
+            {
+                "words": [
+                    (2, C2_ME, 0), (2, C2_INDEX_SIZE, 8), (2, C2_INDEX_COUNT, 0),
+                    (3, C3_BAG_HEAD, 1), (3, C3_BAG_COUNT, 1),
+                    (6, C6_BORDER_WEIGHT, 255), (6, C6_WORLD_OFFSET, 0),
+                    (6, C6_WORLD_MINT, 2), (6, C6_WORLD_SIZE, 0),
+                    (6, C6_MAGIC, 0x216A6230667872),
+                ],
+                "payload": b"\x00" * (8 * 16),
+                "payload_long": True,
+            }
+        )
+        _, frontier = band_write(band, frontier, root)
+        _, frontier = band_write(band, frontier, make(
+            {
+                "words": [
+                    (2, C2_ME, 1), (3, C3_ITEM_PREV, 1), (3, C3_ITEM_NEXT, 1),
+                    (3, C3_LINK_PARENT, 0), (3, C3_BAG_HEAD, 2), (3, C3_BAG_COUNT, 1),
+                ],
+                "name": b"docs",
+            }
+        ))
+        _, frontier = band_write(band, frontier, make(
+            {
+                "words": [
+                    (2, C2_ME, 2), (3, C3_ITEM_PREV, 2), (3, C3_ITEM_NEXT, 2),
+                    (3, C3_LINK_PARENT, 1),
+                ],
+                "name": b"doc",
+                "payload": sealed,
+                "payload_long": True,
+            }
+        ))
+        assert setup(band, frontier, 0x40000000) is True
+        out = tmp_path / "sealed_doc.band"
+        out.write_bytes(bytes(band[:frontier]))
+
+        docs = BandFile(out).graph()["docs"]
+        assert len(docs) == 1
+        d = docs[0]
+        assert d["kind"] == "docstring"
+        assert d["sealed"]["law"] == "lz4"
+        assert d["sealed"]["sealed_len"] == len(sealed)
+        assert d["sealed"]["original_len"] == len(intro)
+        assert d["text"] == intro.decode()  # UNSEALED — the original bytes
+    finally:
+        seal.close()
+
+
+def test_the_docs_endpoint_answers(tmp_path: Path) -> None:
+    """The wiring pin: serve.py routes /api/band/<i>/docs (the
+    pane's fetch), the page calls it by that literal, and the
+    endpoint's answer is the graph's docs entries — no drift
+    between the page, the server and the decoder."""
+    # the endpoint routes (the grep pin — the V1 law extended)
+    assert 'tail == "docs"' in SERVE
+    assert 'band.graph()["docs"]' in SERVE
+    # the page asks for the pane's data through the graph (the
+    # docs ride the graph JSON the page already fetched — the
+    # endpoint exists for the direct browse)
+    js = (STATIC / "viewer.js").read_text()
+    assert "g.docs" in js  # the graph fetch carries the entries
+    assert '"/api/band/" + i + "/mtime"' in js  # the V1 pins hold
+
+    # the endpoint's answer shape: the registry's band graph docs
+    # are the same list (driven directly — one face, many readers)
+    import json
+    import urllib.request
+    from http.server import ThreadingHTTPServer
+
+    # build a tiny band with one doc (the same writer path as above)
+    from pymergetic.rxf.intrinsic.band import write as band_write
+    from pymergetic.rxf.intrinsic.core import make
+    from tools.viewer.serve import make_handler
+
+    C2_ME = 0x01
+    C3_BAG_HEAD = 0x01
+    C3_BAG_COUNT = 0x02
+    C3_ITEM_PREV = 0x04
+    C3_ITEM_NEXT = 0x08
+    C3_LINK_PARENT = 0x10
+    C6_BORDER_WEIGHT = 0x01
+    C6_WORLD_OFFSET = 0x04
+    C6_WORLD_SIZE = 0x08
+    C6_WORLD_MINT = 0x10
+    C6_MAGIC = 0x80
+
+    band = bytearray(4096)
+    frontier = 0
+    root = make(
+        {
+            "words": [
+                (2, C2_ME, 0), (2, 0x10, 8), (2, 0x20, 0),
+                (3, C3_BAG_HEAD, 1), (3, C3_BAG_COUNT, 1),
+                (6, C6_BORDER_WEIGHT, 255), (6, C6_WORLD_OFFSET, 0),
+                (6, C6_WORLD_MINT, 2), (6, C6_WORLD_SIZE, 0),
+                (6, C6_MAGIC, 0x216A6230667872),
+            ],
+            "payload": b"\x00" * (8 * 16),
+            "payload_long": True,
+        }
+    )
+    _, frontier = band_write(band, frontier, root)
+    _, frontier = band_write(band, frontier, make(
+        {
+            "words": [
+                (2, C2_ME, 1), (3, C3_ITEM_PREV, 1), (3, C3_ITEM_NEXT, 1),
+                (3, C3_LINK_PARENT, 0), (3, C3_BAG_HEAD, 2), (3, C3_BAG_COUNT, 1),
+            ],
+            "name": b"docs",
+        }
+    ))
+    _, frontier = band_write(band, frontier, make(
+        {
+            "words": [
+                (2, C2_ME, 2), (3, C3_ITEM_PREV, 2), (3, C3_ITEM_NEXT, 2),
+                (3, C3_LINK_PARENT, 1),
+            ],
+            "name": b"doc",
+            "payload": b"The sealed-payload-free doc text.",
+            "payload_long": True,
+        }
+    ))
+    assert setup(band, frontier, 0x40000000) is True
+    band_path = tmp_path / "tiny.band"
+    band_path.write_bytes(bytes(band[:frontier]))
+
+    registry = BandRegistry([str(band_path)])
+    handler = make_handler(registry)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    port = server.server_address[1]
+    import threading
+
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/band/0/docs") as r:
+            ans = json.loads(r.read())
+        assert set(ans.keys()) == {"docs"}
+        assert len(ans["docs"]) == 1
+        assert ans["docs"][0]["kind"] == "docstring"
+        assert ans["docs"][0]["text"] == "The sealed-payload-free doc text."
+        # the graph endpoint carries the same entries (the page's path)
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/band/0") as r:
+            graph = json.loads(r.read())
+        assert [d["id"] for d in graph["docs"]] == [d["id"] for d in ans["docs"]]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_the_docs_pane_assets_and_the_reverse_block() -> None:
+    """The page's docs surface: the pane's DOM ids the JS wires
+    (docsPane, docsList, docsbtn, docsClose), the object detail's
+    docs block reads the deep view's docs field, and the CSS
+    carries the pane's classes — no drift between the three."""
+    html = (STATIC / "index.html").read_text()
+    for needle in ('id="docsPane"', 'id="docsList"', 'id="docsbtn"', 'id="docsClose"'):
+        assert needle in html, f"{needle}: the docs pane's DOM"
+    js = (STATIC / "viewer.js").read_text()
+    assert "renderDocs" in js
+    assert "openDoc" in js
+    assert 'd.docs && d.docs.length' in js  # the reverse block in renderDeep
+    css = (STATIC / "viewer.css").read_text()
+    for cls in (".docs-pane", ".doc-row", ".doc-chip", ".doctext"):
+        assert cls in css, f"{cls}: the docs pane's style"
+
+
+def test_the_seed_band_carries_no_docs(tmp_path: Path) -> None:
+    """A band without documentation objects answers an empty docs
+    list — the pane shows its empty state, never a guess."""
+    from tests.test_rxf_seed_band import build_seed
+
+    band, _offsets = build_seed()
+    bb = bytearray(band)
+    assert band_save(bb, len(bb)) is True
+    out = tmp_path / "seed.band"
+    out.write_bytes(bb)
+    docs = BandFile(out).graph()["docs"]
+    assert docs == []

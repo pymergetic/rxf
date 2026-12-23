@@ -8,6 +8,16 @@ raw-byte regions are. The values themselves come from the doors
 (``word_get``, ``len_get``, ``bytes_get``, ``measure``) — the
 faces ``tests/test_rxf_band_reader.py`` drives.
 
+Round V2 — THE DOCS BROWSE: the graph carries a ``docs`` list —
+the band's own documentation as entries (chapters, docstrings,
+notes) with their anchors. The decoder is shape-only: it reads
+the lowering's own laws (language.md — a ``doc``-named child is
+a docstring bound to its node; an unnamed payload child is a
+note; an import child's type.face names the anchor Face it
+refers to) and never interprets text. Both directions resolve:
+an entry's anchor opens the object's detail, the deep view's
+``docs`` block lists the entries bound to the object.
+
 The caps bit names are the grammar of ``types/object.h`` — the
 one bit map of the floor, never spelled twice.
 """
@@ -22,7 +32,7 @@ from typing import ClassVar
 from pymergetic.rxf.intrinsic.band import open as band_open
 from pymergetic.rxf.intrinsic.band import walk as band_walk
 from pymergetic.rxf.intrinsic.bootstrap import unpack as image_unpack
-from tools.viewer.unseal import sealed_len, unseal
+from tools.viewer.unseal import MAGIC_DEFLATE, sealed_len, unseal
 
 # ---- the caps bits (types/object.h — the bit map of the grammar) ----
 
@@ -734,7 +744,7 @@ class BandFile:
             quirks.append(
                 f"{len(self.band) - reach} bytes behind the last object: free room"
             )
-        return {
+        graph = {
             "path": str(self.path),
             "band_off": self.band_off,
             "frontier": self.frontier,
@@ -750,6 +760,189 @@ class BandFile:
             "objects": objects,
             "quirks": quirks,
         }
+        graph["docs"] = self._docs_of(objects, by_id)
+        return graph
+
+    # ---- the docs browse (round V2) ----
+
+    # THE DOCS LAWS the decoder reads (language.md — the lowering
+    # table; lower.c — child_lay):
+    #
+    # - a DOCSTRING lowers to a "doc"-named child of the node it
+    #   documents — the module's intro doc, the const's doc (the
+    #   doc FOLLOWS the const in the parent's bag), the struct/def
+    #   doc under the construct's Impl. One doc child per node,
+    #   the payload the docstring's text.
+    # - a '## line' note and a '### block ###' note lower to ONE
+    #   UNNAMED payload child of the node whose block holds them,
+    #   in bag order (the block note carries the trimmed block).
+    # - an import lowers to a child whose type.face prefix field
+    #   names the REAL door Face — the anchor it refers to
+    #   (never a copy).
+    # - a chapter (round D2) is the module these children hang
+    #   under, bound to its API anchors through the import
+    #   children's type.face targets.
+    #
+    # The decode is shape-only (the naming law the lowering
+    # spells): a "doc" name binds a docstring, an unnamed payload
+    # child is a note, an import child anchors. A same-shaped
+    # object outside the lowering's law still reads — the pane
+    # shows what the band says, never a guess.
+
+    def _docs_of(self, objects: list[dict], by_id: dict[int, dict]) -> list[dict]:
+        """The docs entries of the band: every documentation object
+        with its anchors, in walk order.
+
+        A documentation object is any child the lowering's shapes
+        spell: a "doc"-named child (a docstring, one per node), an
+        unnamed payload child (a note, line or block — the parent
+        whose block holds it). Every entry carries the ANCHOR —
+        the object the doc documents — and its chapter (the nearest
+        module ancestor named under the docs tree, when one hangs
+        above), so the pane groups docs by chapter and the object
+        detail answers the reverse question: which docs bind to
+        me. Both directions ride one list: doc → anchors, anchor
+        → docs (the deep view's "docs" block filters by
+        anchor_id).
+        """
+        entries: list[dict] = []
+        for obj in objects:
+            if obj["kind"] != "item":
+                continue  # docs ride the item children the lowering lays
+            if obj["name"] == "doc" and obj["payload_len"]:
+                entries.append(self._doc_entry(obj, "docstring", by_id))
+            elif obj["name"] is None and obj["payload_len"]:
+                entries.append(self._doc_entry(obj, "note", by_id))
+        return entries
+
+    def _doc_entry(self, obj: dict, kind: str, by_id: dict[int, dict]) -> dict:
+        """One docs entry: the doc object, its anchor, its chapter,
+        its text (the payload decoded; a sealed payload unseals —
+        the chip names the law)."""
+        buf = bytes(self.band)
+        p0, p1 = obj["regions"]["payload"]
+        payload = bytes(buf[obj["off"] + p0 : obj["off"] + p1])
+        sealed = None
+        plain = unseal(payload)
+        if plain is not None:
+            law = "deflate" if payload[:8] == MAGIC_DEFLATE else "lz4"
+            sealed = {
+                "law": law,
+                "sealed_len": obj["payload_len"],
+                "original_len": sealed_len(payload),
+            }
+            payload = plain
+        try:
+            text = payload.decode("utf-8")
+        except UnicodeDecodeError:
+            text = None
+        if text is not None:
+            printable = sum(1 for c in text if c.isprintable() or c in "\n\r\t")
+            if printable < len(text) * 0.9:
+                text = None  # bytes, not prose: the pane shows the object's dump
+        # the anchor: the node the doc hangs under (the parent the
+        # lowering's law names); a docstring that FOLLOWS a named
+        # value child in the parent's bag binds to that value (the
+        # const's doc — lower.c's pending_const law)
+        anchor_id = obj["parent"]
+        if kind == "docstring":
+            prev = self._prev_named_sibling(obj, by_id)
+            if prev is not None:
+                anchor_id = prev["id"]
+        entry: dict = {
+            "off": obj["off"],
+            "id": obj["id"],
+            "kind": kind,
+            "name": obj["name"],
+            "path": obj["path"],
+            "payload_len": obj["payload_len"],
+            "text": text,
+            "sealed": sealed,
+            "anchor_id": anchor_id,
+            "anchor": self._target(by_id, anchor_id) if anchor_id is not None else None,
+            "chapter_id": self._chapter_of(obj, by_id),
+            "imports": self._imports_of(obj, by_id),
+        }
+        chapter_id = entry["chapter_id"]
+        entry["chapter"] = (
+            self._target(by_id, chapter_id) if isinstance(chapter_id, int) else None
+        )
+        return entry
+
+    # the reserved frame names a def's Impl lays before the doc
+    # child (lower.h — the convention objects): a docstring that
+    # follows one of these under an IMPL is the DEF's doc, bound
+    # to the Impl — never the frame's
+    FRAME_NAMES: ClassVar[set[str]] = {"recursion", "status"}
+
+    def _prev_named_sibling(self, obj: dict, by_id: dict[int, dict]) -> dict | None:
+        """The named value sibling right before a doc child in the
+        parent's bag — the const the docstring documents (the
+        bag-order binding of lower.c's pending_const)."""
+        parent = by_id.get(obj["parent"]) if obj["parent"] is not None else None
+        if parent is None:
+            return None
+        # a doc under an Impl binds to the Impl itself (the def/
+        # struct/enum docstring): the reserved frame children
+        # (recursion, status) are the stream's plumbing, never the
+        # doc's anchor
+        if parent["kind"] == "impl":
+            return None
+        kids = parent.get("children") or []
+        if obj["id"] not in kids:
+            return None
+        at = kids.index(obj["id"])
+        if at == 0:
+            return None
+        prev = by_id.get(kids[at - 1])
+        if prev is None or not prev.get("name") or prev["kind"] != "item":
+            return None
+        if prev["name"] in self.FRAME_NAMES:
+            return None
+        # a value child carries a payload word (the const's
+        # number); an import child carries none — an import binds
+        # the doc to the parent module as before, a value binds
+        # the doc to itself (the pending-const law)
+        if not prev.get("payload_len"):
+            return None
+        return prev
+
+    def _chapter_of(self, obj: dict, by_id: dict[int, dict]) -> int | None:
+        """The chapter a doc hangs in: the nearest module ancestor
+        whose path starts a chapter story (the docs tree's own
+        module — ``pymergetic.rxf.docs.api.<name>``), None when the
+        doc hangs outside a chapter."""
+        cur = by_id.get(obj["parent"]) if obj["parent"] is not None else None
+        guard = 0
+        while cur is not None and guard < 64:
+            guard += 1
+            path = cur.get("path") or ""
+            if cur["kind"] == "module" and ".docs.api." in f".{path}":
+                return cur["id"]
+            cur = by_id.get(cur["parent"]) if cur["parent"] is not None else None
+        return None
+
+    def _imports_of(self, obj: dict, by_id: dict[int, dict]) -> list[dict]:
+        """The import children of the doc's PARENT module (the
+        chapter's door links): each names its REAL anchor Face
+        through the type.face prefix field — never a copy."""
+        parent = by_id.get(obj["parent"]) if obj["parent"] is not None else None
+        if parent is None or parent["kind"] != "module":
+            return []
+        out: list[dict] = []
+        for cid in parent.get("children") or []:
+            kid = by_id.get(cid)
+            if kid is None or kid.get("type_face") is None:
+                continue  # an import names its anchor through type.face
+            out.append(
+                {
+                    "name": kid["name"],
+                    "id": kid["id"],
+                    "face_id": kid["type_face"],
+                    "target": self._target(by_id, kid["type_face"]),
+                }
+            )
+        return out
 
     def _object_of(self, buf: bytes, step: dict, lay: dict) -> dict:
         """One object as the page sees it: id, name, words, regions."""
@@ -1140,6 +1333,21 @@ class BandFile:
         # name), the role as the image's role word. Attribution, never
         # authorization: the block shows exactly what the pairs say.
         out["credits"] = self._credits_of(buf, obj, by_id)
+        # THE DOCS BLOCK (round V2 — the reverse direction): every
+        # docs entry whose anchor_id names THIS object — the
+        # docstring bound to it, the notes of its block in bag
+        # order, the chapters that import it. The browse lists the
+        # doc; the object detail answers back.
+        out["docs"] = [
+            d
+            for d in graph["docs"]
+            if d["anchor_id"] == obj["id"]
+            or any(
+                i["face_id"] == obj["id"]
+                for i in d["imports"]
+            )
+            or d["chapter_id"] == obj["id"]
+        ]
         return out
 
     ROLE_WORDS: ClassVar[dict[int, str]] = {1: "author", 2: "maintainer"}

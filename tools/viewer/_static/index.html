@@ -14,6 +14,7 @@
       <input type="search" id="search" placeholder="search name / path" spellcheck="false">
       <span class="status" id="status"></span>
       <span class="spacer"></span>
+      <button id="docsbtn" title="the band's own documentation — chapters, docstrings, notes">docs</button>
       <label><input type="checkbox" id="watch"> watch</label>
     </header>
     <div class="quirks" id="quirks"></div>
@@ -39,6 +40,17 @@
       <aside class="detail" id="detail">
         <div class="empty">select an object</div>
       </aside>
+    </div>
+  </div>
+  <div class="docs-pane" id="docsPane">
+    <div class="docs-bar">
+      <span class="docs-title">docs — the band's own</span>
+      <span class="docs-count" id="docsCount"></span>
+      <span class="spacer"></span>
+      <button id="docsClose" title="back to the objects">close</button>
+    </div>
+    <div class="docs-list" id="docsList">
+      <div class="empty">no documentation objects on this band</div>
     </div>
   </div>
   <div class="tip" id="tip"></div>

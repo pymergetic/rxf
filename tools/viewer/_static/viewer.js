@@ -7,6 +7,16 @@
  * row list, a band strip minimap, breadcrumbs, a detail pane and
  * a search. The page never crashes: quirks render as notes, the
  * empty states as text.
+ *
+ * Round V2 — THE DOCS BROWSE: the band's own documentation reads
+ * in place. The "docs" button opens a pane that lists the band's
+ * docs entries (the chapters grouped under their chapter module,
+ * the docstrings, the notes) with their anchor chips; clicking a
+ * doc opens its text in the detail pane (a sealed payload shows
+ * the seal chip and unseals), clicking an anchor chip opens the
+ * object's detail. The object's own detail answers the reverse
+ * question: a "docs" block lists every entry bound to it — its
+ * docstring, its notes, the chapters that import it.
  */
 (function () {
   "use strict";
@@ -31,7 +41,10 @@
     watch: false,
     mtime: 0,
     openNodes: {},   // id -> true (the tree's open branches)
-    autocollapse: false
+    autocollapse: false,
+    docs: null,      // the docs entries of the loaded band (round V2)
+    docsOpen: false, // the docs pane's visibility
+    openDoc: null    // the docs entry whose text the detail pane shows
   };
 
   // ---- tiny helpers -------------------------------------------------------
@@ -101,6 +114,9 @@
       state.openNodes = {};
       state.zoomedSection = null;
       state.mode = "grid";
+      state.openDoc = null;
+      state.docs = g.docs || [];
+      if (state.docsOpen) renderDocs();
       getJSON("/api/band/" + i + "/mtime").then(function (m) { state.mtime = m.mtime; });
       renderAll();
       setStatus(fmt(g.objects.length) + " objects · " + fmt(g.band_len) + " bytes");
@@ -840,6 +856,32 @@
     });
     detail.appendChild(dump);
 
+    // THE DOCS BLOCK (round V2 — the reverse direction): the docs
+    // bound to THIS object — its docstring, the notes of its block
+    // in bag order, the chapters anchored to it (through the
+    // import children's type.face). Clicking a doc opens its text.
+    if (d.docs && d.docs.length) {
+      detail.appendChild(el("h3", null, "docs — " + fmt(d.docs.length)));
+      var dwrap = el("div", "dosibs");
+      d.docs.slice(0, 48).forEach(function (doc) {
+        var chip = el("button", "doc-chip");
+        chip.appendChild(el("span", "doc-kind " + doc.kind,
+          doc.kind === "docstring" ? "doc" : doc.kind));
+        chip.appendChild(document.createTextNode(docTitle(doc)));
+        chip.title = (doc.chapter ? doc.chapter.path + " · " : "") +
+          "the " + (doc.kind === "docstring" ? "docstring" : "note") +
+          " bound to this object — click to read";
+        (function (dd) {
+          chip.addEventListener("click", function () { openDoc(dd); });
+        })(doc);
+        dwrap.appendChild(chip);
+      });
+      detail.appendChild(dwrap);
+      if (d.docs.length > 48) {
+        detail.appendChild(el("div", "sub", "… " + (d.docs.length - 48) + " more — the docs pane lists them all"));
+      }
+    }
+
     // THE CREDITS BLOCK (credit.md — the list seat of
     // access.control.list): the pairs the credit object holds, as
     // clickable actor chips — 'rouven — author', the team chip
@@ -1036,6 +1078,169 @@
     q.textContent = "quirks: " + list.join("  ·  ");
   }
 
+  // ---- the docs browse (round V2) -------------------------------------------
+
+  // THE DOCS PANE: the band's own documentation reads in place —
+  // the chapters, docstrings and notes the lowering laid as band
+  // objects, listed with their anchors. Clicking a doc opens its
+  // text in the detail pane (a sealed payload unseals, the chip
+  // names the law); clicking an anchor opens the object's detail.
+  // The object's own detail carries the reverse block: the docs
+  // bound to it. Both directions navigate through the SAME
+  // graph objects — the doc entry holds ids, the pane resolves.
+
+  function docTitle(d) {
+    // the list line: the doc's own first sentence, or the kind
+    var t = (d.text || "").trim();
+    if (t) {
+      var head = t.split("\n")[0];
+      return head.length > 90 ? head.slice(0, 90) + "…" : head;
+    }
+    return d.kind + " · " + fmt(d.payload_len) + " B";
+  }
+
+  function renderDocs() {
+    var pane = $("docsPane");
+    var list = $("docsList");
+    list.innerHTML = "";
+    var docs = state.docs || [];
+    $("docsCount").textContent = docs.length ?
+      fmt(docs.length) + " entries" : "";
+    if (!docs.length) {
+      list.appendChild(el("div", "empty",
+        "no documentation objects on this band — the lowering lays docstrings and notes as objects (language.md)"));
+      return;
+    }
+    // group by chapter (the docs tree's own modules), the
+    // chapter-less entries in walk order under "the band"
+    var groups = {};
+    var order = [];
+    docs.forEach(function (d) {
+      var key = d.chapter ? (d.chapter.path || d.chapter.name) : "";
+      if (!groups[key]) { groups[key] = []; order.push(key); }
+      groups[key].push(d);
+    });
+    order.forEach(function (key) {
+      if (key) {
+        var head = el("div", "docs-chapter");
+        var ch = docs.find(function (d) { return d.chapter && (d.chapter.path || d.chapter.name) === key; });
+        head.appendChild(el("span", "docs-chapter-name", key.split(".").pop()));
+        head.appendChild(el("span", "docs-chapter-path", key));
+        if (ch && ch.chapter) {
+          (function (cid) {
+            head.addEventListener("click", function () { jumpToId(cid); });
+            head.title = "the chapter module — click for its object";
+          })(ch.chapter.id);
+        }
+        list.appendChild(head);
+      }
+      groups[key].forEach(function (d) { list.appendChild(docRow(d)); });
+    });
+  }
+
+  function docRow(d) {
+    var row = el("div", "doc-row" + (state.openDoc && state.openDoc.id === d.id ? " sel" : ""));
+    var tag = el("span", "doc-kind " + d.kind, d.kind === "docstring" ? "doc" : d.kind);
+    row.appendChild(tag);
+    var main = el("span", "doc-main");
+    main.appendChild(el("span", "doc-title", docTitle(d)));
+    // the anchor chip: the object the doc documents — click opens it
+    if (d.anchor) {
+      var chip = el("span", "doc-anchor");
+      chip.appendChild(document.createTextNode("⌁ " + (d.anchor.path || "#" + d.anchor_id)));
+      (function (a) {
+        chip.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          jumpTo(a.off);
+        });
+        chip.title = "the anchor — the object this doc documents (click for its detail)";
+      })(d.anchor);
+      main.appendChild(chip);
+    }
+    row.appendChild(main);
+    var meta = el("span", "doc-meta");
+    if (d.sealed) {
+      meta.appendChild(el("span", "seal-mini",
+        (d.sealed.law || "lz4").toUpperCase() + " " + fmt(d.sealed.sealed_len) + "→" + fmt(d.sealed.original_len) + " B"));
+    } else {
+      meta.textContent = fmt(d.payload_len) + " B";
+    }
+    row.appendChild(meta);
+    row.addEventListener("click", function () { openDoc(d); });
+    return row;
+  }
+
+  function openDoc(d) {
+    state.openDoc = d;
+    // the detail pane becomes the doc's reading surface: the text
+    // preformatted (viewer.css styles .ptext — no external
+    // highlighter), the seal chip when the payload rode sealed
+    var detail = $("detail");
+    detail.innerHTML = "";
+    detail.appendChild(el("h2", null,
+      (d.kind === "docstring" ? "doc" : d.kind) + " — " + docTitle(d)));
+    var sub = el("div", "sub");
+    var kindTag = el("span", "klabel", d.kind);
+    kindTag.style.setProperty("--fam", "var(--caps-fam-source)");
+    sub.appendChild(kindTag);
+    sub.appendChild(document.createTextNode((d.path || "") + "  "));
+    detail.appendChild(sub);
+    var meta = el("div", "dmeta");
+    [
+      ["id", d.id === null || d.id === undefined ? "—" : String(d.id)],
+      ["anchor", d.anchor ? (d.anchor.path || "#" + d.anchor_id) : "—"],
+      ["chapter", d.chapter ? (d.chapter.path || "—") : "—"],
+      ["payload", fmt(d.payload_len) + " B"]
+    ].forEach(function (kv) {
+      meta.appendChild(el("div", null, kv[0] + ": ")).appendChild(el("b", null, kv[1]));
+    });
+    detail.appendChild(meta);
+    // the anchor line: clickable both ways (doc -> anchor, and the
+    // chapter's imports -> the door Faces they name)
+    if (d.anchor) {
+      var own = el("div", "downed");
+      own.appendChild(el("h3", null, "anchor"));
+      own.appendChild(ownRow("documents",
+        (d.anchor.path || "#" + d.anchor_id) + "  (#" + d.anchor_id + ")",
+        state.by_id ? state.by_id[d.anchor_id] : null));
+      if (d.imports && d.imports.length) {
+        own.appendChild(el("div", "sub", "the chapter's door links"));
+        var ul = el("div", "dosibs");
+        d.imports.forEach(function (imp) {
+          var row = el("div", "dosib");
+          row.appendChild(document.createTextNode(
+            (imp.name || "?") + " → " + (imp.target ? (imp.target.path || "#" + imp.face_id) : "#" + imp.face_id)));
+          if (imp.target) {
+            (function (t) { row.addEventListener("click", function () { jumpTo(t.off); }); })(imp.target);
+            row.title = "the import refers — never a copy (click for the door)";
+          }
+          ul.appendChild(row);
+        });
+        own.appendChild(ul);
+      }
+      detail.appendChild(own);
+    }
+    // the text: monospace pre, light styling (viewer.css); a sealed
+    // payload shows the seal chip in the house style
+    detail.appendChild(el("h3", null, "text — " + fmt(d.payload_len) + " B"));
+    if (d.sealed) {
+      var chip = el("span", "bstatus real seal-chip");
+      chip.appendChild(document.createTextNode("sealed " + (d.sealed.law || "LZ4").toUpperCase()));
+      chip.appendChild(el("span", "seal-n", fmt(d.sealed.sealed_len) + " B"));
+      chip.appendChild(document.createTextNode("→"));
+      chip.appendChild(el("span", "seal-n", fmt(d.sealed.original_len) + " B"));
+      chip.appendChild(document.createTextNode("unpacked"));
+      detail.lastChild.appendChild(chip);
+    }
+    if (d.text) {
+      detail.appendChild(el("pre", "ptext doctext", d.text));
+    } else {
+      detail.appendChild(el("div", "sub",
+        "the payload is not text — open the object's detail for the hex dump"));
+    }
+    renderDocs(); // move the selection mark
+  }
+
   // ---- the watch ------------------------------------------------------------------------
 
   function pollWatch() {
@@ -1144,6 +1349,19 @@
   });
 
   $("watch").addEventListener("change", function () { state.watch = this.checked; });
+
+  // the docs browse toggle (round V2): the pane slides over the
+  // sections pane; the graph already carries the entries
+  $("docsbtn").addEventListener("click", function () {
+    state.docsOpen = true;
+    $("docsPane").classList.add("open");
+    renderDocs();
+  });
+  $("docsClose").addEventListener("click", function () {
+    state.docsOpen = false;
+    state.openDoc = null;
+    $("docsPane").classList.remove("open");
+  });
   $("autocollapse").addEventListener("change", function () {
     state.autocollapse = this.checked;
     if (state.autocollapse) {

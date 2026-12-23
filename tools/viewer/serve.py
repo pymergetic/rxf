@@ -14,6 +14,9 @@ law). The server answers:
     GET /api/band/<i>            the full graph of band i
     GET /api/band/<i>/raw?from=&len=   a raw hex window
     GET /api/band/<i>/object/<off>      the deep view of one object
+    GET /api/band/<i>/docs       the docs browse of band i (round V2:
+                                 the band's own documentation — chapters,
+                                 docstrings, notes — with their anchors)
     GET /api/band/<i>/mtime      the mtime the watch checkbox polls
 
 Python seat only — no new dependencies (http.server, the python
@@ -116,6 +119,13 @@ def make_handler(registry: BandRegistry) -> type[BaseHTTPRequestHandler]:
                 start = int(query.get("from", ["0"])[0])
                 length = int(query.get("len", ["512"])[0])
                 self._send_json(200, band.raw(start, length))
+                return
+            if tail == "docs" and len(parts) == 4:
+                # THE DOCS BROWSE (round V2): the band's own
+                # documentation — the docs entries the graph's
+                # decoder wires (chapters, docstrings, notes), with
+                # their anchors. Read-only: the viewer never writes.
+                self._send_json(200, {"docs": band.graph()["docs"]})
                 return
             if tail == "object" and len(parts) == 5 and parts[4].isdigit():
                 try:
