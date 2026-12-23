@@ -18,7 +18,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(RXF_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
 set(RXF_PKG ${RXF_SRC}/pymergetic/rxf)
 
-find_package(Python 3.12 REQUIRED COMPONENTS Interpreter Development.Module)
+find_package(Python 3.12...3.15 REQUIRED COMPONENTS Interpreter Development.Module)
 execute_process(
   COMMAND "${Python_EXECUTABLE}" -m nanobind --cmake_dir
   OUTPUT_VARIABLE nanobind_DIR

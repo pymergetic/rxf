@@ -42,7 +42,7 @@
  * (save.h), never half-saved. The law itself (id-index.md)
  * doubles on to 2^20 pairs; a later round streams the sort and
  * lifts the bound. */
-#define SAVE_MAX_PAIRS 3584u
+#define SAVE_MAX_PAIRS 8192u
 
 /* the table cap of the growth law (id-index.md: up to 2^20 pairs) */
 #define SAVE_TABLE_CAP 1048576u

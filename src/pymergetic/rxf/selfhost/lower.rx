@@ -1,0 +1,827 @@
+"""pymergetic.rxf.selfhost.lower — the composed read door.
+
+Round 18, the ladder's rung (language.md §5): this text IS the
+translator — lowered onto the band by the floor C door the
+first time, then by itself. The entry def walks a FRESH text
+(the band carries it as a chain of Node objects, eight text
+bytes per word) and lays the family's semantic facts into a
+chain of Node records, in the floor door's own mint order.
+
+THE STAGING LAW: a composed function cannot mint ids or lay
+objects — its only verbs are the operator doors (word
+arithmetic, field.get/field.set through a cursor's word) and
+live calls. So the composed lower answers the family as
+RECORDS (the semantic facts: the doc payload, the imports,
+the const, the struct fields, the def frames and stream
+words), and the fingerprint proof compares them against the
+floor door's real objects on the same text. The lay (mint +
+write + splice) is the composed writer's work — the next rung.
+
+THE GRAMMAR LAW (the floor's own cut, proven this round): a
+while body carries NO branch — the floor's block walker ends a
+loop body at a block head, so every decision rides its own
+def, called from the loop. Every callee lays before its
+caller.
+"""
+
+from pymergetic.rxf.types.uint import u64
+
+## The record protocol (the fingerprint's alphabet): the kind
+## word names the fact — 1 doc, 2 note, 3 import, 4 const,
+## 5 struct, 6 field, 7 def, 8 frame, 9 temp, 10 refuse word,
+## 11 stream word. A doc/note carries its bytes in the c and
+## w0..w7 words (64 bytes; the count rides n). A name rides
+## packed little-endian in c (bytes 0-7) and w0 (bytes 8-15).
+
+u64 R_DOC = 1
+u64 R_NOTE = 2
+u64 R_IMP = 3
+u64 R_CONST = 4
+u64 R_STRUCT = 5
+u64 R_FIELD = 6
+u64 R_DEF = 7
+u64 R_FRAME = 8
+u64 R_TEMP = 9
+u64 R_REF = 10
+u64 R_STREAM = 11
+
+## The state Node's register map: kind = the parser mode (0
+## module, 1 struct, 2 def), n = the byte index inside the
+## current chunk, a = the record write cursor, c and w0 = the
+## name accumulators, w1 = the u16 face id, w2 = the u32 face
+## id (pre-bound from the band's tree — ids are per-band,
+## never baked in a text), w9 = the fold count register, next
+## = the text chunk cursor. Sixteen fields — the door's cap.
+
+struct Node:
+    u64 kind
+    u64 n
+    u64 a
+    u64 c
+    u64 w0
+    u64 w1
+    u64 w2
+    u64 w3
+    u64 w4
+    u64 w5
+    u64 w6
+    u64 w7
+    u64 w8
+    u64 w9
+    u64 next
+
+def u64 pow256(u64 i) recursion none:
+    """256 raised to i — the byte-place weight."""
+    u64 p = 1
+    while i > 0:
+        p = p * 256
+        i = i - 1
+    return p
+
+def u64 byte_at(u64 w, u64 i) recursion none:
+    """The i-th byte of the word w, little endian."""
+    u64 d = pow256(i)
+    return (w / d) % 256
+
+def u64 st_byte(Node st) recursion none:
+    """Advance to the next text byte; it rides st.c.
+
+    The chunk cursor rides st.next (the id of the Node whose
+    payload carries the text); the byte index rides st.n. The
+    advance rides the TOP: a spent chunk (n == 8) rolls onto
+    the chain BEFORE the read — the index is always 0..7 when
+    the byte lands (a read at 8 would answer 0: a u64 word
+    holds eight bytes).
+    """
+    u64 k = st.next
+    if st.n == 8:
+        st.n = 0
+        k = k.next
+        st.next = k
+    st.c = byte_at(k.kind, st.n)
+    st.n = st.n + 1
+
+def u64 rec_fresh(Node st) recursion none:
+    """Zero the record at the cursor and advance onto it."""
+    u64 r = st.a
+    st.a = r.next
+    u64 nr = st.a
+    nr.kind = 0
+    nr.n = 0
+    nr.c = 0
+    nr.w0 = 0
+    nr.w1 = 0
+    nr.w2 = 0
+    nr.w3 = 0
+    nr.w4 = 0
+    nr.w5 = 0
+    nr.w6 = 0
+    nr.w7 = 0
+    nr.w9 = 0
+
+def u64 name_fold(Node st, u64 c) recursion none:
+    """Fold one char into the name accumulators w3 and w4.
+
+    The accumulators NEVER ride st.c — the byte's own slot; the
+    name's packed words ride w3 (bytes 0-7) and w4 (bytes 8-15),
+    the count rides w9.
+    """
+    if st.w9 < 8:
+        st.w3 = st.w3 + c * pow256(st.w9)
+    else:
+        st.w4 = st.w4 + c * pow256(st.w9 - 8)
+    st.w9 = st.w9 + 1
+
+def u64 name_reset(Node st) recursion none:
+    """Clear the name accumulators."""
+    st.w3 = 0
+    st.w4 = 0
+    st.w9 = 0
+
+def u64 num_fold(Node st, u64 c) recursion none:
+    """Fold one digit char into the number accumulator w8.
+
+    The accumulator NEVER rides st.c — the byte's own slot."""
+    st.w8 = st.w8 * 10 + (c - 48)
+
+def u64 skip_spaces(Node st) recursion none:
+    """Skip spaces; the first other byte rides st.c.
+
+    The byte is PRE-READ (st.c holds the current byte — the
+    parser's law): the skip only advances past spaces, never
+    eats a fresh non-space byte.
+    """
+    while st.c == 32:
+        st_byte(st)
+
+def u64 skip_line(Node st) recursion none:
+    """Skip to the line end (the newline included)."""
+    while st.c != 10:
+        st_byte(st)
+        if st.c == 0:
+            st.kind = 9
+            st.c = 10
+
+def u64 doc_fold(Node st, u64 r, u64 at) recursion none:
+    """Fold one byte into the record's words by the place.
+
+    The eight arms spell at the DEF level (the floor's law:
+    no branch inside a while body — the loop calls this def).
+    """
+    if at < 8:
+        r.c = r.c + st.c * pow256(at)
+    elif at < 16:
+        r.w0 = r.w0 + st.c * pow256(at - 8)
+    elif at < 24:
+        r.w1 = r.w1 + st.c * pow256(at - 16)
+    elif at < 32:
+        r.w2 = r.w2 + st.c * pow256(at - 24)
+    elif at < 40:
+        r.w3 = r.w3 + st.c * pow256(at - 32)
+    elif at < 48:
+        r.w4 = r.w4 + st.c * pow256(at - 40)
+    elif at < 56:
+        r.w5 = r.w5 + st.c * pow256(at - 48)
+    else:
+        r.w6 = r.w6 + st.c * pow256(at - 56)
+
+def u64 doc_line(Node st) recursion none:
+    """Collect one docstring line into the record's words.
+
+    The record at the cursor is the doc's own record: its c
+    and w0..w6 words hold 56 bytes. The opening marks were
+    consumed; the bytes stream until the closing marks.
+    """
+    u64 r = st.a
+    u64 at = r.n
+    st_byte(st)
+    while st.c != 34:
+        r.n = at + 1
+        doc_fold(st, r, at)
+        at = at + 1
+        st_byte(st)
+    st_byte(st)
+    st_byte(st)
+    st_byte(st)
+    rec_fresh(st)
+    return 0
+
+def u64 note_line(Node st) recursion none:
+    """Collect one note line into the record's words."""
+    u64 r = st.a
+    u64 at = 0
+    while st.c != 10:
+        r.n = at + 1
+        doc_fold(st, r, at)
+        at = at + 1
+        st_byte(st)
+    rec_fresh(st)
+    return 0
+
+def u64 imp_emit(Node st) recursion none:
+    """Lay one import record from the accumulated name."""
+    u64 r = st.a
+    r.kind = R_IMP
+    r.n = st.w9
+    r.c = st.w3
+    r.w0 = st.w4
+    if st.w3 == 3551605:
+        r.a = st.w1
+    else:
+        r.a = st.w2
+    name_reset(st)
+    rec_fresh(st)
+
+def u64 imp_step(Node st) recursion none:
+    """One import-name byte: the comma emits, the space skips,
+    the rest folds. The branches ride this def (the floor's law:
+    no branch in a while body)."""
+    if st.c == 44:
+        imp_emit(st)
+        st_byte(st)
+        st_byte(st)
+    elif st.c == 32:
+        st_byte(st)
+    else:
+        name_fold(st, st.c)
+        st_byte(st)
+
+def u64 parse_import(Node st) recursion none:
+    """from pymergetic.rxf.types.uint import u16, u32.
+
+    The path is the subset's fixed scalar import (language.md:
+    the import IS the version requirement); the names fold from
+    the text, one record per name, the face id from the
+    pre-bound words. The comma always rides a space in the
+    subset's import line — the emit skips both at once.
+    """
+    u64 skipped = 0
+    while skipped < 38:
+        st_byte(st)
+        skipped = skipped + 1
+    while st.c != 10:
+        imp_step(st)
+    imp_emit(st)
+    return 0
+
+def u64 num_step(Node st) recursion none:
+    """One const-number byte: the = and the spaces skip, the
+    digits fold. The branches ride this def."""
+    if st.c == 61:
+        st_byte(st)
+    elif st.c == 32:
+        st_byte(st)
+    else:
+        num_fold(st, st.c)
+        st_byte(st)
+
+def u64 parse_const(Node st) recursion none:
+    """TYPE NAME = NUMBER — the const record."""
+    while st.c != 32:
+        name_fold(st, st.c)
+        st_byte(st)
+    u64 tword = st.w3
+    u64 tlen = st.w9
+    name_reset(st)
+    st_byte(st)
+    while st.c != 32:
+        name_fold(st, st.c)
+        st_byte(st)
+    u64 nword = st.w3
+    u64 nlen = st.w9
+    name_reset(st)
+    st_byte(st)
+    while st.c != 10:
+        num_step(st)
+    u64 r = st.a
+    r.kind = R_CONST
+    r.c = nword
+    r.w0 = nlen
+    r.n = tlen
+    r.w1 = tword
+    r.a = st.w8
+    rec_fresh(st)
+    return 0
+
+def u64 parse_struct(Node st) recursion none:
+    """struct Name: — the struct record; the fields follow."""
+    u64 skipped = 0
+    while skipped < 7:
+        st_byte(st)
+        skipped = skipped + 1
+    st.w9 = 0
+    while st.c != 58:
+        name_fold(st, st.c)
+        st_byte(st)
+    skip_line(st)
+    u64 r = st.a
+    r.kind = R_STRUCT
+    r.n = st.w9
+    r.c = st.w3
+    r.w0 = st.w4
+    name_reset(st)
+    rec_fresh(st)
+    st.kind = 1
+    return 0
+
+def u64 parse_field(Node st) recursion none:
+    """One field line inside the struct: TYPE name."""
+    while st.c != 32:
+        name_fold(st, st.c)
+        st_byte(st)
+    u64 tword = st.w3
+    u64 tlen = st.w9
+    u64 face = st.w2
+    if tword == 3551605:
+        face = st.w1
+    name_reset(st)
+    st_byte(st)
+    while st.c != 10:
+        name_fold(st, st.c)
+        st_byte(st)
+    u64 r = st.a
+    r.kind = R_FIELD
+    r.n = st.w9
+    r.c = st.w3
+    r.w0 = st.w4
+    r.a = face
+    r.w1 = tlen
+    r.w2 = tword
+    name_reset(st)
+    rec_fresh(st)
+    return 0
+
+def u64 frame_emit(Node st, u64 ordn, u64 packed) recursion none:
+    """Lay one reserved frame record (recursion, status)."""
+    u64 r = st.a
+    r.kind = R_FRAME
+    r.n = ordn
+    r.c = packed
+    rec_fresh(st)
+
+def u64 param_emit(Node st) recursion none:
+    """Lay one param frame record: the name in c/w0, the type
+    word in w1 (the subset's params: one TYPE, one NAME)."""
+    u64 r = st.a
+    r.kind = R_FRAME
+    r.n = st.w9
+    r.c = st.w3
+    r.w0 = st.w4
+    r.w1 = st.w2
+    r.w2 = 1
+    name_reset(st)
+    st.w9 = st.w9 + 1
+    rec_fresh(st)
+
+def u64 param_step(Node st) recursion none:
+    """One param byte: the comma emits, the space splits the
+    type from the name (the subset's params: one TYPE word, one
+    NAME — the type rides the param's w1 word)."""
+    if st.c == 44:
+        param_emit(st)
+        st_byte(st)
+    elif st.c == 32:
+        st.w2 = st.w3
+        name_reset(st)
+        st_byte(st)
+    else:
+        name_fold(st, st.c)
+        st_byte(st)
+
+def u64 parse_def(Node st) recursion none:
+    """def NAME(TYPE p, ...) [recursion none]: the def + frames."""
+    u64 skipped = 0
+    while skipped < 4:
+        st_byte(st)
+        skipped = skipped + 1
+    st.w9 = 0
+    while st.c != 40:
+        name_fold(st, st.c)
+        st_byte(st)
+    u64 r = st.a
+    r.kind = R_DEF
+    r.n = st.w9
+    r.c = st.w3
+    r.w0 = st.w4
+    name_reset(st)
+    rec_fresh(st)
+    frame_emit(st, 0, 8028074746197534066)
+    frame_emit(st, 1, 126948300911731)
+    st.w9 = 2
+    st_byte(st)
+    while st.c != 41:
+        param_step(st)
+    param_emit(st)
+    skip_line(st)
+    st.kind = 2
+    st.w9 = 0
+    return 0
+
+def u64 stream_word(Node st, u64 w, u64 ordn) recursion none:
+    """Lay one stream word record."""
+    u64 r = st.a
+    r.kind = R_STREAM
+    r.a = w
+    r.n = ordn
+    rec_fresh(st)
+
+def u64 rec_word(Node st, u64 kind) recursion none:
+    """Lay a bare record of the given kind."""
+    u64 r = st.a
+    r.kind = kind
+    rec_fresh(st)
+
+def u64 parse_refuse(Node st) recursion none:
+    """refuse WORD — the refuse word record + the stream."""
+    st_byte(st)
+    while st.c == 32:
+        st_byte(st)
+    while st.c != 10:
+        name_fold(st, st.c)
+        st_byte(st)
+    u64 r = st.a
+    r.kind = R_REF
+    r.n = st.w9
+    r.c = st.w3
+    r.w0 = st.w4
+    name_reset(st)
+    rec_fresh(st)
+    stream_word(st, 0, 4)
+    stream_word(st, 15, 5)
+    stream_word(st, 3, 6)
+    return 0
+
+def u64 return_field(Node st, u64 base) recursion none:
+    """return BASE.ATTR — the temp, the sunk get, the return."""
+    rec_word(st, R_TEMP)
+    stream_word(st, 0, 4)
+    u64 r = st.a
+    r.kind = R_STREAM
+    r.a = 13
+    r.n = 5
+    r.w0 = base
+    r.w1 = st.w3
+    r.w2 = 4
+    rec_fresh(st)
+    stream_word(st, 3, 6)
+
+def u64 return_name(Node st) recursion none:
+    """return NAME — the copy into the status, then return."""
+    u64 r = st.a
+    r.kind = R_STREAM
+    r.a = 0
+    r.n = 4
+    r.w0 = st.w3
+    r.w1 = st.w4
+    rec_fresh(st)
+    r = st.a
+    r.kind = R_STREAM
+    r.a = 15
+    r.n = 5
+    r.w2 = 1
+    rec_fresh(st)
+    stream_word(st, 3, 6)
+
+def u64 path_tail(Node st, u64 base) recursion none:
+    """Fold a BASE.ATTR tail: the dot splits, the attr folds.
+
+    The branch rides this def (the floor's law). The base's
+    packed name rides st.c; the attribute's rides st.w0.
+    """
+    if st.c == 46:
+        base = st.w3
+        name_reset(st)
+        st_byte(st)
+    name_fold(st, st.c)
+
+def u64 parse_return(Node st) recursion none:
+    """return EXPR — the fold's temp, the sunk copy, return."""
+    st.w9 = 0
+    while st.c == 32:
+        st_byte(st)
+    if st.c == 10:
+        stream_word(st, 3, 4)
+        return 0
+    u64 base = 0
+    st_byte(st)
+    while st.c != 10:
+        path_tail(st, base)
+        st_byte(st)
+    if base != 0:
+        return_field(st, base)
+        return 0
+    return_name(st)
+    return 0
+
+def u64 if_head(Node st) recursion none:
+    """Fold one if-head byte: the dot splits, > records,
+    the rest folds. The branch rides this def."""
+    if st.c == 46:
+        st.w2 = st.w3
+        name_reset(st)
+        st_byte(st)
+    elif st.c == 62:
+        st.w1 = 6
+        st_byte(st)
+    elif st.c == 32:
+        st_byte(st)
+    else:
+        name_fold(st, st.c)
+        st_byte(st)
+
+def u64 parse_if(Node st) recursion none:
+    """if BASE.ATTR OP NAME: — the get, the compare, the branch."""
+    st_byte(st)
+    st_byte(st)
+    st.w9 = 0
+    u64 base = 0
+    st_byte(st)
+    while st.c != 58:
+        if_head(st)
+    rec_word(st, R_TEMP)
+    stream_word(st, 0, 4)
+    u64 r = st.a
+    r.kind = R_STREAM
+    r.a = 13
+    r.n = 5
+    r.w0 = st.w2
+    r.w1 = st.w3
+    r.w2 = 2
+    rec_fresh(st)
+    rec_word(st, R_TEMP)
+    stream_word(st, 0, 6)
+    r = st.a
+    r.kind = R_STREAM
+    r.a = st.w1
+    r.n = 7
+    r.w2 = 3
+    rec_fresh(st)
+    r = st.a
+    r.kind = R_STREAM
+    r.a = 1
+    r.n = 8
+    r.w0 = 2
+    r.w1 = 0
+    r.w2 = 0
+    rec_fresh(st)
+    return 0
+
+def u64 field_assign(Node st, u64 base, u64 blen) recursion none:
+    """BASE.ATTR = EXPR — the get into a temp, the set."""
+    st_byte(st)
+    while st.c == 32:
+        st_byte(st)
+    st.w9 = 0
+    u64 rhs = 0
+    st_byte(st)
+    while st.c != 10:
+        if st.c == 46:
+            rhs = st.w3
+            name_reset(st)
+            st_byte(st)
+        else:
+            name_fold(st, st.c)
+            st_byte(st)
+    u64 r = st.a
+    r.kind = R_STREAM
+    r.a = 14
+    r.n = 4
+    r.w0 = base
+    r.w1 = blen
+    r.w2 = st.w3
+    r.w3 = st.w4
+    if rhs != 0:
+        rec_word(st, R_TEMP)
+        stream_word(st, 0, 5)
+        u64 r2 = st.a
+        r2.kind = R_STREAM
+        r2.a = 13
+        r2.n = 6
+        r2.w0 = rhs
+        r2.w1 = st.w3
+        r2.w2 = 2
+        rec_fresh(st)
+        r.w2 = 3
+        r.n = 4
+    rec_fresh(st)
+    return 0
+
+def u64 decl_emit(Node st, u64 tword, u64 tlen, u64 name, u64 nlen) recursion none:
+    """TYPE NAME = BASE.ATTR — the frame, the temp, the get."""
+    u64 r = st.a
+    r.kind = R_FRAME
+    r.n = st.w9
+    r.c = name
+    r.w0 = nlen
+    r.w3 = 2
+    r.w1 = tword
+    r.w2 = tlen
+    rec_fresh(st)
+    st.w9 = 0
+    st_byte(st)
+    while st.c == 32:
+        st_byte(st)
+    u64 base = 0
+    st_byte(st)
+    while st.c != 10:
+        if st.c == 46:
+            base = st.w3
+            name_reset(st)
+            st_byte(st)
+        else:
+            name_fold(st, st.c)
+            st_byte(st)
+    rec_word(st, R_TEMP)
+    stream_word(st, 0, 4)
+    r = st.a
+    r.kind = R_STREAM
+    r.a = 13
+    r.n = 5
+    r.w0 = base
+    r.w1 = st.w3
+    r.w2 = 2
+    rec_fresh(st)
+    return 0
+
+def u64 stmt_tail(Node st, u64 first, u64 flen) recursion none:
+    """The statement's second half: the = decides.
+
+    BASE.ATTR = EXPR (a field assign) or TYPE NAME = BASE.ATTR
+    (a decl). The branch rides this def.
+    """
+    if st.c == 61:
+        st_byte(st)
+        field_assign(st, first, flen)
+    else:
+        while st.c != 61:
+            if st.c == 46:
+                first = st.w3
+                flen = 0
+                name_reset(st)
+                st_byte(st)
+            else:
+                if st.c == 32:
+                    st_byte(st)
+                else:
+                    name_fold(st, st.c)
+                    st_byte(st)
+        u64 second = st.w3
+        u64 slen = st.w9
+        name_reset(st)
+        st_byte(st)
+        decl_emit(st, first, flen, second, slen)
+
+def u64 parse_stmt(Node st) recursion none:
+    """TYPE NAME = BASE.ATTR or BASE.ATTR = EXPR."""
+    st.w9 = 0
+    u64 second = 0
+    u64 slen = 0
+    st_byte(st)
+    while st.c != 32:
+        name_fold(st, st.c)
+        st_byte(st)
+    u64 first = st.w3
+    u64 flen = st.w9
+    name_reset(st)
+    st_byte(st)
+    while st.c == 32:
+        st_byte(st)
+    stmt_tail(st, first, flen)
+    return 0
+
+def u64 doc_head(Node st) recursion none:
+    """Lay the doc record head, consume the two marks."""
+    u64 r = st.a
+    r.kind = R_DOC
+    st_byte(st)
+    st_byte(st)
+    doc_line(st)
+
+def u64 def_doc_head(Node st) recursion none:
+    """The def's docstring: the doc record with the def flag."""
+    u64 r = st.a
+    r.kind = R_DOC
+    r.w3 = 1
+    st_byte(st)
+    st_byte(st)
+    doc_line(st)
+
+def u64 note_head(Node st) recursion none:
+    """The def-body note: consume one hash, collect the line."""
+    st_byte(st)
+    note_line(st)
+
+def u64 refuse_or_return(Node st) recursion none:
+    """The r-head: refuse or return (the fifth byte decides)."""
+    st_byte(st)
+    st_byte(st)
+    st_byte(st)
+    st_byte(st)
+    st_byte(st)
+    st_byte(st)
+    if st.c == 117:
+        parse_refuse(st)
+    else:
+        parse_return(st)
+
+def u64 def_line_step(Node st) recursion none:
+    """One def-body line dispatch (this def holds the branches)."""
+    if st.c == 0:
+        st.kind = 9
+    elif st.c == 10:
+        st_byte(st)
+    elif st.c == 34:
+        def_doc_head(st)
+    elif st.c == 35:
+        note_head(st)
+    elif st.c == 105:
+        parse_if(st)
+    elif st.c == 114:
+        refuse_or_return(st)
+    else:
+        parse_stmt(st)
+
+def u64 def_line(Node st) recursion none:
+    """One def body line: skip the indent, dispatch."""
+    skip_spaces(st)
+    while st.kind != 9:
+        def_line_step(st)
+        skip_spaces(st)
+    return 0
+
+def u64 struct_line_step(Node st) recursion none:
+    """One struct-block line dispatch (the branches live here).
+
+    The blank line between the docstring and the fields rides
+    the newline arm — the else (the module fallthrough) fires
+    only on a real construct head."""
+    if st.c == 34:
+        doc_head(st)
+    elif st.c == 10:
+        st_byte(st)
+    elif st.c == 117:
+        parse_field(st)
+    else:
+        st.kind = 0
+
+def u64 struct_line(Node st) recursion none:
+    """One line inside the struct block."""
+    skip_spaces(st)
+    while st.kind == 1:
+        struct_line_step(st)
+        skip_spaces(st)
+    return 0
+
+def u64 module_line_step(Node st) recursion none:
+    """One module-level line dispatch (the branches live here)."""
+    if st.c == 0:
+        st.kind = 9
+    elif st.c == 10:
+        st_byte(st)
+    elif st.c == 34:
+        doc_head(st)
+    elif st.c == 35:
+        skip_line(st)
+    elif st.c == 102:
+        parse_import(st)
+    elif st.c == 115:
+        parse_struct(st)
+    elif st.c == 100:
+        parse_def(st)
+    else:
+        parse_const(st)
+
+def u64 module_line(Node st) recursion none:
+    """One module-level line: skip the indent, dispatch."""
+    skip_spaces(st)
+    while st.kind == 0:
+        module_line_step(st)
+        skip_spaces(st)
+    return 0
+
+def u64 mode_step(Node st) recursion none:
+    """One parser-mode dispatch (the branches live here)."""
+    if st.kind == 0:
+        module_line(st)
+    elif st.kind == 1:
+        struct_line(st)
+    elif st.kind == 2:
+        def_line(st)
+    else:
+        st.kind = 9
+
+def u64 lower(Node st) recursion none:
+    """The entry: walk the text chain, lay the family records.
+
+    The state's registers ride the Node fields; the records
+    lay in the floor door's mint order so the fingerprint
+    proof walks the same sequence.
+    """
+    st.kind = 0
+    st.n = 0
+    st.c = 0
+    st.w9 = 0
+    st_byte(st)
+    while st.kind != 9:
+        mode_step(st)
+    return 0

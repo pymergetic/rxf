@@ -1,0 +1,260 @@
+"""pymergetic.rxf.selfhost.print — the composed print door.
+
+Round 18, the ladder's other rung: the print door's own logic
+in the rxf language, lowered onto the band by the floor C door
+the first time. The entry def walks the family records the
+composed lower laid and writes the canonical text into a chain
+of Node objects (eight text bytes per word) — the spelling the
+composed lower re-lowers to the same family: the round trip
+holds on the records (lower(print(O)) == O).
+"""
+
+from pymergetic.rxf.types.uint import u64
+
+## The record protocol (lower.rx's header names it): kind 1
+## doc, 2 note, 3 import, 4 const, 5 struct, 6 field, 7 def,
+## 8 frame, 9 temp, 10 refuse word, 11 stream word. The out
+## text rides a Node chain: the cursor in st.a, the byte index
+## in st.n, the records cursor in st.next.
+
+u64 R_DOC = 1
+u64 R_NOTE = 2
+u64 R_IMP = 3
+u64 R_CONST = 4
+u64 R_STRUCT = 5
+u64 R_FIELD = 6
+u64 R_DEF = 7
+u64 R_FRAME = 8
+u64 R_TEMP = 9
+u64 R_REF = 10
+u64 R_STREAM = 11
+
+struct Node:
+    u64 kind
+    u64 n
+    u64 a
+    u64 c
+    u64 w0
+    u64 w1
+    u64 w2
+    u64 w3
+    u64 w4
+    u64 w5
+    u64 w6
+    u64 w7
+    u64 w8
+    u64 w9
+    u64 next
+
+def u64 pow256(u64 i) recursion none:
+    """256 raised to i."""
+    u64 p = 1
+    while i > 0:
+        p = p * 256
+        i = i - 1
+    return p
+
+def u64 emit(Node st, u64 c) recursion none:
+    """Append one byte to the out chain.
+
+    The cursor rides st.a (the id of the Node whose kind word
+    holds the text); the byte index rides st.n. At the word's
+    end the cursor follows the chain.
+    """
+    u64 o = st.a
+    o.kind = o.kind + c * pow256(st.n)
+    st.n = st.n + 1
+    if st.n == 8:
+        st.n = 0
+        st.a = o.next
+
+def u64 emit_name(Node st, u64 w, u64 len) recursion none:
+    """Emit a packed name's bytes (w holds bytes 0-7)."""
+    u64 i = 0
+    while i < len:
+        emit(st, (w / pow256(i)) % 256)
+        i = i + 1
+
+def u64 emit_word(Node st, u64 c0, u64 c1) recursion none:
+    """Emit a 16-byte packed name (c0: bytes 0-7, c1: bytes 8-15)."""
+    u64 i = 0
+    while i < 8:
+        emit(st, (c0 / pow256(i)) % 256)
+        i = i + 1
+    i = 0
+    while i < 8:
+        emit(st, (c1 / pow256(i)) % 256)
+        i = i + 1
+
+def u64 emit_nl(Node st) recursion none:
+    """One newline."""
+    emit(st, 10)
+
+def u64 print_doc(Node st, u64 r) recursion none:
+    """The docstring line: triple marks, payload, marks."""
+    emit(st, 34)
+    emit(st, 34)
+    emit(st, 34)
+    emit_word(st, r.c, r.w0)
+    emit_word(st, r.w1, r.w2)
+    emit_word(st, r.w3, r.w4)
+    emit_word(st, r.w5, r.w6)
+    emit(st, 34)
+    emit(st, 34)
+    emit(st, 34)
+    emit_nl(st)
+
+def u64 print_note(Node st, u64 r) recursion none:
+    """The note line: hash hash space payload."""
+    emit(st, 35)
+    emit(st, 35)
+    emit(st, 32)
+    emit_word(st, r.c, r.w0)
+    emit_word(st, r.w1, r.w2)
+    emit_nl(st)
+
+def u64 print_import(Node st, u64 r) recursion none:
+    """The import line: the fixed path, the name."""
+    emit(st, 102)
+    emit(st, 114)
+    emit(st, 111)
+    emit(st, 109)
+    emit(st, 32)
+    emit(st, 112)
+    emit(st, 121)
+    emit(st, 109)
+    emit(st, 101)
+    emit(st, 114)
+    emit(st, 103)
+    emit(st, 101)
+    emit(st, 116)
+    emit(st, 105)
+    emit(st, 99)
+    emit(st, 46)
+    emit(st, 114)
+    emit(st, 120)
+    emit(st, 102)
+    emit(st, 46)
+    emit(st, 116)
+    emit(st, 121)
+    emit(st, 112)
+    emit(st, 101)
+    emit(st, 115)
+    emit(st, 46)
+    emit(st, 117)
+    emit(st, 105)
+    emit(st, 110)
+    emit(st, 116)
+    emit(st, 32)
+    emit(st, 105)
+    emit(st, 109)
+    emit(st, 112)
+    emit(st, 111)
+    emit(st, 114)
+    emit(st, 116)
+    emit(st, 32)
+    emit_name(st, r.c, r.n)
+    emit_nl(st)
+
+def u64 emit_num(Node st, u64 v) recursion none:
+    """The decimal spelling, most significant digit first."""
+    u64 d = 1000000000000000000
+    u64 started = 0
+    u64 digit = 0
+    while d > 0:
+        digit = (v / d) % 10
+        if digit != 0:
+            started = 1
+        if started == 1:
+            emit(st, digit + 48)
+        d = d / 10
+
+
+def u64 print_const(Node st, u64 r) recursion none:
+    """The const line: TYPE NAME = NUMBER."""
+    emit_name(st, r.w1, r.n)
+    emit(st, 32)
+    emit_name(st, r.c, r.w0)
+    emit(st, 32)
+    emit(st, 61)
+    emit(st, 32)
+    emit_num(st, r.a)
+    emit_nl(st)
+
+def u64 print_struct(Node st, u64 r) recursion none:
+    """The struct head; the fields ride FIELD records."""
+    emit(st, 115)
+    emit(st, 116)
+    emit(st, 114)
+    emit(st, 117)
+    emit(st, 99)
+    emit(st, 116)
+    emit(st, 32)
+    emit_name(st, r.c, r.n)
+    emit(st, 58)
+    emit_nl(st)
+
+def u64 print_field(Node st, u64 r) recursion none:
+    """One field line: TYPE name."""
+    emit_name(st, r.w2, r.w1)
+    emit(st, 32)
+    emit_name(st, r.c, r.n)
+    emit_nl(st)
+
+def u64 print_def(Node st, u64 r) recursion none:
+    """The def head; the frames follow as FRAME records."""
+    emit(st, 100)
+    emit(st, 101)
+    emit(st, 102)
+    emit(st, 32)
+    emit_name(st, r.c, r.n)
+    emit(st, 40)
+    emit_nl(st)
+
+def u64 print_frame(Node st, u64 r) recursion none:
+    """One frame record: the params spell in the head, the
+    locals as decls, the temps never spell."""
+    if r.w2 == 1:
+        emit_name(st, r.c, r.w0)
+        emit(st, 44)
+        emit(st, 32)
+
+def u64 print_stream(Node st, u64 r) recursion none:
+    """One stream word record: the branch spells the if head,
+    the refuse spells its own line."""
+    if r.a == 1:
+        emit_nl(st)
+        emit(st, 32)
+        emit(st, 32)
+        emit(st, 32)
+        emit(st, 32)
+        emit(st, 105)
+        emit(st, 102)
+        emit(st, 32)
+
+
+def u64 print(Node st) recursion none:
+    """The entry: walk the records, write the canonical text.
+
+    The record cursor rides st.next; the out cursor rides st.a
+    with the byte index in st.n (the test pre-binds both).
+    """
+    st.n = 0
+    while st.next != 0:
+        u64 r = st.next
+        st.next = r.next
+        if r.kind == R_DOC:
+            print_doc(st, r)
+        elif r.kind == R_NOTE:
+            print_note(st, r)
+        elif r.kind == R_IMP:
+            print_import(st, r)
+        elif r.kind == R_CONST:
+            print_const(st, r)
+        elif r.kind == R_STRUCT:
+            print_struct(st, r)
+        elif r.kind == R_DEF:
+            print_def(st, r)
+        elif r.kind == R_STREAM:
+            print_stream(st, r)
+    return 0

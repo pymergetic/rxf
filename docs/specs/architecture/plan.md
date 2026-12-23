@@ -279,7 +279,21 @@ Stage 5: compiler                     lex, parse, emit, compile
                                     aarch64 is proven too: the
                                     word-for-word llvm-mc check
                                     and the qemu execution
-                                    (round 6))
+                                    (round 6)). ROUND 18 — THE
+                                    SELFHOST: the translator's own
+                                    read and print doors exist as
+                                    .rx sources
+                                    (src/pymergetic/rxf/selfhost/
+                                    {lower,print}.rx — rungs 1-3);
+                                    they lower onto the seed band
+                                    through the floor door (the
+                                    last external use), their
+                                    entry defs run as step streams
+                                    (the module-level subset this
+                                    round — the def-body records,
+                                    the composed round trip and
+                                    the composed writer are the
+                                    next rungs)
 
 Stage 6: the living band              edition, alloc (make, free, compact,
                                     of), compress, run — the machinery a

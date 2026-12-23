@@ -42,9 +42,12 @@
 #include "pymergetic/rxf/intrinsic/index/next.h"
 #include "pymergetic/rxf/intrinsic/op/__init__.h"
 #include "pymergetic/rxf/types/object.h"
+
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
+
+
 
 /* ------------------------------------------------------------------ */
 /* the character helpers (the snippet law: no libc)                    */
@@ -158,18 +161,23 @@ static void camel_lower(const char *src, char *out, size_t cap) {
  * grows the module-level budget so the door can lower its own
  * successor. The per-def caps (stream, locals, params) stay
  * tour-sized — the translator's defs fit them. */
-#define LOWER_MAX_LINES 480u
+#define LOWER_MAX_LINES 1024u
 #define LOWER_MAX_NAME 64u
 #define LOWER_MAX_PATH 192u
-#define LOWER_MAX_NODES 320u
+#define LOWER_MAX_NODES 1024u
 #define LOWER_MAX_FIELDS 16u
 #define LOWER_MAX_PARAMS 6u
-#define LOWER_MAX_LOCALS 32u
+/* ROUND 18 — THE SELFHOST ROOM: a composed translator's def folds
+ * mint a temp per operand — the door's own defs (the .rx sources
+ * under src/pymergetic/rxf/selfhost/) walk ~130 fold temps per
+ * def; 32 was the round-16 tour's shape. 160 with the frame_t
+ * array still small on the def build's stack. */
+#define LOWER_MAX_LOCALS 160u
 #define LOWER_MAX_SYMBOLS 192u
-#define LOWER_MAX_STREAM 512u
+#define LOWER_MAX_STREAM 1024u
 #define LOWER_MAX_TEXT 16384u
 #define LOWER_MAX_WORDS 16u        /* one make's word room (the family sets) */
-#define LOWER_MAX_ETOKS 512u       /* the expression tokens of one module */
+#define LOWER_MAX_ETOKS 2048u       /* the expression tokens of one module */
 #define LOWER_MAX_NESTING 8u       /* the open-construct stack (class/def nesting) */
 #define LOWER_PARAM_MARK 0xFFu      /* the DECL scalar mark of a parameter */
 #define PRE_MINT_MARK 0x1000000000000000ull /* the value2 bit: a pre-minted id rides below */
@@ -2577,12 +2585,38 @@ typedef struct {
     /* the make/write scratch (round N1 — the floor goes
      * reentrant): one object at a time, per lowering, on the
      * build's own room; the door's callers each own their build
-     * state, two lowerings race nothing */
-    uint8_t buf[2048];
+     * state, two lowerings race nothing. ROUND 18 — THE SELFHOST
+     * ROOM: a composed translator's def stream runs ~250 words
+     * (2 KiB of payload alone); 2048 could not hold its Impl.
+     * The scratch rides the caller's stack (one lowering at a
+     * time), 8 KiB is nothing a seat cannot spare. */
+    uint8_t buf[8192];
 } build_t;
 
 /* the root's pair append (edition.make's law: what lands must
  * resolve immediately) */
+static int pair_grow_append(
+    build_t *b, size_t tail_off, uint64_t tail_size, uint64_t id, size_t off
+);
+static int id_mint(build_t *b, uint64_t *out_id);
+static int obj_lay(build_t *b, pymergetic_rxf_intrinsic_core_make_t *spec, size_t *out_off);
+static void len_empty(pymergetic_rxf_intrinsic_core_make_len_t *len);
+
+/* ROUND 18 — THE MULTI-TABLE APPEND (id-index.md — How the tables
+ * grow): the root's pair table saturates honestly at its own size
+ * (the seed's K1 root holds 2048); the overflow rides the SECOND and
+ * further alloc objects of the ring — the same law band.save grows
+ * by. The lowering of the translator's own sources (the selfhost
+ * round) lays ~1600 objects onto a seed band already carrying ~495:
+ * the root alone cannot name them. The append walks the ring to the
+ * tail table (each table's own pair rides its own payload — the
+ * save's law), fills it, and when the tail is full it GROWS the ring:
+ * a new alloc object at the frontier, twice the tail's size (the
+ * doubling law), its own pair first, the ring's prev/next words
+ * closed (absolute offsets — the K1 save shape). The growth mirrors
+ * save.c's plan; the writer keeps its own mint frontier, so the
+ * new table mints through index.mint (a root edit — the world.mint
+ * word, under the caller's lock like every mint). */
 static int pair_append(build_t *b, uint64_t id, size_t off) {
     pymergetic_rxf_intrinsic_core_layout_t root;
     if (pymergetic_rxf_intrinsic_core_layout_read(b->band, &root) != 0) {
@@ -2593,31 +2627,184 @@ static int pair_append(build_t *b, uint64_t id, size_t off) {
         || (c2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE) == 0u) {
         return -1;
     }
+    /* the ring walk: the root first, then index.next until a table
+     * with room (or the ring closes on the root — the growth) */
+    size_t table_off = 0u;
     uint64_t count = 0u;
-    if (pymergetic_rxf_intrinsic_core_word_get(
-            b->band, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT, &count
-        )
-        != 0) {
-        return -1;
-    }
     uint64_t size = 0u;
-    if (pymergetic_rxf_intrinsic_core_word_get(
-            b->band, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE, &size
+    for (;;) {
+        pymergetic_rxf_intrinsic_core_layout_t table;
+        if (pymergetic_rxf_intrinsic_core_layout_read(
+                pymergetic_rxf_intrinsic_core_ptr_add(b->band, table_off), &table
+            )
+            != 0) {
+            return -1;
+        }
+        if (pymergetic_rxf_intrinsic_core_word_get(
+                pymergetic_rxf_intrinsic_core_ptr_add(b->band, table_off), 2u,
+                PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT, &count
+            )
+            != 0) {
+            return -1;
+        }
+        if (pymergetic_rxf_intrinsic_core_word_get(
+                pymergetic_rxf_intrinsic_core_ptr_add(b->band, table_off), 2u,
+                PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE, &size
+            )
+            != 0) {
+            return -1;
+        }
+        if (count < size) {
+            break; /* this table has room */
+        }
+        /* the next table in the ring */
+        uint64_t next = 0u;
+        if (pymergetic_rxf_intrinsic_core_word_get(
+                pymergetic_rxf_intrinsic_core_ptr_add(b->band, table_off), 2u,
+                PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_NEXT, &next
+            )
+            != 0) {
+            return -1;
+        }
+        if (next == 0u && table_off != 0u) {
+            return -1; /* a tail without a next word cannot close */
+        }
+        if (next == 0u || (size_t)next == table_off) {
+            /* the ring closed: the tail is full — GROW (the law
+             * above) */
+            return pair_grow_append(b, table_off, size, id, off);
+        }
+        table_off = (size_t)next;
+    }
+    size_t pair = 0u;
+    {
+        pymergetic_rxf_intrinsic_core_layout_t table;
+        if (pymergetic_rxf_intrinsic_core_layout_read(
+                pymergetic_rxf_intrinsic_core_ptr_add(b->band, table_off), &table
+            )
+            != 0) {
+            return -1;
+        }
+        pair = table_off + table.payload_off + 16u * (size_t)count;
+        if (pair + 16u > table_off + table.total_len) {
+            return -1;
+        }
+    }
+    pymergetic_rxf_intrinsic_core_word_write(
+        pymergetic_rxf_intrinsic_core_ptr_add_mut(b->band, pair), 8u, id
+    );
+    pymergetic_rxf_intrinsic_core_word_write(
+        pymergetic_rxf_intrinsic_core_ptr_add_mut(b->band, pair + 8u), 8u, (uint64_t)off
+    );
+    return pymergetic_rxf_intrinsic_core_word_set(
+        pymergetic_rxf_intrinsic_core_ptr_add_mut(b->band, table_off), 2u,
+        PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT, count + 1u
+    );
+}
+
+/* the growth: lay the next table at the caller's frontier, twice the
+ * tail's size, and append the pair into it (the K1 doubling law). */
+static int pair_grow_append(
+    build_t *b, size_t tail_off, uint64_t tail_size, uint64_t id, size_t off
+) {
+    if (tail_size >= (1u << 19)) {
+        return -1; /* the honest cap this door grows by (512K pairs) */
+    }
+    uint64_t next_size = tail_size * 2u;
+    /* the new table object: identity + the four index words, the
+     * pair room as payload (zeroed by make) */
+    uint64_t tid = 0u;
+    if (id_mint(b, &tid) != 0) {
+        return -1;
+    }
+    pymergetic_rxf_intrinsic_core_make_t spec;
+    len_empty(&spec.len);
+    spec.len.payload_long = 1u;
+    spec.len.payload_bytes = (size_t)next_size * 16u;
+    unsigned w = 0u;
+    spec.words[w].caps_k = 2u;
+    spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
+    spec.words[w].value = tid;
+    ++w;
+    spec.words[w].caps_k = 2u;
+    spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE;
+    spec.words[w].value = next_size;
+    ++w;
+    spec.words[w].caps_k = 2u;
+    spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT;
+    spec.words[w].value = 0u;
+    ++w;
+    spec.words[w].caps_k = 2u;
+    spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_PREV;
+    spec.words[w].value = (uint64_t)tail_off;
+    ++w;
+    spec.words[w].caps_k = 2u;
+    spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_NEXT;
+    spec.words[w].value = 0u; /* the tail: the ring closes on the root */
+    ++w;
+    spec.nwords = w;
+    spec.pairs = 0;
+    spec.pairs_bytes = 0u;
+    /* the table is far bigger than the build's object scratch
+     * (a 4096-pair table is 64 KiB): measure, write STRAIGHT to
+     * the fresh space at the frontier (band.write's law), and
+     * mint the pair by hand — the honest writer path for the one
+     * object that never fits the scratch. */
+    size_t tlen = 0u;
+    if (pymergetic_rxf_intrinsic_core_make_measure(&spec, &tlen) != 0) {
+        return -1;
+    }
+    if (tlen > b->band_len - *b->io_frontier) {
+        return -1; /* the room is missing for the table */
+    }
+    size_t toff = *b->io_frontier;
+    if (pymergetic_rxf_intrinsic_core_make_write(
+            &spec, pymergetic_rxf_intrinsic_core_ptr_add_mut(b->band, toff), tlen
         )
         != 0) {
         return -1;
     }
-    if (count >= size) {
+    *b->io_frontier = toff + tlen;
+    /* the tail's next names the new table; the root's prev names it
+     * (the ring closes root <-> tail through the new table) */
+    if (pymergetic_rxf_intrinsic_core_word_set(
+            pymergetic_rxf_intrinsic_core_ptr_add_mut(b->band, tail_off), 2u,
+            PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_NEXT, (uint64_t)toff
+        )
+        != 0) {
         return -1;
     }
-    size_t pair = root.payload_off + 16u * (size_t)count;
-    if (pair + 16u > root.total_len) {
+    if (pymergetic_rxf_intrinsic_core_word_set(
+            b->band, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_PREV,
+            (uint64_t)toff
+        )
+        != 0) {
         return -1;
     }
-    pymergetic_rxf_intrinsic_core_word_write(b->band + pair, 8u, id);
-    pymergetic_rxf_intrinsic_core_word_write(b->band + pair + 8u, 8u, (uint64_t)off);
+    /* the new table's own pair + the caller's pair */
+    pymergetic_rxf_intrinsic_core_layout_t table;
+    if (pymergetic_rxf_intrinsic_core_layout_read(
+            pymergetic_rxf_intrinsic_core_ptr_add(b->band, toff), &table
+        )
+        != 0) {
+        return -1;
+    }
+    size_t pair = toff + table.payload_off;
+    pymergetic_rxf_intrinsic_core_word_write(
+        pymergetic_rxf_intrinsic_core_ptr_add_mut(b->band, pair), 8u, tid
+    );
+    pymergetic_rxf_intrinsic_core_word_write(
+        pymergetic_rxf_intrinsic_core_ptr_add_mut(b->band, pair + 8u), 8u, (uint64_t)toff
+    );
+    pymergetic_rxf_intrinsic_core_word_write(
+        pymergetic_rxf_intrinsic_core_ptr_add_mut(b->band, pair + 16u), 8u, id
+    );
+    pymergetic_rxf_intrinsic_core_word_write(
+        pymergetic_rxf_intrinsic_core_ptr_add_mut(b->band, pair + 24u), 8u, (uint64_t)off
+    );
     return pymergetic_rxf_intrinsic_core_word_set(
-        b->band, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT, count + 1u
+        pymergetic_rxf_intrinsic_core_ptr_add_mut(b->band, toff), 2u,
+        PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT, 2u
     );
 }
 
@@ -3326,7 +3513,7 @@ static uint64_t path_lower(dbuild_t *db, uint16_t base_idx, uint16_t attr_idx, u
  * lays from them. */
 static uint64_t expr_fold(dbuild_t *db, node_t *n) {
     if (n->expr_at == LOWER_NONE || n->expr_len == 0u) {
-        return 0u; /* no expression: the caller decides */
+                return 0u; /* no expression: the caller decides */
     }
     uint64_t stack[16];
     unsigned sp = 0u;
@@ -3335,10 +3522,10 @@ static uint64_t expr_fold(dbuild_t *db, node_t *n) {
         if (tok->kind == ETOK_PATH) {
             uint64_t v = path_lower(db, tok->name, tok->attr, tok->attr2);
             if (v == 0u) {
-                return 0u;
+                                return 0u;
             }
             if (sp >= 16u) {
-                return 0u;
+                                return 0u;
             }
             stack[sp++] = v;
             continue;
@@ -3349,7 +3536,7 @@ static uint64_t expr_fold(dbuild_t *db, node_t *n) {
              * lays as a value object the stream value.copies) */
             uint64_t lit = temp_mint(db);
             if (lit == 0u) {
-                return 0u;
+                                return 0u;
             }
             /* the literal's word writes into the frame object's
              * payload (the frame objects lay after the stream
@@ -3369,7 +3556,7 @@ static uint64_t expr_fold(dbuild_t *db, node_t *n) {
                 }
             }
             if (sp >= 16u) {
-                return 0u;
+                                return 0u;
             }
             stack[sp++] = lit;
             continue;
@@ -3382,25 +3569,25 @@ static uint64_t expr_fold(dbuild_t *db, node_t *n) {
              * word); the stream value.copies it like a const */
             uint64_t nv = refuse_word_lay(db->import_ctx, name_add(db->p, (const uint8_t *)"none", 4u));
             if (nv == 0u) {
-                return 0u;
+                                return 0u;
             }
             if (sp >= 16u) {
-                return 0u;
+                                return 0u;
             }
             stack[sp++] = nv;
             continue;
         }
         if (tok->kind == ETOK_OP) {
             if (sp < 2u) {
-                return 0u;
+                                return 0u;
             }
             uint8_t slot = 0u;
             if (arith_slot_of(db->p->names[tok->name], &slot) != 0) {
-                return 0u;
+                                return 0u;
             }
             uint64_t v = temp_mint(db);
             if (v == 0u) {
-                return 0u;
+                                return 0u;
             }
             uint64_t a = stack[sp - 2u];
             uint64_t b2 = stack[sp - 1u];
@@ -3423,7 +3610,7 @@ static uint64_t expr_fold(dbuild_t *db, node_t *n) {
              * make-with-defaults). */
             unsigned nargs = (unsigned)tok->number;
             if (sp < nargs || nargs > LOWER_MAX_PARAMS) {
-                return 0u;
+                                return 0u;
             }
             mod_ctx_t *mc = (mod_ctx_t *)db->import_ctx;
             /* THE COPY BUILTIN: copy(x) — one argument, the
@@ -3434,7 +3621,7 @@ static uint64_t expr_fold(dbuild_t *db, node_t *n) {
                      && mc->has_fnface[tok->name])) {
                 uint64_t res = temp_mint(db);
                 if (res == 0u) {
-                    return 0u;
+                                        return 0u;
                 }
                 st_call1(db->s, PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_VALUE_COPY, stack[sp - 1u], res);
                 sp -= 1u;
@@ -3519,7 +3706,7 @@ static uint64_t expr_fold(dbuild_t *db, node_t *n) {
                  * value the DECL copies). */
                 uint64_t inst = temp_mint(db);
                 if (inst == 0u) {
-                    return 0u;
+                                        return 0u;
                 }
                 /* THE HOLDER: the reference law — a variable
                  * holds the INSTANCE'S ID. The instance object
@@ -3533,7 +3720,7 @@ static uint64_t expr_fold(dbuild_t *db, node_t *n) {
                  * the value) */
                 uint64_t holder = temp_mint(db);
                 if (holder == 0u) {
-                    return 0u;
+                                        return 0u;
                 }
                 for (unsigned i = 0u; i < *db->nframes; ++i) {
                     if (db->frames[i].id == holder) {
@@ -3664,7 +3851,7 @@ static uint64_t expr_fold(dbuild_t *db, node_t *n) {
                         }
                     }
                     if (nifields < nargs) {
-                        return 0u; /* more args than fields: refuse */
+                                                return 0u; /* more args than fields: refuse */
                     }
                     for (unsigned i = 0u; i < nargs; ++i) {
                         st_call3(
@@ -3679,11 +3866,11 @@ static uint64_t expr_fold(dbuild_t *db, node_t *n) {
                 continue;
             }
             if (callee_face == 0u) {
-                return 0u;
+                                return 0u;
             }
             uint64_t res = temp_mint(db);
             if (res == 0u) {
-                return 0u;
+                                return 0u;
             }
             st_calln(db->s, callee_face, &stack[sp - nargs], nargs, res);
             sp -= nargs;
@@ -3700,7 +3887,7 @@ static uint64_t expr_fold(dbuild_t *db, node_t *n) {
              * parentheses' args are on the stack. */
             unsigned nargs = (unsigned)tok->number;
             if (sp < nargs || nargs + 1u > LOWER_MAX_PARAMS + 1u) {
-                return 0u;
+                                return 0u;
             }
             mod_ctx_t *mc = (mod_ctx_t *)db->import_ctx;
             uint64_t method_face = 0u;
@@ -3708,15 +3895,15 @@ static uint64_t expr_fold(dbuild_t *db, node_t *n) {
                 method_face = mc->fn_face_ids[tok->name];
             }
             if (method_face == 0u) {
-                return 0u;
+                                return 0u;
             }
             uint64_t base_obj = name_resolve(db, tok->attr);
             if (base_obj == 0u) {
-                return 0u;
+                                return 0u;
             }
             uint64_t res = temp_mint(db);
             if (res == 0u) {
-                return 0u;
+                                return 0u;
             }
             /* the argv: base + the args (they sit on the stack) */
             {
@@ -3731,10 +3918,10 @@ static uint64_t expr_fold(dbuild_t *db, node_t *n) {
             stack[sp++] = res;
             continue;
         }
-        return 0u;
+                return 0u;
     }
     if (sp != 1u) {
-        return 0u;
+                return 0u;
     }
     return stack[0];
 }
@@ -3784,7 +3971,7 @@ static int fold_sink(stream_t *s, uint64_t v, uint64_t dest) {
  * node's cond_op. Answers the condition object (0: refuse). */
 static uint64_t cond_lower(dbuild_t *db, node_t *n) {
     if (n->expr_at == LOWER_NONE || n->expr_len == 0u) {
-        return 0u;
+                return 0u;
     }
     /* the fold: walk the tokens keeping the LAST TWO pushed values
      * (the condition's sides); a single-path condition (no compare
@@ -3796,10 +3983,10 @@ static uint64_t cond_lower(dbuild_t *db, node_t *n) {
         if (tok->kind == ETOK_PATH) {
             uint64_t v = path_lower(db, tok->name, tok->attr, tok->attr2);
             if (v == 0u) {
-                return 0u;
+                                return 0u;
             }
             if (sp >= 16u) {
-                return 0u;
+                                return 0u;
             }
             stack[sp++] = v;
             continue;
@@ -3807,7 +3994,7 @@ static uint64_t cond_lower(dbuild_t *db, node_t *n) {
         if (tok->kind == ETOK_NUM) {
             uint64_t lit = temp_mint(db);
             if (lit == 0u) {
-                return 0u;
+                                return 0u;
             }
             for (unsigned i = 0u; i < *db->nframes; ++i) {
                 if (db->frames[i].id == lit) {
@@ -3816,7 +4003,7 @@ static uint64_t cond_lower(dbuild_t *db, node_t *n) {
                 }
             }
             if (sp >= 16u) {
-                return 0u;
+                                return 0u;
             }
             stack[sp++] = lit;
             continue;
@@ -3826,10 +4013,10 @@ static uint64_t cond_lower(dbuild_t *db, node_t *n) {
              * object, the same law as the expr fold's */
             uint64_t nv = refuse_word_lay(db->import_ctx, name_add(db->p, (const uint8_t *)"none", 4u));
             if (nv == 0u) {
-                return 0u;
+                                return 0u;
             }
             if (sp >= 16u) {
-                return 0u;
+                                return 0u;
             }
             stack[sp++] = nv;
             continue;
@@ -3987,6 +4174,8 @@ static uint64_t block_emit(dbuild_t *db, uint16_t from, uint16_t to, uint16_t pa
              * print reconstructs the chain from exactly these
              * indices (print.c — the branch-chain walk). */
             size_t branch_at = 0u; /* the arm whose else patches next */
+            size_t arm_jump_at[24]; /* round 18: each arm's break jump */
+            unsigned arm_jumps = 0u;
             uint16_t arm = j;      /* the chain node emitting now */
             for (;;) {
                 node_t *am = &p->nodes[arm];
@@ -4013,6 +4202,29 @@ static uint64_t block_emit(dbuild_t *db, uint16_t from, uint16_t to, uint16_t pa
                 uint64_t r = block_emit(db, am->body_start, am->body_end, parent);
                 if (r != 0u) {
                     return r;
+                }
+                /* ROUND 18 — THE ARM'S BREAK: a matched arm's body
+                 * must NOT fall into the next arm's condition. The
+                 * tour's chains ended every arm with a return (the
+                 * fall-through never showed); the composed
+                 * translator's arms are plain assigns — the pc ran
+                 * ARM AFTER ARM when the first matched. The jump's
+                 * target: the chain's end, patched when the chain
+                 * closes (the last arm's jump lands after the
+                 * final arm — the code that follows the chain). */
+                int arm_ends_return = 0;
+                for (uint16_t bn = am->body_start;
+                     bn != LOWER_NONE && bn < am->body_end && bn < p->nnodes; ++bn) {
+                    if (p->nodes[bn].parent == arm && p->nodes[bn].kind == NODE_RETURN) {
+                        arm_ends_return = 1;
+                        break;
+                    }
+                }
+                if ((p->nodes[arm].kind == NODE_IF || p->nodes[arm].kind == NODE_ELIF)
+                    && arm_ends_return == 0) {
+                    st_jump(s, 0u); /* the target patched below */
+                    arm_jump_at[arm_jumps] = s->n - 2u;
+                    ++arm_jumps;
                 }
                 branch_at = this_branch;
                 /* the next arm: the sibling elif/else after this
@@ -4067,6 +4279,11 @@ static uint64_t block_emit(dbuild_t *db, uint16_t from, uint16_t to, uint16_t pa
                 /* the chain ended without an else: the last
                  * branch's else is the code after the chain */
                 s->words[branch_at + 3u] = (uint64_t)s->n;
+            }
+            /* round 18 — THE ARMS' BREAKS: every matched arm's
+             * jump lands at the chain's end (the code after) */
+            for (unsigned ji = 0u; ji < arm_jumps; ++ji) {
+                s->words[arm_jump_at[ji] + 1u] = (uint64_t)s->n;
             }
             /* the walk resumes past the consumed THEN block: the
              * last statement node of the arm's body range (the
