@@ -45,20 +45,16 @@ sys.path.insert(0, str(HERE))  # the test helpers
 from test_rxf_selfhost18 import (
     CHAPTER,
     LOWER_RX,
-    NODE_FIELD_INDEX,
     PRINT_RX,
-    _payload_off_of,
     bind_params,
     build_selfhost_band,
     composed_state,
     find_composed_def,
-    lay_node_obj,
     node_words,
     record_name,
     walk_records,
 )
 
-from pymergetic.rxf.intrinsic.band import save as band_save
 from pymergetic.rxf.intrinsic.compiler import arch_x86_64
 from pymergetic.rxf.intrinsic.core import word_get
 from pymergetic.rxf.intrinsic.flow import run_of
@@ -77,15 +73,10 @@ def composed_state_with_scratch(band: bytearray, frontier: int, text: bytes) -> 
     """The composed state + the SCRATCH record bound into st.w12
     (round 19: the statement walk's saved words ride a scratch
     record — the grammar law's price: every while body is
-    branch-free, so the walk's locals cannot ride the run's frame)."""
-    state_id, head_chunk, head_rec, frontier = composed_state(band, frontier, text)
-    scratch_id, frontier = lay_node_obj(band, frontier, {})
-    assert band_save(band, frontier), "the save names the scratch"
-    off = lookup(band, state_id)
-    at = off + _payload_off_of(band, off)
-    lo = at + NODE_FIELD_INDEX["w12"] * 8
-    band[lo : lo + 8] = scratch_id.to_bytes(8, "little")
-    return state_id, head_chunk, head_rec, frontier
+    branch-free, so the walk's locals cannot ride the run's frame).
+    ROUND 20: composed_state binds the scratch itself — this wrapper
+    keeps the round-19 import surface for the older tests."""
+    return composed_state(band, frontier, text)
 
 
 def test_rung2_the_round19_sources_lower() -> None:
@@ -144,12 +135,19 @@ def test_the_def_head_records_match_the_door() -> None:
     params = [w for w in frames if w["w2"] == 1]
     assert params and record_name(params[0]) == b"self", "the param frame carries the name + the mark"
     # THE MINT ORDER (the C door's): the reserved pair first (the
-    # ordinals 0/1), the params behind (2..) — the door's frame law
+    # ordinals 0/1), the params behind (2..), then the body's locals and
+    # temps — the door's frame law. ROUND 20: the entry run now walks the
+    # def bodies end to end (the c=34 stall retired), so the family carries
+    # the WHOLE def's mints — swap's tmp local and its fold temps follow
+    # the param in the door's own order.
     mints = sorted([w for w in records if w["kind"] == R_MINT], key=lambda w: w["n"])
-    assert [m["n"] for m in mints] == [0, 1, 2], "the mints lay in the door's order"
+    assert [m["n"] for m in mints] == [0, 1, 2, 3, 4, 5], "the mints lay in the door's order"
     assert mints[0]["w0"] == 0 and mints[1]["w0"] == 0, "the reserved flavors"
     assert mints[2]["w0"] == 1, "the param flavor"
     assert mints[2]["c"].to_bytes(8, "little").rstrip(b"\x00") == b"self", "the param mint names self"
+    assert mints[3]["w0"] == 2 and mints[3]["c"].to_bytes(8, "little").rstrip(b"\x00") == b"tmp", (
+        "the local's mint follows the params (the door's frame law)"
+    )
 
 
 def test_the_statement_piecework_lays_the_door_shape() -> None:

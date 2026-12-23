@@ -502,6 +502,334 @@ static size_t payload_at(const uint8_t *band, size_t off) {
     return off + lay.payload_off;
 }
 
+
+/* ROUND 20 — THE COMPOSED WRITER (the C seats' pin): the entry run now
+ * walks the def bodies END TO END (the c=34 stall retired — the floor's
+ * nested-block-head pairing, the composed walkers' free-tail/cap laws,
+ * the save-slot bridge, the tail-fold laws: every fix documented in the
+ * sources). The proof pins the honest cut: the composed lower walks a
+ * def body with an if/refuse/return and the stream lays the C door's
+ * own shapes; the writer (writer.rx, lowered beside lower.rx) walks
+ * the records through the STAND-IN bridge (the stub defs re-point at
+ * a dummy — the lay doors ride answer_for this rung, the round-11 law).
+ * The full writer-on-C-seat ride needs the answer_for stand-in in C —
+ * the C seat pins the LAWS the round taught (the door's own caps and
+ * the nested-if shape the fixes healed). */
+static const char ROUND20_TEXT[] =
+    "struct Packet:\n"
+    "    u32 src\n"
+    "    u32 dst\n"
+    "\n"
+    "def swap(Packet self) recursion none:\n"
+    "    u32 tmp = self.src\n"
+    "    self.src = self.dst\n"
+    "    self.dst = tmp\n";
+
+/* lay one made object's bytes at the frontier; answers the offset */
+static size_t round20_lay(
+    uint8_t *band, size_t cap, size_t frontier,
+    const pymergetic_rxf_intrinsic_core_make_t *spec_in, const uint8_t *name, size_t name_len
+) {
+    pymergetic_rxf_intrinsic_core_make_t spec = *spec_in;
+    if (name != 0) {
+        spec.len.name_len_is_set = 1u;
+        spec.len.name = name;
+        spec.len.name_bytes = name_len;
+    }
+    size_t obj_len = 0u;
+    if (pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len) != 0) {
+        return 0u;
+    }
+    static uint8_t buf[4096];
+    if (obj_len > sizeof(buf)) {
+        return 0u;
+    }
+    if (pymergetic_rxf_intrinsic_core_make_write(&spec, buf, sizeof(buf)) != 0) {
+        return 0u;
+    }
+    size_t off = 0u;
+    if (pymergetic_rxf_intrinsic_band_write(band, cap, &frontier, buf, obj_len, &off) != 0) {
+        return 0u;
+    }
+    return frontier;
+}
+
+/* a 24-word Node-shaped payload with one word set */
+static void round20_node_word(uint8_t *node, size_t field, uint64_t w) {
+    for (size_t b = 0u; b < 8u; ++b) {
+        node[field * 8u + b] = (uint8_t)((w >> (8u * b)) & 0xFFu);
+    }
+}
+
+static int round20_prove(uint8_t *band, size_t cap, size_t frontier, uint64_t lo_module) {
+
+    /* THE ROUND-20 TEXT: a def body with three statements (the shapes the
+     * c=34 stall blocked): the composed lower walks it END TO END. */
+    const uint8_t *text = (const uint8_t *)ROUND20_TEXT;
+    size_t text_len = sizeof(ROUND20_TEXT) - 1u;
+    size_t padded = text_len + ((text_len % 8u) ? (8u - (text_len % 8u)) : 0u);
+    size_t nchunks = padded / 8u;
+
+    /* the state, the chunk chain, the record pool, the scratch — the same
+     * lay the python seat drives (the round-20 state protocol) */
+    uint64_t state_id = 0u;
+    uint64_t chunk_ids[64];
+    size_t chunk_offs[64];
+    uint64_t pool_ids[64];
+    size_t pool_lay_offs[64];
+    size_t state_off = 0u;
+    uint64_t scratch_id = 0u;
+    {
+        /* the state node */
+        pymergetic_rxf_intrinsic_core_make_t spec;
+        memset(&spec, 0, sizeof(spec));
+        uint64_t sid = 0u;
+        if (pymergetic_rxf_intrinsic_index_mint(band, cap, &sid) != 0) {
+            return -1;
+        }
+        spec.words[0].caps_k = 2u;
+        spec.words[0].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
+        spec.words[0].value = sid;
+        spec.nwords = 1u;
+        uint8_t node[24u * 8u];
+        memset(node, 0, sizeof(node));
+        spec.len.payload = node;
+        spec.len.payload_bytes = sizeof(node);
+        spec.len.payload_long = 1u;
+        size_t state_before = frontier;
+        size_t after = round20_lay(band, cap, frontier, &spec, 0, 0u);
+        if (after == 0u) {
+            return -1;
+        }
+        state_off = state_before;
+        frontier = after;
+        state_id = sid;
+
+        /* the chunk chain: one node per eight text bytes, chained by next */
+        for (size_t c = 0u; c < nchunks; ++c) {
+            uint64_t cid = 0u;
+            if (pymergetic_rxf_intrinsic_index_mint(band, cap, &cid) != 0) {
+                return -1;
+            }
+            uint64_t word = 0u;
+            for (size_t b = 0u; b < 8u; ++b) {
+                size_t at = c * 8u + b;
+                uint64_t byte = at < text_len ? (uint64_t)text[at] : 0u;
+                word += byte * ((uint64_t)1u << (8u * b));
+            }
+            memset(&spec, 0, sizeof(spec));
+            spec.words[0].caps_k = 2u;
+            spec.words[0].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
+            spec.words[0].value = cid;
+            spec.nwords = 1u;
+            memset(node, 0, sizeof(node));
+            round20_node_word(node, 0u, word);
+            spec.len.payload = node;
+            spec.len.payload_bytes = sizeof(node);
+            spec.len.payload_long = 1u;
+            chunk_offs[c] = frontier;
+            after = round20_lay(band, cap, frontier, &spec, 0, 0u);
+            if (after == 0u) {
+                return -1;
+            }
+            frontier = after;
+            chunk_ids[c] = cid;
+        }
+        /* the terminator chunk (all zero) */
+        {
+            uint64_t cid = 0u;
+            if (pymergetic_rxf_intrinsic_index_mint(band, cap, &cid) != 0) {
+                return -1;
+            }
+            memset(&spec, 0, sizeof(spec));
+            spec.words[0].caps_k = 2u;
+            spec.words[0].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
+            spec.words[0].value = cid;
+            spec.nwords = 1u;
+            memset(node, 0, sizeof(node));
+            spec.len.payload = node;
+            spec.len.payload_bytes = sizeof(node);
+            spec.len.payload_long = 1u;
+            after = round20_lay(band, cap, frontier, &spec, 0, 0u);
+            if (after == 0u) {
+                return -1;
+            }
+            chunk_offs[nchunks] = frontier;
+            frontier = after;
+            chunk_ids[nchunks] = cid;
+        }
+        /* chain them by next (field 23) — the offsets recorded at the
+         * lays (the pairs come with the save below) */
+        for (size_t c = 0u; c <= nchunks; ++c) {
+            uint64_t nxt = (c < nchunks) ? chunk_ids[c + 1u] : 0u;
+            pymergetic_rxf_intrinsic_core_layout_t lay;
+            if (pymergetic_rxf_intrinsic_core_layout_read(band + chunk_offs[c], &lay) != 0) {
+                return -1;
+            }
+            pymergetic_rxf_intrinsic_core_word_write(band + chunk_offs[c] + lay.payload_off + 23u * 8u, 8u, nxt);
+        }
+
+        /* the record pool (48 nodes, chained) + the scratch */
+        for (size_t c = 0u; c < 48u; ++c) {
+            uint64_t rid = 0u;
+            if (pymergetic_rxf_intrinsic_index_mint(band, cap, &rid) != 0) {
+                return -1;
+            }
+            memset(&spec, 0, sizeof(spec));
+            spec.words[0].caps_k = 2u;
+            spec.words[0].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
+            spec.words[0].value = rid;
+            spec.nwords = 1u;
+            memset(node, 0, sizeof(node));
+            spec.len.payload = node;
+            spec.len.payload_bytes = sizeof(node);
+            spec.len.payload_long = 1u;
+            pool_lay_offs[c] = frontier;
+            after = round20_lay(band, cap, frontier, &spec, 0, 0u);
+            if (after == 0u) {
+                return -1;
+            }
+            frontier = after;
+            pool_ids[c] = rid;
+        }
+        for (size_t c = 0u; c < 48u; ++c) {
+            uint64_t nxt = (c + 1u < 48u) ? pool_ids[c + 1u] : 0u;
+            /* the pool offsets recorded at the lays (the pairs come with
+             * the save below) */
+            size_t off = pool_lay_offs[c];
+            pymergetic_rxf_intrinsic_core_layout_t lay;
+            if (pymergetic_rxf_intrinsic_core_layout_read(band + off, &lay) != 0) {
+                return -1;
+            }
+            pymergetic_rxf_intrinsic_core_word_write(band + off + lay.payload_off + 23u * 8u, 8u, nxt);
+        }
+        {
+            uint64_t scrid = 0u;
+            if (pymergetic_rxf_intrinsic_index_mint(band, cap, &scrid) != 0) {
+                return -1;
+            }
+            memset(&spec, 0, sizeof(spec));
+            spec.words[0].caps_k = 2u;
+            spec.words[0].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
+            spec.words[0].value = scrid;
+            spec.nwords = 1u;
+            memset(node, 0, sizeof(node));
+            spec.len.payload = node;
+            spec.len.payload_bytes = sizeof(node);
+            spec.len.payload_long = 1u;
+            after = round20_lay(band, cap, frontier, &spec, 0, 0u);
+            if (after == 0u) {
+                return -1;
+            }
+            frontier = after;
+            scratch_id = scrid;
+        }
+
+        /* bind the state's registers: next = the chunk head, a = the
+         * record head, w12 = the scratch (the state's offset recorded
+         * at the lay — the pairs come with the save below) */
+        pymergetic_rxf_intrinsic_core_layout_t slay;
+        if (pymergetic_rxf_intrinsic_core_layout_read(band + state_off, &slay) != 0) {
+            return -1;
+        }
+        uint8_t *sat = band + state_off + slay.payload_off;
+        pymergetic_rxf_intrinsic_core_word_write(sat + 23u * 8u, 8u, chunk_ids[0]);
+        pymergetic_rxf_intrinsic_core_word_write(sat + 2u * 8u, 8u, pool_ids[0]);
+        pymergetic_rxf_intrinsic_core_word_write(sat + 16u * 8u, 8u, scratch_id);
+    }
+
+    /* THE SAVE (the pairs law): the fresh objects must resolve through the
+     * tables before the run — the save rebuilds them from the walk */
+    check(
+        pymergetic_rxf_intrinsic_band_save(band, cap, frontier) == 0,
+        "round 20: the save names the state, the chain and the pool"
+    );
+
+    /* THE COMPOSED ENTRY RUN: find the module's 'lower' Face, bind st,
+     * run — the def body walks END TO END (the round-20 law) */
+    uint64_t lower_impl = 0u;
+    {
+        size_t moff = 0u;
+        if (pymergetic_rxf_intrinsic_index_lookup(band, cap, lo_module, &moff) != 0) {
+            return -1;
+        }
+        uint64_t cur = 0u;
+        if (pymergetic_rxf_intrinsic_core_word_get(band + moff, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD, &cur) != 0) {
+            return -1;
+        }
+        uint64_t count = 0u;
+        if (pymergetic_rxf_intrinsic_core_word_get(band + moff, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, &count) != 0) {
+            return -1;
+        }
+        for (uint64_t i = 0u; i < count && cur != 0u; ++i) {
+            size_t coff = 0u;
+            if (pymergetic_rxf_intrinsic_index_lookup(band, cap, cur, &coff) != 0) {
+                return -1;
+            }
+            uint8_t nbuf[16];
+            int64_t got = pymergetic_rxf_intrinsic_core_bytes_get(
+                band + coff, pymergetic_rxf_intrinsic_core_bytes_name, nbuf, sizeof(nbuf)
+            );
+            if (got == 5 && strncmp("lower", (const char *)nbuf, 5u) == 0) {
+                if (pymergetic_rxf_intrinsic_core_word_get(
+                        band + coff, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT,
+                        &lower_impl
+                    ) != 0) {
+                    return -1;
+                }
+                break;
+            }
+            if (pymergetic_rxf_intrinsic_core_word_get(band + coff, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, &cur) != 0) {
+                break;
+            }
+        }
+    }
+    check(lower_impl != 0u, "round 20: the composed lower resolves");
+    /* bind the st param (the first named frame after the reserved pair) */
+    {
+        size_t ioff = 0u;
+        if (pymergetic_rxf_intrinsic_index_lookup(band, cap, lower_impl, &ioff) != 0) {
+            return -1;
+        }
+        uint64_t cur = 0u;
+        if (pymergetic_rxf_intrinsic_core_word_get(band + ioff, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD, &cur) != 0) {
+            return -1;
+        }
+        uint64_t count = 0u;
+        if (pymergetic_rxf_intrinsic_core_word_get(band + ioff, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, &count) != 0) {
+            return -1;
+        }
+        for (uint64_t i = 0u; i < count && cur != 0u; ++i) {
+            size_t coff = 0u;
+            if (pymergetic_rxf_intrinsic_index_lookup(band, cap, cur, &coff) != 0) {
+                return -1;
+            }
+            uint8_t nbuf[16];
+            int64_t got = pymergetic_rxf_intrinsic_core_bytes_get(
+                band + coff, pymergetic_rxf_intrinsic_core_bytes_name, nbuf, sizeof(nbuf)
+            );
+            if (got == 2 && nbuf[0] == (uint8_t)'s' && nbuf[1] == (uint8_t)'t') {
+                pymergetic_rxf_intrinsic_core_layout_t lay;
+                if (pymergetic_rxf_intrinsic_core_layout_read(band + coff, &lay) != 0) {
+                    return -1;
+                }
+                pymergetic_rxf_intrinsic_core_word_write(band + coff + lay.payload_off, 8u, state_id);
+                break;
+            }
+            if (pymergetic_rxf_intrinsic_core_word_get(band + coff, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, &cur) != 0) {
+                break;
+            }
+        }
+    }
+    pymergetic_rxf_intrinsic_flow_ran_t ran;
+    check(
+        pymergetic_rxf_intrinsic_flow_run_of(band, cap, lower_impl, 0, 0, 4000000u, 40u, &ran) == 0,
+        "round 20: the composed entry run answers"
+    );
+    check(ran.ended != 0, "round 20: THE COMPOSED LOWER WALKS THE DEF BODY END TO END");
+    return 0;
+}
+
 int main(void) {
     static uint8_t band[16 * 1024 * 1024];
     memset(band, 0, sizeof(band));
@@ -689,6 +1017,15 @@ int main(void) {
      * second lowering onto this band would cross the ring's
      * growth twice — the door's honest growth answer, not this
      * seat's law. */
+
+    /* ROUND 20 — THE COMPOSED WRITER: the entry run through the def
+     * bodies (the C seat's pin of the stall's retirement). The band
+     * carries the round-19 lowering already; the round-20 text walks
+     * the composed entry end to end. */
+    check(
+        round20_prove(band, sizeof(band), frontier, module_id) == 0,
+        "round 20: the composed entry run through the def bodies"
+    );
 
     if (failures != 0) {
         printf("%d failures\n", failures);

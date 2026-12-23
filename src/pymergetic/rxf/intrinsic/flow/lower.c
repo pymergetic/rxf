@@ -164,14 +164,22 @@ static void camel_lower(const char *src, char *out, size_t cap) {
 /* ROUND 19 — THE DEF-BODY GRAMMAR GROWS: the composed lower's
  * def-body pass walks ~1750 lines (round 18's was 827); the
  * door's own room doubles again so it can lower its own
- * successor (the same law round 18 applied: lines 200->1024). */
-#define LOWER_MAX_LINES 2048u
+ * successor (the same law round 18 applied: lines 200->1024).
+ * ROUND 20 — THE WRITER'S ROOM: the round-20 grammar (the
+ * tail-fold law, the slot bridge, the free-tail law) pushed
+ * the composed lower past 2048 lines; the cap doubles again
+ * (the same law: the door lowers its own successor). */
+#define LOWER_MAX_LINES 4096u
 #define LOWER_MAX_NAME 64u
 #define LOWER_MAX_PATH 192u
 /* ROUND 19 — the composed def-body pass grows the node budget
  * (the round-18 door's own text walked ~250; the statement
- * grammar's dispatch tree walks ~1100) */
-#define LOWER_MAX_NODES 2048u
+ * grammar's dispatch tree walks ~1100).
+ * ROUND 20 — THE WRITER'S ROOM: the round-20 grammar (the digit
+ * law, the tail-fold laws, the loop walkers) pushed the door's
+ * own text past 2048 nodes; the cap doubles again (the same
+ * law: the door lowers its own successor). */
+#define LOWER_MAX_NODES 4096u
 /* ROUND 19 — the composed state struct grew to 24 fields (the
  * def-body pass's registers); the tour's structs were 3-5. */
 #define LOWER_MAX_FIELDS 32u
@@ -260,10 +268,19 @@ typedef struct {
     uint16_t netoks;
 } parse_t;
 
+/* ROUND 20 — THE 64KB LINE LAW: the line cursor's at/len grew to
+ * size_t — the composed translator's own text crossed 64KB
+ * (66034 bytes) and every offset past 65535 wrapped in the
+ * uint16 fields; the docstring joiner read wrong bytes, the
+ * closers never matched, and the lowering refused SYNTAX. The
+ * door's own text is the first that crossed the bound (the
+ * tour stayed under it); the wrap was silent until round 20's
+ * grammar grew the file. indent stays uint16 (a line's
+ * leading spaces are far under the wrap). */
 typedef struct {
     uint16_t indent;
-    uint16_t at;
-    uint16_t len;
+    size_t at;
+    size_t len;
 } line_t;
 
 /* the line splitter: the text to lines (the '\r' stripped) */
@@ -287,8 +304,8 @@ static int lines_split(
         if (n >= max_lines) {
             return -1;
         }
-        out[n].at = (uint16_t)start;
-        out[n].len = (uint16_t)len;
+        out[n].at = start;
+        out[n].len = len;
         out[n].indent = 0u;
         ++n;
     }
@@ -1121,6 +1138,7 @@ static uint64_t parse_module(
         line_t *l = &lines[li];
         const uint8_t *line = text + l->at;
 
+
         size_t at = 0u;
         while (at < l->len && line[at] == (uint8_t)' ') {
             ++at;
@@ -1248,7 +1266,7 @@ static uint64_t parse_module(
                     ++lj;
                 }
                 if (!closed) {
-                    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
+return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
                 }
                 /* THE DOC LAW (the same owner walk the one-line doc
                  * follows): a docstring is a child of the node it
@@ -2557,18 +2575,38 @@ static uint64_t parse_module(
                 }
                 continue;
             }
-            if (m->kind == NODE_IF || m->kind == NODE_ELIF || m->kind == NODE_ELSE
-                || m->kind == NODE_WHILE) {
-                /* a sibling block head ends the block (the chain's
-                 * elif/else belongs to the same def, not the block) */
-                break;
-            }
             line_t *ml = &lines[m->line];
             size_t mi = 0u;
             while (mi < ml->len && text[ml->at + mi] == (uint8_t)' ') {
                 ++mi;
             }
             uint16_t m_indent = (uint16_t)(mi / 4u);
+            if (m->kind == NODE_IF || m->kind == NODE_ELIF || m->kind == NODE_ELSE
+                || m->kind == NODE_WHILE) {
+                /* ROUND 20 — THE NESTED BLOCK HEAD: a block head
+                 * at a DEEPER indent than this head is a NESTED
+                 * if/while of THIS arm's body (the round-19
+                 * break dropped it — the outer arm's body laid
+                 * EMPTY, the nested head then lowered as a
+                 * chain sibling, and the composed translator's
+                 * own close paths vanished: the c=34 stall of
+                 * language.md's round-19 cut, root-caused here).
+                 * A head at the SAME indent (the chain's elif/
+                 * else, a sibling loop) or shallower still ends
+                 * the block exactly as before. */
+                if (m_indent <= n_indent) {
+                    break; /* a sibling block head ends the block */
+                }
+                /* deeper: the nested head belongs to the body —
+                 * the range walk joins it; the inner block's own
+                 * range walk lays ITS body, block_emit's inner
+                 * walk runs it */
+                if (first == LOWER_NONE) {
+                    first = j;
+                }
+                last = (uint16_t)(j + 1u);
+                continue;
+            }
             if (m_indent <= n_indent) {
                 break; /* the block's body sits deeper only */
             }
@@ -4283,12 +4321,22 @@ static uint64_t block_emit(dbuild_t *db, uint16_t from, uint16_t to, uint16_t pa
                         if (cand->parent != parent) {
                             continue;
                         }
+                        /* ROUND 20 — THE CONTAINMENT LAW: the body check
+                         * comes FIRST. An elif/else inside THIS arm's body
+                         * belongs to a NESTED chain (round 19 paired it
+                         * here — the nested else's block emitted twice,
+                         * once per chain, and the outer's arm breaks
+                         * patched past the duplication: the scrambled
+                         * streams the composed translator's statement
+                         * walkers carried). A sibling elif/else sits at
+                         * k == body_end (the walk broke there), so the
+                         * reorder keeps the legitimate pairing. */
+                        if (body_end != LOWER_NONE && k < body_end) {
+                            continue; /* inside THIS arm's body */
+                        }
                         if (cand->kind == NODE_ELIF || cand->kind == NODE_ELSE) {
                             next_arm = k;
                             break;
-                        }
-                        if (body_end != LOWER_NONE && k < body_end) {
-                            continue; /* inside THIS arm's body */
                         }
                         break; /* any other statement ends the chain */
                     }

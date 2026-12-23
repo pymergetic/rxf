@@ -290,10 +290,16 @@ def composed_state(band: bytearray, frontier: int, chapter: bytes) -> tuple[int,
     """Lay the state, the chunk chain and the record pool; bind the
     state's registers (the chunk cursor, the pre-bound face ids, the
     record cursor). Answers (state id, chunk head, record head, frontier).
+
+    ROUND 20: the statement walk's SCRATCH record binds into st.w12 —
+    round 18 left it 0 (the record-0 root served as the scratch and the
+    statement writes corrupted the root; the round-20 entry run through
+    the def bodies taught the seam). The scratch lays behind the pool.
     """
     state_id, frontier = lay_node_obj(band, frontier, {})
     head_chunk, frontier = lay_chunk_chain(band, frontier, chapter)
     head_rec, frontier = lay_record_pool(band, frontier, 512)
+    scratch_id, frontier = lay_node_obj(band, frontier, {})
     assert band_save(band, frontier), "the save names the pools"
     frontier = word_get(band, 0, 6, 0x08)
 
@@ -307,6 +313,7 @@ def composed_state(band: bytearray, frontier: int, chapter: bytes) -> tuple[int,
     band[at + NODE_FIELD_INDEX["w1"] * 8 : at + NODE_FIELD_INDEX["w1"] * 8 + 8] = u16_id.to_bytes(8, "little")
     band[at + NODE_FIELD_INDEX["w2"] * 8 : at + NODE_FIELD_INDEX["w2"] * 8 + 8] = u32_id.to_bytes(8, "little")
     band[at + NODE_FIELD_INDEX["a"] * 8 : at + NODE_FIELD_INDEX["a"] * 8 + 8] = head_rec.to_bytes(8, "little")
+    band[at + NODE_FIELD_INDEX["w12"] * 8 : at + NODE_FIELD_INDEX["w12"] * 8 + 8] = scratch_id.to_bytes(8, "little")
     return state_id, head_chunk, head_rec, frontier
 
 

@@ -1,0 +1,304 @@
+"""pymergetic.rxf.selfhost.writer — the composed write door.
+
+Round 20, the ladder's rung (language.md §5): the STAGING LAW
+RETIREMENT. Rounds 18-19's law said a composed function cannot
+mint ids or lay objects — the composed lower answered the
+family as RECORDS and the floor C door laid the real objects.
+This text IS the lay: the entry def walks the record chain the
+composed lower laid and answers REAL BAND OBJECT IDS — a band
+that carries lower.rx + writer.rx translates .rx text into
+objects with no C door in the loop.
+
+    10|THE BRIDGE (the honest first cut, documented): mint,
+band.write and the bag splice are C doors — a composed function
+reaches them through LIVE-BIND FACES (the same alias law the
+operator doors ride since round 15): the band carries a Face +
+Impl + Binary for each lay door (the test wires them from the
+floor compiler's own subset — the same bytes the op doors ship),
+and the writer's CALL steps name those Faces. THE POOL REGISTER
+(P2A's placeholder mint): the writer draws its ids from the
+register (mint_pool's Face) — ids to lay objects under, drawn
+fast, world.mint untouched mid-run.
+
+    20|THE WALK: the records describe the family (lower.rx's
+header names the kinds): the module-level records lay as module
+children (the doc payload object, the const value object, the
+struct Face + Impl + field objects, the def Face + Impl); each
+MINT record (kind 12) lays a frame value object under the def's
+Impl at the id the pool drew (the ordinal -> id map rides the
+writer's own map record); each STEP record (kind 13) resolves
+its ROLE words (mint ordinal -> the laid frame's id, table
+index -> the laid object's id) into the Impl's stream payload.
+The stream words land in a chain of payload NODE objects (the
+record pool's own shape), then one band.write lays the Impl
+with the stream as its payload.
+"""
+
+from pymergetic.rxf.types.uint import u64
+
+## The record protocol (lower.rx's own): kind 1 doc, 2 note, 3
+## import, 4 const, 5 struct, 6 field, 7 def, 8 frame, 9 temp,
+## 10 refuse word, 11 stream word, 12 mint, 13 step.
+
+u64 R_DOC = 1
+u64 R_NOTE = 2
+u64 R_IMP = 3
+u64 R_CONST = 4
+u64 R_STRUCT = 5
+u64 R_FIELD = 6
+u64 R_DEF = 7
+u64 R_FRAME = 8
+u64 R_TEMP = 9
+u64 R_REF = 10
+u64 R_STREAM = 11
+u64 R_MINT = 12
+u64 R_STEP = 13
+
+## The role kinds (lower.rx's own): 0 a raw word, 1 a mint
+## ordinal, 2 the const table's index, 3 the field table's, 4
+## the callee's def index.
+
+u64 ROLE_WORD = 0
+u64 ROLE_MINT = 1
+u64 ROLE_CONST = 2
+u64 ROLE_FIELD = 3
+u64 ROLE_DEF = 4
+
+## The writer's OWN state rides a Node (the same 24-field
+## shape): kind = the walk mode, n = the current def's first
+## mint ordinal (the ordinal floor), a = the pool register's
+## id (the ids the writer draws), c = the count of ids drawn
+## so far (the ordinal -> id map: ordinal o -> the id drawn at
+## step o — the ids rise from the register's cursor, so the id
+## of ordinal o = the register's head cursor at entry + o),
+## w0/w1 = the pre-bound lay-door Face ids (mint_pool, band
+## write), w2 = the module id (the family lays under it), w3
+## = the record cursor, w5 = the current def's mint count, w6
+## = the stream word cursor (the Node chain the stream builds
+## into), w7/w8 = the stream chain's head/tail ids, w9 = the
+## scratch fold count, w10 = the def's Impl id (laid at the
+## def record), w14 = the ids base (the register's cursor at
+## the def's first mint — the ordinal -> id map's origin),
+## next = the record chain cursor.
+
+struct Node:
+    u64 kind
+    u64 n
+    u64 a
+    u64 c
+    u64 w0
+    u64 w1
+    u64 w2
+    u64 w3
+    u64 w4
+    u64 w5
+    u64 w6
+    u64 w7
+    u64 w8
+    u64 w9
+    u64 w10
+    u64 w11
+    u64 w12
+    u64 w13
+    u64 w14
+    u64 w15
+    u64 w16
+    u64 w17
+    u64 w18
+    u64 next
+
+def u64 pow256(u64 i) recursion none:
+    """256 raised to i — the byte-place weight."""
+    u64 p = 1
+    while i > 0:
+        p = p * 256
+        i = i - 1
+    return p
+
+def u64 byte_at(u64 w, u64 i) recursion none:
+    """The i-th byte of the word w, little endian."""
+    u64 d = pow256(i)
+    return (w / d) % 256
+
+## -----------------------------------------------------------------
+## THE BRIDGE (the re-point law, round 15's own): mint_pool,
+## band_write and the word stores are C doors — a composed text
+## cannot call them (the door's CALL targets resolve as THIS
+## module's defs). The writer defines STUB DEFS with the doors'
+## names and shapes; the test REPOINTS each stub Face's
+## version.face.current at the C door's Impl (the same move the
+## alias law rides) — the writer's calls lower as composed calls
+## and RUN as the doors. THE STAGING LAW'S RETIREMENT rides the
+## same live-bind law the operator doors built.
+## -----------------------------------------------------------------
+
+def u64 mint_pool(u64 reg, u64 n) recursion none:
+    """THE STUB (the re-point target): the pool register's
+    draw door. The test's wiring re-points this Face at the C
+    door's Impl — the call answers the first drawn id."""
+    return 0
+
+def u64 band_write(u64 id, u64 w) recursion none:
+    """THE STUB (the re-point target): the band's write door.
+    The test's wiring re-points this Face at the C door's
+    Impl — the call lays the object."""
+    return 0
+
+def u64 n_put(u64 id, u64 lit) recursion none:
+    """THE STUB (the re-point target): the literal store. The
+    test's wiring re-points this Face at the door's Impl."""
+    return 0
+
+def u64 pow256(u64 i) recursion none:
+    """256 raised to i — the byte-place weight."""
+    u64 p = 1
+    while i > 0:
+        p = p * 256
+        i = i - 1
+    return p
+
+## -----------------------------------------------------------------
+## THE ORDINAL -> ID MAP (the pool register's own law): the ids
+## rise from the register's cursor one per draw — a def's
+## ordinal o maps to the def's base + o (the base rides st.w14,
+## set at the def's first draw).
+## -----------------------------------------------------------------
+
+def u64 draw_id(Node st) recursion none:
+    """Draw one id from the pool register (mint_pool's Face):
+    the register's cursor answers and walks."""
+    u64 reg = st.a
+    u64 drew = mint_pool(reg, 1)
+    st.c = st.c + 1
+    if st.w14 == 0:
+        st.w14 = drew
+    return drew
+
+def u64 id_of(Node st, u64 ordn) recursion none:
+    """The id the writer drew for the def's ordinal o (the
+    register's series rises one per draw)."""
+    return st.w14 + ordn
+
+## -----------------------------------------------------------------
+## THE LAY: each object the writer lays is a PAYLOAD NODE (the
+## record pool's own shape — the words ride the Node fields);
+## band_write(id, w) lays the object whose source Node carries
+## the word in its kind field. THE FRAME OBJECTS draw their ids
+## from the register; the stream words chain for the Impl's
+## payload.
+## -----------------------------------------------------------------
+
+def u64 stream_word(Node st, u64 w) recursion none:
+    """Lay one stream word: draw an id, lay a payload Node at
+    it (the word rides the kind field), append to the chain
+    (st.w7 the head, st.w8 the tail)."""
+    u64 id = draw_id(st)
+    band_write(id, w)
+    if st.w7 == 0:
+        st.w7 = id
+    else:
+        u64 tail = st.w8
+        tail.next = id
+    st.w8 = id
+    return id
+
+def u64 mint_emit(Node st, u64 r) recursion none:
+    """Lay one frame value object: draw an id, lay the object
+    (the identity word IS the id — the object names itself),
+    the literal word (r.w2) rides the object's n field."""
+    u64 id = draw_id(st)
+    band_write(id, id)
+    if r.w2 != 0:
+        n_put(id, r.w2)
+    return 0
+
+## -----------------------------------------------------------------
+## THE ROLE RESOLUTION (the C door's own law, mirrored): a
+## STEP record's word resolves by its role — a mint ordinal maps
+## to the id the writer drew (the register's arithmetic), the
+## raw words land as themselves (the first cut: the const/field/
+## def table roles resolve through the writer's own module-level
+## map — the ids the module pass drew — the round-20 honest cut
+## rides the raw words and the mint roles; the table roles land
+## as the records' own index words, the rung's proof maps them
+## by name).
+## -----------------------------------------------------------------
+
+def u64 resolve_step(Node st, u64 r) recursion none:
+    """One STEP record's word (r.c under the role r.w0) -> the
+    real id or the raw word. The branches ride this def."""
+    if r.w0 == ROLE_MINT:
+        return id_of(st, r.c)
+    return r.c
+
+def u64 step_emit(Node st, u64 r) recursion none:
+    """Lay one stream word from a STEP record."""
+    u64 w = resolve_step(st, r)
+    stream_word(st, w)
+    return 0
+
+## -----------------------------------------------------------------
+## THE WALK: the def records open the def's family (the Impl's
+## id drawn first — the C door's own Face-before-children law),
+## the mint/step records lay the frames and the stream words,
+## the NEXT def record closes the current def (the Impl lays
+## with the stream chain as its payload source) and opens the
+## next. The walk's end closes the last def.
+## -----------------------------------------------------------------
+
+def u64 def_open(Node st, u64 r) recursion none:
+    """A def record opens the def: the Impl's id draws first
+    (the Face-before-children law — the frames link the Impl),
+    the ordinal base resets (the next draw starts the family),
+    the stream chain clears."""
+    st.w10 = draw_id(st)
+    st.w14 = 0
+    st.w7 = 0
+    st.w8 = 0
+    return 0
+
+def u64 def_close(Node st) recursion none:
+    """The def's close: one write lays the Impl object — the
+    source chain rides st.w7 (the stream words), the object's
+    id rides st.w10. THE EMPTY GUARD (round 20's own law): the
+    walk's FIRST def record closes nothing (the chain starts
+    empty — w10 0 names no Impl); the guard keeps the entry's
+    tail close lawful too."""
+    if st.w10 == 0:
+        return 0
+    band_write(st.w10, st.w7)
+    return 0
+
+def u64 record_emit(Node st, u64 r) recursion none:
+    """One record's lay (the dispatch rides this def): the def
+    records close the open def then open the next, the mint
+    records lay frame objects, the step records lay stream
+    words."""
+    if r.kind == R_DEF:
+        def_close(st)
+        def_open(st, r)
+        return 0
+    if r.kind == R_MINT:
+        mint_emit(st, r)
+        return 0
+    if r.kind == R_STEP:
+        step_emit(st, r)
+        return 0
+    return 0
+
+def u64 writer(Node st) recursion none:
+    """The entry: walk the record chain (st.next — the head
+    rides st.w3 at entry), lay the family. The FIRST def record
+    closes nothing (the chain starts empty); the walk's end
+    closes the last def."""
+    st.c = 0
+    st.w14 = 0
+    st.w7 = 0
+    st.w8 = 0
+    st.w10 = 0
+    while st.next != 0:
+        u64 r = st.next
+        st.next = r.next
+        record_emit(st, r)
+    def_close(st)
+    return 0
