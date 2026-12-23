@@ -196,10 +196,17 @@
     head.appendChild(sw);
     // THE WEIGHT BADGE: the dot is JUST the dot (the border item,
     // colored, clickable); the weight rides as its own badge like
-    // the reserve — same shape, the section's color
+    // the reserve — same shape, the section's color — and it opens
+    // the border object like the dot does (the pointer promises it)
     if (border) {
       var wb = el("span", "weight-badge", String(w));
-      wb.title = "band.border.weight " + w + " — the section's scale";
+      wb.title = "band.border.weight " + w + " — the section's scale (click for the border object)";
+      (function (b) {
+        wb.addEventListener("click", function () { select(b, null); });
+        wb.addEventListener("mouseenter", function (ev) { showTip(b, ev); });
+        wb.addEventListener("mousemove", function (ev) { moveTip(ev); });
+        wb.addEventListener("mouseleave", hideTip);
+      })(border);
       head.appendChild(wb);
     }
     head.appendChild(el("span", "name", s));
