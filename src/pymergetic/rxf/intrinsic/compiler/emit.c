@@ -49,6 +49,7 @@
 #include "pymergetic/rxf/intrinsic/compiler/__init__.h"
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 /* the SysV argument registers (the register numbers of the
  * r/m encoding: rdi=7, rsi=6, rdx=2, rcx=1, r8=8, r9=9) */
@@ -968,10 +969,22 @@ static int emit_stmt(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
 /* ------------------------------------------------------------------ */
 
 /* a wasm module is the payload: the PIC law by construction. The
- * envelope: one function (i64 params -> i64), one export "f", the
- * code with the locals group. The value stack carries the
+ * envelope: one function (i64 params -> i64), one export "f",
+ * one memory (round W2 — the byte shapes need linear memory),
+ * the code with the locals group. The value stack carries the
  * expressions (wasm's own law: the machine stack IS the value
- * stack); the statements walk in order. */
+ * stack); the statements walk in order.
+ *
+ * Round W2 — the memory section. The pointer doors (field_get's
+ * at[i] load, field_set's at[i] store) read and write LINEAR
+ * MEMORY: a pointer is a u64 (code.md — Binary) whose wasm
+ * meaning is an i32 offset, and at[i] lowers to
+ * i32.load8_u/i32.store8 at base+i. Every wasm value is a
+ * u64/i64 (the parser's law), so the byte loads/stores wrap:
+ * i32.wrap_i64 before the address arithmetic, i64.extend_i32_u
+ * after a load. The section lays one memory, min 1 page
+ * (65536 bytes — the doors need a handful; the honest minimum),
+ * no max: the runtime owns the growth. */
 
 typedef struct {
     uint8_t *code;
@@ -1003,17 +1016,51 @@ static void wleb(wasm_t *e, uint64_t v) {
     }
 }
 
-/* a section: id, size (patched after), content */
+/* a section: id, size (patched after), content. Round W2: the
+ * size placeholder takes up to 5 bytes — the module grew past one
+ * byte's reach when the memory section landed (the field doors'
+ * code bodies run ~160 bytes) — the patch writes the real LEB and
+ * shifts what follows. The reserve guards the worst case (the
+ * emitted payload stays under 8192 — emitted_t's cap). */
 static size_t wsection_open(wasm_t *e, uint8_t id) {
     wput(e, id);
-    /* the size: assume < 256 this round (round 5's functions are
-     * small) — one byte placeholder */
-    wput(e, 0u);
-    return e->len - 1u; /* where the size byte sits */
+    /* the size placeholder: 5 bytes — every section fits (the
+     * emitted buffer caps at 8192, a 2-byte LEB in truth, but the
+     * uniform 5 keeps the patch law simple) */
+    for (unsigned i = 0u; i < 5u; ++i) {
+        wput(e, 0u);
+    }
+    return e->len - 5u; /* where the size LEB starts */
+}
+
+/* patch a 5-byte LEB placeholder at `at`: encode the real size
+ * (e->len - at - 5: the content after the placeholder), shift
+ * the content back over the unused placeholder bytes */
+static void wpatch_leb(wasm_t *e, size_t at) {
+    size_t size = e->len - at - 5u;
+    uint8_t leb[5];
+    unsigned leb_len = 0u;
+    uint64_t v = (uint64_t)size;
+    for (;;) {
+        uint8_t b = (uint8_t)(v & 0x7Fu);
+        v >>= 7;
+        if (v != 0u) {
+            b |= 0x80u;
+        }
+        leb[leb_len++] = b;
+        if (v == 0u) {
+            break;
+        }
+    }
+    memmove(e->code + at + leb_len, e->code + at + 5u, e->len - (at + 5u));
+    e->len -= 5u - leb_len;
+    for (unsigned i = 0u; i < leb_len; ++i) {
+        e->code[at + i] = leb[i];
+    }
 }
 
 static void wsection_close(wasm_t *e, size_t size_at) {
-    e->code[size_at] = (uint8_t)(e->len - size_at - 1u);
+    wpatch_leb(e, size_at);
 }
 
 /* the i64 constants */
@@ -1094,10 +1141,26 @@ static int emit_wasm_node(wasm_t *e, const pymergetic_rxf_intrinsic_compiler_fun
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NE:
         wput(e, 0x52u); /* i64.ne */
         return 0;
-    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_AND:
-        wput(e, 0x51u); /* i64.eq of eq? no — round 5: both sides are
-                          0/1 comparisons: i64.and = 0x71 */
-        wput(e, 0x71u);
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_INDEX_PARAM:
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_INDEX_LOCAL:
+        /* at[i] (round W2): the walker already pushed the index
+         * child's i64; the node wraps it, loads the base's u64,
+         * wraps that too, adds (i32: the wasm address law), then
+         * loads the byte and extends it back to the u64 the
+         * tree's consumers expect.
+         *   [.., index_i64] -> wrap -> [.., index_i32]
+         *   -> local.get base, wrap -> [.., index_i32, base_i32]
+         *   -> i32.add -> [.., offset] -> i32.load8_u -> [.., byte]
+         *   -> i64.extend_i32_u -> [.., byte_u64] */
+        wput(e, 0xA7u); /* i32.wrap_i64 — the index */
+        wput(e, 0x20u); /* local.get — the base */
+        wleb(e, wlocal(fn, n->param));
+        wput(e, 0xA7u); /* i32.wrap_i64 — the base */
+        wput(e, 0x6Au); /* i32.add — the offset = base + index */
+        wput(e, 0x2Du); /* i32.load8_u */
+        wput(e, 0x00u); /* alignment: 2^0 (a byte) */
+        wput(e, 0x00u); /* static offset: 0 — the address is dynamic */
+        wput(e, 0xADu); /* i64.extend_i32_u — the byte zero-extends */
         return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_OR:
         wput(e, 0x72u); /* i64.or */
@@ -1281,8 +1344,41 @@ static int emit_wasm_stmt(wasm_t *e, const pymergetic_rxf_intrinsic_compiler_fun
         wput(e, 0x0Bu); /* end if */
         return 0;
     }
-    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_STORE:
-        return -1; /* linear memory loads/stores: the next round */
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_STORE: {
+        /* at[i] = v (round W2): the memory store. The wasm law:
+         * i32.store8 pops the ADDRESS (deeper) then the VALUE —
+         * the address rides the stack first. The base's u64 and
+         * the index's u64 both wrap to i32, add, then the value
+         * expr evaluates and wraps. */
+        /* the address: base + index, both i32 */
+        wput(e, 0x20u); /* local.get — the base */
+        wleb(e, wlocal(fn, st->base_local));
+        wput(e, 0xA7u); /* i32.wrap_i64 — the base */
+        if (st->expr != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+            if (emit_wasm_expr(e, fn, st->expr) != 0) {
+                return -1;
+            }
+            wwiden(e, fn, st->expr);
+        } else {
+            wi64_const(e, 0u);
+        }
+        wput(e, 0xA7u); /* i32.wrap_i64 — the index */
+        wput(e, 0x6Au); /* i32.add — the offset = base + index */
+        /* the value: the expr, wrapped */
+        if (st->expr2 != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
+            if (emit_wasm_expr(e, fn, st->expr2) != 0) {
+                return -1;
+            }
+            wwiden(e, fn, st->expr2);
+        } else {
+            wi64_const(e, 0u);
+        }
+        wput(e, 0xA7u); /* i32.wrap_i64 — the value's low byte */
+        wput(e, 0x3Au); /* i32.store8 */
+        wput(e, 0x00u); /* alignment: 2^0 (a byte) */
+        wput(e, 0x00u); /* static offset: 0 */
+        return 0;
+    }
     default:
         return -1;
     }
@@ -1357,13 +1453,32 @@ static int pymergetic_rxf_intrinsic_compiler_emit_wasm(
         wleb(&e, 0u);  /* type 0 */
         wsection_close(&e, at);
     }
-    /* the export section: "f" */
+    /* the memory section (round W2): one memory, min 1 page —
+     * the doors need a handful of bytes; the honest minimum.
+     * No max: the runtime owns the growth. The section sits
+     * between function and export (the module law's order). */
+    {
+        size_t at = wsection_open(&e, 0x05u);
+        wleb(&e, 1u);   /* one memory */
+        wput(&e, 0x00u); /* the limits flag: min only */
+        wleb(&e, 1u);   /* min: 1 page (65536 bytes) */
+        wsection_close(&e, at);
+    }
+    /* the export section: "f" and the memory (round W2: the seat
+     * seeds and reads the linear memory through the export —
+     * the aarch64 twin's data page pattern) */
     {
         size_t at = wsection_open(&e, 0x07u);
-        wleb(&e, 1u);                     /* one export */
+        wleb(&e, 2u);                     /* two exports */
         wput(&e, 0x01u);                   /* the name length */
         wput(&e, (uint8_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_WASM_NAME);
         wput(&e, 0x00u);                   /* kind: function */
+        wleb(&e, 0u);                      /* index 0 */
+        wput(&e, 0x03u);                   /* the name length: "mem" */
+        wput(&e, 'm');
+        wput(&e, 'e');
+        wput(&e, 'm');
+        wput(&e, 0x02u);                   /* kind: memory */
         wleb(&e, 0u);                      /* index 0 */
         wsection_close(&e, at);
     }
@@ -1372,11 +1487,13 @@ static int pymergetic_rxf_intrinsic_compiler_emit_wasm(
         size_t at = wsection_open(&e, 0x0Au);
         wleb(&e, 1u);   /* one body */
         /* the body: locals group (the user locals after the
-         * params), the statements, the implicit return 0 */
-        /* measure the body first? round 5 keeps it simple: the
-         * body size placeholder (one byte — small functions) */
+         * params), the statements, the implicit return 0. The
+         * body size placeholder takes the 5-byte LEB law (the
+         * W2 shapes run past 127 — wpatch_leb writes it after) */
         size_t body_at = e.len;
-        wput(&e, 0u);
+        for (unsigned i = 0u; i < 5u; ++i) {
+            wput(&e, 0u);
+        }
         /* the locals: one group of nlocals i64 when any */
         if (fn->nlocals != 0u) {
             wleb(&e, 1u);
@@ -1421,7 +1538,7 @@ static int pymergetic_rxf_intrinsic_compiler_emit_wasm(
             wput(&e, 0x0Bu); /* end */
         }
         /* patch the body size */
-        e.code[body_at] = (uint8_t)(e.len - body_at - 1u);
+        wpatch_leb(&e, body_at);
         wsection_close(&e, at);
     }
     if (e.err != 0) {

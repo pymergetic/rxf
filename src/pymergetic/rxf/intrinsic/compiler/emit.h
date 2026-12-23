@@ -42,11 +42,14 @@ extern "C" {
  * function IS the entry — the seat's wasm runtime resolves
  * the export, not a word in the payload).
  *
- * Round 5 carries the module envelope: type (i64 x params ->
- * i64), function, export "f", code — the door-body shapes of
- * round 2 (locals, while/if over the comparisons, the byte
- * loads/stores through linear memory need the memory section —
- * a later round). The node runtime executes the proof. */
+ * Round 5 carried the module envelope: type (i64 x params ->
+ * i64), function, export "f", code. Round W2 grew the memory
+ * section (one memory, min 1 page — the honest minimum) and
+ * the byte shapes: the pointer doors' at[i] lowers to
+ * i32.load8_u/i32.store8 on linear memory (a pointer is a u64
+ * whose wasm meaning is an i32 offset), the memory rides the
+ * export "mem" so the seat seeds and reads it. The node runtime
+ * executes the proof. */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_WASM_NAME 'f'
 
 

@@ -25,7 +25,12 @@ Impl with the alias pairs and the binary pair, Binary — the call
 resolves THROUGH THE BAND), round 5 the **wasm32 cross-emit**:
 the door bodies compile to real WASM modules (locals, while,
 if/else, the comparisons — the PIC law by construction) and node
-executes them. The seed band lands too: 486 objects from the
+executes them. Round W2 grew the module its **memory section**:
+one memory, min 1 page, the pointer doors' `at[i]` lowers to
+`i32.load8_u`/`i32.store8` on linear memory (a pointer's wasm
+meaning is an i32 offset), and all 16 operator doors — the
+field doors included — emit and execute on wasm32 like they do
+on x86_64 and aarch64. The seed band lands too: 486 objects from the
 docs' tree (the round-17 op cluster's module and 16 door Faces
 with their Impls, Sources, Headers and three binaries per arch
 join the 370 of round S2, and round S3 anchors stdlib, driver, os
