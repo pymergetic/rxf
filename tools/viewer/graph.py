@@ -117,7 +117,10 @@ GATE_EXT = 0x80
 MAGIC = 0x216A6230667872  # `rxf0bj!\0`, little endian (magic.md)
 
 # the labeled family words: (family, field) for every word bit of
-# caps 2..7, keyed (caps_k, bit) — the names of the bit map
+# caps 2..8, keyed (caps_k, bit) — the names of the bit map. The
+# convention: the GROUP stays implicit (band's families spell
+# ('border', 'weight') for band.border.weight); the docs' pages
+# carry the full group.family.field names (bit-map.md)
 WORD_BITS: dict[tuple[int, int], tuple[str, str]] = {
     (2, CAPS2_IDENTITY_ME): ("identity", "me"),
     (2, CAPS2_IDENTITY_PREV): ("identity", "prev"),
@@ -168,7 +171,8 @@ WORD_BITS: dict[tuple[int, int], tuple[str, str]] = {
     (7, CAPS7_EDITION_BIND): ("code", "edition.bind"),
     # caps 8 (round P2A — the extension chain's first free bits,
     # named by dafc8a9 and this round): the index ranges, the tier
-    # mark, and the placeholder's owner word
+    # mark, and the placeholder's owner word — the groups stay
+    # implicit (alloc's range, tier's code, alloc's placeholder)
     (8, CAPS8_INDEX_RANGE_LOW): ("index", "range.low"),
     (8, CAPS8_INDEX_RANGE_HIGH): ("index", "range.high"),
     (8, CAPS8_TIER_CODE_WORD): ("tier", "code.word"),

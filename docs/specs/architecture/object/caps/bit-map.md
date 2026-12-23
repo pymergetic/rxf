@@ -53,7 +53,7 @@ Every bit of caps 1 to 5 and what it adds. A word is 8 bytes; *prefix*,
 | 6 | 4 | <span class="caps-tag fam--world">band.world.mint</span> | a word | words |
 | 6 | 5 | <span class="caps-tag fam--world">band.world.density</span> | a word | words |
 | 6 | 6 | <span class="caps-tag fam--world">band.world.end</span> | a word | words |
-| 6 | 7 | <span class="caps-tag fam--magic">magic.value</span> | a word | words |
+| 6 | 7 | <span class="caps-tag fam--magic">band.magic.value</span> | a word | words |
 | 7 | 0 | <span class="caps-tag fam--source">code.source.text</span> | a word | words |
 | 7 | 1 | <span class="caps-tag fam--include">code.include.count</span> | a word; that many header ids follow the last word | words |
 | 7 | 2 | <span class="caps-tag fam--binary">code.binary.count</span> | a word; that many arch+binary pairs follow the last word | words |

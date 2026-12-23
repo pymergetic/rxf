@@ -32,6 +32,8 @@
   --caps-fam-access: #ef4444;
   --caps-fam-magic: #84cc16;
   --caps-fam-trash: #78716c;
+  --caps-fam-tier: #65a30d;
+  --caps-fam-placeholder: #fb7185;
 
   --ink: #1e293b;
   --ink-2: #475569;
@@ -625,6 +627,8 @@ html, body {
 .dgate-w.fam-inherit { color: #d946ef; border-color: rgba(217,70,239,.4); }
 .dgate-w.fam-hold { color: #38bdf8; border-color: rgba(56,189,248,.4); }
 .dgate-w.fam-access { color: #ef4444; border-color: rgba(239,68,68,.4); }
+.dgate-w.fam-tier { color: #65a30d; border-color: rgba(101,163,13,.4); }
+.dgate-w.fam-placeholder { color: #fb7185; border-color: rgba(251,113,133,.4); }
 
 /* ---- the border chip: the section's own opener, not a tile -------- */
 

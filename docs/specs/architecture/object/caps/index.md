@@ -14,8 +14,8 @@ bits inside them switch:
 - {doc}`acl` — caps byte 3, group `access` (`access.control.list`), behind tree —
   one reading is the {doc}`../addressing/credit` list seat (attribution)
 - {doc}`inherit` — caps byte 3 bits 6–7 (`inherit.bases.count`, `inherit.reverse.count`)
-- {doc}`magic` — caps byte 6 (first extension), beside `band`
-  (border, world)
+- {doc}`magic` — caps byte 6 (first extension), the third family of
+  `band` (beside border and world)
 - {doc}`version` — caps byte 4 (`version.face.*`, `version.impl.*`)
 - {doc}`hold` — caps byte 4 bits 6–7 (`hold.inst.head`, `hold.inst.count`)
 - {doc}`ring` — caps byte 5 bits 0–1 (`ring.inst.prev`, `next`); bits 2–7
@@ -37,8 +37,9 @@ then `hold.inst.head` and `hold.inst.count`. Caps byte 5 holds
 extension needed — and, once the language lands, the `layout`
 family (`layout.width`, `layout.field.count` on a type Impl;
 `layout.offset`, `layout.ref.face`, `layout.ref.impl`, `layout.marker` on a
-field object). The first extension byte switches caps 6 (`band`,
-`magic`) and caps 7, the group `code`: `code.source.text`,
+field object). The first extension byte switches caps 6 (the group
+`band`: `border`, `world`, `magic`) and caps 7, the group `code`:
+`code.source.text`,
 `code.include.count` and `code.binary.count` on a function Impl,
 `code.alias.count` on an intrinsic Impl, and on the members
 `code.binary.arch`, `code.binary.entry`, `code.use.count` — the run

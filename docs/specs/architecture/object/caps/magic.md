@@ -18,7 +18,7 @@
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c6">caps 6</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__group caps-lane__group--band caps-lane__group--span7">
+      <div class="caps-lane__group caps-lane__group--band caps-lane__group--focus caps-lane__group--span8">
         <div class="caps-lane__group-name">band</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--border caps-lane__fam--span2">
@@ -38,12 +38,12 @@
             <div class="caps-lane__field">end</div>
           </div>
         </div>
+        <div class="caps-lane__fam caps-lane__fam--magic caps-lane__fam--focus caps-lane__fam--span1">
+          <div class="caps-lane__fam-name">magic</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">value</div>
+          </div>
         </div>
-      </div>
-      <div class="caps-lane__fam caps-lane__fam--magic caps-lane__fam--focus caps-lane__fam--span1">
-        <div class="caps-lane__fam-name">magic</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">value</div>
         </div>
       </div>
     </div>
@@ -51,11 +51,12 @@
 </div>
 ```
 
-Bit 7 of caps byte 6 (first extension), beside `band` (border +
-world). Its own family: usual on the root, reusable on other objects later.
+Bit 7 of caps byte 6 (first extension), the third family of `band`
+(beside `border` and `world`). Its own family: usual on the root,
+reusable on other objects later.
 
 ```
-bit 7   value    word: the stamp
+bit 7   band.magic.value    word: the stamp
 ```
 
 `magic` is a stamp. The root carries it, and opening a band checks it: a band
@@ -75,7 +76,7 @@ whose root does not show the stamp is not a valid band. The stamp is the word
       <span class="caps-bytes__cell"><b>21</b><i>!</i></span>
       <span class="caps-bytes__cell"><b>00</b></span>
     </div>
-    <div class="caps-bytes__cap">magic.value of the root, 8 bytes</div>
+    <div class="caps-bytes__cap">band.magic.value of the root, 8 bytes</div>
   </div>
 </div>
 ```
@@ -143,6 +144,6 @@ An object with type.face and the stamp (caps 6 via the first extension):
 
 1. Gate `85`: bit 2 and bit 7 name caps 1 and an extension.
 2. Ext 1 `04` is bit 2: caps 6 exists.
-3. Caps 6 `80` is bit 7: `magic.value`.
+3. Caps 6 `80` is bit 7: `band.magic.value`.
 4. The prefix is 5 bytes (gate, caps 1, ext, caps 6, type), padded to 8, so
    the stamp sits at 8. The object is 16 bytes.

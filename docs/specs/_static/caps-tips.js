@@ -387,9 +387,9 @@
       },
     },
     band: {
-      gives: "Band shell group on caps 6: border + world (band.*).",
-      use: "Section the band and name this world. Magic stays its own family.",
-      who: "Root (both ends); other borders (border only).",
+      gives: "Band shell group on caps 6: border + world + magic (band.*).",
+      use: "Section the band, name this world, stamp the image.",
+      who: "Root (all three families); other borders (border only).",
     },
     magic: {
       gives: "A stamp word (caps 6 today; reusable elsewhere).",
@@ -397,7 +397,7 @@
       who: "Usually the root; may stamp other objects later.",
       fields: {
         value: {
-          gives: "magic.value — the stamp word.",
+          gives: "band.magic.value — the stamp word.",
           use: "Compare against the expected magic when opening a band.",
           who: "Usually the root.",
         },
@@ -479,6 +479,30 @@
         },
       },
     },
+    tier: {
+      gives: "tier — caps 8 bit 2: the promotion driver's mark.",
+      use: "A composed Impl declares its tier: 0 stream, 1 native, 2 auto.",
+      who: "Composed Impls (the tier round names their reader).",
+      fields: {
+        word: {
+          gives: "tier.code.word — the tier mark.",
+          use: "0 stream, 1 native, 2 auto — the promotion driver's mark.",
+          who: "Composed Impls.",
+        },
+      },
+    },
+    placeholder: {
+      gives: "alloc.placeholder — caps 8 bit 3: a reserved id's owner (P2A).",
+      use: "The word names the CPU register that owns this placeholder — the pool mint's series.",
+      who: "The placeholder mint's series members (id-index.md — The placeholder mint).",
+      fields: {
+        owner: {
+          gives: "alloc.placeholder.owner — the id of the CPU register that owns this placeholder.",
+          use: "Resolve the register a placeholder belongs to; take consumes the id and drops the word.",
+          who: "Placeholders (the pool mint's series).",
+        },
+      },
+    },
   };
 
   /** @type {Record<string, Tip>} */
@@ -520,7 +544,7 @@
     },
     ext: {
       gives: "An extension byte follows the caps.",
-      use: "Switch caps 6–10: band (border, world), magic, and the code group on caps 7 — source, include, binary, alias, use.",
+      use: "Switch caps 6–10: the band group on caps 6 (border, world, magic), and the code group on caps 7 — source, include, binary, alias, use.",
       who: "Root, borders and intrinsic Impls; everyday objects skip it.",
     },
   };
@@ -623,7 +647,7 @@
       return null;
     }
     for (const c of node.classList) {
-      const m = /(?:^|--)((?:type|size|payload|trash|identity|face|impl|acl|control|bag|item|link|magic|index|alloc|border|world|band|tree|body|header|bases|reverse|inherit|hold|ring|inst|code|source|include|binary|arch|entry|alias|use|edition))$/.exec(
+      const m = /(?:^|--)((?:type|size|payload|trash|identity|face|impl|acl|control|bag|item|link|magic|index|alloc|border|world|band|tree|body|header|bases|reverse|inherit|hold|ring|inst|code|source|include|binary|arch|entry|alias|use|edition|tier|placeholder))$/.exec(
         c,
       );
       if (m) {
@@ -637,8 +661,8 @@
   const famTitle = (fam, field) => {
     const treeEnds = fam === "bag" || fam === "item" || fam === "link";
     const bodyEnds = fam === "payload" || fam === "trash";
-    const allocEnds = fam === "identity" || fam === "index";
-    const bandEnds = fam === "border" || fam === "world";
+    const allocEnds = fam === "identity" || fam === "index" || fam === "placeholder";
+    const bandEnds = fam === "border" || fam === "world" || fam === "magic";
     const versionEnds = fam === "face" || fam === "impl";
     const accessEnds = fam === "control";
     const inheritEnds = fam === "bases" || fam === "reverse";
@@ -660,6 +684,12 @@
     }
     if (allocEnds) {
       return `alloc.${fam}`;
+    }
+    if (fam === "tier" && field) {
+      return `tier.code.${field}`;  // the tier group's code family: tier.code.word
+    }
+    if (fam === "tier") {
+      return "tier.code";
     }
     if (bandEnds && field) {
       return `band.${fam}.${field}`;

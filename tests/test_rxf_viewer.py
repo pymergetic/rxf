@@ -99,9 +99,10 @@ def test_the_paths_resolve_against_the_find_face(band_path: Path) -> None:
 
 def test_the_caps_decode_to_labeled_family_words(band_path: Path) -> None:
     """The caps bits decode to the labeled family words of the bit
-    map (types/object.h): the root carries world.* + magic.value,
-    the Binary carries code.binary.arch, the Face carries
-    version.face.current."""
+    map (types/object.h): the root carries world.* + magic.value
+    (band.magic.value — the docs' full name; the decode spells
+    (family, field), the group implicit), the Binary carries
+    code.binary.arch, the Face carries version.face.current."""
     band = BandFile(band_path)
     graph = band.graph()
     by_kind = {o["kind"]: o for o in graph["objects"]}
@@ -245,7 +246,8 @@ def test_every_endpoint_the_page_calls_exists_in_serve() -> None:
 def test_the_palette_law_holds() -> None:
     """The color law: the page css copies the canonical family
     palette of docs/specs/_static/caps.css and names the source in a
-    comment; the section weights follow seed.md."""
+    comment; the caps-8 families (tier, placeholder — round D4) ride
+    the same law; the section weights follow seed.md."""
     css = (STATIC / "viewer.css").read_text()
     assert "docs/specs/_static/caps.css" in css
     for var, hexv in (
@@ -263,6 +265,8 @@ def test_the_palette_law_holds() -> None:
         ("--caps-fam-bag", "#a855f7"),
         ("--caps-fam-inherit", "#d946ef"),
         ("--caps-fam-layout", "#475569"),
+        ("--caps-fam-tier", "#65a30d"),
+        ("--caps-fam-placeholder", "#fb7185"),
     ):
         assert f"{var}: {hexv}" in css, f"{var} — the canonical palette"
     # the section weights (seed.md — The band of the seed; the
@@ -313,6 +317,76 @@ def test_the_palette_law_holds() -> None:
     assert section_of_weight(100) == "state"  # of(100) = 144, the C seat's answer
     assert section_of_weight(81) == "state"
     assert section_of_weight(1) == "temp"
+
+
+def test_the_caps_families_render_whole() -> None:
+    """Round D4 — THE CAPS FAMILIES RENDER WHOLE: the naming law and
+    the box law, grep-pinned on every seat that spells the names.
+
+    - THE NAMING LAW (magic): the stamp is 3-part — band.magic.value,
+      magic joins border and world as a band family. The docs' pages
+      carry the full name; the decode seats (graph.py, viewer.js,
+      caps-tips.js) spell (family, field), the group implicit — the
+      convention border/world already set.
+    - THE BOX LAW (tier, placeholder): every family box on a lane
+      has its colour — the tier lane class rides the selector row,
+      the placeholder family carries its own palette hue; the caps-8
+      boxes spell their names the way the index box does (a group box
+      wraps its families: tier → code → word, alloc → placeholder →
+      owner).
+    """
+    specs = ROOT / "docs" / "specs"
+    # the naming law: the docs spell the full 3-part name, the
+    # 2-part spelling is gone from every page that names the stamp
+    bit_map = (specs / "architecture" / "object" / "caps" / "bit-map.md").read_text()
+    assert "band.magic.value" in bit_map
+    assert "magic.value" not in bit_map.replace("band.magic.value", ""), (
+        "bit-map.md: the stamp never rides its 2-part spelling"
+    )
+    for rel in (
+        "architecture/object/caps/groups.md",
+        "architecture/object/caps/magic.md",
+        "architecture/object/addressing/id-index.md",
+    ):
+        text = (specs / rel).read_text()
+        assert "band.magic.value" in text, f"{rel}: the stamp is 3-part"
+        assert "standalone" not in text, f"{rel}: magic is a band family, never standalone"
+    # the caps index page names the family inside band's prose
+    caps_index = (specs / "architecture" / "object" / "caps" / "index.md").read_text()
+    assert "the third family of" in caps_index
+    assert "standalone" not in caps_index
+    # the decode seats: the (family, field) convention, the group
+    # implicit — and caps 8 named on the page's static copy (P2A
+    # never shipped it: tier and placeholder rendered unnamed)
+    js = (STATIC / "viewer.js").read_text()
+    assert '"7":"magic.value"' in js  # family.field, the group implicit
+    assert '"8":{"0":"index.range.low","1":"index.range.high","2":"tier.code.word","3":"placeholder.owner"}' in js
+    assert "placeholder" in js.split("var FAMS")[1].split("]")[0]
+    assert "tier" in js.split("var FAMS")[1].split("]")[0]
+    # the tips: the hover names the full path
+    tips = (specs / "_static" / "caps-tips.js").read_text()
+    assert "band.magic.value — the stamp word" in tips
+    assert "alloc.placeholder.owner —" in tips
+    assert "tier.code.word — the tier mark" in tips
+    # the box law: the tier lane class rides the selector row, the
+    # placeholder family carries its own colour and selector row
+    css = (specs / "_static" / "caps.css").read_text()
+    assert ".caps-lane__fam--tier, .caps-shape__tag--tier, .fam--tier" in css
+    assert "--caps-fam-placeholder: #fb7185" in css
+    assert ".caps-lane__fam--placeholder, .caps-shape__tag--placeholder, .fam--placeholder" in css
+    # the caps-8 lane boxes: a group box wraps each family, the index
+    # box's own shape (tier → code → word, alloc → placeholder → owner)
+    groups_md = (specs / "architecture" / "object" / "caps" / "groups.md").read_text()
+    assert "caps-lane__group--tier" in groups_md
+    assert "caps-lane__group--alloc caps-lane__group--span1" in groups_md
+    assert ">placeholder</div>" in groups_md
+    # the caps-6 lane: magic's box sits INSIDE the band group box (the
+    # whole row between the band group and the next lane's label)
+    band_row = groups_md[
+        groups_md.index("caps-lane__group--band caps-lane__group--span8"):
+        groups_md.index('caps-lane__label--c7">caps 7')
+    ]
+    assert "caps-lane__fam--magic" in band_row, "magic rides inside the band box"
 
 
 def test_the_sample_builder_names_the_serve_command() -> None:

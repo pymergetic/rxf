@@ -47,6 +47,10 @@
   --caps-fam-alias: #b45309;
   --caps-fam-edition: #0f766e;
   --caps-fam-tier: #65a30d;
+  /* placeholder (D4): rose-400 — the palette's unused rose branch, its
+     own tone beside acl's red-500 and current's pink-400; the placeholder
+     is the soft promise of a real object, lighter than the reds */
+  --caps-fam-placeholder: #fb7185;
 
   --caps-id-a: #4f46e5;
   --caps-id-b: #ea580c;
@@ -208,6 +212,7 @@
 .caps-lane__group--ring { --grp: var(--caps-fam-ring); }
 .caps-lane__group--type { --grp: var(--caps-fam-type); }
 .caps-lane__group--layout { --grp: var(--caps-fam-layout); }
+.caps-lane__group--tier { --grp: var(--caps-fam-tier); }
 .caps-lane__group--code { --grp: var(--caps-fam-code); color: var(--grp); }
 .caps-lane__group--face { --grp: var(--caps-fam-hub); color: var(--grp); }
 .caps-lane__group--impl { --grp: var(--caps-fam-rev); color: var(--grp); }
@@ -238,11 +243,14 @@
 .caps-lane__group--header > .caps-lane__group-ends {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.caps-lane__group--alloc > .caps-lane__group-ends {
+/* the caps-2 alloc group spans all eight bits; the caps-8 alloc group
+   (D4: the placeholder family's box) spans one and rides the default
+   single-column ends grid */
+.caps-lane__group--alloc.caps-lane__group--span8 > .caps-lane__group-ends {
   grid-template-columns: repeat(8, minmax(0, 1fr));
 }
 .caps-lane__group--band > .caps-lane__group-ends {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
 }
 .caps-lane__group--version > .caps-lane__group-ends {
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -1360,7 +1368,8 @@ body[data-theme="dark"] .caps-tip {
 .caps-lane__fam--use, .caps-shape__tag--use, .fam--use { --fam: var(--caps-fam-use); }
 .caps-lane__fam--alias, .caps-shape__tag--alias, .fam--alias { --fam: var(--caps-fam-alias); }
 .caps-lane__fam--edition, .caps-shape__tag--edition, .fam--edition { --fam: var(--caps-fam-edition); }
-.caps-shape__tag--tier, .fam--tier { --fam: var(--caps-fam-tier); }
+.caps-lane__fam--tier, .caps-shape__tag--tier, .fam--tier { --fam: var(--caps-fam-tier); }
+.caps-lane__fam--placeholder, .caps-shape__tag--placeholder, .fam--placeholder { --fam: var(--caps-fam-placeholder); }
 .caps-lane__group--ring .caps-lane__fam--inst { --fam: var(--caps-fam-ring); }
 
 /* ---- dark theme: a little more fill so tints stay visible ---------------- */

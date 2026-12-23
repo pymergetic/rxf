@@ -37,7 +37,8 @@
   var FAMS = [
     "type", "version", "ring", "code", "source", "hold", "border",
     "world", "identity", "index", "item", "bag", "inherit", "layout",
-    "include", "payload", "access", "magic", "trash"
+    "include", "payload", "access", "magic", "trash", "tier",
+    "placeholder"
   ];
   var SECTION_ORDER = ["root", "bootstrap", "core", "stdlib", "driver", "os", "original", "state", "temp", "closing"];
 
@@ -339,7 +340,9 @@
   // ---- the tooltip -------------------------------------------------------------
 
   // the caps bit map — WORD_BITS from tools/viewer/graph.py, the docs' own names
-  var WORDBITS = {"2":{"0":"identity.me","1":"identity.prev","2":"identity.next","4":"index.size","5":"index.count","6":"index.prev","7":"index.next","3":"identity.name_len"},"3":{"0":"bag.head","1":"bag.count","2":"item.prev","3":"item.next","4":"link.parent","5":"access.acl","6":"inherit.bases.count","7":"inherit.reverse.count"},"4":{"0":"version.face.head","1":"version.face.count","2":"version.face.current","3":"version.impl.prev","4":"version.impl.next","5":"version.impl.bind","6":"hold.inst.head","7":"hold.inst.count"},"5":{"0":"ring.inst.prev","1":"ring.inst.next","2":"layout.width","3":"layout.field.count","4":"layout.offset","5":"layout.ref.face","6":"layout.ref.impl","7":"layout.marker"},"6":{"0":"border.weight","1":"border.reserve","2":"world.offset","3":"world.size","4":"world.mint","5":"world.density","6":"world.end","7":"magic.value"},"7":{"0":"code.source.text","1":"code.include.count","2":"code.binary.count","3":"code.binary.arch","4":"code.binary.entry","5":"code.alias.count","6":"code.use.count","7":"code.edition.bind"},"1":{"0":"type.face","1":"type.impl","2":"size.short","3":"size.long","4":"payload.short","5":"payload.long","6":"trash.short","7":"trash.long"}};
+  // (family.field, the GROUP implicit — the docs' bit-map.md carries the full
+  // group.family.field law; caps 8 joined round P2A: range, tier, placeholder)
+  var WORDBITS = {"2":{"0":"identity.me","1":"identity.prev","2":"identity.next","4":"index.size","5":"index.count","6":"index.prev","7":"index.next","3":"identity.name_len"},"3":{"0":"bag.head","1":"bag.count","2":"item.prev","3":"item.next","4":"link.parent","5":"access.acl","6":"inherit.bases.count","7":"inherit.reverse.count"},"4":{"0":"version.face.head","1":"version.face.count","2":"version.face.current","3":"version.impl.prev","4":"version.impl.next","5":"version.impl.bind","6":"hold.inst.head","7":"hold.inst.count"},"5":{"0":"ring.inst.prev","1":"ring.inst.next","2":"layout.width","3":"layout.field.count","4":"layout.offset","5":"layout.ref.face","6":"layout.ref.impl","7":"layout.marker"},"6":{"0":"border.weight","1":"border.reserve","2":"world.offset","3":"world.size","4":"world.mint","5":"world.density","6":"world.end","7":"magic.value"},"7":{"0":"code.source.text","1":"code.include.count","2":"code.binary.count","3":"code.binary.arch","4":"code.binary.entry","5":"code.alias.count","6":"code.use.count","7":"code.edition.bind"},"8":{"0":"index.range.low","1":"index.range.high","2":"tier.code.word","3":"placeholder.owner"},"1":{"0":"type.face","1":"type.impl","2":"size.short","3":"size.long","4":"payload.short","5":"payload.long","6":"trash.short","7":"trash.long"}};
 
   function showTip(o, ev) {
     var tip = $("tip");

@@ -47,8 +47,8 @@
 ```
 
 Bits 4–7 of caps byte 2 — `index`, one end of `alloc` (with
-{doc}`identity`): the id→offset tables. Caps 6 holds `band`
-(`border`, `world`) and standalone `magic`. Version lives on caps 4.
+{doc}`identity`): the id→offset tables. Caps 6 holds the group `band`
+(`border`, `world`, `magic`). Version lives on caps 4.
 
 ```
 bit 4   size      word: how many id/offset pairs the object has room for
@@ -169,7 +169,7 @@ without a gap. The picture is not to scale:
         <span class="caps-obj__value"><span class="caps-id">40</span></span>
       </div>
       <div class="caps-obj__row fam--magic">
-        <span class="caps-obj__field">magic.value</span>
+        <span class="caps-obj__field">band.magic.value</span>
         <span class="caps-obj__value">rxf0bj!</span>
       </div>
       <div class="caps-obj__row fam--payload">

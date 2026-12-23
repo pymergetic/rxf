@@ -275,7 +275,7 @@ is one family of fields.
 
 The first extension byte switches caps 6 to 10; byte k switches caps 5k+1 to
 5k+5. Its bits 0 and 1 are always 0. Caps 6 is the special-object byte: the group `band`
-(`border`, `world`) and standalone `magic`. Caps 7 is the code byte: the
+(`border`, `world`, `magic`). Caps 7 is the code byte: the
 group `code` ({doc}`code`), including `code.use.count`, the run count.
 Gate caps 1–5 stay free for
 everyday and chaos objects; only root, borders and code objects pay the
@@ -349,7 +349,7 @@ tree, not from a world word.
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c6">caps 6</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__group caps-lane__group--band caps-lane__group--span7">
+      <div class="caps-lane__group caps-lane__group--band caps-lane__group--span8">
         <div class="caps-lane__group-name">band</div>
         <div class="caps-lane__group-ends">
         <div class="caps-lane__fam caps-lane__fam--border caps-lane__fam--span2">
@@ -369,12 +369,12 @@ tree, not from a world word.
             <div class="caps-lane__field">end</div>
           </div>
         </div>
+        <div class="caps-lane__fam caps-lane__fam--magic caps-lane__fam--span1">
+          <div class="caps-lane__fam-name">magic</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">value</div>
+          </div>
         </div>
-      </div>
-      <div class="caps-lane__fam caps-lane__fam--magic caps-lane__fam--span1">
-        <div class="caps-lane__fam-name">magic</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">value</div>
         </div>
       </div>
     </div>
@@ -442,16 +442,26 @@ tree, not from a world word.
         </div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--tier caps-lane__fam--span1">
-        <div class="caps-lane__fam-name">tier</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">code.word</div>
+      <div class="caps-lane__group caps-lane__group--tier caps-lane__group--span1">
+        <div class="caps-lane__group-name">tier</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--tier caps-lane__fam--span1">
+          <div class="caps-lane__fam-name">code</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">word</div>
+          </div>
+        </div>
         </div>
       </div>
-      <div class="caps-lane__fam caps-lane__fam--placeholder caps-lane__fam--span1">
-        <div class="caps-lane__fam-name">placeholder</div>
-        <div class="caps-lane__fam-fields">
-          <div class="caps-lane__field">owner</div>
+      <div class="caps-lane__group caps-lane__group--alloc caps-lane__group--span1">
+        <div class="caps-lane__group-name">alloc</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--placeholder caps-lane__fam--span1">
+          <div class="caps-lane__fam-name">placeholder</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">owner</div>
+          </div>
+        </div>
         </div>
       </div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
@@ -490,14 +500,14 @@ tree, not from a world word.
 ```
 
 ```
-bit 0   border.weight   word: weight of a border; heaviest first; root highest
-bit 1   border.reserve  word: free room wanted behind the border's OWN section content
-bit 2   world.offset    word: physical address of the first byte of the band
-bit 3   world.size      word: size of the band in bytes
-bit 4   world.mint      word: next fresh id (still checked against the alloc tables)
-bit 5   world.density   word: general how tight the band stays; borders refine per section
-bit 6   world.end       word: id of the last border
-bit 7   magic.value     word: the stamp (root)
+bit 0   band.border.weight   word: weight of a border; heaviest first; root highest
+bit 1   band.border.reserve   word: free room wanted behind the border's OWN section content
+bit 2   band.world.offset    word: physical address of the first byte of the band
+bit 3   band.world.size      word: size of the band in bytes
+bit 4   band.world.mint      word: next fresh id (still checked against the alloc tables)
+bit 5   band.world.density   word: general how tight the band stays; borders refine per section
+bit 6   band.world.end       word: id of the last border
+bit 7   band.magic.value     word: the stamp (root)
 ```
 
 The root carries all of caps 6. Other borders carry `border` (and need
@@ -558,7 +568,7 @@ The root and further index objects carry `alloc.index` (size, count, prev, next)
 Caps 6 is special: only the root carries full `band` (`world`) and
 usually `magic`; the root is a border too and carries `border` with the
 highest weight. Other borders carry `border` on caps 6 as well. `magic`
-is its own family so other objects may stamp later. Everyday objects stay
+is its own family inside `band` so other objects may stamp later. Everyday objects stay
 on caps 1–5 and never pay the extension.
 
 ```{raw} html
@@ -931,7 +941,7 @@ on caps 1–5 and never pay the extension.
         <span class="caps-shape__byte-label">caps 6</span>
         <span class="caps-shape__tag caps-shape__tag--border">band.border.{weight,reserve}</span>
         <span class="caps-shape__tag caps-shape__tag--world">band.world.{offset,size,mint,density,end}</span>
-        <span class="caps-shape__tag caps-shape__tag--magic">magic.value</span>
+        <span class="caps-shape__tag caps-shape__tag--magic">band.magic.value</span>
       </div>
     </div>
     <template class="caps-shape__wire">
@@ -958,7 +968,7 @@ on caps 1–5 and never pay the extension.
         </div>
         <div class="caps-bytes__seg caps-bytes__seg--c6">
           <div class="caps-bytes__cells"><span class="caps-bytes__cell"><b>ff</b><i>…</i></span></div>
-          <div class="caps-bytes__cap">caps 6 · band.border + band.world + magic.value</div>
+          <div class="caps-bytes__cap">caps 6 · band.border + band.world + band.magic.value</div>
         </div>
         <div class="caps-bytes__seg fam--index">
           <div class="caps-bytes__cells"><span class="caps-bytes__cell caps-bytes__cell--wide"><b>words…</b><i>then pairs</i></span></div>
