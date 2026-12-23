@@ -246,10 +246,10 @@
 .caps-lane__group--version > .caps-lane__group-ends {
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
-.caps-lane__group--face > .caps-lane__group-ends {
+.caps-lane__fam--face > .caps-lane__fam-fields {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.caps-lane__group--impl > .caps-lane__group-ends {
+.caps-lane__fam--impl > .caps-lane__fam-fields {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .caps-lane__group--inherit > .caps-lane__group-ends {
@@ -1341,7 +1341,9 @@ body[data-theme="dark"] .caps-tip {
 .caps-lane__fam--current, .caps-shape__tag--current, .fam--current { --fam: var(--caps-fam-current); }
 .caps-lane__fam--bind, .caps-shape__tag--bind, .fam--bind { --fam: var(--caps-fam-bind); }
 .caps-shape__tag--face, .fam--face { --fam: var(--caps-fam-hub); }
+.caps-lane__fam--face { --fam: var(--caps-fam-hub); }
 .caps-shape__tag--impl, .fam--impl { --fam: var(--caps-fam-rev); }
+.caps-lane__fam--impl { --fam: var(--caps-fam-rev); }
 .caps-lane__fam--item, .caps-shape__tag--item, .fam--item { --fam: var(--caps-fam-item); }
 .caps-lane__fam--bag, .caps-shape__tag--bag, .fam--bag { --fam: var(--caps-fam-bag); }
 .caps-lane__fam--link, .caps-shape__tag--link, .fam--link { --fam: var(--caps-fam-link); }

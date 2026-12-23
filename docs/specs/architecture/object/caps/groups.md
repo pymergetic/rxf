@@ -203,17 +203,17 @@ is one family of fields.
       <div class="caps-lane__group caps-lane__group--version caps-lane__group--span6">
         <div class="caps-lane__group-name">version</div>
         <div class="caps-lane__group-ends">
-        <div class="caps-lane__group caps-lane__group--face caps-lane__group--span3">
-          <div class="caps-lane__group-name">face</div>
-          <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--face caps-lane__fam--span3">
+          <div class="caps-lane__fam-name">face</div>
+          <div class="caps-lane__fam-fields">
             <div class="caps-lane__field">head</div>
             <div class="caps-lane__field">count</div>
             <div class="caps-lane__field">current</div>
           </div>
         </div>
-        <div class="caps-lane__group caps-lane__group--impl caps-lane__group--span3">
-          <div class="caps-lane__group-name">impl</div>
-          <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--impl caps-lane__fam--span3">
+          <div class="caps-lane__fam-name">impl</div>
+          <div class="caps-lane__fam-fields">
             <div class="caps-lane__field">prev</div>
             <div class="caps-lane__field">next</div>
             <div class="caps-lane__field">bind</div>
