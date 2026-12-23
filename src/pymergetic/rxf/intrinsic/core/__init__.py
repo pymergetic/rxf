@@ -5,7 +5,10 @@ six byte/bit doors: measure, word_get, word_set, len_get,
 bytes_get, bytes_set. Stage 2 added find (the name walk). Stage 3
 added make and call (the bind with pin). Stage 4 adds init (the
 seat hand-off: resolve the arch, name the binary, make the first
-call — pinned once, never unpinned).
+call — pinned once, never unpinned). Round P1 adds the PATH CACHE
+(find_cached + FindCache — the caller-held remember-room of
+resolved paths, the thread law's answer: the door keeps no state,
+the reading pass owns the cache).
 
 The python face exports what the binding of this package has and
 nothing else (tests/test_rxf_scheme.py holds the law): the
@@ -29,6 +32,8 @@ call_live = _core.call_live
 call_pin = _core.call_pin
 call_unpin = _core.call_unpin
 find = _core.find
+find_cached = _core.find_cached
+FindCache = _core.FindCache
 init = _core.init
 len_get = _core.len_get
 len_name = _core.len_name
@@ -51,6 +56,8 @@ __all__ = [
     "call_pin",
     "call_unpin",
     "find",
+    "find_cached",
+    "FindCache",
     "init",
     "len_get",
     "len_name",

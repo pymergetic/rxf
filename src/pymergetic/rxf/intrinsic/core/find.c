@@ -131,7 +131,10 @@ static int offset_of_id(const uint8_t *band, size_t band_len, uint64_t id, size_
     }
 }
 
-int pymergetic_rxf_intrinsic_core_find(
+/* The walk both doors share: the root down, the siblings
+ * sideways, one level per name (tree.md — Finding a child by
+ * name). Returns 0 on success; -1 on any refused hop. */
+static int find_walk(
     const uint8_t *band, size_t band_len, const uint8_t *path, size_t path_len,
     size_t *out_offset
 ) {
@@ -217,5 +220,88 @@ int pymergetic_rxf_intrinsic_core_find(
     }
     (void)first;
     *out_offset = cursor_obj;
+    return 0;
+}
+
+int pymergetic_rxf_intrinsic_core_find(
+    const uint8_t *band, size_t band_len, const uint8_t *path, size_t path_len,
+    size_t *out_offset
+) {
+    return find_walk(band, band_len, path, path_len, out_offset);
+}
+
+/* ROUND P1 — THE PATH CACHE: the caller-held remember-room (the
+ * header spells the premise — the tree is stable while the
+ * reader holds no writer lock). The door keeps no static state
+ * (the thread law): the caller owns the cache, empties it across
+ * writes, drops it when the reading pass ends. */
+void pymergetic_rxf_intrinsic_core_find_cache_init(
+    pymergetic_rxf_intrinsic_core_find_cache_t *cache
+) {
+    for (size_t i = 0u; i < PYMERGETIC_RXF_INTRINSIC_CORE_FIND_CACHE; ++i) {
+        cache->entries[i].path_len = 0u;
+        cache->entries[i].offset = 0u;
+        for (size_t j = 0u; j < sizeof(cache->entries[i].path); ++j) {
+            cache->entries[i].path[j] = 0u;
+        }
+    }
+    cache->cursor = 0u;
+}
+
+/* The cache consult: the entry of a path, or NULL when it is not
+ * in (the caller walks and fills). */
+static const pymergetic_rxf_intrinsic_core_find_entry_t *cache_find(
+    const pymergetic_rxf_intrinsic_core_find_cache_t *cache, const uint8_t *path,
+    size_t path_len
+) {
+    if (path_len == 0u || path_len > sizeof(cache->entries[0].path)) {
+        return 0; /* outside the room: never a hit */
+    }
+    for (size_t i = 0u; i < PYMERGETIC_RXF_INTRINSIC_CORE_FIND_CACHE; ++i) {
+        if (cache->entries[i].path_len != path_len) {
+            continue;
+        }
+        int same = 1;
+        for (size_t j = 0u; j < path_len; ++j) {
+            if (cache->entries[i].path[j] != path[j]) {
+                same = 0;
+                break;
+            }
+        }
+        if (same != 0) {
+            return &cache->entries[i];
+        }
+    }
+    return 0;
+}
+
+int pymergetic_rxf_intrinsic_core_find_cached(
+    const uint8_t *band, size_t band_len, const uint8_t *path, size_t path_len,
+    pymergetic_rxf_intrinsic_core_find_cache_t *cache, size_t *out_offset
+) {
+    if (cache == 0) {
+        return find_walk(band, band_len, path, path_len, out_offset);
+    }
+    /* the consult: a hit answers without a tree step */
+    const pymergetic_rxf_intrinsic_core_find_entry_t *hit = cache_find(cache, path, path_len);
+    if (hit != 0) {
+        *out_offset = hit->offset;
+        return 0;
+    }
+    /* the walk, then the fill: the oldest entry parts first */
+    size_t off = 0u;
+    if (find_walk(band, band_len, path, path_len, &off) != 0) {
+        return -1; /* a miss is never remembered: only answers ride */
+    }
+    if (path_len != 0u && path_len <= sizeof(cache->entries[0].path)) {
+        pymergetic_rxf_intrinsic_core_find_entry_t *slot = &cache->entries[cache->cursor];
+        cache->cursor = (cache->cursor + 1u) % PYMERGETIC_RXF_INTRINSIC_CORE_FIND_CACHE;
+        slot->path_len = path_len;
+        slot->offset = off;
+        for (size_t j = 0u; j < path_len; ++j) {
+            slot->path[j] = path[j];
+        }
+    }
+    *out_offset = off;
     return 0;
 }

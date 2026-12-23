@@ -199,6 +199,10 @@ pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_NAMED: u32 = 255;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_NAMED: u32 = 255;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_NAMED: u32 = 255;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_NAMED: u32 = 255;
+pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_NAMED: u32 = 7;
+pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_LOW: u32 = 1;
+pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_HIGH: u32 = 2;
+pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD: u32 = 4;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_GATE_ANCHOR: u32 = 1;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_GATE_LOCK: u32 = 2;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS1: u32 = 4;
@@ -212,6 +216,7 @@ pub const PYMERGETIC_RXF_TYPES_RUN_CONTINUATION_OFF: u32 = 0;
 pub const PYMERGETIC_RXF_TYPES_RUN_WEIGHT: u32 = 80;
 pub const PYMERGETIC_RXF_INTRINSIC_CORE_MAX_EXT: u32 = 4;
 pub const PYMERGETIC_RXF_INTRINSIC_CORE_MAX_CAPS: u32 = 25;
+pub const PYMERGETIC_RXF_INTRINSIC_CORE_FIND_CACHE: u32 = 16;
 pub const PYMERGETIC_RXF_INTRINSIC_CORE_MAKE_MAX_WORDS: u32 = 32;
 pub const PYMERGETIC_RXF_INTRINSIC_BAND_MAGIC: u64 = 9405644182812786;
 pub const PYMERGETIC_RXF_INTRINSIC_INDEX_PAIR_BYTES: u32 = 16;
@@ -527,6 +532,58 @@ unsafe extern "C" {
         band_len: usize,
         path: *const u8,
         path_len: usize,
+        out_offset: *mut usize,
+    ) -> ::std::os::raw::c_int;
+}
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct pymergetic_rxf_intrinsic_core_find_entry_t {
+    pub path_len: usize,
+    pub offset: usize,
+    pub path: [u8; 192usize],
+}
+#[allow(clippy::unnecessary_operation, clippy::identity_op)]
+const _: () = {
+    ["Size of pymergetic_rxf_intrinsic_core_find_entry_t"]
+        [::std::mem::size_of::<pymergetic_rxf_intrinsic_core_find_entry_t>() - 208usize];
+    ["Alignment of pymergetic_rxf_intrinsic_core_find_entry_t"]
+        [::std::mem::align_of::<pymergetic_rxf_intrinsic_core_find_entry_t>() - 8usize];
+    ["Offset of field: pymergetic_rxf_intrinsic_core_find_entry_t::path_len"]
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_core_find_entry_t, path_len) - 0usize];
+    ["Offset of field: pymergetic_rxf_intrinsic_core_find_entry_t::offset"]
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_core_find_entry_t, offset) - 8usize];
+    ["Offset of field: pymergetic_rxf_intrinsic_core_find_entry_t::path"]
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_core_find_entry_t, path) - 16usize];
+};
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct pymergetic_rxf_intrinsic_core_find_cache_t {
+    pub entries: [pymergetic_rxf_intrinsic_core_find_entry_t; 16usize],
+    pub cursor: usize,
+}
+#[allow(clippy::unnecessary_operation, clippy::identity_op)]
+const _: () = {
+    ["Size of pymergetic_rxf_intrinsic_core_find_cache_t"]
+        [::std::mem::size_of::<pymergetic_rxf_intrinsic_core_find_cache_t>() - 3336usize];
+    ["Alignment of pymergetic_rxf_intrinsic_core_find_cache_t"]
+        [::std::mem::align_of::<pymergetic_rxf_intrinsic_core_find_cache_t>() - 8usize];
+    ["Offset of field: pymergetic_rxf_intrinsic_core_find_cache_t::entries"]
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_core_find_cache_t, entries) - 0usize];
+    ["Offset of field: pymergetic_rxf_intrinsic_core_find_cache_t::cursor"]
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_core_find_cache_t, cursor) - 3328usize];
+};
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_core_find_cache_init(
+        cache: *mut pymergetic_rxf_intrinsic_core_find_cache_t,
+    );
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_core_find_cached(
+        band: *const u8,
+        band_len: usize,
+        path: *const u8,
+        path_len: usize,
+        cache: *mut pymergetic_rxf_intrinsic_core_find_cache_t,
         out_offset: *mut usize,
     ) -> ::std::os::raw::c_int;
 }

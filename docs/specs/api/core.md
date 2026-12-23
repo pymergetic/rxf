@@ -429,13 +429,69 @@ out_offset answers the band offset of the found object.
 **Refusals.** Returns 0 on success; -1 when a name has no match, an object on the way
 is malformed, or the band is too small for the words it names.
 
+### `pymergetic_rxf_intrinsic_core_find_cache_init`
+
+```c
+void pymergetic_rxf_intrinsic_core_find_cache_init(pymergetic_rxf_intrinsic_core_find_cache_t *cache)
+```
+
+Zero the cache (a fresh reading pass).
+
+### `pymergetic_rxf_intrinsic_core_find_cached`
+
+```c
+int pymergetic_rxf_intrinsic_core_find_cached(const uint8_t *band, size_t band_len, const uint8_t *path, size_t path_len, pymergetic_rxf_intrinsic_core_find_cache_t *cache, size_t *out_offset)
+```
+
+The cache-aware find: the same law, the same answers, the same refusals as
+pymergetic_rxf_intrinsic_core_find — consulted through the cache first (a hit answers
+the remembered offset), the walk fills a slot on a miss. A path past 192 bytes bypasses
+the cache (the walk answers, nothing is remembered — the honest cut, never a wrong
+answer).
+
+### `pymergetic_rxf_intrinsic_core_find_entry_t`
+
+| member | says |
+|---|---|
+| `path_len` | the remembered path's length (0: unused) |
+| `offset` | the object's band offset it resolved to |
+| `path` | the path bytes (the tree's own bound: LOWER_MAX_PATH's shape, 255 max — 192 covers every path this floor spells) |
+
+### `pymergetic_rxf_intrinsic_core_find_cache_t`
+
+The cache's room: N entries, caller-held (zero them — find_cache_init does it — then
+hand the same struct to every find_cached call of one reading pass).
+
+| member | says |
+|---|---|
+| `entries` | — |
+| `cursor` | the round-robin hand (the oldest parts first) |
+
+### The constants of `pymergetic.rxf.intrinsic.core.find`
+
+| constant | value | says |
+|---|---|---|
+| `PYMERGETIC_RXF_INTRINSIC_CORE_FIND_CACHE` | `16u` | — |
+
 **C++** — `pymergetic::rxf::intrinsic::core::find`:
 
 ```cpp
 static inline int find(const uint8_t *band, size_t band_len, const uint8_t *path, size_t path_len, size_t &out_offset)
 ```
 
-**Python** — `from pymergetic.rxf.intrinsic.core import find`.
+**C++** — `pymergetic::rxf::intrinsic::core::find_cache_init`:
+
+```cpp
+static inline void find_cache_init(find_cache_t &cache)
+```
+
+**C++** — `pymergetic::rxf::intrinsic::core::find_cached`:
+
+```cpp
+static inline int find_cached(const uint8_t *band, size_t band_len, const uint8_t *path, size_t path_len, find_cache_t &cache, size_t &out_offset)
+```
+
+**Python** — `from pymergetic.rxf.intrinsic.core import find, find_cached`.
 
 ## `pymergetic.rxf.intrinsic.core.init`
 

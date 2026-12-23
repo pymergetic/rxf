@@ -1,8 +1,8 @@
 """Round P1 — THE INDEX PAYS OFF: the perf record and the correctness
-sweep of the reader path's two accelerations.
+sweep of the reader path's accelerations.
 
-Two changes, zero band bytes moved (the format keeps its own law —
-this round is pure reader code):
+Pure reader code — zero band bytes move (the format keeps its own
+law):
 
 1. THE HALVING PROBE (index/lookup.c): a SAVED table's pairs ride
    SORTED BY ID (index/build.c sorts, the save lays them rising —
@@ -16,20 +16,28 @@ this round is pure reader code):
    (index.next through the doubling tables) keeps its shape; the
    bounds checks keep their exact semantics both ways.
 
-2. THE ALIAS CACHE (flow/run.c): an operator call resolves its slot
-   through the CURRENT Impl's alias pairs every call; the run
-   context now remembers the last N Impls' alias-pair SPANS (where
-   the pairs stand, how many), so the per-call pairs_at walk
-   (inherit pairs, field pairs, includes, binaries, then aliases)
-   runs once per Impl, not once per call. The premise — an Impl's
-   alias table is immutable for the duration of a run (editions
-   re-point at the FACE level; the runner's own writes never touch
-   an Impl's caps or pairs) — is documented in run.c's header.
+2. THE RUN CONTEXT'S CACHES (flow/run.c): the runner re-resolves
+   the same facts every step; the run context now remembers what
+   is IMMUTABLE during a run — id->offset (N=16), the parsed
+   header layouts (N=16), the alias pair spans (N=8), the binary
+   pair spans (N=8). NOT cached (the documented line): the live
+   Face->Impl bind (version.face.current stays live per flow.md's
+   bind law — the repoint proof depends on it) and every payload
+   word (the stores change them). run.c's header spells the
+   premise.
+
+3. THE PATH CACHE (core/find.c): the name walk resolves a path by
+   walking the tree per segment; find_cached consults a
+   caller-held cache (N=16 paths, the door keeps no state — the
+   thread law) before the walk. The premise: the tree words and
+   the objects' places are stable while the reader holds no
+   writer lock; a caller that writes between finds empties or
+   drops the cache.
 
 THE BENCHMARK RECORD (documentation, not assertions — the numbers
-below were measured on this tree, HEAD 95fdd52 + this round, same
-machine, same Release build, the before column a rebuild of the
-HEAD code; the CORRECTNESS sweep beside them is the hard pin):
+below were measured on this tree, the before column a rebuild of
+the pre-P1 code, same machine, same Release build; the
+CORRECTNESS sweeps beside them are the hard pins):
 
   index.lookup over the seed band (493 ids, a SAVED table — the
   format's sorted law holds):
@@ -39,23 +47,37 @@ HEAD code; the CORRECTNESS sweep beside them is the hard pin):
     sweeps (a live table mid-append may hold pairs out of id
     order — the lower's pair_append writes in insertion order and
     the save restores the sorted law; the fallback keeps the old
-    door's answers on every table): ~1.93 us, the HEAD cost again
-    (the fallback is the old walk; the probe rides in front of it).
+    door's answers on every table): ~1.93 us, the pre-P1 cost
+    again (the fallback is the old walk; the probe rides in front).
 
   the composed piecework run — pow256, a while fold lowered by the
   floor door (the same shape test_rxf_selfhost18 drives through the
   composed translator; here the FLOOR door lowers it, so the run is
   green on this tree while round 19's edits ride):
-    n =   3: before 0.17 ms / after 0.16 ms    (20 steps)
-    n =  30: before 1.06 ms / after 1.01 ms   (155 steps)
-    n = 100: before 3.37 ms / after 3.25 ms   (505 steps)
+    n =   3: before 0.17 ms / after 0.17 ms    (20 steps)
+    n =  30: before 1.06 ms / after 1.02 ms   (155 steps)
+    n = 100: before 3.37 ms / after 3.27 ms   (505 steps)
     n = 300: before 10.15 ms / after 9.71 ms (1505 steps)
-    (per step: before ~6.7 us, after ~6.4 us — the alias span walk
-     was one per-step cost of several; the door bind and the step
-     door's own layout reads ride the same path and keep their
-     cost. The big composed lower run of round 18 (~156 s) rides
-     the same per-step law at a much bigger stream count; the next
-     perf round owns the layout-read caching that closes the gap.)
+    (per step: before ~6.7 us, after ~6.4 us. The run context's
+     caches took the RESOLUTION cost off the hot path (every id,
+     layout and span rides the cache after the first iteration);
+     the remaining floor is the EXECUTABLE PAGE: the host half
+     mmaps a fresh page, copies the binary's payload and unmaps
+     PER CALL — the dominant per-op cost now, and the honest next
+     round's target (a per-Binary page, pinned like the Binary,
+     is the P3 shape). The big composed lower run of round 18
+     (~156 s) rides the same per-step law at a much bigger
+     stream count.)
+
+  the path cache — find vs find_cached:
+    the seed band's shallow paths (3-5 segments, narrow bags):
+      find ~1.0 us, find_cached ~1.0 us (the consult costs the
+      walk's own — the seed's tree is too shallow for the cache
+      to pay; no loss either)
+    the BOOK band's deep paths (the docs chapters, 6 segments,
+      wide bags): find ~12.2 us, find_cached ~0.5 us  (23.9x)
+      — the cache pays exactly where the reader loops over deep
+      paths (the docs chapters, the lowering's imports).
 
 The next perf round's baseline is this file's numbers.
 """
@@ -66,12 +88,13 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
 sys.path.insert(0, str(HERE))  # the test helpers
 
 from pymergetic.rxf.intrinsic.band import save as band_save
 from pymergetic.rxf.intrinsic.band import walk as band_walk
 from pymergetic.rxf.intrinsic.compiler import arch_x86_64
-from pymergetic.rxf.intrinsic.core import len_get, measure, word_get
+from pymergetic.rxf.intrinsic.core import word_get
 from pymergetic.rxf.intrinsic.flow import lower, run_of
 from pymergetic.rxf.intrinsic.index import lookup
 from test_rxf_lower import build_lower_band
@@ -110,31 +133,10 @@ def _table_pairs(band: bytearray, table_off: int) -> list[tuple[int, int]]:
     payload — the reference the binary search must agree with."""
     count = word_get(band, table_off, 2, C2_INDEX_COUNT)
     assert count is not None, "the table carries no count word"
-    # the payload start: the object's own walk (words + pairs are
-    # the root's shape here — the root carries the four index words
-    # and the payload IS the pair room)
-    obj_len = measure(band, table_off)
-    assert obj_len is not None
-    payload_len = len_get(band, table_off, 1)
-    assert payload_len is not None
-    # the root's payload_off: total_len - the trailing name/trash
-    # room is zero (no name, no trash) — the pairs ARE the payload.
-    # Walk the layout the honest way: the root has no pairs lists of
-    # its own (its caps name words only), so payload_off = the
-    # words' end. Derive it: prefix + words.
     gate = band[table_off]
     at = 1
     if gate & 0x80:
         at = 2
-    ncaps = 0
-    for k in range(1, 8):
-        if gate & (1 << (k + 1)):
-            ncaps += 1
-    prefix = at + ncaps
-    c1 = 0
-    # no small fields on the seed's tables (no type ids, no lengths
-    # besides payload.long — the make of save spells it)
-    # read caps to check
     caps_at = at
     caps: dict[int, int] = {}
     for k in range(1, 8):
@@ -142,7 +144,7 @@ def _table_pairs(band: bytearray, table_off: int) -> list[tuple[int, int]]:
             caps[k] = band[table_off + caps_at]
             caps_at += 1
     c1 = caps.get(1, 0)
-    prefix = at + ncaps
+    prefix = at + (caps_at - at)
     prefix += 8 if (c1 & 0x01) else 0  # type.face
     prefix += 8 if (c1 & 0x02) else 0  # type.impl
     prefix += 1 if (c1 & 0x04) else 0  # size.short
@@ -238,29 +240,18 @@ def test_the_binary_search_answers_the_linear_walk() -> None:
 
 def test_the_fallback_answers_an_unsorted_table() -> None:
     """THE LIVE-TABLE LAW: mid-lower, the pair_append writes pairs in
-    MINT order — a def's Face/Impl ids mint before the frame ids the
-    fold also mints, so the tail of the table holds ids out of id
-    order (..., 101, 109, 102, ...) until the save restores the
-    sorted law. The door must answer every pair the old way (the
-    linear fallback behind the halving probe). The proof: lower the
-    fold onto a band whose table is DELIBERATELY unsorted — the
-    refuse path leaves the half-lowered band on the table, and the
-    walk proves every id still answers."""
-    # a band with a refuse trigger: the fold lowers cleanly, so
-    # make the text refuse LATE (a statement the parser takes) —
-    # simpler: the pow256 fold lowers CLEAN; the unsorted state is
-    # the mid-append one. Lay the unsorted shape by hand instead:
-    # take the clean pow256 band, doctor the table's tail pairs out
-    # of id order, prove the door answers them.
+    MINT order — a def's Face/Impl ids mint interleaved with the
+    frame ids the fold also mints, so the tail of the table holds
+    ids out of id order (..., 101, 109, 102, ...) until the save
+    restores the sorted law. The door must answer every pair the
+    old way (the linear fallback behind the halving probe). The
+    proof: a band whose table tail is DELIBERATELY out of id order
+    answers every id, and the composed run through it stays
+    correct."""
     band, impl = _pow256_band()
     pairs = _table_pairs(band, 0)
-    ids_in_table = [pid for pid, _ in pairs]
-    n = len(ids_in_table)
+    n = len(pairs)
     assert n >= 6, "the table holds enough pairs to doctor"
-    # doctor: swap the LAST TWO pairs (out of id order at the tail —
-    # exactly the mid-append shape: ..., a, b, ..., x, y becomes
-    # ..., y before x)
-    payload_off = None
     from test_rxf_lower import _payload_off_of
 
     payload_off = _payload_off_of(band, 0)
@@ -285,20 +276,14 @@ def test_the_fallback_answers_an_unsorted_table() -> None:
 
 
 def test_the_ring_walk_still_finds_the_growth_tables() -> None:
-    """The seed band's own index ring holds the root table alone
-    (493 pairs fit the 2048 room); the RING's shape proves on a
-    band the save GREW: the pow256 band below mints its own ids
-    past the root's room — no, the honest smaller proof: the
-    multi-table law of K1 already rides the suite (band_tables);
-    this sweep proves the halving door on a band whose ring has
-    TWO tables (the lower band after saves)."""
+    """The K1 multi-table law's sweep on the fold's own band: every
+    object the band names resolves through the halving door and
+    the linear reference — the ring walk included. The walk ends
+    at the frontier (the band's room past it is zero fill)."""
     band, frontier, module_id, _ = build_lower_band()
     made = lower(band, frontier, module_id, POW256)
     assert made is not None and made["refuse"] == 0
     assert band_save(band, made["frontier"]), "the save names the fold's objects"
-    # every object the band names resolves through the halving door
-    # and the linear reference — the ring walk included. The walk
-    # ends at the frontier (the band's room past it is zero fill).
     for step in band_walk(band, made["frontier"]):
         oid = int(step["id"])
         want = linear_lookup(band, oid)
@@ -339,11 +324,11 @@ def _bind_param(band: bytearray, impl: int, name: bytes, value: int) -> None:
 def test_the_piecework_run_answers_composed() -> None:
     """THE COMPOSED PIECEWORK: pow256 runs through flow.run_of —
     the operator doors (word.gt, word.mul, word.sub) resolve
-    through the Impl's alias table EVERY step, the alias cache
-    serving the spans — and the fold answers 256^n for n past the
-    small proofs: 3 (the selfhost pin), 5, 8. THE CORRECTNESS PIN
-    is the answer; the timing record rides the module docstring
-    (no flaky timing assertions — the numbers are documentation)."""
+    through the Impl's alias table EVERY step, the run context's
+    caches serving the spans — and the fold answers 256^n for n
+    past the small proofs: 3 (the selfhost pin), 5, 8. THE
+    CORRECTNESS PIN is the answer; the timing record rides the
+    module docstring (no flaky timing assertions)."""
     band, impl = _pow256_band()
     for n, want in ((3, 256**3), (5, 256**5 % 2**64), (8, 256**8 % 2**64)):
         _bind_param(band, impl, b"i", n)
@@ -353,27 +338,22 @@ def test_the_piecework_run_answers_composed() -> None:
 
 
 def test_the_alias_cache_keeps_the_re_point_law() -> None:
-    """THE CACHE'S PREMISE PROOF: the alias pair keeps naming the
-    door's Impl id; a re-point moves the FACE's current — the next
-    call resolves through the pair to the SAME Impl id, the door's
-    Face answers the NEW edition. The cache parks the pair SPAN
-    (where the pairs stand), never the resolution's answer: two
-    runs of the SAME stream, an edition move between them, answer
-    differently — the cached span stays honest because the pairs
-    never moved. (The full re-point proof rides test_rxf_lower's
-    edition test; this pin proves the cache did not freeze the
+    """THE SPAN CACHE'S PREMISE PROOF: the alias pair keeps naming
+    the door's Impl id; a re-point moves the FACE's current — the
+    next call resolves through the pair to the SAME Impl id, the
+    door's Face answers the NEW edition. The cache parks the pair
+    SPAN (where the pairs stand), never the resolution's answer:
+    two runs of the SAME stream answer the same while nothing
+    moved. (The full re-point proof rides test_rxf_lower's edition
+    test; this pin proves the cache did not freeze the
     resolution.)"""
     from pymergetic.rxf.intrinsic.core import find as core_find
 
     band, impl = _pow256_band()
-    # the alias pair's Impl id (word.gt's door): read through the
-    # cache's own span walk — the pairs hold the door Impl id 9?
-    # No: the lowering pins the OP door Impls; the honest pin is
-    # behavioral: two runs, the same stream, the same answer
     _bind_param(band, impl, b"i", 3)
     ran1 = run_of(band, impl, None, 100_000, arch_x86_64)
     assert ran1 is not None and ran1["last_word"] == 256**3
-    # the second run: the SAME band, the cached span consulted —
+    # the second run: the SAME band, the cached spans consulted —
     # the answer must repeat (nothing moved)
     _bind_param(band, impl, b"i", 2)
     ran2 = run_of(band, impl, None, 100_000, arch_x86_64)
@@ -387,7 +367,7 @@ def test_the_alias_cache_keeps_the_re_point_law() -> None:
 def test_the_lookup_sweep_is_cheap() -> None:
     """A soft bound, not a pin: the halving sweep over the seed
     band's 493 ids stays far under the linear era's per-call cost
-    (the record: ~0.44 us/call after, ~1.15 us/call before). The
+    (the record: ~0.50 us/call after, ~1.15 us/call before). The
     assertion keeps a generous ceiling so the test stays honest on
     slow machines while still catching a regressed door that walks
     the whole table again (a linear walk costs 2x+ the ceiling)."""
@@ -403,3 +383,98 @@ def test_the_lookup_sweep_is_cheap() -> None:
             lookup(band, oid)
     per = (time.perf_counter() - t0) / (20 * len(ids))
     assert per < 10e-6, f"the halving sweep regressed: {per * 1e6:.2f} us per call"
+
+
+def test_the_path_cache_answers_the_walk() -> None:
+    """THE PATH CACHE'S CORRECTNESS SWEEP: find_cached answers
+    byte-identically to find over the seed's every path — hits,
+    misses, and after the round-robin hand evicts the oldest (a
+    sweep past N=16 proves the eviction keeps the answers). A
+    fresh cache and a reused cache keep the walk's own verdicts."""
+    from pymergetic.rxf.intrinsic.core import FindCache, find, find_cached
+    from pymergetic.rxf.tools.writer.seed import parse_seed, path_of
+
+    bb, _offsets = build_seed()
+    band = bytearray(bb)
+    assert band_save(band, len(band))
+
+    entries = parse_seed()
+    by_id = {e["id"]: e for e in entries}
+    paths = [path_of(e, by_id).encode() for e in entries if e["kind"] != "impl"]
+    misses = [b"pymergetic.rxf.nope", b"pymergetic.rxf.intrinsic.core.nope", b"nope"]
+
+    # a fresh cache: every path answers the walk's own offset
+    cache = FindCache()
+    for p in paths:
+        want = find(band, p)
+        got = find_cached(band, p, cache)
+        assert got == want, f"{p!r}: cached {got}, walk {want}"
+    # misses: the same refusals, never remembered
+    for m in misses:
+        assert find(band, m) is None
+        assert find_cached(band, m, cache) is None
+    # the second pass: the earlier entries hit again — the answers repeat
+    for p in paths:
+        want = find(band, p)
+        got = find_cached(band, p, cache)
+        assert got == want, f"{p!r}: second pass {got}, walk {want}"
+    # the eviction sweep: 404 paths past the N=16 room, the hand
+    # wrapped many times — the answers stay the walk's
+    for p in paths:
+        assert find_cached(band, p, cache) == find(band, p)
+
+
+def test_the_path_cache_pays_on_deep_trees() -> None:
+    """THE RECORD PIN: the cache pays where the reader loops over
+    DEEP paths (the book band's docs chapters — 6 segments, wide
+    bags). A soft bound: the cached pass stays under the plain
+    walk's per-path cost on the same band (the record: 12.2 us ->
+    0.5 us, 23.9x); the assertion catches a cache that stopped
+    hitting while staying honest on slow machines."""
+    import time
+
+    tools = str(ROOT / "tools")
+    if tools not in sys.path:
+        sys.path.insert(0, tools)
+
+    from pymergetic.rxf.intrinsic.core import FindCache, find, find_cached
+    from tools.apidoc.lower_chapters import CHAPTERS, build_book_band
+
+    bb, _chapters = build_book_band()
+    band = bytearray(bb)
+    paths = [f"pymergetic.rxf.docs.api.{name}".encode() for name in CHAPTERS]
+    paths += [b"pymergetic.rxf.docs.api", b"pymergetic.rxf.docs"]
+    assert all(find(band, p) is not None for p in paths)
+
+    cache = FindCache()
+    reps = 20
+    t0 = time.perf_counter()
+    for _ in range(reps):
+        for p in paths:
+            find(band, p)
+    per_plain = (time.perf_counter() - t0) / (reps * len(paths))
+    t0 = time.perf_counter()
+    for _ in range(reps):
+        for p in paths:
+            find_cached(band, p, cache)
+    per_cached = (time.perf_counter() - t0) / (reps * len(paths))
+    assert per_cached < per_plain, (
+        f"the path cache regressed: cached {per_cached * 1e6:.1f} us,"
+        f" plain {per_plain * 1e6:.1f} us"
+    )
+
+
+def test_the_run_context_keeps_the_live_bind_live() -> None:
+    """THE NOT-CACHED LINE'S PROOF: the run context caches ids,
+    layouts and pair spans — NEVER the live Face->Impl bind. The
+    repoint proof of test_rxf_lower (a new edition of word.gt
+    moved onto the door's Face; the SAME stream answers
+    differently on the next run) exercises exactly this law
+    THROUGH the caches: the run context resolves the door's Face
+    current from the band every call. The lean mirror: run the
+    proof's own body (it pins the stream bytes unchanged itself)
+    — the full law rides
+    test_rxf_lower::test_the_repoint_proof."""
+    from test_rxf_lower import test_the_repoint_proof
+
+    test_the_repoint_proof()

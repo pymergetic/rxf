@@ -221,6 +221,43 @@ void __bind__(nb::module_ &core_m) {
         "The band offset of the object a dotted path names, None when a name has no match."
     );
 
+    /* find_cached: round P1 — the path cache rides the CALLER's
+     * frame (the thread law — the door keeps no state); the
+     * binding holds the cache object, one per reading pass. */
+    nb::class_<pymergetic_rxf_intrinsic_core_find_cache_t>(
+        core_m, "FindCache"
+    )
+        .def(
+            nb::init<>(),
+            "A fresh empty path cache (round P1 — hold one per reading pass,"
+            " drop it when the pass ends; a writer between finds empties it."
+        );
+    core_m.def(
+        "find_cached",
+        [](nb::bytearray &band, nb::bytes &path,
+           pymergetic_rxf_intrinsic_core_find_cache_t &cache) -> nb::object {
+            size_t off = 0;
+            if (pymergetic_rxf_intrinsic_core_find_cached(
+                    static_cast<const uint8_t *>(band.data()),
+                    band.size(),
+                    reinterpret_cast<const uint8_t *>(path.data()),
+                    path.size(),
+                    &cache,
+                    &off
+                )
+                != 0) {
+                return nb::none();
+            }
+            return nb::int_(off);
+        },
+        nb::arg("band"),
+        nb::arg("path"),
+        nb::arg("cache"),
+        "The band offset of a dotted path through the caller's cache (round P1):"
+        " a hit answers the remembered offset, a miss walks and remembers."
+        " None when a name has no match (a miss is never remembered)."
+    );
+
     /* call: the bind — a dotted path to the binary for an arch */
     core_m.def(
         "call_live",
