@@ -483,19 +483,20 @@
   function select(o, node) {
     state.sel = o;
     hideTip();
-    // the tree law: selecting opens the node's branch; with autocollapse
-    // every other branch closes — the selected node's PARENT CHAIN stays
-    // open so the selection is visible, the node itself opens its kids
+    // the tree law: selecting opens the node's branch — ALWAYS (the
+    // parent chain unfolds so the selection is visible in the tree,
+    // whatever surface the click came from: tile, row, search, badge);
+    // with autocollapse every other branch closes, the chain survives
     if (o.id !== null && o.id !== undefined) {
       if (state.autocollapse) {
         state.openNodes = {};
-        var cur = o;
-        while (cur) {
-          state.openNodes[cur.id] = true;
-          cur = cur.parent !== null && cur.parent !== undefined ? state.by_id[cur.parent] : null;
-        }
       }
-      state.openNodes[o.id] = true;
+      var cur = o;
+      var guard = 0;
+      while (cur && guard++ < 64) {
+        state.openNodes[cur.id] = true;
+        cur = cur.parent !== null && cur.parent !== undefined ? state.by_id[cur.parent] : null;
+      }
       renderTree();
     }
     var detail = $("detail");
