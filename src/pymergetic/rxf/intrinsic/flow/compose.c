@@ -138,7 +138,15 @@ int pymergetic_rxf_intrinsic_flow_compose_make(
     impl.words[3].caps_k = 4u;
     impl.words[3].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_NEXT;
     impl.words[3].value = impl_id;
-    impl.nwords = 4u;
+    /* ROUND T1 — THE HEAT WORD: code.use.count rides the composed
+     * Impl from its first hour (the tier's heat signal — the
+     * runner counts a run of this body the way it pins a Binary;
+     * use.md: only what runs can be held by runners). A word
+     * from the start keeps every composed body promotable. */
+    impl.words[4].caps_k = 7u;
+    impl.words[4].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT;
+    impl.words[4].value = 0u;
+    impl.nwords = 5u;
     impl.pairs = 0;
     impl.pairs_bytes = 0u;
     size_t impl_off = 0u;

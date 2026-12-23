@@ -92,6 +92,7 @@ UNITS = [
     SRC / "intrinsic" / "compiler" / "parse.c",
     SRC / "intrinsic" / "compiler" / "emit.c",
     SRC / "intrinsic" / "compiler" / "compile.c",
+    SRC / "intrinsic" / "compiler" / "tier.c",
     SRC / "intrinsic" / "flow" / "value.c",
     SRC / "intrinsic" / "flow" / "compose.c",
     SRC / "intrinsic" / "flow" / "step.c",

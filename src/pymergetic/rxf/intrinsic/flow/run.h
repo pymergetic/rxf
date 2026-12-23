@@ -108,6 +108,34 @@
  * u64(u64, u64, u64) the door binaries carry (emit.h — the
  * emitted entry takes its arguments in rdi, rsi, rdx).
  *
+ * ROUND T1 — THE TIER: THE PROMOTION RECOGNITION. A composed
+ * Impl may carry BOTH a step-stream payload AND a binary pair
+ * for the running arch — the promotion driver's shape (flow.md —
+ * The tier): tier.code.word names it (caps 8 bit 2: 0 stream,
+ * 1 native, 2 auto — bit-map.md, commit dafc8a9). The live bind
+ * reads that Impl: when the binary pair names the arch AND the
+ * tier word says 1 (native), the runner does NOT walk the
+ * stream — it enters the promoted body through the operator
+ * doors' own mechanics (pin, page, call, unpin): the same
+ * u64(band, band_len, impl_off, arch_id, ctx) entry the tier
+ * emit lays (compiler/tier.h). THE FACE RESOLVES LIVE, THE BODY
+ * IS NATIVE — the hybrid the bind law promises: a current move
+ * back to the stream Impl (tier 0) walks the stream again on
+ * the very next call; the bytes of neither Impl change. The
+ * body runs OUTSIDE the continuation pool (its own machine
+ * frame — the promotion's cut: a promoted body has no composed
+ * callees, the emit refuses them), so the argv bind crosses
+ * first and the last word comes back in rax.
+ *
+ * ROUND T1 — THE HEAT: every run_of of a COMPOSED body counts
+ * — code.use.count +1 on the stream Impl at the run's start,
+ * MONOTONIC, never unpinned (the +1/-1 pin pair is the BINARY's
+ * holder count; this word is the RUN count — the heat signal
+ * the promotion driver reads, use.md's word under the tier's
+ * policy). A use.count word ABSENT means no heat is counted
+ * (bands whose composed Impls carry no word keep their answers;
+ * the promote door refuses them).
+ *
  * Naming (docs/specs/architecture/module-layout.md): the file is
  * the path — every name below carries the prefix of this folder.
  */
@@ -126,6 +154,43 @@ extern "C" {
  * few frames; the cap refuses a malformed or runaway graph —
  * the same law as max_steps. */
 #define PYMERGETIC_RXF_INTRINSIC_FLOW_MAX_CONTINUATIONS 32u
+
+/* ROUND T1 — the promotion's heat threshold: the use.count a
+ * composed Impl must show before the promote door emits. The
+ * tour's fold runs ~1500 steps per call — a thousand runs is
+ * the honest "hot" (the same magnitude a JIT tier picks for its
+ * first tier; the number is a policy word, not a format law —
+ * the driver is the only reader). */
+#define PYMERGETIC_RXF_INTRINSIC_FLOW_PROMOTE_HEAT 1000u
+
+/* the answer of a promotion: the pieces the driver laid */
+typedef struct {
+    uint64_t impl_id;   /* the new native Impl's id */
+    size_t impl_off;    /* where it landed */
+    uint64_t binary_id; /* the Binary the emit produced */
+    size_t binary_off;  /* where it landed */
+    size_t frontier;    /* the band's frontier after the lay */
+} pymergetic_rxf_intrinsic_flow_promoted_t;
+
+/* ROUND T1 — THE PROMOTION DRIVER (flow.md — The tier): run the
+ * tier's whole law for one Face: read the current Impl, refuse
+ * when it is not a hot composed body (code.use.count >= the
+ * threshold, a step-stream payload, no binary yet, tier 0);
+ * emit the stream to x86_64 bytes (compiler/tier.h — the step
+ * chain as native dispatch); lay a Binary carrying the bytes;
+ * edition.make a new Impl (pair list: the binary pair, tier word
+ * 1, use.count 0 — the stream Impl keeps its bytes); set the
+ * stream Impl's tier word to 0 (the honest mark: the stream is
+ * the stream) and the new Impl's tier word is 1 (native — laid
+ * by the edition's own words); move version.face.current. The
+ * NEXT run enters the promoted body; the answers stay
+ * byte-identical. Returns 0 on success; -1 on any refused hop
+ * (not hot, no stream, already promoted, the emit refuses a
+ * composed-callee CALL step, the band lacks room). */
+int pymergetic_rxf_intrinsic_flow_promote(
+    uint8_t *band, size_t band_len, size_t *io_frontier, uint64_t face_id, uint64_t arch_id,
+    pymergetic_rxf_intrinsic_flow_promoted_t *out
+);
 
 /* the answer of a run */
 typedef struct {
@@ -183,8 +248,17 @@ int pymergetic_rxf_intrinsic_flow_run_of(
 
 namespace pymergetic::rxf::intrinsic::flow {
 using ran_t = pymergetic_rxf_intrinsic_flow_ran_t;
+using promoted_t = pymergetic_rxf_intrinsic_flow_promoted_t;
 
 inline constexpr size_t max_continuations = PYMERGETIC_RXF_INTRINSIC_FLOW_MAX_CONTINUATIONS;
+inline constexpr uint64_t promote_heat = PYMERGETIC_RXF_INTRINSIC_FLOW_PROMOTE_HEAT;
+
+static inline int promote(uint8_t *band, size_t band_len, size_t &frontier, uint64_t face_id,
+                           uint64_t arch_id, promoted_t &out) {
+    return pymergetic_rxf_intrinsic_flow_promote(
+        band, band_len, &frontier, face_id, arch_id, &out
+    );
+}
 
 static inline int run(uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words,
                       uint64_t (*answer_for)(uint64_t, const uint64_t *, unsigned, void *),

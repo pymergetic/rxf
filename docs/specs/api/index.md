@@ -47,7 +47,7 @@ The section holds three forms:
 | `band` | {doc}`band` | 4 |
 | `alloc` | {doc}`alloc` | 4 |
 | `edition` | {doc}`edition` | 3 |
-| `compiler` | {doc}`compiler` | 5 |
+| `compiler` | {doc}`compiler` | 6 |
 | `bootstrap` | {doc}`bootstrap` | 4 |
 | `compress` | {doc}`compress` | 4 |
 | `run` | {doc}`run` | 5 |

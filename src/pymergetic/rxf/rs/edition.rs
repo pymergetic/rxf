@@ -38,12 +38,16 @@ pub struct ExtraWord {
 ///
 /// `payload` is the Impl's payload bytes — a COMPOSED function's
 /// later edition IS a step stream; `None` means no payload.
+/// `pairs` is the raw pair-list bytes laid after the last word
+/// (round T1 — the binary/alias pairs the count words name);
+/// `None` lays no pair list.
 pub fn make(
     band: &mut [u8],
     frontier: usize,
     face_id: u64,
     extra_words: &[ExtraWord],
     payload: Option<&[u8]>,
+    pairs: Option<&[u8]>,
 ) -> BandResult<(usize, EditionMade)> {
     // flat (caps_k, bit, value) triplets — the C door's spelling
     let mut flat = Vec::with_capacity(extra_words.len() * 3);
@@ -58,6 +62,10 @@ pub fn make(
         Some(bytes) => (bytes.as_ptr(), bytes.len()),
         None => (std::ptr::null(), 0),
     };
+    let (pp, pn) = match pairs {
+        Some(bytes) => (bytes.as_ptr(), bytes.len()),
+        None => (std::ptr::null(), 0),
+    };
     let rc = unsafe {
         ffi::pymergetic_rxf_intrinsic_edition_make(
             band.as_mut_ptr(),
@@ -68,6 +76,8 @@ pub fn make(
             extra_words.len() as u32,
             p,
             n,
+            pp,
+            pn,
             &mut out,
         )
     };

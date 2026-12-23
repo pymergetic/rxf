@@ -22,7 +22,7 @@
 int pymergetic_rxf_intrinsic_edition_make(
     uint8_t *band, size_t band_len, size_t *io_frontier, uint64_t face_id,
     const uint64_t *extra_words, unsigned nextra, const uint8_t *payload, size_t payload_bytes,
-    pymergetic_rxf_intrinsic_edition_made_t *out
+    const uint8_t *pairs, size_t pairs_bytes, pymergetic_rxf_intrinsic_edition_made_t *out
 ) {
     /* the Face by id */
     size_t face_off = 0u;
@@ -148,8 +148,12 @@ int pymergetic_rxf_intrinsic_edition_make(
         ++w;
     }
     spec.nwords = w;
-    spec.pairs = 0;
-    spec.pairs_bytes = 0u;
+    /* ROUND T1 — the tier's pair list: the raw pair bytes ride
+     * the spec the same way core.make lays them for a first
+     * edition (the count words came as extra words; the pairs
+     * themselves are bytes after the last word — bit-map.md) */
+    spec.pairs = pairs;
+    spec.pairs_bytes = pairs_bytes;
     /* the payload (round 12): a composed function's later edition
      * IS a step stream — lay it the way compose.make lays the
      * first edition's body */

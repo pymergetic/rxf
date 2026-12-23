@@ -1,6 +1,7 @@
-//! The flow doors (lower, print, run, run_of, value, compose) —
-//! the tour the rust seat proves: .rx text onto the band, back to
-//! text, and the pure-band run through the operator doors.
+//! The flow doors (lower, print, run, run_of, value, compose,
+//! promote) — the tour the rust seat proves: .rx text onto the
+//! band, back to text, the pure-band run through the operator
+//! doors, and the tier's promotion driver.
 
 use super::{BandError, BandResult, Door, refused};
 use crate::rxf::ffi;
@@ -8,6 +9,7 @@ use std::ffi::{c_uint, c_void};
 
 const LOWER: Door = "pymergetic.rxf.intrinsic.flow.lower";
 const PRINT: Door = "pymergetic.rxf.intrinsic.flow.print";
+const PROMOTE: Door = "pymergetic.rxf.intrinsic.flow.promote";
 const RUN: Door = "pymergetic.rxf.intrinsic.flow.run";
 const RUN_ARCH: Door = "pymergetic.rxf.intrinsic.flow.run_arch";
 const RUN_OF: Door = "pymergetic.rxf.intrinsic.flow.run_of";
@@ -446,6 +448,58 @@ pub struct Composed {
     pub impl_id: u64,
     /// Where the Impl landed.
     pub impl_off: usize,
+}
+
+/// The answer of a promotion (round T1): the pieces the driver
+/// laid — the new native Impl and its Binary.
+#[derive(Debug, Clone, Copy)]
+pub struct Promoted {
+    /// The new native Impl's id.
+    pub impl_id: u64,
+    /// Where it landed.
+    pub impl_off: usize,
+    /// The Binary the emit produced.
+    pub binary_id: u64,
+    /// Where the Binary landed.
+    pub binary_off: usize,
+    /// The band's frontier after the lay.
+    pub frontier: usize,
+}
+
+/// THE TIER'S PROMOTION DRIVER (round T1 — flow.md — The tier):
+/// a HOT composed Face (code.use.count >= the threshold, a
+/// step-stream payload, no binary yet, tier 0) emits its stream
+/// to x86_64 machine code, lays the Binary, edition.makes a new
+/// Impl carrying the binary pair + tier.code.word 1, and moves
+/// version.face.current — the next run enters the promoted body.
+pub fn promote(
+    band: &mut [u8],
+    frontier: usize,
+    face_id: u64,
+    arch_id: u64,
+) -> BandResult<Promoted> {
+    let mut front = frontier;
+    let mut out = unsafe { std::mem::zeroed::<ffi::pymergetic_rxf_intrinsic_flow_promoted_t>() };
+    let rc = unsafe {
+        ffi::pymergetic_rxf_intrinsic_flow_promote(
+            band.as_mut_ptr(),
+            band.len(),
+            &mut front,
+            face_id,
+            arch_id,
+            &mut out,
+        )
+    };
+    if rc != 0 {
+        return refused(PROMOTE, 0);
+    }
+    Ok(Promoted {
+        impl_id: out.impl_id,
+        impl_off: out.impl_off,
+        binary_id: out.binary_id,
+        binary_off: out.binary_off,
+        frontier: out.frontier,
+    })
 }
 
 /// Lay a composed function: a Face (the name bytes) and its first

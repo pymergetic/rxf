@@ -56,6 +56,7 @@
 #include "pymergetic/rxf/intrinsic/compiler/lex.h"
 #include "pymergetic/rxf/intrinsic/compiler/link.h"
 #include "pymergetic/rxf/intrinsic/compiler/parse.h"
+#include "pymergetic/rxf/intrinsic/compiler/tier.h"
 
 #include "pymergetic/rxf/intrinsic/flow/__init__.h"
 #include "pymergetic/rxf/intrinsic/flow/compose.h"

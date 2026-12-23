@@ -82,6 +82,17 @@ The law of the look:
   third kind: `"""…"""` lowers to a **doc** object (below), one per
   node.
 
+## The tier (the object side)
+
+A def's Impl carries `tier.code.word` (caps 8 bit 2): `0` stream —
+the lowered body is the step stream the runner walks; `1` native —
+a promotion driver emitted the stream to machine code and a later
+edition of the same Face carries the binary (flow.md — *The tier*).
+The language never spells the tier: it is the OBJECT side of the
+band's own upgrade axis — the translator lays `0` (the word absent
+reads the same), the driver moves `current` between editions, and
+the caller notices only the speed.
+
 ## The lowering: text to objects
 
 The text is never the truth: **it is printed from the objects and read

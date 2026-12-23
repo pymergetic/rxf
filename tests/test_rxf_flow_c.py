@@ -57,6 +57,9 @@ UNITS = [
     SRC / "intrinsic" / "compiler" / "parse.c",
     SRC / "intrinsic" / "compiler" / "emit.c",
     SRC / "intrinsic" / "compiler" / "compile.c",
+    SRC / "intrinsic" / "compiler" / "tier.c",
+    SRC / "intrinsic" / "edition" / "make.c",
+    SRC / "intrinsic" / "edition" / "move.c",
 ]
 
 

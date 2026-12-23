@@ -444,3 +444,109 @@ static inline int parse(const uint8_t *text, size_t text_len, function_t &out)
 
 **Python** — `from pymergetic.rxf.intrinsic.compiler import parse`.
 
+## `pymergetic.rxf.intrinsic.compiler.tier`
+
+pymergetic.rxf.intrinsic.compiler.tier — the step stream to PIC bytes: the tier's emit
+back end (T1). The compiler compiles C DOOR SOURCES (emit.h — the tree to PIC bytes).
+This leaf is the MISSING BACK END the tier names: a COMPOSED Impl's step stream
+(flow/__init__.h — the four step kinds as u64 words) to x86_64 machine code. The
+promoted body is laid beside the stream as a new Impl edition's Binary (flow.md — The
+tier): the Binary's payload, entry 0. WHAT RUNS NATIVE, WHAT CALLS BACK (the honest
+first cut, flow.md — The tier): the DISPATCH LOOP is native — the step walk, the pc
+arithmetic, the kind switch, the continuation pool for the body's own control all
+become machine control flow (call/branch/jump/return -> call/jcc/jmp/ret). Every
+band-touching operation calls BACK into the floor: each CALL step emits one native call
+to the BRIDGE (run.h — tier_bridge: the same law operator_call spells — alias pair,
+live door bind, pin, page, call, unpin, result write), each BRANCH emits one native
+call to the COND helper (run.h — tier_cond: the condition object's payload word) and a
+native jcc. The operator doors are already native — the emit's win is the dispatch loop
+and the per-step resolution overhead that sits AROUND them, not a re-emit of the
+operators. THE LAW THE BYTES KEEP (code.md — Binary): no absolute band address rides
+the payload. The step's own words (target, argc, argv ids, result id) are re-read from
+the stream at run time through the step offset the body computes from the Impl base
+(impl_off + payload_off + 8*pc — payload_off and pc bake as RELATIVE parts, the Impl
+base comes in a register); the condition ids bake as immediates (an id is move-stable —
+the pair names the offset, never the bytes). The one external word the seat patches is
+the bridge/cond ADDRESS, the same law emit.h spells for the C-door bridge: the slot is
+in the bytes, the target is not. THE T1 CUTS (documented, refused — flow.md): a CALL
+step whose target is a composed Face id (not an operator slot 0..15) refuses the emit —
+the promoted body has no composed-callee path this round (the runner's stream walk
+still runs composed callees, and the runner's live bind RECOGNIZES a promoted callee
+and enters it natively — the seamless switch holds from the stream side). A branch/jump
+target that is not a step start refuses the emit. More than TIER_MAX_STEPS steps
+refuses. Naming (docs/specs/architecture/module-layout.md): the file is the path —
+every name below carries the prefix of this folder.
+
+The law: {doc}`../architecture/module-layout`.
+
+### `pymergetic_rxf_intrinsic_compiler_tier_emit`
+
+```c
+int pymergetic_rxf_intrinsic_compiler_tier_emit(const uint8_t *band, size_t band_len, size_t impl_off, pymergetic_rxf_intrinsic_compiler_tier_bridge_t bridge, pymergetic_rxf_intrinsic_compiler_tier_cond_t cond, pymergetic_rxf_intrinsic_compiler_tier_emitted_t *out)
+```
+
+Emit the Impl's step stream as x86_64 machine code. The Impl (at impl_off, a band
+offset) must carry an 8-aligned word payload — the stream. The body's calling
+convention (run.h — the native entry): entry(band, band_len, impl_off, arch_id, ctx)
+answers the run's last word in rax. Every CALL step becomes a bridge call, every BRANCH
+a cond call plus a native jcc, JUMP a native jmp, RETURN the epilogue; the
+fall-off-the- end keeps the interpreter's implicit return (last word, 0 when no call
+ran). Returns 0 on success; -1 when the Impl carries no stream, a step is malformed, a
+CALL target is not an operator slot (the T1 composed cut), a branch/jump target is not
+a step start, the steps pass TIER_MAX_STEPS, a needed bridge/cond is NULL, or the body
+does not fit the buffer.
+
+**Refusals.** Returns 0 on success; -1 when the Impl carries no stream, a step is
+malformed, a CALL target is not an operator slot (the T1 composed cut), a branch/jump
+target is not a step start, the steps pass TIER_MAX_STEPS, a needed bridge/cond is
+NULL, or the body does not fit the buffer.
+
+### `pymergetic_rxf_intrinsic_compiler_tier_bridge_t`
+
+the bridge the emitted body calls per CALL step: the same machine registers run.h's
+pymergetic_rxf_intrinsic_flow_tier_ bridge spells — (band, band_len, impl_off, arch_id,
+step_off, ctx) in rdi, rsi, rdx, rcx, r8, r9, the answer word in rax. step_off is the
+ABSOLUTE MEMORY PLACE of the step's kind word (the body computed band + impl_off +
+payload_off + 8*pc) — the bridge re-reads the step's own words (target, argc, argv ids,
+result id) there, resolves the slot through the CURRENT Impl's alias table, pins, calls
+the door binary, unpins and writes the result object. A NULL bridge refuses a stream
+that carries a CALL step.
+
+```c
+typedef uint64_t(*pymergetic_rxf_intrinsic_compiler_tier_bridge_t)(const uint8_t *band, size_t band_len, size_t impl_off, uint64_t arch_id, size_t step_off, void *ctx)
+```
+
+### `pymergetic_rxf_intrinsic_compiler_tier_cond_t`
+
+the condition helper the emitted body calls per BRANCH step: (band, band_len, ctx,
+cond_id) — answers the condition object's payload word. A NULL helper refuses a stream
+that carries a BRANCH step.
+
+```c
+typedef uint64_t(*pymergetic_rxf_intrinsic_compiler_tier_cond_t)(const uint8_t *band, size_t band_len, void *ctx, uint64_t cond_id)
+```
+
+### `pymergetic_rxf_intrinsic_compiler_tier_emitted_t`
+
+the emitted body: PIC bytes, the entry at the payload start
+
+| member | says |
+|---|---|
+| `code` | the body's bytes (the step chain as native code) |
+| `code_len` | how many bytes were emitted |
+| `entry` | the entry offset into the payload: 0 |
+
+### The constants of `pymergetic.rxf.intrinsic.compiler.tier`
+
+| constant | value | says |
+|---|---|---|
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_TIER_MAX_STEPS` | `512u` | — |
+
+**C++** — `pymergetic::rxf::intrinsic::compiler::tier_emit`:
+
+```cpp
+static inline int tier_emit(const uint8_t *band, size_t band_len, size_t impl_off, tier_bridge_t bridge, tier_cond_t cond, tier_emitted_t &out)
+```
+
+**Python** — the binding of this package carries no name of this leaf.
+

@@ -617,6 +617,8 @@ mod live_bind {
                 0,
                 callee_b.as_ptr().cast(),
                 callee_b.len() * 8,
+                std::ptr::null(),
+                0,
                 &mut made2,
             )
         };
@@ -956,6 +958,7 @@ mod housekeeping {
             callee.face_id,
             &extra,
             Some(&callee_b_bytes),
+            None,
         )
         .expect("edition B lays (the pin target)");
 
@@ -1004,6 +1007,7 @@ mod housekeeping {
             callee.face_id,
             &[],
             Some(&callee_b_bytes),
+            None,
         )
         .expect("the second edition lays");
         assert_ne!(made2.impl_id, callee.impl_id);

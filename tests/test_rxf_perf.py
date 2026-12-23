@@ -91,6 +91,21 @@ CORRECTNESS sweeps beside them are the hard pins):
     P2B-after 0.12 ms — the continuation pool's take/give cycle
     and the page cache ride the same run.
 
+  ROUND T1 — THE TIER (the promotion's benchmark, the number the
+  next rounds quote): pow256 before/after the promotion (the same
+  band, the stream edition vs the native edition — flow.md —
+  The tier; the native body's CALL steps call back into the
+  floor's bridge, the win is the dispatch loop and the per-step
+  resolution overhead the interpreter paid):
+    n =   3: stream 0.09 ms / native 0.07 ms  (1.2x — the floor
+              is the one-off page fill; the dispatch win is small
+              at 20 steps)
+    n =  30: stream 0.39 ms / native 0.18 ms  (2.2x)
+    n = 100: stream 1.17 ms / native 0.45 ms  (2.6x)
+    n = 300: stream 3.40 ms / native 1.22 ms  (2.8x — the fold's
+              loop rides native control flow; the operator calls
+              stay the doors' own, exactly the honest cut)
+
   the path cache — find vs find_cached:
     the seed band's shallow paths (3-5 segments, narrow bags):
       find ~1.0 us, find_cached ~1.0 us (the consult costs the

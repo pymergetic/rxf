@@ -90,6 +90,7 @@ fn the_wrapped_set_is_pinned() {
         "pymergetic_rxf_intrinsic_compiler_link",
         "pymergetic_rxf_intrinsic_flow_lower",
         "pymergetic_rxf_intrinsic_flow_print",
+        "pymergetic_rxf_intrinsic_flow_promote",
         "pymergetic_rxf_intrinsic_flow_run",
         "pymergetic_rxf_intrinsic_flow_run_arch",
         "pymergetic_rxf_intrinsic_flow_run_of",
@@ -141,10 +142,10 @@ fn the_wrapped_set_is_pinned() {
         );
     }
     // the count: the wrappers this round (K1: 71 + the two DEFLATE
-    // doors; P2A: + the three pool doors)
+    // doors; P2A: + the three pool doors; T1: + the promote door)
     assert_eq!(
         wrapped.len(),
-        76,
+        77,
         "the wrapper set grew — update the crate docs and this pin"
     );
 }

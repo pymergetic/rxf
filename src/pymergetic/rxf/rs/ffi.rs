@@ -270,6 +270,7 @@ pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64: u32 = 40;
 pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64: u32 = 41;
 pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32: u32 = 42;
 pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_WASM_NAME: u8 = 102u8;
+pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_TIER_MAX_STEPS: u32 = 512;
 pub const PYMERGETIC_RXF_INTRINSIC_FLOW_STEP_CALL: u32 = 0;
 pub const PYMERGETIC_RXF_INTRINSIC_FLOW_STEP_BRANCH: u32 = 1;
 pub const PYMERGETIC_RXF_INTRINSIC_FLOW_STEP_JUMP: u32 = 2;
@@ -311,6 +312,7 @@ pub const PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_SHAPE: u32 = 1;
 pub const PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_STREAM: u32 = 2;
 pub const PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_ROOM: u32 = 3;
 pub const PYMERGETIC_RXF_INTRINSIC_FLOW_MAX_CONTINUATIONS: u32 = 32;
+pub const PYMERGETIC_RXF_INTRINSIC_FLOW_PROMOTE_HEAT: u32 = 1000;
 pub const PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_ADD: u32 = 0;
 pub const PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_SUB: u32 = 1;
 pub const PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_MUL: u32 = 2;
@@ -1699,6 +1701,58 @@ unsafe extern "C" {
         out: *mut pymergetic_rxf_intrinsic_compiler_function_t,
     ) -> ::std::os::raw::c_int;
 }
+pub type pymergetic_rxf_intrinsic_compiler_tier_bridge_t = ::std::option::Option<
+    unsafe extern "C" fn(
+        band: *const u8,
+        band_len: usize,
+        impl_off: usize,
+        arch_id: u64,
+        step_off: usize,
+        ctx: *mut ::std::os::raw::c_void,
+    ) -> u64,
+>;
+pub type pymergetic_rxf_intrinsic_compiler_tier_cond_t = ::std::option::Option<
+    unsafe extern "C" fn(
+        band: *const u8,
+        band_len: usize,
+        ctx: *mut ::std::os::raw::c_void,
+        cond_id: u64,
+    ) -> u64,
+>;
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct pymergetic_rxf_intrinsic_compiler_tier_emitted_t {
+    pub code: [u8; 8192usize],
+    pub code_len: usize,
+    pub entry: usize,
+}
+#[allow(clippy::unnecessary_operation, clippy::identity_op)]
+const _: () = {
+    ["Size of pymergetic_rxf_intrinsic_compiler_tier_emitted_t"]
+        [::std::mem::size_of::<pymergetic_rxf_intrinsic_compiler_tier_emitted_t>() - 8208usize];
+    ["Alignment of pymergetic_rxf_intrinsic_compiler_tier_emitted_t"]
+        [::std::mem::align_of::<pymergetic_rxf_intrinsic_compiler_tier_emitted_t>() - 8usize];
+    ["Offset of field: pymergetic_rxf_intrinsic_compiler_tier_emitted_t::code"]
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_compiler_tier_emitted_t, code) - 0usize];
+    ["Offset of field: pymergetic_rxf_intrinsic_compiler_tier_emitted_t::code_len"][::std::mem::offset_of!(
+        pymergetic_rxf_intrinsic_compiler_tier_emitted_t,
+        code_len
+    ) - 8192usize];
+    ["Offset of field: pymergetic_rxf_intrinsic_compiler_tier_emitted_t::entry"][::std::mem::offset_of!(
+        pymergetic_rxf_intrinsic_compiler_tier_emitted_t,
+        entry
+    ) - 8200usize];
+};
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_compiler_tier_emit(
+        band: *const u8,
+        band_len: usize,
+        impl_off: usize,
+        bridge: pymergetic_rxf_intrinsic_compiler_tier_bridge_t,
+        cond: pymergetic_rxf_intrinsic_compiler_tier_cond_t,
+        out: *mut pymergetic_rxf_intrinsic_compiler_tier_emitted_t,
+    ) -> ::std::os::raw::c_int;
+}
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub struct pymergetic_rxf_intrinsic_flow_step_t {
@@ -1844,6 +1898,42 @@ unsafe extern "C" {
         out_text: *mut u8,
         out_len: usize,
         out: *mut pymergetic_rxf_intrinsic_flow_printed_t,
+    ) -> ::std::os::raw::c_int;
+}
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct pymergetic_rxf_intrinsic_flow_promoted_t {
+    pub impl_id: u64,
+    pub impl_off: usize,
+    pub binary_id: u64,
+    pub binary_off: usize,
+    pub frontier: usize,
+}
+#[allow(clippy::unnecessary_operation, clippy::identity_op)]
+const _: () = {
+    ["Size of pymergetic_rxf_intrinsic_flow_promoted_t"]
+        [::std::mem::size_of::<pymergetic_rxf_intrinsic_flow_promoted_t>() - 40usize];
+    ["Alignment of pymergetic_rxf_intrinsic_flow_promoted_t"]
+        [::std::mem::align_of::<pymergetic_rxf_intrinsic_flow_promoted_t>() - 8usize];
+    ["Offset of field: pymergetic_rxf_intrinsic_flow_promoted_t::impl_id"]
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_flow_promoted_t, impl_id) - 0usize];
+    ["Offset of field: pymergetic_rxf_intrinsic_flow_promoted_t::impl_off"]
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_flow_promoted_t, impl_off) - 8usize];
+    ["Offset of field: pymergetic_rxf_intrinsic_flow_promoted_t::binary_id"]
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_flow_promoted_t, binary_id) - 16usize];
+    ["Offset of field: pymergetic_rxf_intrinsic_flow_promoted_t::binary_off"]
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_flow_promoted_t, binary_off) - 24usize];
+    ["Offset of field: pymergetic_rxf_intrinsic_flow_promoted_t::frontier"]
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_flow_promoted_t, frontier) - 32usize];
+};
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_flow_promote(
+        band: *mut u8,
+        band_len: usize,
+        io_frontier: *mut usize,
+        face_id: u64,
+        arch_id: u64,
+        out: *mut pymergetic_rxf_intrinsic_flow_promoted_t,
     ) -> ::std::os::raw::c_int;
 }
 #[repr(C)]
@@ -2059,6 +2149,8 @@ unsafe extern "C" {
         nextra: ::std::os::raw::c_uint,
         payload: *const u8,
         payload_bytes: usize,
+        pairs: *const u8,
+        pairs_bytes: usize,
         out: *mut pymergetic_rxf_intrinsic_edition_made_t,
     ) -> ::std::os::raw::c_int;
 }

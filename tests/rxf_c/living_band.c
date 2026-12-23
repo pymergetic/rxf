@@ -154,7 +154,7 @@ int main(void) {
     pymergetic_rxf_intrinsic_edition_made_t e1;
     check(
         pymergetic_rxf_intrinsic_edition_make(
-            band, sizeof(band), &frontier, 1u, 0, 0u, 0, 0u, &e1
+            band, sizeof(band), &frontier, 1u, 0, 0u, 0, 0u, 0, 0u, &e1
         )
             == 0,
         "edition: the first Impl lands"
@@ -193,7 +193,7 @@ int main(void) {
     pymergetic_rxf_intrinsic_edition_made_t e2;
     check(
         pymergetic_rxf_intrinsic_edition_make(
-            band, sizeof(band), &frontier, 1u, e2_extra, 1u, 0, 0u, &e2
+            band, sizeof(band), &frontier, 1u, e2_extra, 1u, 0, 0u, 0, 0u, &e2
         )
             == 0,
         "edition: the second Impl lands"

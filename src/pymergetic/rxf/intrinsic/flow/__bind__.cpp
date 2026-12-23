@@ -263,6 +263,43 @@ void __bind__(nb::module_ &flow_m) {
         " {'steps_run', 'ended', 'last_word'}. None on a refusal."
     );
 
+    /* promote: the tier's promotion driver — a hot composed Face
+     * emits to x86_64, lays the native edition, moves current */
+    flow_m.def(
+        "promote",
+        [](nb::bytearray &band, nb::handle frontier, nb::handle face_id,
+           nb::handle arch) -> nb::object {
+            size_t front = static_cast<size_t>(nb::cast<uint64_t>(frontier));
+            pymergetic_rxf_intrinsic_flow_promoted_t out;
+            if (pymergetic_rxf_intrinsic_flow_promote(
+                    static_cast<uint8_t *>(band.data()), band.size(), &front,
+                    nb::cast<uint64_t>(face_id), nb::cast<uint64_t>(arch), &out
+                )
+                != 0) {
+                return nb::none();
+            }
+            nb::dict d;
+            d["impl_id"] = nb::int_(out.impl_id);
+            d["impl_off"] = nb::int_(out.impl_off);
+            d["binary_id"] = nb::int_(out.binary_id);
+            d["binary_off"] = nb::int_(out.binary_off);
+            d["frontier"] = nb::int_(out.frontier);
+            return d;
+        },
+        nb::arg("band"),
+        nb::arg("frontier"),
+        nb::arg("face_id"),
+        nb::arg("arch"),
+        "The tier's promotion driver (round T1 — flow.md — The tier): a HOT"
+        " composed Face (code.use.count >= the threshold) emits its current"
+        " Impl's stream to x86_64 machine code, lays the Binary, edition.makes"
+        " a new Impl carrying the binary pair + tier.code.word 1, and moves"
+        " version.face.current — the next run enters the promoted body."
+        " Answers {'impl_id', 'impl_off', 'binary_id', 'binary_off',"
+        " 'frontier'}. None when the Face is not hot, not composed, already"
+        " promoted, or the band lacks room."
+    );
+
     /* lower: the read door of the rxf language — text to objects */
     flow_m.def(
         "lower",

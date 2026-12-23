@@ -390,7 +390,7 @@ int main(void) {
         check(
             pymergetic_rxf_intrinsic_edition_make(
                 band, sizeof(band), &frontier, ouro.face_id, 0, 0u,
-                (const uint8_t *)self_steps, sizeof(self_steps), &made2
+                (const uint8_t *)self_steps, sizeof(self_steps), 0, 0u, &made2
             )
                 == 0,
             "edition: the recursive body lays"

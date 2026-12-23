@@ -108,8 +108,10 @@ def test_compose_lays_the_function() -> None:
 
     impl = band[made["impl_off"] : made["impl_off"] + 128]
     # the impl: gate+ext+caps(2,4) + small fields + pad + words + payload
-    # words: identity, bind, prev, next = 4 words; payload at +8+32
-    kind = struct.unpack_from("<Q", impl, 8 + 32)[0]
+    # words: identity, bind, prev, next, use.count (the T1 heat
+    # word — compose lays it from the first hour) = 5 words;
+    # payload at +8+40
+    kind = struct.unpack_from("<Q", impl, 8 + 40)[0]
     assert kind == 3, "the step stream rides the Impl payload"
 
 

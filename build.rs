@@ -91,6 +91,7 @@ fn main() {
         "intrinsic/compiler/parse.c",
         "intrinsic/compiler/emit.c",
         "intrinsic/compiler/compile.c",
+        "intrinsic/compiler/tier.c", // the tier's stream emit (T1)
         // flow
         "intrinsic/flow/value.c",
         "intrinsic/flow/compose.c",

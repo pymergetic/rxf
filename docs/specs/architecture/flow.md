@@ -188,6 +188,90 @@ the runner grows an alias slot pointing at a `flow.branch` intrinsic
 and the step format does not change — the slot law
 ({doc}`object/caps/code` — the alias table) is the upgrade path.
 
+## The tier: the promotion (T1)
+
+A composed body that runs hot stops paying the interpreter. The
+tier is the promotion pipeline: the heat counts the runs, the
+driver emits the stream to machine code, a new Impl edition
+carries the binary, and the Face's `current` moves — the seamless
+switch the bind law already promises (Binary↔Stream, no caller
+notices except the speed).
+
+### The promote law: heat → emit → edition → current
+
+1. **HEAT**: every `flow.run_of` of a composed body counts —
+   `code.use.count +1` on the stream Impl, MONOTONIC, never
+   unpinned. The `+1/−1` pin pair is the BINARY's holder count;
+   this word is the RUN count — the heat signal. A composed Impl
+   without a `use.count` word keeps its answers (the runner
+   counts nothing; the driver refuses it).
+2. **EMIT**: `flow.promote(face_id)` checks the heat against the
+   threshold (`PROMOTE_HEAT`, 1000 runs — a policy word, not a
+   format law) and emits the current Impl's step stream to x86_64
+   machine code (`compiler.tier`): the step chain as native
+   control flow, one C bridge call per CALL step, one C cond
+   call per BRANCH — the operator doors' own pin/page/call/unpin
+   run under the bridge, the emit's win is the DISPATCH LOOP and
+   the per-step resolution overhead, not a re-emit of the
+   operators.
+3. **EDITION**: the driver lays a Binary carrying the bytes
+   (`code.edition.bind` names the origin Impl — the body
+   addresses the origin's stream words and alias pairs through
+   it), then `edition.make` a new Impl: the binary pair
+   `(arch, binary)`, the stream's alias pairs (the same slots),
+   `code.use.count 0`, `tier.code.word 1` (native). The stream
+   Impl keeps its bytes and its tier (0/absent — the stream is
+   the stream).
+4. **CURRENT**: one `edition.move` — the Face's live bind swings
+   to the native Impl. The NEXT `run_of` (or a composed caller's
+   CALL, through the live bind) recognizes the promoted shape —
+   a binary pair and `tier.code.word 1` — and enters the body
+   through the operator doors' own mechanics (bind the pair,
+   pin, page, call, unpin). The answers stay byte-identical.
+
+### The tier.code.word values
+
+| value | says | who |
+|---|---|---|
+| `0` | stream — the body is the step stream | the lowering's Impls (absent word reads the same) |
+| `1` | native — the body is the emitted binary | the promote driver's edition |
+| `2` | auto — the driver may decide | a later round (the word is named, nothing reads it yet) |
+
+### The rollback
+
+The bind law's both directions hold: a `current` move BACK to the
+stream Impl makes the very next call walk the stream again —
+the answers stay identical, the native Impl's tier word stays 1
+(the BODY is native; the move only picks which Impl a call
+binds). The stream Impl's bytes never change through any of it.
+
+### The honest cuts (T1, documented)
+
+- **What runs native**: the pc arithmetic, the step dispatch,
+  the control flow (branch/jump as `jne`/`jmp`, return as the
+  epilogue), the argument/alias plumbing of the dispatch. What
+  calls back: every CALL step (one C bridge call — the slot
+  resolves through the CURRENT Impl's alias table, the operator
+  door's binary pins/pages/enters/unpins exactly as
+  `operator_call` spells), every BRANCH condition read (one C
+  cond call — the payload word). The win: P1's benchmark named
+  the per-step floor at ~6.4 µs of resolution + dispatch; the
+  native body takes the dispatch and the resolution off the
+  path and keeps the operator calls the doors already own.
+- **A promoted body has no composed callees**: the emit refuses
+  a CALL step whose target is a Face id (not an operator slot
+  0..15) — `refuse`. Composed callers still call the promoted
+  Face natively (the live bind enters the body; the argv words
+  cross through the stream edition's frames — the promote's
+  own ring holds the stream Impl beside the native one).
+- **x86_64 only**: the arch of this round (40 — the band's own
+  host arch). aarch64/wasm32 promotion is the cross-emit's
+  later round; the arch objects are Faces (S5), the pair
+  table already carries any arch the emit grows.
+- **The native body's steps are not the stream's steps**: a
+  promoted `run_of` answers `steps_run 0` (the body's steps
+  are machine code, not step records — the honest count).
+
 ## The doors this needs
 
 | door | job | status |
@@ -199,6 +283,7 @@ and the step format does not change — the slot law
 | `flow.step` | execute exactly one step and answer the next pc | built (round 11) — the proof door: a step at a time, every kind checkable |
 | `flow.lower` | the read door of the rxf language: text to band objects (language.md — the translator) | built (round 17 — the full tour, no cuts): every construct of docs/samples/echo.rx — the while loop (the exit IS a branch back: BRANCH + JUMP, no new step kind), the elif chain (nested branch else indices), the enum, the Fn<> bare binding, the number literals, the double member paths, the tail-recursive calls through the live bind, the class (markers, defaults, the nested class, methods with self on the argv), the template instantiation (Option<Packet> — same arguments, same object), the constructor call (the instance-as-defaults + run-time field.sets), the copy builtin, the method call, the nested def, the none literal, the block note; the print door `flow.print` is its twin (the round trip) |
 | `flow.print` | the print door: the laid objects back to text, the canonical form (language.md — the round-trip law) | built (round 16 — the mirror): the same constructs, the same order — the while line, the elif chain, the enum block, the binding, the folds with their parens; the round trip proven on the objects (`lower(print(O)) == O`), the printer idempotent on its own output |
+| `flow.promote` | the tier's promotion driver: a hot composed Face emits to x86_64, the native edition lands, current moves (T1 — The tier above) | built (round T1): the heat check, the stream emit (`compiler.tier`), the Binary + the native Impl (`edition.make`), the `current` move — the rollback is the bind law's own both-directions |
 
 `flow.step` exists for the same reason every door exists: the band
 walks one object at a time. A whole program's flow is visible,

@@ -210,7 +210,7 @@ int main(void) {
     check(
         pymergetic_rxf_intrinsic_edition_make(
             band, sizeof(band), &frontier, callee.face_id, 0, 0u,
-            (const uint8_t *)callee_b, sizeof(callee_b), &made2
+            (const uint8_t *)callee_b, sizeof(callee_b), 0, 0u, &made2
         )
             == 0,
         "edition: the second Impl lays with the stream payload"

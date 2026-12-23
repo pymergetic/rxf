@@ -47,12 +47,24 @@ extern "C" {
  * compose.make lays the first edition's. NULL means no payload
  * (an intrinsic edition's code words come as extra words).
  *
+ * pairs/pairs_bytes (round T1 — the tier: the later round that
+ * shapes the full code Impl): the RAW PAIR LIST laid after the
+ * last word, in bit-map.md's bit order — the binary pairs
+ * (arch id, binary id) behind the include ids, then the alias
+ * pairs (slot, Impl id). The COUNT words ride extra_words
+ * (code.binary.count, code.alias.count) as today; the pairs
+ * themselves ride here, so an edition can name its binaries the
+ * hour it is laid (the promotion's native edition: the binary
+ * pair points at a Binary the same call laid or is about to lay
+ * — the id, never the bytes, is what the pair names). NULL/0
+ * lays no pair list (every caller before the tier).
+ *
  * Returns 0 on success; -1 when the Face does not resolve, its
  * ring is malformed, or the band lacks room. */
 int pymergetic_rxf_intrinsic_edition_make(
     uint8_t *band, size_t band_len, size_t *io_frontier, uint64_t face_id,
     const uint64_t *extra_words, unsigned nextra, const uint8_t *payload, size_t payload_bytes,
-    pymergetic_rxf_intrinsic_edition_made_t *out
+    const uint8_t *pairs, size_t pairs_bytes, pymergetic_rxf_intrinsic_edition_made_t *out
 );
 
 #ifdef __cplusplus
@@ -61,9 +73,11 @@ int pymergetic_rxf_intrinsic_edition_make(
 namespace pymergetic::rxf::intrinsic::edition {
 static inline int make(uint8_t *band, size_t band_len, size_t &frontier, uint64_t face_id,
                         const uint64_t *extra_words, unsigned nextra, const uint8_t *payload,
-                        size_t payload_bytes, made_t &out) {
+                        size_t payload_bytes, const uint8_t *pairs, size_t pairs_bytes,
+                        made_t &out) {
     return pymergetic_rxf_intrinsic_edition_make(
-        band, band_len, &frontier, face_id, extra_words, nextra, payload, payload_bytes, &out
+        band, band_len, &frontier, face_id, extra_words, nextra, payload, payload_bytes, pairs,
+        pairs_bytes, &out
     );
 }
 } /* namespace pymergetic::rxf::intrinsic::edition */

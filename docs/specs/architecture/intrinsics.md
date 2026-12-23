@@ -29,7 +29,7 @@ deliberately does not have is the last section.
     <tr><td><code>intrinsic.band</code></td><td><code>band_open</code> <code>band_walk</code> <code>band_write</code> <code>band_save</code></td></tr>
     <tr><td><code>intrinsic.alloc</code></td><td><code>make</code> <code>free</code> <code>compact</code> <code>of</code></td></tr>
     <tr><td><code>intrinsic.edition</code></td><td><code>edition_make</code> <code>current_move</code> <code>edition_release</code></td></tr>
-    <tr><td><code>intrinsic.compiler</code></td><td><code>compile</code> <code>lex</code> <code>parse</code> <code>emit</code></td></tr>
+    <tr><td><code>intrinsic.compiler</code></td><td><code>compile</code> <code>lex</code> <code>parse</code> <code>emit</code> <code>tier</code></td></tr>
     <tr><td><code>intrinsic.bootstrap</code></td><td><code>seat</code> <code>setup</code> <code>pack</code> <code>unpack</code></td></tr>
     <tr><td><code>intrinsic.compress</code></td><td><code>pack</code> <code>unpack</code> <code>deflate</code> <code>inflate</code></td></tr>
     <tr><td><code>intrinsic.run</code></td><td><code>make</code> <code>grow</code> <code>park</code> <code>resume</code> <code>release</code></td></tr>
@@ -174,6 +174,7 @@ stage at a time:
 | `lex` | text to tokens |
 | `parse` | tokens to the tree of the unit |
 | `emit` | the tree to PIC bytes for one arch |
+| `tier` | the step stream of a composed Impl to PIC bytes for one arch — the promotion's emit back end (T1; flow.md — *The tier*) |
 
 The compiler honors the version fit ({doc}`code` — *Version fit*):
 what it compiles against is what the alias table pins.

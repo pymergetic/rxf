@@ -65,6 +65,7 @@ UNITS = [
     SRC / "intrinsic" / "compiler" / "parse.c",
     SRC / "intrinsic" / "compiler" / "emit.c",
     SRC / "intrinsic" / "compiler" / "compile.c",
+    SRC / "intrinsic" / "compiler" / "tier.c",
     SRC / "intrinsic" / "op" / "__init__.c",
     SRC / "intrinsic" / "op" / "word_add.c",
     SRC / "intrinsic" / "op" / "word_sub.c",

@@ -886,10 +886,15 @@ def test_s5_the_arch_kind_moves_no_band_bytes() -> None:
                 except Exception:  # noqa: BLE001, S112 — the bit is absent: the door refuses
                     continue
                 h.update(f"{caps_k}:{bit}={value}".encode())
-    # the structural digest the HEAD tree (a401552) answered before
-    # the flip: the same 511 objects, the same offsets, the same
-    # words — the S5 law proven (the kind spelling moved nothing)
-    assert h.hexdigest() == "f741c1bafa58911fa97831c6edfc280cb7974ae0b4765fb0783bee303b72050d"
+    # the structural digest the HEAD tree answered before the
+    # flip: the same 511 objects, the same offsets, the same
+    # words — the S5 law proven (the kind spelling moved nothing).
+    # ROUND T1: the seed ships the floor's CURRENT source texts
+    # (code.md: the seed carries its own sources) — the tier's
+    # new units and grown sources move the Source/Header payloads
+    # and with them the offsets and world.size: the pin moves with
+    # the tree it names.
+    assert h.hexdigest() == "6660922dc401947bf5f8806f25fc312b1b9318ddc7dff69a0262c7897769fa3a"
 
 
 def test_open_answers_the_world_words(seed: tuple[bytearray, dict]) -> None:

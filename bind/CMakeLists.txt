@@ -55,6 +55,7 @@ add_library(rxf_floor STATIC
   ${RXF_PKG}/intrinsic/compiler/parse.c
   ${RXF_PKG}/intrinsic/compiler/emit.c
   ${RXF_PKG}/intrinsic/compiler/compile.c
+  ${RXF_PKG}/intrinsic/compiler/tier.c
   ${RXF_PKG}/intrinsic/flow/value.c
   ${RXF_PKG}/intrinsic/flow/compose.c
   ${RXF_PKG}/intrinsic/flow/step.c
