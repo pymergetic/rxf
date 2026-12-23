@@ -13,8 +13,9 @@ edition, so head, current and that Impl are the same object.
 
 Ids run in walk order: the named tree first (root, modules, Faces,
 arches), then every Impl, then the Source and Header of each function
-Impl, then the binaries of those Impls; the four section borders
-(core, original, state, temp) walk at the section breaks and the
+Impl, then the binaries of those Impls; the seven section borders
+(core, stdlib, driver, os, original, state, temp) walk at the
+section breaks and the
 borders module that holds them (round S2) takes the mint's last
 fresh id — an id is the mint's answer, never a position, while the
 BAND lays each border as the first object of its section (the index
@@ -23,7 +24,7 @@ The floor counts 110 named objects (round 17: the op cluster's
 module and its 16 door Faces join; the round-S2 borders module
 rides the mint's last id), 88 Impls (the 16 op door Impls join),
 112 Sources and Headers (the op doors' units join), 168 binaries
-(the op doors' three per arch join) and 4 borders — 483 objects.
+(the op doors' three per arch join) and 7 borders — 486 objects.
 The op doors ship as seed objects (plan.md's round-15 note
 retired): every operator of {doc}`intrinsics` — the operator
 doors — carries its unit, its header and one binary per
@@ -855,11 +856,14 @@ of an otherwise stackless band ({doc}`code`).
 </details>
 </details>
 <details data-kind="module">
-<summary><span class="seed-name">borders</span><span class="seed-id">482</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
+<summary><span class="seed-name">borders</span><span class="seed-id">485</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
 <div class="seed-leaf"><span class="seed-name">core</span><span class="seed-id">478</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 224</span></div>
-<div class="seed-leaf"><span class="seed-name">original</span><span class="seed-id">479</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 176</span></div>
-<div class="seed-leaf"><span class="seed-name">state</span><span class="seed-id">480</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 144</span></div>
-<div class="seed-leaf"><span class="seed-name">temp</span><span class="seed-id">481</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 80</span></div>
+<div class="seed-leaf"><span class="seed-name">stdlib</span><span class="seed-id">479</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 208</span></div>
+<div class="seed-leaf"><span class="seed-name">driver</span><span class="seed-id">480</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 192</span></div>
+<div class="seed-leaf"><span class="seed-name">os</span><span class="seed-id">481</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 184</span></div>
+<div class="seed-leaf"><span class="seed-name">original</span><span class="seed-id">482</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 176</span></div>
+<div class="seed-leaf"><span class="seed-name">state</span><span class="seed-id">483</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 144</span></div>
+<div class="seed-leaf"><span class="seed-name">temp</span><span class="seed-id">484</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 80</span></div>
 </details>
 </details>
 </details>
@@ -881,6 +885,9 @@ sections follow, heaviest first. Every seed object has its section:
 |---|---|---|
 | root | 255 | the root itself, first alloc object |
 | core | 224 | Faces, Impls, Sources, Headers — the catalog never moves again |
+| stdlib | 208 | the standard library — composed programs the image ships as content |
+| driver | 192 | driver programs — the composed device layer |
+| os | 184 | the os program itself — the composed system that boots from the band |
 | original | 176 | Binaries — the compiled floor the image ships |
 | state | 144 | new editions an upgrade writes beside the old |
 | temp | 80 | runs, holes, everything a restart forgets |
@@ -893,10 +900,25 @@ upgrade writes land in state, beside the editions they replace. Runs
 are made in temp and released with their call — the lightest section
 behind every other, gone on the next restart.
 
+**The anchor sections (round S3).** Between core and original stand
+three more borders — stdlib (208), driver (192), os (184) — the room
+an OS image eventually carries: a standard library, a driver layer,
+the os itself. These are ANCHORS: the sections ship EMPTY today (like
+state), their borders reserve the room so a future image grows into
+them without re-bordering — a border added later would split the band
+between two weights that never bordered each other; a border laid now
+holds the ladder monotone (255 > 224 > 208 > 192 > 184 > 176 > 144 >
+80) and the mint already answers for them. They are the growable
+sections par excellence: every anchor carries the 4096 reserve word
+like core, original and state — the room a growing image fills before
+the alloc machinery must look again.
+
 **The reserve words (round K1).** Every border of the seed carries its
 `border.reserve` word — the WANTED free room in front of it
 ({doc}`object/addressing/id-index` — *A border: weight and reserve*):
-about 4 KiB for the growable sections (core, original, state), and about
+about 4 KiB for the growable sections (core, stdlib, driver, os,
+original, state — the three anchors are THE growable sections par
+excellence, round S3), and about
 ten percent of the band ahead of the closing temp border — the room a
 restart's writes fill before the alloc machinery must look again. The
 root keeps `reserve` 0: it is the band's start, nothing stands in front
@@ -908,34 +930,38 @@ consult them when they place.
 the FIRST object of its section, in the band's walk order — the root
 border (weight 255) opens the band, the core border (weight 224)
 stands right behind the root and opens the catalog (Faces,
-Impls, Sources, Headers), the original border (weight 176)
-stands after the last Header and before the first Binary — the
+Impls, Sources, Headers), the stdlib border (weight 208) stands
+right behind the last catalog object (the stdlib section ships
+empty — the anchor law of round S3), the driver border (weight
+192) right behind it (empty), the os border (weight 184) right
+behind that (empty), the original border (weight 176)
+stands after the os border and before the first Binary — the
 binaries are the original section's whole content — the state border
 (weight 144) follows the last Binary (the state section ships
 empty: no seed object lands there, the border reserves the room for
 later upgrades), and the temp border (weight 80) closes the
 walk. That POSITION law is unchanged by round S2 and round 17
 (the op cluster shifted every minted id; the borders walk at
-478–481 now, the borders module at 482 — id ≠ position): an
+478–484 now, the borders module at 485 — id ≠ position): an
 object's id says nothing about its position — position is band
 byte order (the section-opener law), identity is the mint.
 
-**Round S2 — the borders module**: in the NAME tree the four borders
+**Round S2 — the borders module**: in the NAME tree the seven borders
 stop hanging as direct children of the root and live under
 `pymergetic.rxf.borders` — a module object under rxf (like
-`intrinsic`), holding the four borders in its bag in walk order
-(core, original, state, temp). Their `tree.link.parent` words name
-the borders module; their byte positions stay exactly what round S1
+`intrinsic`), holding the seven borders in its bag in walk order
+(core, stdlib, driver, os, original, state, temp). Their
+`tree.link.parent` words name the borders module; their byte
+positions stay exactly what round S1
 laid (each stays the first object of its section — the name-tree
 move changes zero band physics). The borders module itself takes
-the mint's last fresh id (482 after round 17's op cluster — the
-ids of the borders walk at 478–481: the mint, not the position,
+the mint's last fresh id (485 after round S3 — the
+ids of the borders walk at 478–484: the mint, not the position,
 owns identity), so `find` resolves the
 borders by their paths —
-`pymergetic.rxf.borders.{core,original,state,temp}` — the payoff of
+`pymergetic.rxf.borders.{core,stdlib,driver,os,original,state,temp}` — the payoff of
 the arrangement, not a new format law. `world.end` (the root's
-word, caps 6 bit 6) still names the temp border's id: 481 (round
-17's mint order),
+word, caps 6 bit 6) still names the temp border's id: 484,
 unchanged — id, not position.
 
 A border is a type Face 12 (`pymergetic.rxf.types.border`)
@@ -943,7 +969,7 @@ object: alloc identity words, the weight word (`band.border.weight`,
 caps 6 — borders pay the extension byte), and the tree words
 (`tree.item.{prev,next}`, `tree.link.parent` → the borders module —
 the root's own border shape minus world/magic). `world.end` names
-the id of the LAST border: the temp border, 481.
+the id of the LAST border: the temp border, 484.
 
 The layout words ride the scalar type Impls (round S1): every scalar
 Impl — `u8`..`u64`, `i8`..`i64`, `f32`, `f64`, `bool` — carries

@@ -198,9 +198,14 @@ ARCH_IDS = {40: "x86_64", 41: "aarch64", 42: "wasm32"}
 
 # the section weights (seed.md — The band of the seed): a border
 # ends a section; the section of an object follows from the weight
-# of the border before it, heaviest first.
+# of the border before it, heaviest first. Round S3 anchors three
+# sections between core and original (stdlib, driver, os): they
+# ship empty, the borders reserve the room.
 SECTION_ROOT = 255
 SECTION_CORE = 224
+SECTION_STDLIB = 208
+SECTION_DRIVER = 192
+SECTION_OS = 184
 SECTION_ORIGINAL = 176
 SECTION_STATE = 144
 SECTION_TEMP = 80
@@ -208,6 +213,9 @@ SECTION_TEMP = 80
 SECTION_NAMES = {
     SECTION_ROOT: "root",
     SECTION_CORE: "core",
+    SECTION_STDLIB: "stdlib",
+    SECTION_DRIVER: "driver",
+    SECTION_OS: "os",
     SECTION_ORIGINAL: "original",
     SECTION_STATE: "state",
     SECTION_TEMP: "temp",
@@ -217,17 +225,23 @@ SECTION_NAMES = {
 def section_of_weight(weight: int) -> str:
     """The section a border weight names — the C law mirrored
     (alloc/of.h): every weight lands in the section of the NEXT
-    HEAVIER border; heavier than root is root's, lighter than
-    temp is temp's."""
-    for bound_, name in (
-        (SECTION_ROOT, "root"),
-        (SECTION_CORE, "core"),
-        (SECTION_ORIGINAL, "original"),
+    HEAVIER border — the border that OPENS it (the smallest border
+    weight at or above the object's own; of(200) = 208, stdlib);
+    heavier than root is root's, lighter than temp is temp's."""
+    ladder = (
+        (SECTION_TEMP, "temp"),
         (SECTION_STATE, "state"),
-    ):
-        if weight >= bound_:
+        (SECTION_ORIGINAL, "original"),
+        (SECTION_OS, "os"),
+        (SECTION_DRIVER, "driver"),
+        (SECTION_STDLIB, "stdlib"),
+        (SECTION_CORE, "core"),
+        (SECTION_ROOT, "root"),
+    )
+    for bound_, name in ladder:
+        if weight <= bound_:
             return name
-    return "temp"
+    return "root"
 
 
 def impl_label(impl: dict, by_id: dict[int, dict]) -> str:

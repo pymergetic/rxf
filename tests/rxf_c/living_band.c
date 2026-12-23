@@ -320,10 +320,22 @@ int main(void) {
         check_eq_u64(cont, 24u, "grow: the frames (and the continuation) copied");
     }
 
-    /* ---- alloc.of: the weight arithmetic ---- */
+    /* ---- alloc.of: the weight arithmetic (round S3: an object
+     * lands in the section of the NEXT HEAVIER border — the
+     * border that opens it; of(200) = 208 stdlib) ---- */
     check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(255u), 255u, "of: root");
-    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(200u), 176u, "of: 200 lands in original");
-    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(100u), 80u, "of: 100 lands in temp");
+    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(256u), 255u, "of: heavier than root is root's");
+    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(230u), 255u, "of: 230 lands in root");
+    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(224u), 224u, "of: the core border's own weight");
+    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(200u), 208u, "of: 200 lands in stdlib (round S3)");
+    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(208u), 208u, "of: the stdlib border's own weight");
+    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(190u), 192u, "of: 190 lands in driver");
+    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(180u), 184u, "of: 180 lands in os");
+    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(176u), 176u, "of: the original border's own weight");
+    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(150u), 176u, "of: 150 lands in original");
+    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(100u), 144u, "of: 100 lands in state");
+    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(81u), 144u, "of: 81 lands in state");
+    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(80u), 80u, "of: the temp border's own weight");
     check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(50u), 80u, "of: lighter than temp is temp");
 
     /* ---- alloc.make: the hole search ---- */

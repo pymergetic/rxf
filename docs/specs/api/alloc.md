@@ -22,6 +22,9 @@ every name below carries the prefix of this folder.
 |---|---|---|
 | `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ROOT` | `255u` | — |
 | `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CORE` | `224u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STDLIB` | `208u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_DRIVER` | `192u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_OS` | `184u` | — |
 | `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ORIGINAL` | `176u` | — |
 | `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STATE` | `144u` | — |
 | `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_TEMP` | `80u` | — |
@@ -153,11 +156,13 @@ The law: {doc}`../architecture/intrinsics`, {doc}`../architecture/module-layout`
 static inline uint64_t pymergetic_rxf_intrinsic_alloc_of(uint64_t weight)
 ```
 
-The section rank of a weight: the heaviest border (root, 255) ends the first section;
-every weight between two border weights lands in the section of the NEXT HEAVIER
-border. The answer names the section by its border's weight: 255 (root section), 224
-(core), 176 (original), 144 (state), 80 (temp). A weight heavier than root is root's; a
-weight lighter than temp is temp's.
+The section rank of a weight: the band's borders stand heaviest first; every weight
+between two border weights lands in the section of the NEXT HEAVIER border — the border
+that OPENS the section (its weight is the smallest border weight at or above the
+object's own). The answer names the section by its border's weight: 255 (root section),
+224 (core), 208 (stdlib), 192 (driver), 184 (os), 176 (original), 144 (state), 80
+(temp) — the round-S3 anchors sit between core and original, their sections empty
+today. A weight heavier than root is root's; a weight lighter than temp is temp's.
 
 **C++** — `pymergetic::rxf::intrinsic::alloc::of`:
 

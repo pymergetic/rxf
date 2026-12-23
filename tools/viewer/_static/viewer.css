@@ -3,8 +3,10 @@
  * The family palette is copied from docs/specs/_static/caps.css
  * (the --caps-fam-* variables — the canonical colour language of
  * the floor's docs; the source of truth stays there). Section
- * weights: root 255, core 224, original 176, state 144, temp 80
- * (seed.md — The band of the seed).
+ * weights: root 255, core 224, stdlib 208, driver 192, os 184,
+ * original 176, state 144, temp 80 (seed.md — The band of the
+ * seed; the round-S3 anchors ship empty, the borders reserve
+ * the room).
  */
 
 :root {
@@ -38,10 +40,16 @@
   --line: #e2e8f0;
   --accent: #0f172a;
 
-  /* the section weights (seed.md): root 255, core 224,
-     original 176, state 144, temp 80 */
+  /* the section weights (seed.md): root 255, core 224, stdlib 208,
+     driver 192, os 184, original 176, state 144, temp 80 — the
+     round-S3 anchors (stdlib, driver, os) sit between core and
+     original on the palette: stdlib a green-teal, driver an
+     amber-orange, os a deep violet */
   --sec-root: #eab308;
   --sec-core: #3b82f6;
+  --sec-stdlib: #14b8a6;
+  --sec-driver: #f59e0b;
+  --sec-os: #7c3aed;
   --sec-original: #ec4899;
   --sec-state: #818cf8;
   --sec-temp: #94a3b8;

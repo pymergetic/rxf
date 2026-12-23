@@ -9,11 +9,14 @@ const MAKE: Door = "pymergetic.rxf.intrinsic.alloc.make";
 const FREE: Door = "pymergetic.rxf.intrinsic.alloc.free";
 const COMPACT: Door = "pymergetic.rxf.intrinsic.alloc.compact";
 
-/// The section weights (alloc/__init__.h): the heaviest border
-/// ends the first section; an object lands in the section its
-/// weight names.
+/// The section weights (alloc/__init__.h): the band's borders
+/// stand heaviest first; an object lands in the section of the
+/// next heavier border — the border that opens it.
 pub const WEIGHT_ROOT: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ROOT as u64;
 pub const WEIGHT_CORE: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CORE as u64;
+pub const WEIGHT_STDLIB: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STDLIB as u64;
+pub const WEIGHT_DRIVER: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_DRIVER as u64;
+pub const WEIGHT_OS: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_OS as u64;
 pub const WEIGHT_ORIGINAL: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ORIGINAL as u64;
 pub const WEIGHT_STATE: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STATE as u64;
 pub const WEIGHT_TEMP: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_TEMP as u64;
@@ -75,18 +78,32 @@ pub fn compact(band: &mut [u8], from: usize, to: usize) -> BandResult<usize> {
 /// The section rank of a weight — `alloc.of`'s arithmetic. The C
 /// door is a header snippet (static inline, no symbol to link);
 /// this spells the same ladder from the package constants the
-/// header holds, so the safe face answers the same law.
+/// header holds, so the safe face answers the same law: an
+/// object lands in the section of the next heavier border — the
+/// border that opens it (of(200) = 208, stdlib).
 pub fn of(weight: u64) -> u64 {
-    if weight >= WEIGHT_ROOT {
+    if weight > WEIGHT_ROOT {
         return WEIGHT_ROOT;
     }
-    if weight >= WEIGHT_CORE {
+    if weight > WEIGHT_CORE {
+        return WEIGHT_ROOT;
+    }
+    if weight > WEIGHT_STDLIB {
         return WEIGHT_CORE;
     }
-    if weight >= WEIGHT_ORIGINAL {
+    if weight > WEIGHT_DRIVER {
+        return WEIGHT_STDLIB;
+    }
+    if weight > WEIGHT_OS {
+        return WEIGHT_DRIVER;
+    }
+    if weight > WEIGHT_ORIGINAL {
+        return WEIGHT_OS;
+    }
+    if weight > WEIGHT_STATE {
         return WEIGHT_ORIGINAL;
     }
-    if weight >= WEIGHT_STATE {
+    if weight > WEIGHT_TEMP {
         return WEIGHT_STATE;
     }
     WEIGHT_TEMP

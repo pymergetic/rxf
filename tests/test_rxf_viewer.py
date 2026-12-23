@@ -257,27 +257,43 @@ def test_the_palette_law_holds() -> None:
         ("--caps-fam-layout", "#475569"),
     ):
         assert f"{var}: {hexv}" in css, f"{var} — the canonical palette"
-    # the section weights (seed.md — The band of the seed)
+    # the section weights (seed.md — The band of the seed; the
+    # round-S3 anchors sit between core and original)
+    for var, hexv in (
+        ("--sec-stdlib", "#14b8a6"),
+        ("--sec-driver", "#f59e0b"),
+        ("--sec-os", "#7c3aed"),
+    ):
+        assert f"{var}: {hexv}" in css, f"{var} — the anchor palette"
     assert "root 255" in css
     assert "core 224" in css
+    assert "stdlib 208" in css
+    assert "driver 192" in css
+    assert "os 184" in css
     assert "original 176" in css
     assert "state 144" in css
     assert "temp 80" in css
-    # the graph's section arithmetic answers the same five — and
+    # the graph's section arithmetic answers the same eight — and
     # follows the C of() door: a weight lands in the section of
     # the NEXT HEAVIER border (tests/rxf_c/living_band.c proves
-    # of(200) = 176 — original)
+    # of(200) = 208 — stdlib)
     from tools.viewer.graph import section_of_weight
 
-    assert [section_of_weight(w) for w in (255, 224, 176, 144, 80)] == [
+    assert [section_of_weight(w) for w in (255, 224, 208, 192, 184, 176, 144, 80)] == [
         "root",
         "core",
+        "stdlib",
+        "driver",
+        "os",
         "original",
         "state",
         "temp",
     ]
-    assert section_of_weight(200) == "original"  # of(200) = 176, the C seat's answer
-    assert section_of_weight(100) == "temp"
+    assert section_of_weight(200) == "stdlib"  # of(200) = 208, the C seat's answer
+    assert section_of_weight(190) == "driver"  # of(190) = 192, the C seat's answer
+    assert section_of_weight(180) == "os"  # of(180) = 184, the C seat's answer
+    assert section_of_weight(100) == "state"  # of(100) = 144, the C seat's answer
+    assert section_of_weight(81) == "state"
     assert section_of_weight(1) == "temp"
 
 
@@ -292,7 +308,7 @@ def test_the_sample_builder_names_the_serve_command() -> None:
 
 
 def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
-    """The seed band the owner opens: 483 objects (round 17: the op cluster joins; the S1/B1/S2 ids shift with the mint order
+    """The seed band the owner opens: 486 objects (round 17: the op cluster joins; the S1/B1/S2 ids shift with the mint order
     plus the round-S2 borders module), every one wired
     with a display path, and no two objects share a path — the
     seed hangs 72 unnamed Impls under the root, so the viewer
@@ -308,8 +324,8 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     out = tmp_path / "seed.band"
     out.write_bytes(bb)
     graph = BandFile(out).graph()
-    assert graph["world"]["world_mint"] == 483
-    assert len(graph["objects"]) == 483
+    assert graph["world"]["world_mint"] == 486
+    assert len(graph["objects"]) == 486
     paths = [o["path"] for o in graph["objects"]]
     assert None not in paths
     dupes = [p for p, c in collections.Counter(paths).items() if c > 1]
@@ -318,12 +334,13 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     assert impl["path"].endswith("@Impl")  # the face route: <face path>@Impl
 
 
-def test_the_sample_band_names_the_five_sections(tmp_path: Path) -> None:
-    """Round B1/S2: the seed sample's four borders wire the five sections
-    (seed.md — The band of the seed): the root alone, the core catalog
-    (the round-S2 borders module closes it), the original binaries,
-    the empty state, the closing temp border — the same names the
-    border weights spell (the C of() arithmetic)."""
+def test_the_sample_band_names_the_eight_sections(tmp_path: Path) -> None:
+    """Round B1/S2/S3: the seed sample's seven borders wire the eight
+    sections (seed.md — The band of the seed): the root alone, the
+    core catalog (the round-S2 borders module closes it), the three
+    S3 anchors (stdlib, driver, os — empty sections, reserved room),
+    the original binaries, the empty state, the closing temp border —
+    the same names the border weights spell (the C of() arithmetic)."""
     import collections
 
     from tests.test_rxf_seed_band import build_seed
@@ -337,6 +354,9 @@ def test_the_sample_band_names_the_five_sections(tmp_path: Path) -> None:
     sections = collections.Counter(o["section"] for o in graph["objects"])
     assert sections["root"] == 1  # the root itself
     assert sections["core"] == 311  # the core border + the 309 catalog (the op cluster joins) + the borders module
+    assert sections["stdlib"] == 1  # the S3 anchor: the border alone, the section ships empty
+    assert sections["driver"] == 1  # the S3 anchor: the border alone, the section ships empty
+    assert sections["os"] == 1  # the S3 anchor: the border alone, the section ships empty
     assert sections["original"] == 169  # the original border + the 168 binaries (the op doors' three per arch)
     assert sections["state"] == 1  # the state border: the section ships empty
     assert sections["temp"] == 1  # the closing temp border
@@ -344,6 +364,9 @@ def test_the_sample_band_names_the_five_sections(tmp_path: Path) -> None:
     borders = {o["name"]: o["section"] for o in graph["objects"] if o["kind"] == "border"}
     assert borders == {
         "core": "core",
+        "stdlib": "stdlib",
+        "driver": "driver",
+        "os": "os",
         "original": "original",
         "state": "state",
         "temp": "temp",
@@ -353,15 +376,23 @@ def test_the_sample_band_names_the_five_sections(tmp_path: Path) -> None:
     # not identity): the tree pane reads link.parent, so the borders
     # show under the module node automatically
     by_id = {o["id"]: o for o in graph["objects"]}
-    for name, oid in (("core", 478), ("original", 479), ("state", 480), ("temp", 481)):
-        assert by_id[oid]["parent"] == 482
+    for name, oid in (
+        ("core", 478),
+        ("stdlib", 479),
+        ("driver", 480),
+        ("os", 481),
+        ("original", 482),
+        ("state", 483),
+        ("temp", 484),
+    ):
+        assert by_id[oid]["parent"] == 485
         assert by_id[oid]["path"] == f"pymergetic.rxf.borders.{name}"
-    borders_mod = by_id[482]
+    borders_mod = by_id[485]
     assert borders_mod["kind"] == "module"
     assert borders_mod["path"] == "pymergetic.rxf.borders"
-    assert by_id[482]["children"] == [478, 479, 480, 481]  # the bag in walk order
+    assert by_id[485]["children"] == [478, 479, 480, 481, 482, 483, 484]  # the bag in walk order
     # world.end names the last border (groups.md — the world words)
-    assert graph["world"]["world_end"] == 481
+    assert graph["world"]["world_end"] == 484
 
 
 def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
@@ -392,7 +423,7 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
     dg = dfl.graph()
     lg = lz4.graph()
     assert lg["quirks"] == []  # the viewer reads sealed bytes as bytes
-    assert len(lg["objects"]) == 483
+    assert len(lg["objects"]) == 486
     lby = {o["id"]: o for o in lg["objects"]}
 
     # the code objects (the Sources and Headers — the kind filter
@@ -429,6 +460,7 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
     finally:
         seal.close()
 
-    # the sections survive the seal: the borders wire the same five
+    # the sections survive the seal: the borders wire the same eight
     sections = collections.Counter(o["section"] for o in lg["objects"])
     assert sections["core"] == 311 and sections["original"] == 169
+    assert sections["stdlib"] == 1 and sections["driver"] == 1 and sections["os"] == 1

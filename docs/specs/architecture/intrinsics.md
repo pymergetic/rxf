@@ -434,8 +434,10 @@ pointer plus a length, never "the whole file".
 ## Sizes and weights
 
 The band splits the floor by weight ({doc}`seed` — *The band of the
-seed*): borders carry the weights (255 root, 224 core, 176 original,
-144 state, 80 temp), binaries live in `original`, every later edition
+seed*): borders carry the weights (255 root, 224 core, 208 stdlib,
+192 driver, 184 os, 176 original, 144 state, 80 temp — the S3
+anchors between core and original ship empty, the borders reserve
+the room), binaries live in `original`, every later edition
 in `state`, runs in `temp`.
 
 ## What is deliberately absent

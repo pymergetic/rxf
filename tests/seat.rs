@@ -755,13 +755,55 @@ mod housekeeping {
     }
 
     #[test]
+    fn two_deflates_run_parallel_and_match_the_serial_answers() {
+        // ROUND N1 — the reentrancy proof: two compressions in
+        // parallel threads over DIFFERENT texts, each through its
+        // own context, byte-identical to the serial answers (the
+        // C seat's mirror: tests/rxf_c/reentrant.c)
+        let text_a: Vec<u8> = b"the band is the law, the band is the answer; ".repeat(64);
+        // a second match-rich range of a different shape (the
+        // import law keeps the test hermetic — no file reads)
+        let mut text_b = Vec::new();
+        for i in 0..4096u32 {
+            text_b.push((i % 11) as u8);
+            text_b.push((i % 3) as u8);
+        }
+        let want_a = compress::deflate(&text_a).expect("A deflates serial");
+        let want_b = compress::deflate(&text_b).expect("B deflates serial");
+
+        let a = text_a.clone();
+        let ha = std::thread::spawn(move || compress::deflate(&a));
+        let b = text_b.clone();
+        let hb = std::thread::spawn(move || compress::deflate(&b));
+        let got_a = ha.join().expect("thread A").expect("A deflates parallel");
+        let got_b = hb.join().expect("thread B").expect("B deflates parallel");
+
+        assert_eq!(got_a, want_a, "parallel A is byte-identical to serial");
+        assert_eq!(got_b, want_b, "parallel B is byte-identical to serial");
+        // and both streams open back to their sources
+        let back = compress::inflate(&got_a, text_a.len()).expect("A inflates");
+        assert_eq!(back, text_a);
+        let back = compress::inflate(&got_b, text_b.len()).expect("B inflates");
+        assert_eq!(back, text_b);
+    }
+
+    #[test]
     fn the_alloc_doors_place_and_reclaim() {
-        // of: the weight ladder (the header snippet's law)
+        // of: the weight ladder (the header snippet's law — round
+        // S3: an object lands in the section of the NEXT HEAVIER
+        // border, the border that opens it; of(200) = 208 stdlib)
         assert_eq!(alloc::of(255), 255);
-        assert_eq!(alloc::of(230), 224);
-        assert_eq!(alloc::of(200), 176);
-        assert_eq!(alloc::of(150), 144);
-        assert_eq!(alloc::of(100), 80);
+        assert_eq!(alloc::of(230), 255); // heavier than core's border: root's
+        assert_eq!(alloc::of(225), 255);
+        assert_eq!(alloc::of(224), 224); // the core border's own weight
+        assert_eq!(alloc::of(200), 208); // the S3 anchors: stdlib opens
+        assert_eq!(alloc::of(208), 208);
+        assert_eq!(alloc::of(190), 192); // driver opens
+        assert_eq!(alloc::of(180), 184); // os opens
+        assert_eq!(alloc::of(150), 176); // original opens
+        assert_eq!(alloc::of(100), 144); // state opens
+        assert_eq!(alloc::of(81), 144);
+        assert_eq!(alloc::of(80), 80); // the temp border's own weight
         assert_eq!(alloc::of(3), 80);
 
         let (mut band, frontier) = plain_band();
