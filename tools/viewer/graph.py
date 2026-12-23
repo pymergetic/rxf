@@ -17,6 +17,12 @@ note; an import child's type.face names the anchor Face it
 refers to) and never interprets text. Both directions resolve:
 an entry's anchor opens the object's detail, the deep view's
 ``docs`` block lists the entries bound to the object.
+Round C2 — THE MEMBERSHIP: a bag entry whose link.parent is NOT
+the bag holder is a MEMBERSHIP REFERENCE, not a tree child
+(credit.md — a team's bag holds member ids the way a module holds
+its doors; the member hangs under its own link.parent). The tree
+adopts only its own: the reference rides ``members`` and the
+deep view renders it as the clickable chip row.
 
 The caps bit names are the grammar of ``types/object.h`` — the
 one bit map of the floor, never spelled twice.
@@ -1019,12 +1025,22 @@ class BandFile:
             "section": None,
             "parent": None,
             "children": [],
+            "members": [],  # the membership references (the deep view's chip row)
             "ring": {},
         }
 
     def _wire_tree(self, objects: list[dict], by_id: dict[int, dict]) -> None:
         """The tree: link.parent names the parent; the bag ring gives
-        the display order; every linked child the ring missed follows."""
+        the display order; every linked child the ring missed follows.
+
+        THE MEMBERSHIP LAW (credit.md — the actors): a bag entry
+        whose link.parent names ANOTHER holder is a MEMBERSHIP
+        REFERENCE, not a tree child — a team's bag holds member IDS
+        the way a module holds its doors, and the member's own
+        tree.parent says where it hangs. The tree adopts only its
+        own: a child entry the law refuses lands in ``members``
+        (the deep view's chip row) instead of ``children``.
+        """
         for obj in objects:
             parent = None
             head = None
@@ -1035,6 +1051,7 @@ class BandFile:
                     head = w["value"]
             obj["parent"] = parent
             obj["children"] = []
+            obj["members"] = []  # the membership references (never children)
             obj["_bag_head"] = head if head is not None and head in by_id else None
         # the bag ring order, cycle-safe
         for obj in objects:
@@ -1045,11 +1062,24 @@ class BandFile:
             # seed's placeholder (bag.count 0): an empty bag names no
             # children — the root object is nobody's child
             order: list[int] = []
+            refs: list[int] = []
             seen: set[int] = set()
             cur: dict | None = by_id[head]
             while cur is not None and cur["id"] is not None and cur["id"] not in seen:
                 seen.add(cur["id"])
-                order.append(cur["id"])
+                # THE MEMBERSHIP LAW: the entry's link.parent decides —
+                # it names the bag holder (a tree child) or someone else
+                # (a membership reference: the member hangs elsewhere in
+                # the tree, the bag only names it)
+                entry_parent = next(
+                    (w["value"] for w in cur["words"]
+                     if w["family"] == "link" and w["field"] == "parent"),
+                    None,
+                )
+                if entry_parent is not None and entry_parent != obj["id"]:
+                    refs.append(cur["id"])
+                else:
+                    order.append(cur["id"])
                 nxt = next(
                     (w["value"] for w in cur["words"] if w["family"] == "item" and w["field"] == "next"),
                     None,
@@ -1061,7 +1091,9 @@ class BandFile:
             )
             if count == 0:
                 order = []  # the honest empty bag, whatever the ring spells
+                refs = []
             obj["children"] = order
+            obj["members"] = refs
         # every linked child the ring never named (an Impl's leaves)
         for obj in objects:
             named = set(obj["children"])
@@ -1333,6 +1365,19 @@ class BandFile:
         # name), the role as the image's role word. Attribution, never
         # authorization: the block shows exactly what the pairs say.
         out["credits"] = self._credits_of(buf, obj, by_id)
+        # THE MEMBERS BLOCK (round C2 — credit.md's nesting law): a
+        # team's bag holds member IDS — references, never adoptions.
+        # The deep view resolves every member the same way the
+        # credits resolve their actors: a clickable chip naming the
+        # member Face (the tree shows it once, under its own parent;
+        # the chip is where the team's detail answers "who is in").
+        out["members"] = [
+            {
+                "id": mid,
+                "target": self._target(by_id, mid),
+            }
+            for mid in obj.get("members") or []
+        ]
         # THE DOCS BLOCK (round V2 — the reverse direction): every
         # docs entry whose anchor_id names THIS object — the
         # docstring bound to it, the notes of its block in bag

@@ -30,9 +30,13 @@ Round C1 joins the **actors** (the authorship axis,
 holds author `rouven` (a Face + its first-edition Impl —
 versionable like every type) and team `core` (a module object
 whose bag holds rouven's Face — the tree's nesting law, never
-inherit). The count grows to 492 objects: 486 + 6 named (the
-actors, author and team modules, the team core module, rouven's
-Face, its Impl). Round W1 joins the **bootstrap border** (the
+inherit). Round C2 spells the tree the plural law: a module
+that holds MANY is plural — the actors tree names its clusters
+`authors` and `teams` (`pymergetic.rxf.actors.authors.<name>`
+and `pymergetic.rxf.actors.teams.<name>`), the same objects,
+the same ids. The count grows to 492 objects: 486 + 6 named (the
+actors, authors and teams modules, the team core module,
+rouven's Face, its Impl). Round W1 joins the **bootstrap border** (the
 weight boundary): one more border, weight 240, the mint's next
 fresh id (492) — 493 objects. The works' credit lists ride the
 `access.control.list` seat — the credits land with the works that
@@ -885,14 +889,14 @@ of an otherwise stackless band ({doc}`code`).
 <details open data-kind="module">
 <summary><span class="seed-name">actors</span><span class="seed-id">486</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
 <details open data-kind="module">
-<summary><span class="seed-name">author</span><span class="seed-id">487</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
+<summary><span class="seed-name">authors</span><span class="seed-id">487</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
 <details data-kind="face">
 <summary><span class="seed-name">rouven</span><span class="seed-id">489</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">type · version.face.current → 491</span></summary>
 <div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">491</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 489</span></div>
 </details>
 </details>
 <details open data-kind="module">
-<summary><span class="seed-name">team</span><span class="seed-id">488</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
+<summary><span class="seed-name">teams</span><span class="seed-id">488</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
 <details data-kind="module">
 <summary><span class="seed-name">core</span><span class="seed-id">490</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6 · tree.bag.head → 489 · tree.bag.count → 1</span></summary>
 </details>

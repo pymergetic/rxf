@@ -45,7 +45,8 @@ band, the sources read back as the real `.c` bytes. Round C1 adds
 the **authorship axis**
 (`docs/specs/architecture/object/addressing/credit.md`): authors
 and teams as band objects
-(`pymergetic.rxf.actors.{author,team}.<name>`), a work's credits
+(`pymergetic.rxf.actors.{authors,teams}.<name>` — round C2's
+plural law: a module that holds many is plural), a work's credits
 riding the `access.control.list` seat — attribution, never
 authorization. The prologue spills the
 SysV argument registers into frame slots. aarch64 and wasm32 are

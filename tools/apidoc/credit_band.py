@@ -15,8 +15,8 @@ ATTRIBUTION IS NOT AUTHORIZATION: the credits say who made the work;
 they grant no rights, and no door consults them to allow anything.
 
 THE ACTORS LIVE IN THE SEED (round C1): the seed's tree holds
-``pymergetic.rxf.actors.author.rouven`` (Face + Impl) and
-``pymergetic.rxf.actors.team.core`` (the team module whose bag
+``pymergetic.rxf.actors.authors.rouven`` (Face + Impl) and
+``pymergetic.rxf.actors.teams.core`` (the team module whose bag
 names rouven's Face) — the seed builder lays them like every named
 object. THIS module lays the WORKS' credits on top: two fresh works
 (minted modules beside the seed), each carrying the list word from
@@ -193,15 +193,15 @@ def build_credit_band() -> tuple[bytearray, Actors]:
     plus two credited works, laid with the floor's own doors.
 
     The seed holds the actors (round C1):
-    ``pymergetic.rxf.actors.author.rouven`` (Face + Impl) and
-    ``pymergetic.rxf.actors.team.core`` (the team module whose bag
+    ``pymergetic.rxf.actors.authors.rouven`` (Face + Impl) and
+    ``pymergetic.rxf.actors.teams.core`` (the team module whose bag
     names rouven's Face). THIS builder lays the WORKS:
 
     - ``pymergetic.rxf.actors.garden`` — a fresh work module under
       the actors module, carrying the list word from birth; its
       credit child names rouven (author)
-    - ``pymergetic.rxf.actors.team.garden`` — a fresh work module
-      under the team module; its credit child names the team
+    - ``pymergetic.rxf.actors.teams.garden`` — a fresh work module
+      under the teams module; its credit child names the team
       module itself (author — the team as the actor)
     """
     from tests.test_rxf_seed_band import build_seed
@@ -215,17 +215,17 @@ def build_credit_band() -> tuple[bytearray, Actors]:
     from pymergetic.rxf.intrinsic.index import lookup
 
     # the seed's actors — find resolves them (the identity law)
-    author_off = find(bb, b"pymergetic.rxf.actors.author.rouven")
+    author_off = find(bb, b"pymergetic.rxf.actors.authors.rouven")
     assert author_off is not None, "the seed holds rouven's Face"
     author_face = word_get(bb, author_off, 2, C2_ME)
     author_impl = word_get(bb, author_off, 4, C4_FACE_CURRENT)
-    team_off = find(bb, b"pymergetic.rxf.actors.team.core")
+    team_off = find(bb, b"pymergetic.rxf.actors.teams.core")
     assert team_off is not None, "the seed holds the core team"
     team_face = word_get(bb, team_off, 2, C2_ME)
     actors_off = find(bb, b"pymergetic.rxf.actors")
     assert actors_off is not None
     actors_id = word_get(bb, actors_off, 2, C2_ME)
-    team_mod_off = find(bb, b"pymergetic.rxf.actors.team")
+    team_mod_off = find(bb, b"pymergetic.rxf.actors.teams")
     assert team_mod_off is not None
     team_mod_id = word_get(bb, team_mod_off, 2, C2_ME)
 
@@ -239,7 +239,7 @@ def build_credit_band() -> tuple[bytearray, Actors]:
     )
     assert word_set(bb, garden_off, 3, C3_ACL, credit_id) is True
 
-    # the team's garden — a work under the team module, credited to the team
+    # the team's garden — a work under the teams module, credited to the team
     team_garden_id = mint(bb)
     team_garden_off, frontier = _module(
         bb, frontier, team_garden_id, b"garden", team_mod_id

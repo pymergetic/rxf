@@ -105,8 +105,9 @@ or signature is a new edition of the same Face, and a work may pin the
 edition. A TEAM is an object whose BAG holds the members — the nesting
 law of {doc}`tree`, the same as modules; a team inherits nothing and
 nothing inherits from it. Actors live in the tree at
-`pymergetic.rxf.actors.author.<name>` and
-`pymergetic.rxf.actors.team.<name>` — the file-is-the-path law — and
+`pymergetic.rxf.actors.authors.<name>` and
+`pymergetic.rxf.actors.teams.<name>` — the file-is-the-path law
+(the plural law, round C2: a module that holds many is plural), and
 every actor resolves by `find` like any named object ({doc}`identity`
 names the name law).
 
@@ -116,7 +117,7 @@ names the name law).
     <div class="caps-obj__head">
       <span class="caps-id caps-id--a">485</span>
       <span class="caps-obj__name">rouven</span>
-      <span class="caps-obj__note">a Face — pymergetic.rxf.actors.author.rouven</span>
+      <span class="caps-obj__note">a Face — pymergetic.rxf.actors.authors.rouven</span>
     </div>
     <div class="caps-obj__rows">
       <div class="caps-obj__row fam--face">
@@ -142,7 +143,7 @@ names the name law).
     <div class="caps-obj__head">
       <span class="caps-id caps-id--c">488</span>
       <span class="caps-obj__name">core</span>
-      <span class="caps-obj__note">a team Face — pymergetic.rxf.actors.team.core</span>
+      <span class="caps-obj__note">a team Face — pymergetic.rxf.actors.teams.core</span>
     </div>
     <div class="caps-obj__rows">
       <div class="caps-obj__row fam--bag">
@@ -161,6 +162,15 @@ names the name law).
 The team holds its members the way a module holds its doors: ids in a
 bag, never a base pair. An Impl never enters a team's bag — a team's
 members are Faces (or other teams; nesting, not inherit).
+
+**The membership is a reference (round C2).** A bag entry whose
+`tree.link.parent` names another holder is a MEMBERSHIP REFERENCE,
+not a tree child: the member hangs in the tree under its own
+`tree.link.parent`, and the team's bag only names it. A reader that
+builds a tree from the bag words adopts ONLY the entries whose
+link.parent is the bag holder itself — the team's detail answers
+"who is in" with the member list, and the tree shows the member
+exactly once.
 
 ## The credit object
 

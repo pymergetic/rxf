@@ -17,6 +17,12 @@
  * object's detail. The object's own detail answers the reverse
  * question: a "docs" block lists every entry bound to it — its
  * docstring, its notes, the chapters that import it.
+ *
+ * Round C2 — THE MEMBERSHIP: a team's bag names its members —
+ * references, never tree adoptions. The tree pane shows a member
+ * once (under its own link.parent); the team's detail answers
+ * "who is in" with a "members" chip row of clickable member
+ * Faces (the docs chips' own style).
  */
 (function () {
   "use strict";
@@ -880,6 +886,33 @@
       if (d.docs.length > 48) {
         detail.appendChild(el("div", "sub", "… " + (d.docs.length - 48) + " more — the docs pane lists them all"));
       }
+    }
+
+    // THE MEMBERS BLOCK (round C2 — the membership law): a team's
+    // bag holds member IDS — references, never adoptions. The tree
+    // shows the member once, under its own parent; the team's detail
+    // answers "who is in" with a chip row of clickable member Faces
+    // (the same chip style as the docs block). A member that does
+    // not resolve keeps the chip, unclickable — a quirk, the truth.
+    if (d.members && d.members.length) {
+      detail.appendChild(el("h3", null, "members — " + fmt(d.members.length)));
+      var memb = el("div", "dcredits member-chips");
+      d.members.forEach(function (m) {
+        var chip = el("button", "member-chip");
+        var label = (m.target && (m.target.name || m.target.path)) || "#" + m.id;
+        chip.appendChild(document.createTextNode(label));
+        if (m.target) {
+          chip.title = (m.target.path || "#" + m.id) +
+            " · the bag names this member — a reference, never an adoption (the member hangs under its own parent)";
+          (function (t) {
+            chip.addEventListener("click", function () { jumpTo(t.off); });
+          })(m.target);
+        } else {
+          chip.title = "#" + m.id + " — the member does not resolve (a quirk: the bag names band truth)";
+        }
+        memb.appendChild(chip);
+      });
+      detail.appendChild(memb);
     }
 
     // THE CREDITS BLOCK (credit.md — the list seat of

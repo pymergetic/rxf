@@ -728,6 +728,22 @@ html, body {
 }
 .credit-chip:hover { background: rgba(239,68,68,.18); }
 
+/* ---- the members block (round C2 — the membership law) -------------- */
+/* the member chip: purple — the bag family's own colour (the membership
+   rides tree.bag, a reference the tree does not adopt), clickable when
+   the member resolves; the same chip geometry as the credit chip */
+.member-chip {
+  font-family: var(--mono);
+  font-size: 10px;
+  border-radius: 4px;
+  padding: 2px 8px;
+  border: 1px solid rgba(168,85,247,.45);
+  background: rgba(168,85,247,.08);
+  color: #a855f7;
+  cursor: pointer;
+}
+.member-chip:hover { background: rgba(168,85,247,.18); }
+
 /* ---- the docs browse (round V2) -------------------------------------- */
 
 /* the pane slides over the sections pane from the right; the

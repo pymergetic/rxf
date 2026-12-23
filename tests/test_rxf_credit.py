@@ -15,10 +15,16 @@ THE LAW (docs/specs/architecture/object/addressing/credit.md):
   anything.
 
 THE SEED HOLDS THE ACTORS (round C1): the seed's tree joins
-``pymergetic.rxf.actors.author.rouven`` (Face + Impl) and
-``pymergetic.rxf.actors.team.core`` (the team module whose bag
+``pymergetic.rxf.actors.authors.rouven`` (Face + Impl) and
+``pymergetic.rxf.actors.teams.core`` (the team module whose bag
 names rouven's Face) — the seed builder lays them like every
-named object. THE WORKS' CREDITS ride the demo band
+named object. Round C2 spells the plural: a module that holds
+MANY is plural — authors, teams; the ids stay the mint's own
+answers. Round C2's membership law: the team's bag entry is a
+REFERENCE (rouven's link.parent names the authors module), never
+a tree adoption — the tree shows rouven once, the team's deep
+view carries the members chip row. THE WORKS' CREDITS ride the
+demo band
 (``tools/apidoc/credit_band.py``: the seed plus two credited work
 modules, laid with the floor's own doors
 ``make``/``band.write``/``save``): the garden works carry the list
@@ -69,15 +75,15 @@ def credit_band() -> tuple[bytearray, Actors]:
 
 def test_the_actor_faces_resolve_by_find(credit_band: tuple[bytearray, Actors]) -> None:
     """identity.md's name law: the actors hang in the tree by their
-    names and resolve by find — pymergetic.rxf.actors.author.rouven
-    and pymergetic.rxf.actors.team.core are addressable objects."""
+    names and resolve by find — pymergetic.rxf.actors.authors.rouven
+    and pymergetic.rxf.actors.teams.core are addressable objects."""
     bb, actors = credit_band
     for path, want_id in (
         (b"pymergetic.rxf.actors", None),
-        (b"pymergetic.rxf.actors.author", None),
-        (b"pymergetic.rxf.actors.author.rouven", actors.author_face),
-        (b"pymergetic.rxf.actors.team", None),
-        (b"pymergetic.rxf.actors.team.core", actors.team_face),
+        (b"pymergetic.rxf.actors.authors", None),
+        (b"pymergetic.rxf.actors.authors.rouven", actors.author_face),
+        (b"pymergetic.rxf.actors.teams", None),
+        (b"pymergetic.rxf.actors.teams.core", actors.team_face),
     ):
         off = find(bb, path)
         assert off is not None, f"{path.decode()} does not resolve"
@@ -100,10 +106,12 @@ def test_the_author_is_a_face_and_impl(credit_band: tuple[bytearray, Actors]) ->
 
 
 def test_the_team_bag_holds_the_members(credit_band: tuple[bytearray, Actors]) -> None:
-    """The nesting law: a team's members ride its BAG — rouven's
-    Face hangs under the team Face the way a door hangs under a
-    module. Never inherit: no base pair, no inherit word on the
-    member."""
+    """The nesting law: a team's members ride its BAG — the team's
+    head/count words name rouven's Face the way a module's bag
+    names its doors. Never inherit: no base pair, no inherit word
+    on the member. The membership is a REFERENCE (round C2): the
+    member's own link.parent names its tree home (the authors
+    module), and the bag only names him."""
     bb, actors = credit_band
     team_off = lookup(bb, actors.team_face)
     assert team_off is not None
@@ -111,8 +119,9 @@ def test_the_team_bag_holds_the_members(credit_band: tuple[bytearray, Actors]) -
     count = word_get(bb, team_off, 3, C3_BAG_COUNT)
     assert head == actors.author_face, "the team's bag holds rouven's Face"
     assert count == 1
-    # the member's tree words name the team (link.parent), not any
-    # inherit pair — the member is a Face in a bag, the module law
+    # the member carries NO inherit pair — a Face in a bag, the
+    # module law; its link.parent names its own tree home (the
+    # authors module), never the team (round C2's membership law)
     member_off = lookup(bb, actors.author_face)
     assert member_off is not None
     from tools.viewer.graph import layout_read
@@ -169,14 +178,14 @@ def test_the_round_trip_survives_save_open_walk(
     seed_count = 493
     assert len(steps) == seed_count + 4
     for path in (
-        b"pymergetic.rxf.actors.author.rouven",
-        b"pymergetic.rxf.actors.team.core",
+        b"pymergetic.rxf.actors.authors.rouven",
+        b"pymergetic.rxf.actors.teams.core",
         b"pymergetic.rxf.actors.garden",
-        b"pymergetic.rxf.actors.team.garden",
+        b"pymergetic.rxf.actors.teams.garden",
     ):
         assert find(bb, path) is not None, f"{path.decode()} survives the freeze"
     # the credits still resolve end to end
-    team_garden_off = find(bb, b"pymergetic.rxf.actors.team.garden")
+    team_garden_off = find(bb, b"pymergetic.rxf.actors.teams.garden")
     assert team_garden_off is not None
     assert credits_of(bb, team_garden_off) == [(actors.team_face, ROLE_AUTHOR)]
 
@@ -255,10 +264,10 @@ def test_the_viewer_deep_view_resolves_the_credits(tmp_path: Path) -> None:
     chip = deep["credits"][0]
     assert chip["actor_name"] == "rouven"
     assert chip["role_word"] == "author"
-    assert chip["target"]["path"] == "pymergetic.rxf.actors.author.rouven"
+    assert chip["target"]["path"] == "pymergetic.rxf.actors.authors.rouven"
     # the team garden: its credit names the team (the chip 'core')
     team_garden = next(
-        o for o in graph["objects"] if o["path"] == "pymergetic.rxf.actors.team.garden"
+        o for o in graph["objects"] if o["path"] == "pymergetic.rxf.actors.teams.garden"
     )
     team_deep = band.deep(team_garden["off"])
     assert team_deep["credits"][0]["actor_name"] == "core"
@@ -282,3 +291,115 @@ def test_the_viewer_page_pins_the_credits_block() -> None:
     assert ".credit-chip" in css
     serve = (ROOT / "tools" / "viewer" / "serve.py").read_text()
     assert "band.deep(int(parts[4]))" in serve, "the deep view serves the credits"
+
+
+# ---------------------------------------------------------------------------
+# round C2 — the membership: a bag entry is a reference, never an adoption
+# ---------------------------------------------------------------------------
+
+
+def test_the_tree_shows_rouven_once(credit_band: tuple[bytearray, Actors]) -> None:
+    """Round C2's membership law (credit.md): the team's bag names
+    rouven's Face, but rouven's link.parent names the AUTHORS
+    module — the bag entry is a MEMBERSHIP REFERENCE, not a tree
+    child. The words on the band say it: the member's parent is
+    its own home, and the team's bag only points."""
+    from pymergetic.rxf.intrinsic.core import word_get as wg
+
+    bb, actors = credit_band
+    member_off = lookup(bb, actors.author_face)
+    assert member_off is not None
+    team_off = lookup(bb, actors.team_face)
+    assert team_off is not None
+    authors_off = find(bb, b"pymergetic.rxf.actors.authors")
+    assert authors_off is not None
+    authors_id = wg(bb, authors_off, 2, C2_ME)
+    # the member's own parent names the authors module (487), not the team
+    assert wg(bb, member_off, 3, 0x10) == authors_id, (
+        "rouven's link.parent names the authors module — his tree home"
+    )
+    # the team's bag names him anyway (the reference): head + count
+    assert wg(bb, team_off, 3, C3_BAG_HEAD) == actors.author_face
+    assert wg(bb, team_off, 3, C3_BAG_COUNT) == 1
+
+
+def test_the_viewer_tree_adopts_only_its_own(tmp_path: Path) -> None:
+    """The viewer's tree pane under the membership law: rouven shows
+    EXACTLY ONCE (under authors); the team's deep view carries the
+    members chip row (a clickable target naming rouven's Face) —
+    the bag entry renders as a reference, never a duplicate
+    child. The mirror test: the tree and the chip name the same
+    member."""
+    from tools.viewer.graph import BandFile
+
+    bb, _actors = build_credit_band()
+    out = tmp_path / "credit.band"
+    out.write_bytes(bytes(bb[: word_get(bb, 0, 6, 0x08)]))
+    band = BandFile(out)
+    graph = band.graph()
+    assert graph["quirks"] == []
+    by_id = {o["id"]: o for o in graph["objects"] if o["id"] is not None}
+    rouven = next(o for o in graph["objects"] if o["name"] == "rouven")
+    # the tree shows rouven exactly ONCE: only the authors module's
+    # children name him
+    adopters = [
+        o["id"]
+        for o in graph["objects"]
+        if rouven["id"] in (o.get("children") or [])
+    ]
+    assert adopters == [487], "the tree adopts rouven once (under authors)"
+    # the team core (490): no children, the members carry the reference
+    team_core = by_id[490]
+    assert team_core["children"] == [], "the team adopts no member as a child"
+    assert team_core["members"] == [rouven["id"]], "the team's bag names rouven"
+    # the deep view: the members chip answers — clickable, naming
+    # rouven's Face (the same target the tree shows once)
+    deep = band.deep(team_core["off"])
+    assert len(deep["members"]) == 1
+    chip = deep["members"][0]
+    assert chip["id"] == rouven["id"]
+    assert chip["target"]["path"] == "pymergetic.rxf.actors.authors.rouven"
+    assert chip["target"]["off"] == rouven["off"]
+
+
+def test_the_viewer_page_pins_the_members_block() -> None:
+    """The page pin (the no-drift law): the deep view renders the
+    members block — the h3, the chip row, the jump — and the css
+    carries the chip's own class (the docs chips' geometry, the
+    bag family's colour)."""
+    static = ROOT / "tools" / "viewer" / "_static"
+    js = (static / "viewer.js").read_text()
+    assert 'd.members && d.members.length' in js  # the members block in renderDeep
+    assert '"member-chip"' in js
+    assert '"members — " + fmt(d.members.length)' in js
+    css = (static / "viewer.css").read_text()
+    assert ".member-chip" in css
+    assert ".member-chip:hover" in css
+
+
+def test_the_plural_law_spells_the_tree(credit_band: tuple[bytearray, Actors]) -> None:
+    """Round C2's plural law: a module that holds MANY is plural —
+    the actors tree names its clusters authors and teams. Same
+    objects, same ids, same counts (a rename, not a re-layout):
+    the paths answer find, the ids answer lookup, and the team's
+    bag still names rouven's Face id."""
+    bb, actors = credit_band
+    # the paths resolve (find) — the plural spelling
+    for path, want_id in (
+        (b"pymergetic.rxf.actors.authors", 487),
+        (b"pymergetic.rxf.actors.authors.rouven", actors.author_face),
+        (b"pymergetic.rxf.actors.teams", 488),
+        (b"pymergetic.rxf.actors.teams.core", actors.team_face),
+    ):
+        off = find(bb, path)
+        assert off is not None, f"{path.decode()} does not resolve"
+        got = word_get(bb, off, 2, C2_ME)
+        assert got == want_id, f"{path.decode()}: id {got}, want {want_id}"
+        assert lookup(bb, want_id) == off
+    # the singular spelling is gone — the tree speaks the plural
+    assert find(bb, b"pymergetic.rxf.actors.author.rouven") is None
+    assert find(bb, b"pymergetic.rxf.actors.team.core") is None
+    # the ids stay the mint's own answers (a rename, not a re-layout)
+    assert actors.author_face == 489
+    assert actors.author_impl == 491
+    assert actors.team_face == 490

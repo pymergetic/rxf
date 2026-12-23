@@ -19,9 +19,10 @@ between root and core — the weight boundary: the boot chain's
 minimal closure rides the 240 section, the tree/call/type laws
 proven on every band the writer answers), and the round-C1
 actors (the
-authorship axis — credit.md: the actors/author/team modules,
+authorship axis — credit.md: the actors/authors/teams modules,
 the team core module whose bag holds rouven's Face, the author
-Face and its first-edition Impl).
+Face and its first-edition Impl — round C2 spells the tree the
+plural law: authors and teams, the same ids).
 
     10|The builder lays every object with the tree words (bag/item/link
 rings from the parent links), the version words (head/current
@@ -394,7 +395,9 @@ def build_seed(
             # are NOT its tree children (they hang elsewhere in the
             # tree): the info field names the bag the seed.md tree spells
             # (round C1 — credit.md's nesting law: a team's bag holds
-            # ids, the same as a module's children).
+            # ids, the same as a module's children; round C2's
+            # membership law: the entry is a REFERENCE, its link.parent
+            # names its own tree home — the viewer adopts only its own).
             kid_ids = [
                 k["id"]
                 for k in kids
@@ -611,7 +614,7 @@ def test_the_seed_holds_493_objects() -> None:
     three per arch join), 8 section borders (round W1: the bootstrap
     border 240 joins between root and core; round S3: stdlib,
     driver, os anchor between core and original) — 487 objects;
-    round C1 joins the ACTORS (credit.md): the actors/author/team
+    round C1 joins the ACTORS (credit.md): the actors/authors/teams
     modules, the team core module, rouven's author Face and its
     Impl — 6 more, 493 objects."""
     entries = parse_seed()
@@ -619,7 +622,7 @@ def test_the_seed_holds_493_objects() -> None:
 
     kinds = Counter(e["kind"] for e in entries)
     assert kinds["root"] == 1
-    assert kinds["module"] == 23  # + op, actors/author/team/core (C1)
+    assert kinds["module"] == 23  # + op, actors/authors/teams/core (C1)
     assert kinds["face"] == 89  # + the 16 op door Faces, + rouven (C1)
     assert kinds["impl"] == 89  # + the 16 op door Impls, + rouven@V1 (C1)
     assert kinds["source"] == 56
@@ -638,6 +641,40 @@ def test_open_answers_the_world_words(seed: tuple[bytearray, dict]) -> None:
     assert opened["world_mint"] == 493
     assert opened["world_size"] == len(bb)
     assert opened["border_weight"] == 255
+
+
+def test_the_actors_speak_the_plural(seed: tuple[bytearray, dict]) -> None:
+    """Round C2's plural law (credit.md): a module that holds MANY
+    is plural — the actors tree names its clusters authors (487)
+    and teams (488); the same objects, the same ids (a rename, not
+    a re-layout). The membership law rides beside it: the team
+    core's bag names rouven's Face (head 489, count 1) while
+    rouven's link.parent names the AUTHORS module — the bag entry
+    is a reference, never an adoption."""
+    bb, _ = seed
+    # the plural paths resolve; the singular spelling is gone
+    for path, want_id in (
+        (b"pymergetic.rxf.actors.authors", 487),
+        (b"pymergetic.rxf.actors.authors.rouven", 489),
+        (b"pymergetic.rxf.actors.teams", 488),
+        (b"pymergetic.rxf.actors.teams.core", 490),
+    ):
+        off = find(bb, path)
+        assert off is not None, f"{path.decode()} does not resolve"
+        assert word_get(bb, off, 2, C2_ME) == want_id
+        assert lookup(bb, want_id) == off
+    assert find(bb, b"pymergetic.rxf.actors.author.rouven") is None
+    assert find(bb, b"pymergetic.rxf.actors.team.core") is None
+    # the membership: the team's bag names rouven, his parent names home
+    team_off = lookup(bb, 490)
+    assert team_off is not None
+    assert word_get(bb, team_off, 3, C3_BAG_HEAD) == 489
+    assert word_get(bb, team_off, 3, C3_BAG_COUNT) == 1
+    rouven_off = lookup(bb, 489)
+    assert rouven_off is not None
+    assert word_get(bb, rouven_off, 3, C3_LINK_PARENT) == 487
+    # the mint stays the mint: 493 objects, the world words unchanged
+    assert word_get(bb, 0, 6, 0x10) == 493  # world.mint
 
 
 def test_the_walk_counts_every_object(seed: tuple[bytearray, dict]) -> None:

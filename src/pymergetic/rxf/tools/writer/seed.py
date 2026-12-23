@@ -11,8 +11,9 @@ round W1 joins the bootstrap border at weight 240 between root
 and core; the three S3 anchors between core and original ship
 empty, the borders reserve the room), and the round-C1 actors
 (the authorship
-axis: the actors/author/team modules, the team core module,
-rouven's author Face and its Impl — credit.md) — every
+axis: the actors/authors/teams modules, the team core module,
+rouven's author Face and its Impl — credit.md; round C2 spells
+the tree the plural law: authors and teams, the same ids) — every
 intrinsic carries its unit, its
 header and one binary per architecture. The tree sits in
 ``seed.md`` as HTML; the writer parses it, lays every object in

@@ -77,7 +77,10 @@ Neither is part of the tree.
 
 Nesting is the tree's only membership law: a team's members ride its
 bag like a module's doors ({doc}`credit`), and no list of ids outside
-the tree words holds a child.
+the tree words holds a child. The bag NAMES; the tree ADOPTS by
+`tree.link.parent` (round C2 — credit.md's membership law): a bag
+entry whose link.parent is not the bag holder is a reference the
+tree never renders as a child.
 
 The tree is the third way to address an object: where it hangs, and what
 hangs under it. One group, three ends: {doc}`bag`, {doc}`item`, {doc}`link` under

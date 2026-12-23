@@ -349,6 +349,43 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     assert impl["path"].endswith("@Impl")  # the face route: <face path>@Impl
 
 
+def test_the_tree_adopts_not_a_membership_reference(tmp_path: Path) -> None:
+    """Round C2 — the membership law (credit.md): the seed's team
+    core (pymergetic.rxf.actors.teams.core) carries tree.bag.head
+    489 + count 1 naming rouven's author Face, but rouven's
+    link.parent names the AUTHORS module — the bag entry is a
+    MEMBERSHIP REFERENCE, never a tree child. The tree pane shows
+    rouven exactly ONCE (under authors); the team's deep view
+    answers with the members chip row (a clickable target naming
+    rouven)."""
+    from tests.test_rxf_seed_band import build_seed
+
+    band, _offsets = build_seed()
+    bb = bytearray(band)
+    assert band_save(bb, len(bb)) is True
+    out = tmp_path / "seed.band"
+    out.write_bytes(bb)
+    bandfile = BandFile(out)
+    graph = bandfile.graph()
+    by_id = {o["id"]: o for o in graph["objects"] if o["id"] is not None}
+    rouven = by_id[489]
+    assert rouven["path"] == "pymergetic.rxf.actors.authors.rouven"
+    # the tree shows rouven exactly ONCE — the authors module's own child
+    adopters = [o["id"] for o in graph["objects"] if 489 in (o.get("children") or [])]
+    assert adopters == [487], "the tree adopts rouven once (under authors)"
+    # the team core: the reference rides members, never children
+    team_core = by_id[490]
+    assert team_core["path"] == "pymergetic.rxf.actors.teams.core"
+    assert team_core["children"] == []
+    assert team_core["members"] == [489]
+    # the deep view's members chip answers — clickable, the same
+    # target the tree shows once
+    deep = bandfile.deep(team_core["off"])
+    assert len(deep["members"]) == 1
+    assert deep["members"][0]["target"]["path"] == "pymergetic.rxf.actors.authors.rouven"
+    assert deep["members"][0]["target"]["off"] == rouven["off"]
+
+
 def test_the_sample_band_names_the_eight_sections(tmp_path: Path) -> None:
     """Rounds B1/S2/S3/W1: the seed sample's eight borders wire the
     nine sections (seed.md — The band of the seed): the root alone,
