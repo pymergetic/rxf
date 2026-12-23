@@ -1,14 +1,16 @@
 """Build the seed band from the docs' tree.
 
 The seed is the first RXF image (docs/specs/architecture/seed.md):
-492 objects — 110 named (the op cluster's module and 16 door
+493 objects — 110 named (the op cluster's module and 16 door
 Faces join them, and the round-S2 borders module), 88 Impls (the
 scalar ones carry layout.width; the 16 op door Impls join), 112
 Sources and Headers (the op doors' units join), 168 Binaries
-(the op doors' three per arch join), 7 section borders (core,
-stdlib, driver, os, original, state, temp — round S3: the three
-anchors between core and original ship empty, the borders
-reserve the room), and the round-C1 actors (the authorship
+(the op doors' three per arch join), 8 section borders
+(bootstrap, core, stdlib, driver, os, original, state, temp —
+round W1 joins the bootstrap border at weight 240 between root
+and core; the three S3 anchors between core and original ship
+empty, the borders reserve the room), and the round-C1 actors
+(the authorship
 axis: the actors/author/team modules, the team core module,
 rouven's author Face and its Impl — credit.md) — every
 intrinsic carries its unit, its
@@ -27,6 +29,18 @@ The binaries: the units the floor's own compiler reads carry
 REAL bytes (round 12a's law — the op door bodies are inside the
 compiler subset); the rest keep the signature placeholders until
 the compiler grows.
+
+THE WEIGHT BOUNDARY (round W1 — seed.md — *The weight
+boundary*): the objects the tree marks ``band.section →
+bootstrap`` (the boot chain's minimal closure — the spine
+modules, the chain's doors, their code objects) lay in the
+bootstrap section (weight 240, the border between root and
+core). Three laws hold on the answer and ``check_weight_laws``
+proves them from the band's own words: the tree law (a
+module-tree child is same-or-lower weight than its parent), the
+call law (a call resolves only toward heavier-or-equal
+sections) and the type law (a struct's field types resolve only
+toward heavier-or-equal sections).
 """
 
 from __future__ import annotations
@@ -37,6 +51,53 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[5]
 SEED_MD = ROOT / "docs" / "specs" / "architecture" / "seed.md"
 FLOOR = ROOT / "src" / "pymergetic" / "rxf" / "intrinsic"
+
+# the section weights (seed.md — The band of the seed; the C face
+# mirrors them in intrinsic/alloc/__init__.h): the root opens the
+# band, the bootstrap border (round W1) stands between root and
+# core with the boot chain, the ladder stays strictly monotone.
+WEIGHT_ROOT = 255
+WEIGHT_BOOTSTRAP = 240
+WEIGHT_CORE = 224
+WEIGHT_STDLIB = 208
+WEIGHT_DRIVER = 192
+WEIGHT_OS = 184
+WEIGHT_ORIGINAL = 176
+WEIGHT_STATE = 144
+WEIGHT_TEMP = 80
+
+# the section an object lands in (seed.md's table; the weight
+# arithmetic the alloc/of door spells — of(weight) answers the
+# smallest border weight at or above the object's own)
+SECTION_WEIGHTS: dict[str, int] = {
+    "root": WEIGHT_ROOT,
+    "bootstrap": WEIGHT_BOOTSTRAP,
+    "core": WEIGHT_CORE,
+    "stdlib": WEIGHT_STDLIB,
+    "driver": WEIGHT_DRIVER,
+    "os": WEIGHT_OS,
+    "original": WEIGHT_ORIGINAL,
+    "state": WEIGHT_STATE,
+    "temp": WEIGHT_TEMP,
+}
+
+# the lay ranks (round W1 — seed.md — *The lay law*): within a
+# section the writer lays by dependency depth — the containers
+# (modules) first, then the type axis (faces), then the editions
+# (impls), then the unit texts (sources, headers), then the
+# machine code (binaries). The mint's walk order IS this order,
+# so ids and bytes agree by construction; the rank names it.
+LAY_RANK: dict[str, int] = {
+    "module": 0,
+    "face": 1,
+    "arch": 1,
+    "impl": 2,
+    "source": 3,
+    "header": 3,
+    "binary": 4,
+    "border": -1,  # a border opens its section: always first
+    "root": -1,
+}
 
 
 def parse_seed() -> list[dict]:
@@ -79,8 +140,8 @@ def parse_seed() -> list[dict]:
         else:
             if stack:
                 stack.pop()
-    if len(entries) != 492:
-        raise ValueError(f"the seed holds 492 objects, parsed {len(entries)}")
+    if len(entries) != 493:
+        raise ValueError(f"the seed holds 493 objects, parsed {len(entries)}")
     return entries
 
 
@@ -139,8 +200,129 @@ def binary_bytes_of(name: str, arch: str) -> bytes:
 
 
 def parse_info(info: str) -> dict:
-    """The wiring of an info field: {'type.face': 6, 'arch': 40} ..."""
-    out = {}
+    """The wiring of an info field: {'type.face': 6, 'arch': 40} ...
+
+    The text values (round W1's ``band.section → bootstrap``)
+    ride under the same key: the marker names the section the
+    object lays in.
+    """
+    out: dict[str, int | str] = {}
     for m in re.finditer(r"([\w.]+)\s*→\s*(\d+)", info):
         out[m.group(1)] = int(m.group(2))
+    for m in re.finditer(r"([\w.]+)\s*→\s*([a-z]+)", info):
+        if m.group(1) not in out:
+            out[m.group(1)] = m.group(2)
     return out
+
+
+def section_of(entry: dict) -> str:
+    """The section an object lays in (seed.md — The band of the
+    seed). The root is the root section; a border opens the
+    section its weight names; every other object answers from
+    its own marker (``band.section``, round W1) — the tree says
+    which of the catalog's objects ride the bootstrap section —
+    and the kind law names the rest: binaries are the original
+    section's whole content, the catalog rides core."""
+    if entry["kind"] == "root":
+        return "root"
+    if entry["kind"] == "border":
+        return section_of_weight(parse_info(entry["info"])["band.border.weight"])
+    marker = parse_info(entry["info"]).get("band.section")
+    if isinstance(marker, str):
+        return marker
+    if entry["kind"] == "binary":
+        return "original"
+    return "core"
+
+
+def section_of_weight(weight: int) -> str:
+    """The section a border weight names — the ceiling law
+    (intrinsic/alloc/of.h): the smallest border weight at or
+    above the object's own; of(200) = 208 (stdlib), of(230) =
+    255 (root), of(100) = 144 (state)."""
+    for name in ("temp", "state", "original", "os", "driver", "stdlib", "core", "bootstrap"):
+        if weight <= SECTION_WEIGHTS[name]:
+            return name
+    return "root"
+
+
+def section_weight_of(entry: dict) -> int:
+    """The weight of an object's section (seed.md's table)."""
+    return SECTION_WEIGHTS[section_of(entry)]
+
+
+def check_weight_laws(entries: list[dict]) -> None:
+    """THE WEIGHT BOUNDARY (round W1 — seed.md — *The weight
+    boundary*): the three laws proven on the parsed tree — the
+    writer refuses a build whose tree breaks any of them.
+
+    1. THE TREE LAW: a module-tree child sits in a section of
+       same-or-lower weight than its parent (child ≤ parent).
+    2. THE CALL LAW: a call resolves only toward heavier-or-equal
+       sections — the callee's section weighs at least the
+       caller's (callee ≥ caller). The tree's wiring answers the
+       edges: a function Impl's code objects name their targets
+       (the source word, the binary pairs, the edition bind).
+    3. THE TYPE LAW: a struct's field types resolve only toward
+       heavier-or-equal sections — the same arithmetic, one
+       axis (a field's type Face weighs at least the struct's).
+
+    The scan reads the tree's own words (the info fields the
+    builder lays); a doctored tree that violates any law refuses
+    the build with the offender named.
+    """
+    by_id = {e["id"]: e for e in entries}
+
+    # the tree law
+    for e in entries:
+        if e["parent"] is None:
+            continue
+        parent = by_id[e["parent"]]
+        cw, pw = section_weight_of(e), section_weight_of(parent)
+        if cw > pw:
+            raise ValueError(
+                f"the tree law: {e['kind']} {e['id']} (weight {cw}) "
+                f"is a child of {parent['kind']} {parent['id']} (weight {pw}) "
+                "— a child may not be heavier than its parent"
+            )
+
+    # the call law: a call resolves only toward heavier-or-equal
+    # sections. The CALL edges are the alias pairs
+    # (code.alias.count — code.md — *the binary holds slot
+    # numbers, the band holds the mapping*): every pair's Impl
+    # target must weigh at least the calling Impl's. The seed's
+    # Impls carry no alias pairs yet (the flow rounds' tables);
+    # the scan reads them the moment a tree spells them. The
+    # code children (source, headers, binaries) are NOT calls —
+    # they are the edition's own body (the holder/member wire,
+    # code.edition.bind), and the seed's own section law places
+    # the binaries in original.
+    for e in entries:
+        info = parse_info(e["info"])
+        if not isinstance(info.get("code.alias.count"), int):
+            continue
+        for key in (f"alias.{i}" for i in range(info["code.alias.count"])):
+            target = by_id.get(info[key]) if key in info else None
+            if target is not None and section_weight_of(target) < section_weight_of(e):
+                raise ValueError(
+                    f"the call law: impl {e['id']} "
+                    f"(weight {section_weight_of(e)}) calls {key} "
+                    f"{info[key]} (weight {section_weight_of(target)}) "
+                    "— a call may resolve only toward heavier-or-equal"
+                )
+
+    # the type law: the struct field words (layout.ref.face,
+    # layout.ref.impl) — the seed's catalog Impls carry none
+    # today; the scan holds for the tree that grows them.
+    for e in entries:
+        info = parse_info(e["info"])
+        for key in ("layout.ref.face", "layout.ref.impl"):
+            if key in info and isinstance(info[key], int):
+                target = by_id.get(info[key])
+                if target is not None and section_weight_of(target) < section_weight_of(e):
+                    raise ValueError(
+                        f"the type law: {e['kind']} {e['id']} "
+                        f"(weight {section_weight_of(e)}) names "
+                        f"{key} {info[key]} (weight {section_weight_of(target)}) "
+                        "— a field type may resolve only toward heavier-or-equal"
+                    )

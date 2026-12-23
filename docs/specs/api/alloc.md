@@ -21,6 +21,7 @@ every name below carries the prefix of this folder.
 | constant | value | says |
 |---|---|---|
 | `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ROOT` | `255u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_BOOTSTRAP` | `240u` | — |
 | `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CORE` | `224u` | — |
 | `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STDLIB` | `208u` | — |
 | `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_DRIVER` | `192u` | — |
@@ -160,9 +161,10 @@ The section rank of a weight: the band's borders stand heaviest first; every wei
 between two border weights lands in the section of the NEXT HEAVIER border — the border
 that OPENS the section (its weight is the smallest border weight at or above the
 object's own). The answer names the section by its border's weight: 255 (root section),
-224 (core), 208 (stdlib), 192 (driver), 184 (os), 176 (original), 144 (state), 80
-(temp) — the round-S3 anchors sit between core and original, their sections empty
-today. A weight heavier than root is root's; a weight lighter than temp is temp's.
+240 (bootstrap, round W1 — the boot chain's border between root and core), 224 (core),
+208 (stdlib), 192 (driver), 184 (os), 176 (original), 144 (state), 80 (temp) — the
+round-S3 anchors sit between core and original, their sections empty today. A weight
+heavier than root is root's; a weight lighter than temp is temp's.
 
 **C++** — `pymergetic::rxf::intrinsic::alloc::of`:
 

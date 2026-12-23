@@ -322,10 +322,15 @@ int main(void) {
 
     /* ---- alloc.of: the weight arithmetic (round S3: an object
      * lands in the section of the NEXT HEAVIER border — the
-     * border that opens it; of(200) = 208 stdlib) ---- */
+     * border that opens it; of(200) = 208 stdlib; round W1
+     * joins the bootstrap border: of(230) = 240 — the boot
+     * chain's section between root and core) ---- */
     check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(255u), 255u, "of: root");
     check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(256u), 255u, "of: heavier than root is root's");
-    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(230u), 255u, "of: 230 lands in root");
+    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(250u), 255u, "of: 250 lands in root");
+    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(240u), 240u, "of: the bootstrap border's own weight (round W1)");
+    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(230u), 240u, "of: 230 lands in bootstrap (round W1)");
+    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(225u), 240u, "of: 225 lands in bootstrap (round W1)");
     check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(224u), 224u, "of: the core border's own weight");
     check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(200u), 208u, "of: 200 lands in stdlib (round S3)");
     check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(208u), 208u, "of: the stdlib border's own weight");

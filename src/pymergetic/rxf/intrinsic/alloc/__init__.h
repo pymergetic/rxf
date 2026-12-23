@@ -40,12 +40,15 @@ extern "C" {
 /* the weight arithmetic (docs/specs/architecture/intrinsics.md —
  * Allocation & sections — `of`: which section an object of this
  * weight lands in; seed.md — The band of the seed: 255 root,
- * 224 core, 208 stdlib, 192 driver, 184 os, 176 original,
- * 144 state, 80 temp — round S3 anchors the three between core
- * and original: they ship empty, the borders reserve the room).
+ * 240 bootstrap (round W1 — the weight boundary: the boot
+ * chain's own border between root and core), 224 core,
+ * 208 stdlib, 192 driver, 184 os, 176 original, 144 state,
+ * 80 temp — round S3 anchors the three between core and
+ * original: they ship empty, the borders reserve the room).
  * The weights of the seed, heaviest first; a border ends a
  * section. */
 #define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ROOT 255u
+#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_BOOTSTRAP 240u
 #define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CORE 224u
 #define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STDLIB 208u
 #define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_DRIVER 192u
@@ -59,6 +62,7 @@ extern "C" {
 
 namespace pymergetic::rxf::intrinsic::alloc {
 inline constexpr uint64_t weight_root = PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ROOT;
+inline constexpr uint64_t weight_bootstrap = PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_BOOTSTRAP;
 inline constexpr uint64_t weight_core = PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CORE;
 inline constexpr uint64_t weight_stdlib = PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STDLIB;
 inline constexpr uint64_t weight_driver = PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_DRIVER;

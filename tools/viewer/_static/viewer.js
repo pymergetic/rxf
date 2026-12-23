@@ -16,7 +16,7 @@
     "world", "identity", "index", "item", "bag", "inherit", "layout",
     "include", "payload", "access", "magic", "trash"
   ];
-  var SECTION_ORDER = ["root", "core", "stdlib", "driver", "os", "original", "state", "temp"];
+  var SECTION_ORDER = ["root", "bootstrap", "core", "stdlib", "driver", "os", "original", "state", "temp"];
 
   var state = {
     bands: [],
@@ -440,7 +440,7 @@
 
   function secColor(s) {
     var map = {
-      root: "#eab308", core: "#3b82f6", stdlib: "#14b8a6", driver: "#f59e0b",
+      root: "#eab308", bootstrap: "#22d3ee", core: "#3b82f6", stdlib: "#14b8a6", driver: "#f59e0b",
       os: "#7c3aed", original: "#ec4899", state: "#818cf8", temp: "#94a3b8"
     };
     return map[s] || "#94a3b8";

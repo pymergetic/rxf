@@ -40,12 +40,15 @@
   --line: #e2e8f0;
   --accent: #0f172a;
 
-  /* the section weights (seed.md): root 255, core 224, stdlib 208,
-     driver 192, os 184, original 176, state 144, temp 80 — the
+  /* the section weights (seed.md): root 255, bootstrap 240, core 224,
+     stdlib 208, driver 192, os 184, original 176, state 144, temp 80 —
+     round W1 joins the bootstrap border between root and core (a
+     cyan, the boot chain's own waterline); the
      round-S3 anchors (stdlib, driver, os) sit between core and
      original on the palette: stdlib a green-teal, driver an
      amber-orange, os a deep violet */
   --sec-root: #eab308;
+  --sec-bootstrap: #22d3ee;
   --sec-core: #3b82f6;
   --sec-stdlib: #14b8a6;
   --sec-driver: #f59e0b;

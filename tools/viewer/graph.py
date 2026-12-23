@@ -201,8 +201,11 @@ ARCH_IDS = {40: "x86_64", 41: "aarch64", 42: "wasm32"}
 # ends a section; the section of an object follows from the weight
 # of the border before it, heaviest first. Round S3 anchors three
 # sections between core and original (stdlib, driver, os): they
-# ship empty, the borders reserve the room.
+# ship empty, the borders reserve the room. Round W1 joins the
+# bootstrap border (240) between root and core: the boot chain's
+# own section — the weight boundary.
 SECTION_ROOT = 255
+SECTION_BOOTSTRAP = 240
 SECTION_CORE = 224
 SECTION_STDLIB = 208
 SECTION_DRIVER = 192
@@ -213,6 +216,7 @@ SECTION_TEMP = 80
 
 SECTION_NAMES = {
     SECTION_ROOT: "root",
+    SECTION_BOOTSTRAP: "bootstrap",
     SECTION_CORE: "core",
     SECTION_STDLIB: "stdlib",
     SECTION_DRIVER: "driver",
@@ -228,7 +232,9 @@ def section_of_weight(weight: int) -> str:
     (alloc/of.h): every weight lands in the section of the NEXT
     HEAVIER border — the border that OPENS it (the smallest border
     weight at or above the object's own; of(200) = 208, stdlib);
-    heavier than root is root's, lighter than temp is temp's."""
+    heavier than root is root's, lighter than temp is temp's.
+    Round W1: of(230) = 240, bootstrap — the boot chain's border
+    between root and core."""
     ladder = (
         (SECTION_TEMP, "temp"),
         (SECTION_STATE, "state"),
@@ -237,6 +243,7 @@ def section_of_weight(weight: int) -> str:
         (SECTION_DRIVER, "driver"),
         (SECTION_STDLIB, "stdlib"),
         (SECTION_CORE, "core"),
+        (SECTION_BOOTSTRAP, "bootstrap"),
         (SECTION_ROOT, "root"),
     )
     for bound_, name in ladder:

@@ -164,9 +164,9 @@ def test_the_round_trip_survives_save_open_walk(
     assert opened["world_size"] == world_size
     steps = band_walk(bb, world_size)
     assert isinstance(steps, list)
-    # the seed's 492 (round C1's own count — the actors joined the
-    # seed tree) + the demo band's two works + their two credits
-    seed_count = 492
+    # the seed's 493 (round W1's own count — the bootstrap border
+    # joined the seed tree) + the demo band's two works + their two credits
+    seed_count = 493
     assert len(steps) == seed_count + 4
     for path in (
         b"pymergetic.rxf.actors.author.rouven",

@@ -200,7 +200,7 @@ def build_book_band() -> tuple[bytearray, dict[str, int]]:
     table overflowed) relaxes: the multi-table save (band.save's
     ring growth, id-index.md — How the tables grow) carries the
     whole book, seed and six chapters together, on one band —
-    the seed's 492 objects plus the docs tree plus every
+    the seed's 493 objects plus the docs tree plus every
     chapter's objects (~730 pairs) ride the root's table and the
     tables the save lays behind it. Answers the band and the
     chapter module ids by name.

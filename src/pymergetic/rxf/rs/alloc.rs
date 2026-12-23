@@ -11,8 +11,11 @@ const COMPACT: Door = "pymergetic.rxf.intrinsic.alloc.compact";
 
 /// The section weights (alloc/__init__.h): the band's borders
 /// stand heaviest first; an object lands in the section of the
-/// next heavier border — the border that opens it.
+/// next heavier border — the border that opens it. Round W1
+/// joins the bootstrap weight (240): the boot chain's border
+/// between root and core.
 pub const WEIGHT_ROOT: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ROOT as u64;
+pub const WEIGHT_BOOTSTRAP: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_BOOTSTRAP as u64;
 pub const WEIGHT_CORE: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CORE as u64;
 pub const WEIGHT_STDLIB: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STDLIB as u64;
 pub const WEIGHT_DRIVER: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_DRIVER as u64;
@@ -80,13 +83,17 @@ pub fn compact(band: &mut [u8], from: usize, to: usize) -> BandResult<usize> {
 /// this spells the same ladder from the package constants the
 /// header holds, so the safe face answers the same law: an
 /// object lands in the section of the next heavier border — the
-/// border that opens it (of(200) = 208, stdlib).
+/// border that opens it (of(200) = 208, stdlib; of(230) = 240,
+/// bootstrap — round W1).
 pub fn of(weight: u64) -> u64 {
     if weight > WEIGHT_ROOT {
         return WEIGHT_ROOT;
     }
-    if weight > WEIGHT_CORE {
+    if weight > WEIGHT_BOOTSTRAP {
         return WEIGHT_ROOT;
+    }
+    if weight > WEIGHT_CORE {
+        return WEIGHT_BOOTSTRAP;
     }
     if weight > WEIGHT_STDLIB {
         return WEIGHT_CORE;

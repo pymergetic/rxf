@@ -848,10 +848,15 @@ mod housekeeping {
     fn the_alloc_doors_place_and_reclaim() {
         // of: the weight ladder (the header snippet's law — round
         // S3: an object lands in the section of the NEXT HEAVIER
-        // border, the border that opens it; of(200) = 208 stdlib)
+        // border, the border that opens it; of(200) = 208 stdlib;
+        // round W1 joins the bootstrap border: of(230) = 240 —
+        // the boot chain's section between root and core)
         assert_eq!(alloc::of(255), 255);
-        assert_eq!(alloc::of(230), 255); // heavier than core's border: root's
-        assert_eq!(alloc::of(225), 255);
+        assert_eq!(alloc::of(256), 255); // heavier than root is root's
+        assert_eq!(alloc::of(250), 255); // between root and bootstrap: root's
+        assert_eq!(alloc::of(240), 240); // the bootstrap border's own weight
+        assert_eq!(alloc::of(230), 240); // round W1: bootstrap opens
+        assert_eq!(alloc::of(225), 240);
         assert_eq!(alloc::of(224), 224); // the core border's own weight
         assert_eq!(alloc::of(200), 208); // the S3 anchors: stdlib opens
         assert_eq!(alloc::of(208), 208);

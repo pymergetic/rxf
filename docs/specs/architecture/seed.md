@@ -13,9 +13,9 @@ edition, so head, current and that Impl are the same object.
 
 Ids run in walk order: the named tree first (root, modules, Faces,
 arches), then every Impl, then the Source and Header of each function
-Impl, then the binaries of those Impls; the seven section borders
-(core, stdlib, driver, os, original, state, temp) walk at the
-section breaks and the
+Impl, then the binaries of those Impls; the eight section borders
+(bootstrap, core, stdlib, driver, os, original, state, temp) walk
+at the section breaks and the
 borders module that holds them (round S2) takes the mint's last
 fresh id — an id is the mint's answer, never a position, while the
 BAND lays each border as the first object of its section (the index
@@ -32,7 +32,9 @@ versionable like every type) and team `core` (a module object
 whose bag holds rouven's Face — the tree's nesting law, never
 inherit). The count grows to 492 objects: 486 + 6 named (the
 actors, author and team modules, the team core module, rouven's
-Face, its Impl). The works' credit lists ride the
+Face, its Impl). Round W1 joins the **bootstrap border** (the
+weight boundary): one more border, weight 240, the mint's next
+fresh id (492) — 493 objects. The works' credit lists ride the
 `access.control.list` seat — the credits land with the works that
 carry them: the demo band of `tools/apidoc/credit_band.py` proves
 the law on the seed's own fresh objects today (the pair list, the
@@ -71,9 +73,9 @@ of an otherwise stackless band ({doc}`code`).
 <details open data-kind="root">
 <summary><span class="seed-name">root</span><span class="seed-id">0</span><span class="seed-kind seed-kind--root">root</span><span class="seed-info"></span></summary>
 <details open data-kind="module">
-<summary><span class="seed-name">pymergetic</span><span class="seed-id">1</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
+<summary><span class="seed-name">pymergetic</span><span class="seed-id">1</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6 · band.section → bootstrap</span></summary>
 <details open data-kind="module">
-<summary><span class="seed-name">rxf</span><span class="seed-id">2</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
+<summary><span class="seed-name">rxf</span><span class="seed-id">2</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6 · band.section → bootstrap</span></summary>
 <details open data-kind="module">
 <summary><span class="seed-name">types</span><span class="seed-id">3</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
 <details data-kind="face">
@@ -221,29 +223,29 @@ of an otherwise stackless band ({doc}`code`).
 <div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">42</span><span class="seed-kind seed-kind--arch">arch</span><span class="seed-info">type.face → 7</span></div>
 </details>
 <details open data-kind="module">
-<summary><span class="seed-name">intrinsic</span><span class="seed-id">43</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
+<summary><span class="seed-name">intrinsic</span><span class="seed-id">43</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6 · band.section → bootstrap</span></summary>
 <details open data-kind="module">
-<summary><span class="seed-name">core</span><span class="seed-id">44</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
+<summary><span class="seed-name">core</span><span class="seed-id">44</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6 · band.section → bootstrap</span></summary>
 <details data-kind="face">
-<summary><span class="seed-name">init</span><span class="seed-id">45</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 142</span></summary>
+<summary><span class="seed-name">init</span><span class="seed-id">45</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 142 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">142</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 45</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">198</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">199</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">310</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">311</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">312</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+<summary><span class="seed-name">Impl</span><span class="seed-id">142</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 45 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">198</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">199</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">310</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">311</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">312</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
 </details>
 </details>
 <details data-kind="face">
-<summary><span class="seed-name">call</span><span class="seed-id">46</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 143</span></summary>
+<summary><span class="seed-name">call</span><span class="seed-id">46</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 143 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">143</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 46</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">200</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">201</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">313</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">314</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">315</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+<summary><span class="seed-name">Impl</span><span class="seed-id">143</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 46 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">200</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">201</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">313</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">314</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">315</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
 </details>
 </details>
 <details data-kind="face">
@@ -258,25 +260,25 @@ of an otherwise stackless band ({doc}`code`).
 </details>
 </details>
 <details data-kind="face">
-<summary><span class="seed-name">find</span><span class="seed-id">48</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 145</span></summary>
+<summary><span class="seed-name">find</span><span class="seed-id">48</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 145 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">145</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 48</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">204</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">205</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">319</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">320</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">321</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+<summary><span class="seed-name">Impl</span><span class="seed-id">145</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 48 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">204</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">205</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">319</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">320</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">321</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
 </details>
 </details>
 <details data-kind="face">
-<summary><span class="seed-name">word_get</span><span class="seed-id">49</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 146</span></summary>
+<summary><span class="seed-name">word_get</span><span class="seed-id">49</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 146 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">146</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 49</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">206</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">207</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">322</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">323</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">324</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+<summary><span class="seed-name">Impl</span><span class="seed-id">146</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 49 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">206</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">207</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">322</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">323</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">324</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
 </details>
 </details>
 <details data-kind="face">
@@ -291,25 +293,25 @@ of an otherwise stackless band ({doc}`code`).
 </details>
 </details>
 <details data-kind="face">
-<summary><span class="seed-name">len_get</span><span class="seed-id">51</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 148</span></summary>
+<summary><span class="seed-name">len_get</span><span class="seed-id">51</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 148 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">148</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 51</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">210</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">211</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">328</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">329</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">330</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+<summary><span class="seed-name">Impl</span><span class="seed-id">148</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 51 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">210</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">211</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">328</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">329</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">330</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
 </details>
 </details>
 <details data-kind="face">
-<summary><span class="seed-name">bytes_get</span><span class="seed-id">52</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 149</span></summary>
+<summary><span class="seed-name">bytes_get</span><span class="seed-id">52</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 149 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">149</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 52</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">212</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">213</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">331</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">332</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">333</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+<summary><span class="seed-name">Impl</span><span class="seed-id">149</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 52 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">212</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">213</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">331</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">332</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">333</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
 </details>
 </details>
 <details data-kind="face">
@@ -324,50 +326,50 @@ of an otherwise stackless band ({doc}`code`).
 </details>
 </details>
 <details data-kind="face">
-<summary><span class="seed-name">make</span><span class="seed-id">54</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 151</span></summary>
+<summary><span class="seed-name">make</span><span class="seed-id">54</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 151 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">151</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 54</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">216</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">217</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">337</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">338</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">339</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+<summary><span class="seed-name">Impl</span><span class="seed-id">151</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 54 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">216</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">217</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">337</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">338</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">339</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
 </details>
 </details>
 </details>
 <details open data-kind="module">
-<summary><span class="seed-name">index</span><span class="seed-id">55</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
+<summary><span class="seed-name">index</span><span class="seed-id">55</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6 · band.section → bootstrap</span></summary>
 <details data-kind="face">
-<summary><span class="seed-name">next</span><span class="seed-id">56</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 152</span></summary>
+<summary><span class="seed-name">next</span><span class="seed-id">56</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 152 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">152</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 56</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">218</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">219</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">340</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">341</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">342</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
-</details>
-</details>
-<details data-kind="face">
-<summary><span class="seed-name">build</span><span class="seed-id">57</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 153</span></summary>
-<details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">153</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 57</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">220</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">221</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">343</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">344</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">345</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+<summary><span class="seed-name">Impl</span><span class="seed-id">152</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 56 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">218</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">219</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">340</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">341</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">342</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
 </details>
 </details>
 <details data-kind="face">
-<summary><span class="seed-name">lookup</span><span class="seed-id">58</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 154</span></summary>
+<summary><span class="seed-name">build</span><span class="seed-id">57</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 153 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">154</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 58</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">222</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">223</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">346</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">347</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">348</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+<summary><span class="seed-name">Impl</span><span class="seed-id">153</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 57 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">220</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">221</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">343</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">344</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">345</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
+</details>
+</details>
+<details data-kind="face">
+<summary><span class="seed-name">lookup</span><span class="seed-id">58</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 154 · band.section → bootstrap</span></summary>
+<details data-kind="impl">
+<summary><span class="seed-name">Impl</span><span class="seed-id">154</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 58 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">222</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">223</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">346</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">347</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">348</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
 </details>
 </details>
 <details data-kind="face">
@@ -383,49 +385,49 @@ of an otherwise stackless band ({doc}`code`).
 </details>
 </details>
 <details open data-kind="module">
-<summary><span class="seed-name">band</span><span class="seed-id">60</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
+<summary><span class="seed-name">band</span><span class="seed-id">60</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6 · band.section → bootstrap</span></summary>
 <details data-kind="face">
-<summary><span class="seed-name">open</span><span class="seed-id">61</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 156</span></summary>
+<summary><span class="seed-name">open</span><span class="seed-id">61</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 156 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">156</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 61</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">226</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">227</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">352</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">353</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">354</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
-</details>
-</details>
-<details data-kind="face">
-<summary><span class="seed-name">walk</span><span class="seed-id">62</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 157</span></summary>
-<details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">157</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 62</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">228</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">229</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">355</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">356</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">357</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+<summary><span class="seed-name">Impl</span><span class="seed-id">156</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 61 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">226</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">227</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">352</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">353</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">354</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
 </details>
 </details>
 <details data-kind="face">
-<summary><span class="seed-name">write</span><span class="seed-id">63</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 158</span></summary>
+<summary><span class="seed-name">walk</span><span class="seed-id">62</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 157 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">158</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 63</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">230</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">231</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">358</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">359</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">360</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+<summary><span class="seed-name">Impl</span><span class="seed-id">157</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 62 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">228</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">229</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">355</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">356</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">357</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
 </details>
 </details>
 <details data-kind="face">
-<summary><span class="seed-name">save</span><span class="seed-id">64</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 159</span></summary>
+<summary><span class="seed-name">write</span><span class="seed-id">63</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 158 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">159</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 64</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">232</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">233</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">361</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">362</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">363</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+<summary><span class="seed-name">Impl</span><span class="seed-id">158</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 63 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">230</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">231</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">358</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">359</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">360</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
+</details>
+</details>
+<details data-kind="face">
+<summary><span class="seed-name">save</span><span class="seed-id">64</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 159 · band.section → bootstrap</span></summary>
+<details data-kind="impl">
+<summary><span class="seed-name">Impl</span><span class="seed-id">159</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 64 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">232</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">233</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">361</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">362</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">363</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
 </details>
 </details>
 </details>
@@ -513,96 +515,96 @@ of an otherwise stackless band ({doc}`code`).
 </details>
 </details>
 <details open data-kind="module">
-<summary><span class="seed-name">compiler</span><span class="seed-id">74</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
+<summary><span class="seed-name">compiler</span><span class="seed-id">74</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6 · band.section → bootstrap</span></summary>
 <details data-kind="face">
-<summary><span class="seed-name">compile</span><span class="seed-id">75</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 167</span></summary>
+<summary><span class="seed-name">compile</span><span class="seed-id">75</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 167 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">167</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 75</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">248</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">249</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">385</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">386</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">387</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
-</details>
-</details>
-<details data-kind="face">
-<summary><span class="seed-name">lex</span><span class="seed-id">76</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 168</span></summary>
-<details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">168</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 76</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">250</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">251</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">388</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">389</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">390</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+<summary><span class="seed-name">Impl</span><span class="seed-id">167</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 75 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">248</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">249</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">385</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">386</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">387</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
 </details>
 </details>
 <details data-kind="face">
-<summary><span class="seed-name">parse</span><span class="seed-id">77</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 169</span></summary>
+<summary><span class="seed-name">lex</span><span class="seed-id">76</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 168 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">169</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 77</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">252</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">253</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">391</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">392</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">393</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+<summary><span class="seed-name">Impl</span><span class="seed-id">168</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 76 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">250</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">251</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">388</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">389</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">390</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
 </details>
 </details>
 <details data-kind="face">
-<summary><span class="seed-name">emit</span><span class="seed-id">78</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 170</span></summary>
+<summary><span class="seed-name">parse</span><span class="seed-id">77</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 169 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">170</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 78</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">254</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">255</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">394</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">395</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">396</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+<summary><span class="seed-name">Impl</span><span class="seed-id">169</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 77 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">252</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">253</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">391</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">392</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">393</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
+</details>
+</details>
+<details data-kind="face">
+<summary><span class="seed-name">emit</span><span class="seed-id">78</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 170 · band.section → bootstrap</span></summary>
+<details data-kind="impl">
+<summary><span class="seed-name">Impl</span><span class="seed-id">170</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 78 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">254</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">255</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">394</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">395</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">396</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
 </details>
 </details>
 </details>
 <details open data-kind="module">
-<summary><span class="seed-name">bootstrap</span><span class="seed-id">79</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
+<summary><span class="seed-name">bootstrap</span><span class="seed-id">79</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6 · band.section → bootstrap</span></summary>
 <details data-kind="face">
-<summary><span class="seed-name">seat</span><span class="seed-id">80</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 171</span></summary>
+<summary><span class="seed-name">seat</span><span class="seed-id">80</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 171 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">171</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 80</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">256</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">257</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">397</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">398</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">399</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
-</details>
-</details>
-<details data-kind="face">
-<summary><span class="seed-name">setup</span><span class="seed-id">81</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 172</span></summary>
-<details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">172</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 81</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">258</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">259</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">400</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">401</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">402</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+<summary><span class="seed-name">Impl</span><span class="seed-id">171</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 80 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">256</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">257</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">397</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">398</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">399</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
 </details>
 </details>
 <details data-kind="face">
-<summary><span class="seed-name">pack</span><span class="seed-id">82</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 173</span></summary>
+<summary><span class="seed-name">setup</span><span class="seed-id">81</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 172 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">173</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 82</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">260</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">261</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">403</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">404</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">405</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+<summary><span class="seed-name">Impl</span><span class="seed-id">172</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 81 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">258</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">259</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">400</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">401</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">402</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
 </details>
 </details>
 <details data-kind="face">
-<summary><span class="seed-name">unpack</span><span class="seed-id">83</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 174</span></summary>
+<summary><span class="seed-name">pack</span><span class="seed-id">82</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 173 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">174</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 83</span></summary>
-<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">262</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
-<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">263</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">406</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">407</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">408</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+<summary><span class="seed-name">Impl</span><span class="seed-id">173</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 82 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">260</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">261</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">403</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">404</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">405</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
+</details>
+</details>
+<details data-kind="face">
+<summary><span class="seed-name">unpack</span><span class="seed-id">83</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 174 · band.section → bootstrap</span></summary>
+<details data-kind="impl">
+<summary><span class="seed-name">Impl</span><span class="seed-id">174</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 83 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">262</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">263</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">406</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">407</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41 · band.section → bootstrap</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">408</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42 · band.section → bootstrap</span></div>
 </details>
 </details>
 </details>
@@ -870,7 +872,8 @@ of an otherwise stackless band ({doc}`code`).
 </details>
 </details>
 <details data-kind="module">
-<summary><span class="seed-name">borders</span><span class="seed-id">485</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
+<summary><span class="seed-name">borders</span><span class="seed-id">485</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6 · band.section → bootstrap</span></summary>
+<div class="seed-leaf"><span class="seed-name">bootstrap</span><span class="seed-id">492</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 240</span></div>
 <div class="seed-leaf"><span class="seed-name">core</span><span class="seed-id">478</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 224</span></div>
 <div class="seed-leaf"><span class="seed-name">stdlib</span><span class="seed-id">479</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 208</span></div>
 <div class="seed-leaf"><span class="seed-name">driver</span><span class="seed-id">480</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 192</span></div>
@@ -915,6 +918,7 @@ sections follow, heaviest first. Every seed object has its section:
 | section | border weight | holds |
 |---|---|---|
 | root | 255 | the root itself, first alloc object |
+| bootstrap | 240 | the boot chain — the doors the seat reads before setup runs |
 | core | 224 | Faces, Impls, Sources, Headers — the catalog never moves again |
 | stdlib | 208 | the standard library — composed programs the image ships as content |
 | driver | 192 | driver programs — the composed device layer |
@@ -931,6 +935,20 @@ upgrade writes land in state, beside the editions they replace. Runs
 are made in temp and released with their call — the lightest section
 behind every other, gone on the next restart.
 
+**The bootstrap section (round W1).** Between root and core stands one
+more border — bootstrap (240) — the weight boundary. The section holds
+the minimal boot chain: the doors the seat reads before setup compiles
+the rest — `bootstrap` itself (`seat`, `setup`, `pack`, `unpack`), the
+chain's callees among `core` (`init`, `call`, `find`, `len_get`,
+`word_get`, `make`, `bytes_get`), the `band` cluster's read/build doors
+(`open`, `walk`, `write`, `save`), the `index` mint (`next`, `build`,
+`lookup`) and the `compiler` (`compile`, `lex`, `parse`, `emit`) — the
+transitive closure of the boot order `unpack → setup → init` plus the
+`pack`/`seat` pair that builds the image. The weight 240 keeps the
+ladder strictly monotone (255 > 240 > 224) and reads as the law: the
+boot chain is the heaviest working section — everything a seat touches
+before the band is a band.
+
 **The anchor sections (round S3).** Between core and original stand
 three more borders — stdlib (208), driver (192), os (184) — the room
 an OS image eventually carries: a standard library, a driver layer,
@@ -938,8 +956,8 @@ the os itself. These are ANCHORS: the sections ship EMPTY today (like
 state), their borders reserve the room so a future image grows into
 them without re-bordering — a border added later would split the band
 between two weights that never bordered each other; a border laid now
-holds the ladder monotone (255 > 224 > 208 > 192 > 184 > 176 > 144 >
-80) and the mint already answers for them. They are the growable
+holds the ladder monotone (255 > 240 > 224 > 208 > 192 > 184 > 176 >
+144 > 80) and the mint already answers for them. They are the growable
 sections par excellence: every anchor carries the 4096 reserve word
 like core, original and state — the room a growing image fills before
 the alloc machinery must look again.
@@ -947,9 +965,9 @@ the alloc machinery must look again.
 **The reserve words (round K1).** Every border of the seed carries its
 `border.reserve` word — the WANTED free room in front of it
 ({doc}`object/addressing/id-index` — *A border: weight and reserve*):
-about 4 KiB for the growable sections (core, stdlib, driver, os,
-original, state — the three anchors are THE growable sections par
-excellence, round S3), and about
+about 4 KiB for the growable sections (bootstrap, core, stdlib,
+driver, os, original, state — the three anchors are THE growable
+sections par excellence, round S3), and about
 ten percent of the band ahead of the closing temp border — the room a
 restart's writes fill before the alloc machinery must look again. The
 root keeps `reserve` 0: it is the band's start, nothing stands in front
@@ -959,9 +977,12 @@ consult them when they place.
 
 **The seed lays the borders itself** (round S1): a border object is
 the FIRST object of its section, in the band's walk order — the root
-border (weight 255) opens the band, the core border (weight 224)
-stands right behind the root and opens the catalog (Faces,
-Impls, Sources, Headers), the stdlib border (weight 208) stands
+border (weight 255) opens the band, the bootstrap border (weight 240,
+round W1) stands right behind the root and opens the boot chain (the
+moved spine modules, the chain's doors, their Impls, Sources, Headers,
+Binaries — the lay policy below), the core border (weight 224) opens
+the rest of the catalog (Faces, Impls, Sources, Headers), the stdlib
+border (weight 208) stands
 right behind the last catalog object (the stdlib section ships
 empty — the anchor law of round S3), the driver border (weight
 192) right behind it (empty), the os border (weight 184) right
@@ -973,24 +994,34 @@ empty: no seed object lands there, the border reserves the room for
 later upgrades), and the temp border (weight 80) closes the
 walk. That POSITION law is unchanged by round S2 and round 17
 (the op cluster shifted every minted id; the borders walk at
-478–484 now, the borders module at 485 — id ≠ position): an
+478–484 and 492 now, the borders module at 485 — id ≠ position): an
 object's id says nothing about its position — position is band
 byte order (the section-opener law), identity is the mint.
 
-**Round S2 — the borders module**: in the NAME tree the seven borders
+**The lay law (round W1).** Within a section the writer lays by
+dependency depth — the deeper a thing is read, the earlier it stands:
+the tree's containers (modules) first, then the type axis (Faces), then
+the editions (Impls), then the unit texts (Sources, Headers), then the
+machine code (Binaries) — the same order the mint walks the tree, so
+the seed's ids and the band's bytes agree by construction. The borders
+keep the section-opener law: every border is the first object of its
+section. The law is proven by the ids the builder mints: the writer
+refuses a build whose lay order violates the depth ranks.
+
+**Round S2 — the borders module**: in the NAME tree the eight borders
 stop hanging as direct children of the root and live under
 `pymergetic.rxf.borders` — a module object under rxf (like
-`intrinsic`), holding the seven borders in its bag in walk order
-(core, stdlib, driver, os, original, state, temp). Their
+`intrinsic`), holding the eight borders in its bag in walk order
+(bootstrap, core, stdlib, driver, os, original, state, temp). Their
 `tree.link.parent` words name the borders module; their byte
 positions stay exactly what round S1
 laid (each stays the first object of its section — the name-tree
 move changes zero band physics). The borders module itself takes
 the mint's last fresh id (485 after round S3 — the
-ids of the borders walk at 478–484: the mint, not the position,
+ids of the borders walk at 478–484 and 492: the mint, not the position,
 owns identity), so `find` resolves the
 borders by their paths —
-`pymergetic.rxf.borders.{core,stdlib,driver,os,original,state,temp}` — the payoff of
+`pymergetic.rxf.borders.{bootstrap,core,stdlib,driver,os,original,state,temp}` — the payoff of
 the arrangement, not a new format law. `world.end` (the root's
 word, caps 6 bit 6) still names the temp border's id: 484,
 unchanged — id, not position.
@@ -1001,6 +1032,36 @@ caps 6 — borders pay the extension byte), and the tree words
 (`tree.item.{prev,next}`, `tree.link.parent` → the borders module —
 the root's own border shape minus world/magic). `world.end` names
 the id of the LAST border: the temp border, 484.
+
+**The weight boundary (round W1).** The sections are not just places —
+they are a proven law. Three rules hold on every band the writer
+answers, and a seed scan refuses a band that breaks them:
+
+1. **The tree law.** A module-tree child sits in a section of
+   same-or-lower weight than its parent (child.weight ≤
+   parent.weight) — the name tree may refine toward the light, never
+   jump toward the heavy. The moved chain's spine (pymergetic, rxf,
+   intrinsic, the chain's cluster modules) rides the bootstrap
+   section so the chain's doors (240) never hang under a lighter
+   parent; the doors that stay in core are lighter children of the
+   same modules — lawful.
+2. **The call law.** A call resolves only toward heavier-or-equal
+   sections: the callee's section weighs at least the caller's
+   (callee.weight ≥ caller.weight). A border cut can never break a
+   call — everything the chain calls sits with it in bootstrap (240)
+   or heavier (root 255); everything that calls INTO the chain
+   (flow, edition, run, alloc — core 224) resolves toward
+   heavier: lawful.
+3. **The type law.** A struct's field types resolve only toward
+   heavier-or-equal sections — the same arithmetic as calls, one axis:
+   a type a heavier section spells is usable everywhere below it, a
+   type a lighter section spells never crosses up into a heavier
+   struct.
+
+The scan (the writer's law check) reads the band's own words — the
+parent links, the call edges, the field types — and refuses a doctored
+band that violates any of the three; the seed itself proves the lawful
+case on every object it holds.
 
 The layout words ride the scalar type Impls (round S1): every scalar
 Impl — `u8`..`u64`, `i8`..`i64`, `f32`, `f64`, `bool` — carries
