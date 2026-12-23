@@ -62,27 +62,12 @@ Every bit of caps 1 to 5 and what it adds. A word is 8 bytes; *prefix*,
 | 7 | 5 | <span class="caps-tag fam--alias">code.alias.count</span> | a word; that many slot+Impl pairs follow the last word | words |
 | 7 | 6 | <span class="caps-tag fam--use">code.use.count</span> | a word | words |
 | 7 | 7 | <span class="caps-tag fam--edition">code.edition.bind</span> | a word | words |
-| 8 | 0–7 | free | | |
+| 8 | 0 | <span class="caps-tag fam--index">alloc.index.range.low</span> | a word — the smallest id this index table serves; the walk jumps straight to the table whose range holds the id | words |
+| 8 | 1 | <span class="caps-tag fam--index">alloc.index.range.high</span> | a word — the largest id this index table serves | words |
+| 8 | 2 | <span class="caps-tag fam--tier">tier.code.word</span> | a word — the tier mark: 0 stream, 1 native, 2 auto | words |
+| 8 | 3–7 | free | | |
 | 9 | 0–7 | free | | |
 | 10 | 0–7 | free | | |
-
-## The reserved names of caps 8
-
-Three fields have their place in the grammar — named here, carried by
-no image yet. A bit is named only when the door that reads it ships in
-the same change; until then the named mask refuses every set bit of
-caps 8, exactly as it refuses the free bits.
-
-| byte | bit | field | adds | when |
-|---|---|---|---|---|
-| 8 | 0 | <span class="caps-tag fam--index">alloc.index.range.low</span> | a word — the smallest id this table serves | the per-section index round (P2): the ring walk jumps straight to the table whose range holds the id |
-| 8 | 1 | <span class="caps-tag fam--index">alloc.index.range.high</span> | a word — the largest id this table serves | the per-section index round (P2), the same reader as range.low |
-| 8 | 2 | <span class="caps-tag fam--tier">tier.code.word</span> | a word — 0 stream, 1 native, 2 auto | the tier round (T1): the promotion driver reads the mark and the emit lays the binary beside the stream |
-
-Bits 3–7 of caps 8 stay 0 forever. The field paths follow the group ·
-family · field law: the `alloc.index.range.*` words ride the index
-table objects (the range bounds the ring walk reads), and `tier.code.word`
-rides the composed Impls the promotion driver weighs.
 
 ## Known grammar, unknown bits
 

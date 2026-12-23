@@ -125,7 +125,17 @@ extern "C" {
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_NAMED 0xFFu /* ring + the type layout family; no free bit left */
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_NAMED 0xFFu
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_NAMED 0xFFu
-/* caps 8–10 are free (mask 0); caps 11 and up are not named yet */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_NAMED 0x07u /* index.range.low/high, tier.code.word; bits 3–7 free */
+/* ---- caps byte 8: the index ranges and the tier mark ---- */
+/* The words the fast readers weigh: an index table names the id range
+ * it serves (the walk jumps straight to the table whose range holds
+ * the id), a composed Impl names its tier (0 stream, 1 native,
+ * 2 auto — the promotion driver's mark). */
+
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_LOW 0x01u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_HIGH 0x02u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD 0x04u
+
 
 /* The named mask of caps byte k (1..): which bits the grammar of
  * this floor names. 0 for every byte beyond the named map — the
@@ -139,7 +149,8 @@ static inline uint8_t pymergetic_rxf_types_object_named_mask(unsigned caps_k) {
     case 5u: return PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_NAMED;
     case 6u: return PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_NAMED;
     case 7u: return PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_NAMED;
-    default: return 0x00u; /* 8–10 free, 11 and up not named yet */
+    case 8u: return PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_NAMED;
+    default: return 0x00u; /* 9–10 free, 11 and up not named yet */
     }
 }
 
