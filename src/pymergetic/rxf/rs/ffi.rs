@@ -2035,12 +2035,16 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn pymergetic_rxf_intrinsic_compress_deflate(
+        ctx: *mut ::std::os::raw::c_void,
         src: *const u8,
         src_len: usize,
         dst: *mut u8,
         dst_cap: usize,
         out_len: *mut usize,
     ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_compress_deflate_room() -> usize;
 }
 unsafe extern "C" {
     pub fn pymergetic_rxf_intrinsic_compress_inflate(

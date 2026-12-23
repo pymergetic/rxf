@@ -30,24 +30,34 @@
 extern "C" {
 #endif
 
-/* Deflate the byte range into raw DEFLATE bytes. dst's room names
- * the cap; the answer names the written length. The encoder falls
- * back to stored blocks when the window finds nothing (the
- * incompressible case rides plain, 5 bytes overhead a block), so
- * the worst case is src_len + 5 per 65535 bytes plus the tail —
- * the caller gives the cap src_len + src_len/65535*5 + 16.
- * Returns 0 on success; -1 when the room is short. */
+/* Deflate the byte range into raw DEFLATE bytes. ctx is the
+ * CALLER'S working room — deflate_room() names its size;
+ * allocate that many bytes (align 8), stack or heap, and hand
+ * the pointer. The door touches only the ctx room and the dst
+ * range: two doors with two contexts in one process race
+ * nothing (round N1 — the floor goes reentrant). dst's room
+ * names the cap; the answer names the written length. The
+ * encoder falls back to stored blocks when the window finds
+ * nothing (the incompressible case rides plain, 5 bytes
+ * overhead a block), so the worst case is src_len + 5 per 65535
+ * bytes plus the tail — the caller gives the cap src_len +
+ * src_len/65535*5 + 16. Returns 0 on success; -1 on a malformed
+ * call or short room. */
 int pymergetic_rxf_intrinsic_compress_deflate(
+    void *ctx,
     const uint8_t *src, size_t src_len, uint8_t *dst, size_t dst_cap, size_t *out_len
 );
+
+/* the byte count the deflate door's ctx must hold */
+size_t pymergetic_rxf_intrinsic_compress_deflate_room(void);
 
 #ifdef __cplusplus
 } /* extern "C" */
 
 namespace pymergetic::rxf::intrinsic::compress {
-static inline int deflate(const uint8_t *src, size_t src_len, uint8_t *dst, size_t dst_cap,
-                         size_t &out_len) {
-    return pymergetic_rxf_intrinsic_compress_deflate(src, src_len, dst, dst_cap, &out_len);
+static inline int deflate(void *ctx, const uint8_t *src, size_t src_len, uint8_t *dst,
+                         size_t dst_cap, size_t &out_len) {
+    return pymergetic_rxf_intrinsic_compress_deflate(ctx, src, src_len, dst, dst_cap, &out_len);
 }
 } /* namespace pymergetic::rxf::intrinsic::compress */
 #endif /* __cplusplus */

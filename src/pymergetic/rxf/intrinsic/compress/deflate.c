@@ -52,19 +52,18 @@
 #define TOK_LITERAL 0u
 #define TOK_MATCH 1u
 
-/* the working state of the hash chain: static (the unit is not
- * reentrant — ONE COMPRESSOR AT A TIME, the same law the rust
- * seat documents for flow.lower's buffers: the seats serialize
- * their compress calls; the wrapper holds the lock). The heads
- * and the links name positions of the WHOLE source (u32 each — a
- * source past 64 KiB needs them; NO_POS is the empty marker, the
- * position 0 is a real member). The links live in a window-sized
- * ring: a position's link is meaningful only while it sits inside
- * the 32 KiB window — the walk stops before it, the ring's reuse
- * past it is dead state the compare never reaches. */
+/* The working room (round N1 — the floor goes reentrant): the
+ * caller owns the state. The heads and the links name positions
+ * of the WHOLE source (u32 each — a source past 64 KiB needs
+ * them; NO_POS is the empty marker, the position 0 is a real
+ * member). The links live in a window-sized ring: a position's
+ * link is meaningful only while it sits inside the 32 KiB window
+ * — the walk stops before it, the ring's reuse past it is dead
+ * state the compare never reaches. The tokens buffer one
+ * block's span. ~656 KiB — too big for a call stack, so the
+ * context rides a caller-provided struct (stack, static, or
+ * heap: the caller's choice, the door races nothing). */
 #define DEFLATE_NO_POS 0xFFFFFFFFu
-static uint32_t chain_head[HASH_SIZE];
-static uint32_t chain_link[WINDOW];
 
 /* one buffered token: a literal byte or a (length, distance) */
 typedef struct {
@@ -74,7 +73,14 @@ typedef struct {
     uint16_t dist;  /* the match distance (1..32768) */
 } deflate_token_t;
 
-static deflate_token_t block_tokens[BLOCK_SPAN]; /* one compressor at a time (the lock law above) */
+/* the compressor's working room — pymergetic_rxf_intrinsic_
+ * compress_deflate_room() names the size; the caller allocates
+ * (align to 8) and hands the pointer to the door */
+typedef struct {
+    uint32_t chain_head[HASH_SIZE];
+    uint32_t chain_link[WINDOW];
+    deflate_token_t block_tokens[BLOCK_SPAN];
+} pymergetic_rxf_intrinsic_compress_deflate_ctx_t;
 
 /* the three-byte hash (a multiplicative scramble, the classic
  * string hash — plain arithmetic, no builtins) */
@@ -287,16 +293,22 @@ static int write_stored_block(
 /* ------------------------------------------------------------------ */
 
 /* link the position into its hash's chain (the newest first) */
-static void chain_put(size_t pos, unsigned h) {
-    chain_link[pos & (WINDOW - 1u)] = chain_head[h];
-    chain_head[h] = (uint32_t)pos;
+static void chain_put(
+    pymergetic_rxf_intrinsic_compress_deflate_ctx_t *cx, size_t pos, unsigned h
+) {
+    cx->chain_link[pos & (WINDOW - 1u)] = cx->chain_head[h];
+    cx->chain_head[h] = (uint32_t)pos;
 }
 
 /* Parse the span [0, span) of src (positions absolute): the
- * tokens ride block_tokens; the chain state covers the WHOLE
- * source (the window reaches back past the span start). Answers
- * the token count. `at` names the span's start in the source. */
-static size_t parse_span(const uint8_t *src, size_t src_len, size_t at, size_t span) {
+ * tokens ride the context's block_tokens; the chain state covers
+ * the WHOLE source (the window reaches back past the span
+ * start). Answers the token count. `at` names the span's start
+ * in the source. */
+static size_t parse_span(
+    pymergetic_rxf_intrinsic_compress_deflate_ctx_t *cx,
+    const uint8_t *src, size_t src_len, size_t at, size_t span
+) {
     size_t ntoks = 0u;
     size_t i = 0u; /* the span-relative cursor */
     while (i < span) {
@@ -307,7 +319,7 @@ static size_t parse_span(const uint8_t *src, size_t src_len, size_t at, size_t s
             unsigned h = deflate_hash3(
                 pymergetic_rxf_intrinsic_core_ptr_add(src, pos)
             );
-            uint32_t cand = chain_head[h];
+            uint32_t cand = cx->chain_head[h];
             unsigned depth = 0u;
             while (cand != DEFLATE_NO_POS && depth < CHAIN_DEPTH) {
                 size_t cpos = (size_t)cand;
@@ -340,7 +352,7 @@ static size_t parse_span(const uint8_t *src, size_t src_len, size_t at, size_t s
                            != pymergetic_rxf_intrinsic_core_byte_get(
                                pymergetic_rxf_intrinsic_core_ptr_add(src, pos + 2u)
                            )) {
-                    cand = chain_link[cpos & (WINDOW - 1u)];
+                    cand = cx->chain_link[cpos & (WINDOW - 1u)];
                     ++depth;
                     continue;
                 }
@@ -367,15 +379,15 @@ static size_t parse_span(const uint8_t *src, size_t src_len, size_t at, size_t s
                         break; /* the law's most: no search further */
                     }
                 }
-                cand = chain_link[cpos & (WINDOW - 1u)];
+                cand = cx->chain_link[cpos & (WINDOW - 1u)];
                 ++depth;
             }
         }
         if (best_len >= MIN_MATCH) {
             if (ntoks < BLOCK_SPAN) {
-                block_tokens[ntoks].kind = (uint8_t)TOK_MATCH;
-                block_tokens[ntoks].len = (uint16_t)best_len;
-                block_tokens[ntoks].dist = (uint16_t)best_dist;
+                cx->block_tokens[ntoks].kind = (uint8_t)TOK_MATCH;
+                cx->block_tokens[ntoks].len = (uint16_t)best_len;
+                cx->block_tokens[ntoks].dist = (uint16_t)best_dist;
                 ++ntoks;
             }
             /* the chain gains every position of the match (the
@@ -386,7 +398,7 @@ static size_t parse_span(const uint8_t *src, size_t src_len, size_t at, size_t s
                     break;
                 }
                 chain_put(
-                    pos + k,
+                    cx, pos + k,
                     deflate_hash3(
                         pymergetic_rxf_intrinsic_core_ptr_add(src, pos + k)
                     )
@@ -395,15 +407,15 @@ static size_t parse_span(const uint8_t *src, size_t src_len, size_t at, size_t s
             i += best_len;
         } else {
             if (ntoks < BLOCK_SPAN) {
-                block_tokens[ntoks].kind = (uint8_t)TOK_LITERAL;
-                block_tokens[ntoks].lit = pymergetic_rxf_intrinsic_core_byte_get(
+                cx->block_tokens[ntoks].kind = (uint8_t)TOK_LITERAL;
+                cx->block_tokens[ntoks].lit = pymergetic_rxf_intrinsic_core_byte_get(
                     pymergetic_rxf_intrinsic_core_ptr_add(src, pos)
                 );
                 ++ntoks;
             }
             if (pos + MIN_MATCH <= src_len) {
                 chain_put(
-                    pos,
+                    cx, pos,
                     deflate_hash3(
                         pymergetic_rxf_intrinsic_core_ptr_add(src, pos)
                     )
@@ -420,15 +432,22 @@ static size_t parse_span(const uint8_t *src, size_t src_len, size_t at, size_t s
  * 258-byte gain — the stored block's 5-byte overhead names the
  * fallback, so the caller's cap holds both */
 int pymergetic_rxf_intrinsic_compress_deflate(
+    void *ctx,
     const uint8_t *src, size_t src_len, uint8_t *dst, size_t dst_cap, size_t *out_len
 ) {
+    pymergetic_rxf_intrinsic_compress_deflate_ctx_t *cx =
+        (pymergetic_rxf_intrinsic_compress_deflate_ctx_t *)ctx;
+    if (cx == 0 || dst == 0 || out_len == 0 || (src == 0 && src_len != 0u)) {
+        return -1;
+    }
     if (dst_cap == 0u && src_len != 0u) {
         return -1;
     }
     /* the chain resets: the heads empty (NO_POS names no member —
-     * the position 0 is a real chain member) */
+     * the position 0 is a real chain member); the tokens rewrite
+     * themselves, the links only matter inside the window */
     for (unsigned h = 0u; h < HASH_SIZE; ++h) {
-        chain_head[h] = DEFLATE_NO_POS;
+        cx->chain_head[h] = DEFLATE_NO_POS;
     }
 
     deflate_bits_t bits;
@@ -446,13 +465,13 @@ int pymergetic_rxf_intrinsic_compress_deflate(
             span = BLOCK_SPAN;
         }
         int bfinal = (at + span >= src_len) ? 1 : 0;
-        size_t ntoks = parse_span(src, src_len, at, span);
+        size_t ntoks = parse_span(cx, src, src_len, at, span);
 
         /* the honest fork: measure the fixed-Huffman cost of the
          * tokens; when it outweighs the plain bytes, ride stored */
         size_t huff_bits = 3u; /* BFINAL + BTYPE */
         for (size_t i = 0u; i < ntoks; ++i) {
-            if (block_tokens[i].kind == TOK_LITERAL) {
+            if (cx->block_tokens[i].kind == TOK_LITERAL) {
                 huff_bits += 9u; /* the worst literal */
             } else {
                 huff_bits += 8u + 5u + 13u + 13u; /* a generous match cost */
@@ -463,7 +482,7 @@ int pymergetic_rxf_intrinsic_compress_deflate(
         size_t stored_bytes = ((bits.nbits + 7u) / 8u) + 4u + span;
 
         if (huff_bytes < stored_bytes) {
-            if (write_fixed_block(&bits, bfinal, block_tokens, ntoks) != 0) {
+            if (write_fixed_block(&bits, bfinal, cx->block_tokens, ntoks) != 0) {
                 return -1;
             }
         } else {
@@ -477,7 +496,7 @@ int pymergetic_rxf_intrinsic_compress_deflate(
     /* the empty source: one final empty fixed block (the stream
      * is a well-formed empty DEFLATE) */
     if (src_len == 0u) {
-        if (write_fixed_block(&bits, 1, block_tokens, 0u) != 0) {
+        if (write_fixed_block(&bits, 1, cx->block_tokens, 0u) != 0) {
             return -1;
         }
     }
@@ -488,4 +507,12 @@ int pymergetic_rxf_intrinsic_compress_deflate(
     }
     *out_len = bits.put;
     return 0;
+}
+
+/* the working room the door needs (round N1): the caller
+ * allocates this many bytes (align 8) and hands the pointer as
+ * the door's ctx. The door writes ONLY this room and the dst
+ * range — two doors with two contexts race nothing. */
+size_t pymergetic_rxf_intrinsic_compress_deflate_room(void) {
+    return sizeof(pymergetic_rxf_intrinsic_compress_deflate_ctx_t);
 }

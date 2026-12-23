@@ -55,12 +55,21 @@ static int sealed_is(const uint8_t *payload, size_t len) {
 /* the payload seal: header (magic + original_len) + the deflate stream */
 static size_t seal(const uint8_t *src, size_t src_len, uint8_t *dst, size_t dst_cap) {
     size_t stream_len = 0u;
-    if (pymergetic_rxf_intrinsic_compress_deflate(
-            src, src_len, dst + 16u, dst_cap - 16u, &stream_len
-        )
-        != 0) {
+    /* the caller's working room (round N1): heap, per call —
+     * the door races nothing */
+    size_t room = pymergetic_rxf_intrinsic_compress_deflate_room();
+    unsigned char *deflate_room = (unsigned char *)malloc(room);
+    if (deflate_room == 0) {
         return 0u;
     }
+    if (pymergetic_rxf_intrinsic_compress_deflate(
+            deflate_room, src, src_len, dst + 16u, dst_cap - 16u, &stream_len
+        )
+        != 0) {
+        free(deflate_room);
+        return 0u;
+    }
+    free(deflate_room);
     memcpy(dst, SEAL_MAGIC, 8u);
     for (unsigned i = 0u; i < 8u; ++i) {
         dst[8u + i] = (uint8_t)(((uint64_t)src_len >> (8u * i)) & 0xFFu);
@@ -230,11 +239,18 @@ int main(int argc, char **argv) {
         size_t out_len = 0u;
         uint8_t stream[16];
         size_t stream_len = 0u;
-        check(pymergetic_rxf_intrinsic_compress_deflate(
-                  (const uint8_t *)"", 0u, stream, sizeof(stream), &stream_len
-              )
-                  == 0,
-              "empty: the empty input deflates");
+        unsigned char *room = (unsigned char *)malloc(
+            pymergetic_rxf_intrinsic_compress_deflate_room()
+        );
+        check(room != 0, "empty: the room maps");
+        if (room != 0) {
+            check(pymergetic_rxf_intrinsic_compress_deflate(
+                      room, (const uint8_t *)"", 0u, stream, sizeof(stream), &stream_len
+                  )
+                      == 0,
+                  "empty: the empty input deflates");
+            free(room);
+        }
         check(pymergetic_rxf_intrinsic_compress_inflate(
                   stream, stream_len, out, &out_len
               )

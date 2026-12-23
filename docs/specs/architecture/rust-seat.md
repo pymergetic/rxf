@@ -83,18 +83,13 @@ SUITE holds, not a side build.
 
 ## Known limits (the owner's list)
 
-- `flow.lower` keeps its parse/build state in static buffers this
-  round (round 16's committed shape), so two lowerings must not
-  race inside one process; the seat's tests serialize their
-  build+lower+run sequences with a lock. The reentrancy fix is
-  the floor's, not the seat's.
-- `compress.deflate` keeps its hash chain and token buffer in
-  static room (round K1's committed shape) — the same law: the
-  wrapper holds a lock around the DEFLATE doors
-  (`compress.rs`), so parallel seats stay honest; the reentrancy
-  fix is the floor's. `band.save` holds its working pairs on the
-  stack (no cross-call state) — the K1 multi-table save races
-  nothing.
+- The floor doors are reentrant (round N1): `flow.lower` keeps
+  its whole working state on the call stack, `compress.deflate`
+  in the caller-provided context (`deflate_ctx_room()` names the
+  size). The locks came out (`compress.rs`, the seat tests) —
+  the tests run their lowerings and compressions in parallel
+  threads (`tests/seat.rs`, the C seat's
+  `tests/rxf_c/reentrant.c`).
 - The wrapper set closed with round H1's nachzug and grew with
   K1's compress pair: every door with a linked C unit is wrapped
   (73 — the pin in `tests/ffi_sync.rs` holds the list); the

@@ -34,14 +34,12 @@ fn le64(b: &[u8]) -> u64 {
     u64::from_le_bytes(b[..8].try_into().unwrap())
 }
 
-/// The floor's lower door keeps its parse/build state in static
-/// buffers this round (round 16's committed shape — lower.c's
-/// `static parse_t p; static build_t b;`), so two lowerings must
-/// not race inside one process. The C seats prove in one process
-/// per binary; the rust seat's tests share one process, so the
-/// two tour tests take this lock around their build+lower+run
-/// sequences (the owner's list holds the reentrancy fix).
-static LOWER_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+// Round N1 — the floor doors are reentrant: flow.lower keeps
+// its working state on the call stack, compress.deflate in the
+// caller's context. The proofs below run two lowerings and two
+// compressions in PARALLEL THREADS and assert the answers match
+// the serial ones — the rust seat's mirror of
+// tests/test_rxf_reentrant.py and tests/rxf_c/reentrant.c.
 
 /// THE READER SAMPLE BAND — the python seat's sample_band(): the
 /// root, pymergetic and rxf nodes, built through the safe API
@@ -355,7 +353,6 @@ mod flow_tour {
 
     #[test]
     fn lower_lays_the_subset_and_print_round_trips() {
-        let _guard = LOWER_LOCK.lock().unwrap();
         let (mut band, frontier, module_id) = build_lower_band();
         // THE LOWERING
         let made = flow::lower(&mut band, frontier, module_id, SUBSET).expect("the subset lowers");
@@ -411,7 +408,6 @@ mod flow_tour {
 
     #[test]
     fn the_swap_stream_runs_pure_band() {
-        let _guard = LOWER_LOCK.lock().unwrap();
         let (mut band, frontier, module_id) = build_lower_band();
         let made = flow::lower(&mut band, frontier, module_id, SUBSET).expect("the subset lowers");
 
@@ -460,6 +456,67 @@ mod flow_tour {
         let dst = u32::from_le_bytes(inst[4..8].try_into().unwrap());
         assert_eq!(src, 0x2222_2222, "swap: src holds the old dst");
         assert_eq!(dst, 0x1111_1111, "swap: dst holds the old src");
+    }
+
+    #[test]
+    fn two_lowerings_run_parallel_and_match_the_serial_answers() {
+        // ROUND N1 — the reentrancy proof: two lowerings in
+        // parallel threads over DIFFERENT texts, each on its own
+        // band, the answers equal the serial lowerings (the rust
+        // seat's mirror of tests/test_rxf_reentrant.py and
+        // tests/rxf_c/reentrant.c — the locks came out with the
+        // floor's statics)
+        let a_text: &[u8] = SUBSET;
+        let b_text: &[u8] = b"\"\"\"The parallel module.\"\"\"\n\nfrom pymergetic.rxf.types.uint import u32\n\nu32 LIMIT = 42\n\nstruct Frame:\n    \"\"\"One frame.\"\"\"\n    u32 tag\n\ndef u32 tag_of(Frame f) recursion none:\n    \"\"\"The frame's tag.\"\"\"\n    return f.tag\n";
+        let want_a = {
+            let (mut band, frontier, module_id) = build_lower_band();
+            let made =
+                flow::lower(&mut band, frontier, module_id, a_text).expect("A lowers serial");
+            (band, made)
+        };
+        let want_b = {
+            let (mut band, frontier, module_id) = build_lower_band();
+            let made =
+                flow::lower(&mut band, frontier, module_id, b_text).expect("B lowers serial");
+            (band, made)
+        };
+
+        let a_text_owned = a_text.to_vec();
+        let ha = std::thread::spawn(move || {
+            let (mut band, frontier, module_id) = build_lower_band();
+            let made = flow::lower(&mut band, frontier, module_id, &a_text_owned)
+                .expect("A lowers parallel");
+            (band, made)
+        });
+        let b_text_owned = b_text.to_vec();
+        let hb = std::thread::spawn(move || {
+            let (mut band, frontier, module_id) = build_lower_band();
+            let made = flow::lower(&mut band, frontier, module_id, &b_text_owned)
+                .expect("B lowers parallel");
+            (band, made)
+        });
+        let got_a = ha.join().expect("thread A");
+        let got_b = hb.join().expect("thread B");
+
+        // the parallel answers are the serial answers: the same
+        // objects laid (the deterministic id law holds per band)
+        assert_eq!(
+            got_a.1.nobjects, want_a.1.nobjects,
+            "A lays the same objects"
+        );
+        assert_eq!(got_a.1.refuse, want_a.1.refuse);
+        assert_eq!(got_a.1.struct_face_id, want_a.1.struct_face_id);
+        assert_eq!(got_a.1.first_fn_impl_id, want_a.1.first_fn_impl_id);
+        assert_eq!(
+            got_b.1.nobjects, want_b.1.nobjects,
+            "B lays the same objects"
+        );
+        assert_eq!(got_b.1.refuse, want_b.1.refuse);
+        assert_eq!(got_b.1.struct_face_id, want_b.1.struct_face_id);
+        assert_eq!(got_b.1.first_fn_impl_id, want_b.1.first_fn_impl_id);
+        // and the bands agree (the layout is deterministic)
+        assert_eq!(got_a.0, want_a.0, "A's band is byte-identical");
+        assert_eq!(got_b.0, want_b.0, "B's band is byte-identical");
     }
 }
 

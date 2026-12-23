@@ -149,18 +149,27 @@ static void camel_lower(const char *src, char *out, size_t cap) {
  * reads the chain through it) */
 
 #define LOWER_MAX_LINE 400u
-#define LOWER_MAX_LINES 200u
+/* ROUND 18 — THE SELFHOST ROOM: the .rx translator sources
+ * (src/pymergetic/rxf/selfhost/{lower,print}.rx) are the first
+ * MODULES the door lowers that exceed the round-16/17 tour's
+ * budget — the composed translator's own text walks ~300 lines
+ * and ~250 nodes. The caps are the door's own room (the
+ * streaming law: fixed stacks, refuse on overflow); round 18
+ * grows the module-level budget so the door can lower its own
+ * successor. The per-def caps (stream, locals, params) stay
+ * tour-sized — the translator's defs fit them. */
+#define LOWER_MAX_LINES 480u
 #define LOWER_MAX_NAME 64u
 #define LOWER_MAX_PATH 192u
-#define LOWER_MAX_NODES 160u
+#define LOWER_MAX_NODES 320u
 #define LOWER_MAX_FIELDS 16u
 #define LOWER_MAX_PARAMS 6u
 #define LOWER_MAX_LOCALS 32u
-#define LOWER_MAX_SYMBOLS 96u
+#define LOWER_MAX_SYMBOLS 192u
 #define LOWER_MAX_STREAM 512u
 #define LOWER_MAX_TEXT 16384u
 #define LOWER_MAX_WORDS 16u        /* one make's word room (the family sets) */
-#define LOWER_MAX_ETOKS 256u       /* the expression tokens of one module */
+#define LOWER_MAX_ETOKS 512u       /* the expression tokens of one module */
 #define LOWER_MAX_NESTING 8u       /* the open-construct stack (class/def nesting) */
 #define LOWER_PARAM_MARK 0xFFu      /* the DECL scalar mark of a parameter */
 #define PRE_MINT_MARK 0x1000000000000000ull /* the value2 bit: a pre-minted id rides below */
@@ -1166,8 +1175,10 @@ static uint64_t parse_module(
             if (doc_opens && !doc_closes) {
                 /* collect the multi-line payload into ONE contiguous
                  * range: walk the source lines, build the bytes in
-                 * a local buffer, lay it once */
-                static uint8_t joined[LOWER_MAX_TEXT];
+                 * a local buffer, lay it once. Round N1: the buffer
+                 * rides THIS call's stack (parse_module never
+                 * recurses) — two lowerings race nothing */
+                uint8_t joined[LOWER_MAX_TEXT];
                 size_t jn = 0u;
                 /* the opening line's head text (past the """) */
                 for (size_t i = 3u; i < rest_len; ++i) {
@@ -1385,7 +1396,9 @@ static uint64_t parse_module(
              * the opener's first line, then every line until a
              * line whose trimmed content is exactly `###` */
             {
-                static uint8_t joined[LOWER_MAX_TEXT];
+                /* round N1: the block-note payload joins on THIS
+                 * call's stack (parse_module never recurses) */
+                uint8_t joined[LOWER_MAX_TEXT];
                 size_t jn = 0u;
                 for (size_t c = 0u; c < first_len; ++c) {
                     if (jn >= sizeof(joined)) {
@@ -2142,10 +2155,21 @@ static uint64_t parse_module(
                 }
                 continue;
             }
-            if (spells(word, wlen, "else")) {
-                /* else: — the chain's last arm (a bare else, or
-                 * else: with nothing after the colon) */
+            if (spells(word, wlen, "else") || (wlen == 5u && starts_with(word, wlen, "else")
+                                               && word[4u] == (uint8_t)':')) {
+                /* else: — the chain's last arm. ROUND 18 — THE
+                 * COLON HUG: the head word may carry its colon
+                 * (`else:` — the same hug if/elif/while strip);
+                 * the round-16 reader demanded the bare spelling
+                 * and no text could spell it (the colon rode the
+                 * word) — the honest fix, the selfhost's else
+                 * arms lower now. Nothing may follow the colon. */
                 words_t cw = w;
+                if (wlen == 5u) {
+                    /* the colon rode the head word: consume it
+                     * and re-point the cursor past the line */
+                    cw.at = w.len;
+                }
                 const uint8_t *pw = 0;
                 size_t plen = 0u;
                 if (words_next(&cw, &pw, &plen)) {
@@ -2550,6 +2574,11 @@ typedef struct {
     uint64_t nobjects;
     /* the module's bag ring state */
     bag_t mod_bag;
+    /* the make/write scratch (round N1 — the floor goes
+     * reentrant): one object at a time, per lowering, on the
+     * build's own room; the door's callers each own their build
+     * state, two lowerings race nothing */
+    uint8_t buf[2048];
 } build_t;
 
 /* the root's pair append (edition.make's law: what lands must
@@ -2596,23 +2625,23 @@ static int id_mint(build_t *b, uint64_t *out_id) {
     return pymergetic_rxf_intrinsic_index_mint(b->band, b->band_len, out_id);
 }
 
-/* lay one object: make into the buffer, band.write, the pair.
- * Answers the offset; the spec must carry identity.me. */
+/* lay one object: make into the build's scratch buffer,
+ * band.write, the pair. Answers the offset; the spec must carry
+ * identity.me. */
 static int obj_lay(build_t *b, pymergetic_rxf_intrinsic_core_make_t *spec, size_t *out_off) {
-    static uint8_t buf[2048];
     size_t obj_len = 0u;
     if (pymergetic_rxf_intrinsic_core_make_measure(spec, &obj_len) != 0) {
         return -1;
     }
-    if (obj_len > sizeof(buf)) {
+    if (obj_len > sizeof(b->buf)) {
         return -1;
     }
-    if (pymergetic_rxf_intrinsic_core_make_write(spec, buf, sizeof(buf)) != 0) {
+    if (pymergetic_rxf_intrinsic_core_make_write(spec, b->buf, sizeof(b->buf)) != 0) {
         return -1;
     }
     size_t off = 0u;
     if (pymergetic_rxf_intrinsic_band_write(
-            b->band, b->band_len, b->io_frontier, buf, obj_len, &off
+            b->band, b->band_len, b->io_frontier, b->buf, obj_len, &off
         )
         != 0) {
         return -1;
@@ -2620,7 +2649,7 @@ static int obj_lay(build_t *b, pymergetic_rxf_intrinsic_core_make_t *spec, size_
     uint64_t id = 0u;
     {
         pymergetic_rxf_intrinsic_core_layout_t lay;
-        if (pymergetic_rxf_intrinsic_core_layout_read(buf, &lay) != 0) {
+        if (pymergetic_rxf_intrinsic_core_layout_read(b->buf, &lay) != 0) {
             return -1;
         }
         size_t place = 0u;
@@ -2630,7 +2659,7 @@ static int obj_lay(build_t *b, pymergetic_rxf_intrinsic_core_make_t *spec, size_
             != 0) {
             return -1;
         }
-        id = pymergetic_rxf_intrinsic_core_word_read(buf + place, 8u);
+        id = pymergetic_rxf_intrinsic_core_word_read(b->buf + place, 8u);
     }
     if (pair_append(b, id, off) != 0) {
         return -1;
@@ -3961,6 +3990,14 @@ static uint64_t block_emit(dbuild_t *db, uint16_t from, uint16_t to, uint16_t pa
             uint16_t arm = j;      /* the chain node emitting now */
             for (;;) {
                 node_t *am = &p->nodes[arm];
+                /* the arm's condition start — captured BEFORE the
+                 * cond steps emit: the previous arm's else points
+                 * HERE (the chain's next condition, the runner
+                 * falls into it, the printer reconstructs the
+                 * elif head from the same index — round 18 keeps
+                 * the round-16 contract: the else names the next
+                 * arm's CONDITION, never its branch step) */
+                size_t arm_cond_at = s->n;
                 uint64_t cond = cond_lower(db, am);
                 if (cond == 0u) {
                     return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
@@ -3968,7 +4005,7 @@ static uint64_t block_emit(dbuild_t *db, uint16_t from, uint16_t to, uint16_t pa
                 size_t this_branch = s->n;
                 if (branch_at != 0u) {
                     /* the previous arm's else points HERE */
-                    s->words[branch_at + 3u] = (uint64_t)this_branch;
+                    s->words[branch_at + 3u] = (uint64_t)arm_cond_at;
                 }
                 st_branch(s, cond, 0u, 0u); /* then patched below */
                 /* the then block: the body right after the branch */
@@ -3978,18 +4015,33 @@ static uint64_t block_emit(dbuild_t *db, uint16_t from, uint16_t to, uint16_t pa
                     return r;
                 }
                 branch_at = this_branch;
-                /* the next arm: the sibling elif/else after this one */
+                /* the next arm: the sibling elif/else after this
+                 * one. ROUND 18 — THE BODY SKIP: the scan walks
+                 * past THIS arm's own body range (its statements
+                 * are the arm's, not chain enders) and pairs the
+                 * next elif/else SIBLING; a statement outside the
+                 * arm's body still ends the chain. The round-16
+                 * reader broke at the arm's first body node — an
+                 * else could never pair (elif paired only because
+                 * its own chain case ran as a fresh walk); the
+                 * selfhost's else arms lower now. */
                 uint16_t next_arm = LOWER_NONE;
-                for (uint16_t k = (uint16_t)(arm + 1u); k < p->nnodes; ++k) {
-                    node_t *cand = &p->nodes[k];
-                    if (cand->parent != parent) {
-                        continue;
+                {
+                    uint16_t body_end = am->body_end;
+                    for (uint16_t k = (uint16_t)(arm + 1u); k < p->nnodes; ++k) {
+                        node_t *cand = &p->nodes[k];
+                        if (cand->parent != parent) {
+                            continue;
+                        }
+                        if (cand->kind == NODE_ELIF || cand->kind == NODE_ELSE) {
+                            next_arm = k;
+                            break;
+                        }
+                        if (body_end != LOWER_NONE && k < body_end) {
+                            continue; /* inside THIS arm's body */
+                        }
+                        break; /* any other statement ends the chain */
                     }
-                    if (cand->kind == NODE_ELIF || cand->kind == NODE_ELSE) {
-                        next_arm = k;
-                        break;
-                    }
-                    break; /* any other statement ends the chain */
                 }
                 if (next_arm == LOWER_NONE) {
                     break;
@@ -4793,6 +4845,9 @@ static uint64_t def_lower_owned(
         bag_t ibag;
         ibag.head = 0u;
         ibag.count = 0u;
+        /* round N1: the constructor instance scratch rides THIS
+         * call's stack — one instance's words at a time */
+        uint8_t inst_buf[256];
         for (unsigned i = 0u; i < nframes; ++i) {
             const char *nm = (frames[i].name != LOWER_NONE) ? p->names[frames[i].name] : 0;
             uint64_t fid = 0u;
@@ -5080,7 +5135,6 @@ static uint64_t def_lower_owned(
                                              * the CTOR ARGS over them (the
                                              * packed words of the frame
                                              * record) */
-                                            static uint8_t inst_buf[256];
                                             for (size_t c2 = 0u; c2 < sizeof(inst_buf);
                                                  ++c2) {
                                                 inst_buf[c2] = 0u;
@@ -5510,9 +5564,14 @@ int pymergetic_rxf_intrinsic_flow_lower(
         }
     }
 
-    /* the parse */
-    static parse_t p;
-    static line_t lines[LOWER_MAX_LINES];
+    /* THE WORKING STATE (round N1 — the floor goes reentrant): one
+     * lowering's whole life lives on THIS call's stack — parse
+     * (~35 KiB), lines (1.2 KiB), build (~80 B), the module facts
+     * (~15 KiB). Two lowerings in one process touch two stacks
+     * and race nothing; the seats' locks came out with these
+     * statics. */
+    parse_t p;
+    line_t lines[LOWER_MAX_LINES];
     memset(&p, 0, sizeof(p));
     size_t nlines = 0u;
     if (lines_split(text, text_len, lines, LOWER_MAX_LINES, &nlines) != 0) {
@@ -5528,7 +5587,7 @@ int pymergetic_rxf_intrinsic_flow_lower(
     }
 
     /* the build */
-    static build_t b;
+    build_t b;
     memset(&b, 0, sizeof(b));
     b.band = band;
     b.band_len = band_len;
@@ -5542,7 +5601,7 @@ int pymergetic_rxf_intrinsic_flow_lower(
         return -1;
     }
 
-    static mod_ctx_t mc;
+    mod_ctx_t mc;
     memset(&mc, 0, sizeof(mc));
     mc.b = &b;
     mc.p = &p;

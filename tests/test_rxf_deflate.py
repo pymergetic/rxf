@@ -100,9 +100,17 @@ class DeflateDoors:
 
     def __init__(self, so_path: Path) -> None:
         self._so = ctypes.CDLL(str(so_path))
+        self._room_fn = self._so.pymergetic_rxf_intrinsic_compress_deflate_room
+        self._room_fn.restype = ctypes.c_size_t
+        self._room_fn.argtypes = []
+        # the caller's working room (round N1): one buffer, the
+        # single-threaded proof path; the parallel proof mints one
+        # per thread below
+        self._room = ctypes.create_string_buffer(self._room_fn())
         self._deflate = self._so.pymergetic_rxf_intrinsic_compress_deflate
         self._deflate.restype = ctypes.c_int
         self._deflate.argtypes = [
+            ctypes.c_void_p,
             ctypes.c_char_p,
             ctypes.c_size_t,
             ctypes.c_char_p,
@@ -122,7 +130,7 @@ class DeflateDoors:
         cap = len(payload) + len(payload) // 65535 * 5 + 64
         out = ctypes.create_string_buffer(cap)
         out_len = ctypes.c_size_t(0)
-        rc = self._deflate(payload, len(payload), out, cap, ctypes.byref(out_len))
+        rc = self._deflate(self._room, payload, len(payload), out, cap, ctypes.byref(out_len))
         if rc != 0:
             raise RuntimeError("compress.deflate refuses the payload")
         return out.raw[: out_len.value]
