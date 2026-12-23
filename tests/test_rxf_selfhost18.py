@@ -120,9 +120,10 @@ def u16 length_of(Packet p) recursion none:
 NODE_FIELD_INDEX = {
     "kind": 0, "n": 1, "a": 2, "c": 3, "w0": 4, "w1": 5, "w2": 6,
     "w3": 7, "w4": 8, "w5": 9, "w6": 10, "w7": 11, "w8": 12, "w9": 13,
-    "next": 14,
+    "w10": 14, "w11": 15, "w12": 16, "w13": 17, "w14": 18, "w15": 19,
+    "w16": 20, "w17": 21, "w18": 22, "next": 23,
 }
-NODE_BYTES = 15 * 8
+NODE_BYTES = 24 * 8
 
 
 def lay_node_obj(band: bytearray, frontier: int, words: dict[str, int]) -> tuple[int, int]:
@@ -158,7 +159,7 @@ def lay_chunk_chain(band: bytearray, frontier: int, text: bytes) -> tuple[int, i
         nxt = ids[i + 1] if i + 1 < len(ids) else 0
         off = lookup(band, nid)
         at = off + _payload_off_of(band, off)
-        band[at + 14 * 8 : at + 15 * 8] = nxt.to_bytes(8, "little")
+        band[at + NODE_FIELD_INDEX["next"] * 8 : at + NODE_FIELD_INDEX["next"] * 8 + 8] = nxt.to_bytes(8, "little")
     return ids[0], frontier
 
 
@@ -174,7 +175,7 @@ def lay_record_pool(band: bytearray, frontier: int, count: int) -> tuple[int, in
         nxt = ids[i + 1] if i + 1 < len(ids) else 0
         off = lookup(band, nid)
         at = off + _payload_off_of(band, off)
-        band[at + 14 * 8 : at + 15 * 8] = nxt.to_bytes(8, "little")
+        band[at + NODE_FIELD_INDEX["next"] * 8 : at + NODE_FIELD_INDEX["next"] * 8 + 8] = nxt.to_bytes(8, "little")
     return ids[0], frontier
 
 
@@ -281,7 +282,7 @@ def node_words(band: bytearray, nid: int) -> dict[str, int]:
     """The Node object's 15 words as a name→value map."""
     off = lookup(band, nid)
     at = off + _payload_off_of(band, off)
-    words = struct.unpack("<15Q", bytes(band[at : at + NODE_BYTES]))
+    words = struct.unpack("<24Q", bytes(band[at : at + NODE_BYTES]))
     return {name: words[idx] for name, idx in NODE_FIELD_INDEX.items()}
 
 

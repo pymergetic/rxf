@@ -199,6 +199,15 @@ static int save_ring_walk(
             != 0) {
             return -1;
         }
+        if (next == (uint64_t)off) {
+            /* ROUND 19 — THE TAIL'S SELF-LOOP: the writer's table
+             * growth closes the ring on the tail itself (the
+             * growth trigger's mark); the walk reads it as the
+             * ring's close, the round-18 zero-next shape's equal.
+             * The tail's own offset is never the root's (the root
+             * lays at 0), so the loop's own zero-test stays true. */
+            next = 0u;
+        }
     }
     *out_ntables = n;
     return 0;

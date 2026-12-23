@@ -161,23 +161,45 @@ static void camel_lower(const char *src, char *out, size_t cap) {
  * grows the module-level budget so the door can lower its own
  * successor. The per-def caps (stream, locals, params) stay
  * tour-sized — the translator's defs fit them. */
-#define LOWER_MAX_LINES 1024u
+/* ROUND 19 — THE DEF-BODY GRAMMAR GROWS: the composed lower's
+ * def-body pass walks ~1750 lines (round 18's was 827); the
+ * door's own room doubles again so it can lower its own
+ * successor (the same law round 18 applied: lines 200->1024). */
+#define LOWER_MAX_LINES 2048u
 #define LOWER_MAX_NAME 64u
 #define LOWER_MAX_PATH 192u
-#define LOWER_MAX_NODES 1024u
-#define LOWER_MAX_FIELDS 16u
+/* ROUND 19 — the composed def-body pass grows the node budget
+ * (the round-18 door's own text walked ~250; the statement
+ * grammar's dispatch tree walks ~1100) */
+#define LOWER_MAX_NODES 2048u
+/* ROUND 19 — the composed state struct grew to 24 fields (the
+ * def-body pass's registers); the tour's structs were 3-5. */
+#define LOWER_MAX_FIELDS 32u
 #define LOWER_MAX_PARAMS 6u
 /* ROUND 18 — THE SELFHOST ROOM: a composed translator's def folds
  * mint a temp per operand — the door's own defs (the .rx sources
  * under src/pymergetic/rxf/selfhost/) walk ~130 fold temps per
  * def; 32 was the round-16 tour's shape. 160 with the frame_t
- * array still small on the def build's stack. */
-#define LOWER_MAX_LOCALS 160u
-#define LOWER_MAX_SYMBOLS 192u
+ * array still small on the def build's stack.
+ *
+ * ROUND 19 — THE DEF-BODY GRAMMAR GROWS: the composed lower's
+ * def-body pass (round 19 — language.md's selfhost section)
+ * walks ~450 nodes and ~2600 etoks over ~520 lines; the per-def
+ * fold of the biggest composed def mints ~300 frame temps.
+ * 512/4096/320 keep the streaming law (fixed stacks, refuse on
+ * overflow) while the door lowers its own successor. */
+#define LOWER_MAX_LOCALS 320u
+/* ROUND 19 — the composed def-body grammar's own text names
+ * ~450 distinct spellings (the dispatch defs, the scratch
+ * helpers, the register words); 192 was the tour's shape. */
+#define LOWER_MAX_SYMBOLS 1024u
 #define LOWER_MAX_STREAM 1024u
-#define LOWER_MAX_TEXT 16384u
+/* ROUND 19 — the composed def-body grammar's docstrings
+ * total ~18 KiB (109 defs, one doc each); the tour's texts
+ * arena was 16 KiB. */
+#define LOWER_MAX_TEXT 32768u
 #define LOWER_MAX_WORDS 16u        /* one make's word room (the family sets) */
-#define LOWER_MAX_ETOKS 2048u       /* the expression tokens of one module */
+#define LOWER_MAX_ETOKS 8192u       /* the expression tokens of one module (round 19: the def-body pass doubles) */
 #define LOWER_MAX_NESTING 8u       /* the open-construct stack (class/def nesting) */
 #define LOWER_PARAM_MARK 0xFFu      /* the DECL scalar mark of a parameter */
 #define PRE_MINT_MARK 0x1000000000000000ull /* the value2 bit: a pre-minted id rides below */
@@ -1385,7 +1407,7 @@ static uint64_t parse_module(
              * The node carries the OPEN line index; the trim and
              * the payload happen at the close. */
             if (open_node != LOWER_NONE) {
-                return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT; /* notes inside bodies: outside */
+    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT; /* notes inside bodies: outside */
             }
             /* the opener: `###` alone (the closer when a block is
              * open — but no block is open here, so an empty
@@ -1517,7 +1539,7 @@ static uint64_t parse_module(
                 --payload_len;
             }
             if (open_node != LOWER_NONE) {
-                return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT; /* notes inside bodies: outside */
+    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT; /* notes inside bodies: outside */
             }
             uint16_t note = node_add(p, NODE_NOTE, (uint16_t)li, LOWER_NONE);
             if (note == LOWER_NONE) {
@@ -2034,7 +2056,7 @@ static uint64_t parse_module(
             if (indent > body_indent) {
                 continue; /* a field's continuation: presentation this round */
             }
-            return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
+    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
         }
 
         if (open_kind == NODE_STRUCT && indent == body_indent) {
@@ -2444,7 +2466,7 @@ static uint64_t parse_module(
             const uint8_t *type = word;
             size_t tlen = wlen;
             if (!words_next(&w, &word, &wlen) || !is_alpha(word[0])) {
-                return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
+    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
             }
             uint16_t cst = node_add(p, NODE_CONST, (uint16_t)li, LOWER_NONE);
             if (cst == LOWER_NONE) {
@@ -2466,7 +2488,7 @@ static uint64_t parse_module(
             continue;
         }
 
-        return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
+    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
     }
 
     /* the body ranges */
@@ -2585,12 +2607,15 @@ typedef struct {
     /* the make/write scratch (round N1 — the floor goes
      * reentrant): one object at a time, per lowering, on the
      * build's own room; the door's callers each own their build
-     * state, two lowerings race nothing. ROUND 18 — THE SELFHOST
-     * ROOM: a composed translator's def stream runs ~250 words
-     * (2 KiB of payload alone); 2048 could not hold its Impl.
-     * The scratch rides the caller's stack (one lowering at a
-     * time), 8 KiB is nothing a seat cannot spare. */
-    uint8_t buf[8192];
+     * state, two lowerings race nothing. ROUND 18 grew it for
+     * the composed Impl payloads. ROUND 19 — THE PAIR-TABLE
+     * GROWTH: the door's own ring growth lays a table OBJECT
+     * (the K1 doubling law) — the seed's 2048-pair root fills
+     * at ~1550 objects, the grown 4096-pair table is a 64 KiB
+     * object, the next 8192-pair one 128 KiB: the scratch holds
+     * the largest single object the door lays (the doubling
+     * cap's worst case + the words). */
+    uint8_t buf[139264];
 } build_t;
 
 /* the root's pair append (edition.make's law: what lands must
@@ -2765,6 +2790,19 @@ static int pair_grow_append(
         return -1;
     }
     *b->io_frontier = toff + tlen;
+    /* the new table's next SELF-LOOPS (the tail's mark: the ring
+     * walk's growth trigger — `next == table_off` — fires when this
+     * table fills; a zero next at a non-root table reads as a broken
+     * tail and refuses. ROUND 19: the translator's own lowering
+     * crosses THREE tables — the second growth refused until the
+     * loop closed on itself). */
+    if (pymergetic_rxf_intrinsic_core_word_set(
+            pymergetic_rxf_intrinsic_core_ptr_add_mut(b->band, toff), 2u,
+            PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_NEXT, (uint64_t)toff
+        )
+        != 0) {
+        return -1;
+    }
     /* the tail's next names the new table; the root's prev names it
      * (the ring closes root <-> tail through the new table) */
     if (pymergetic_rxf_intrinsic_core_word_set(
@@ -4095,7 +4133,7 @@ static uint64_t block_emit(dbuild_t *db, uint16_t from, uint16_t to, uint16_t pa
             }
             uint64_t v = expr_fold(db, m);
             if (v == 0u) {
-                return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
+    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
             }
             /* the local takes the value: the fold's last step
              * re-points at the local when it feeds it (the copy
@@ -4112,7 +4150,7 @@ static uint64_t block_emit(dbuild_t *db, uint16_t from, uint16_t to, uint16_t pa
              * local value.copies; the double path chains */
             uint64_t v = expr_fold(db, m);
             if (v == 0u) {
-                return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
+    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
             }
             if (m->attr == LOWER_NONE) {
                 /* a bare local target */
@@ -4189,7 +4227,7 @@ static uint64_t block_emit(dbuild_t *db, uint16_t from, uint16_t to, uint16_t pa
                 size_t arm_cond_at = s->n;
                 uint64_t cond = cond_lower(db, am);
                 if (cond == 0u) {
-                    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
+    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
                 }
                 size_t this_branch = s->n;
                 if (branch_at != 0u) {
@@ -4300,7 +4338,7 @@ static uint64_t block_emit(dbuild_t *db, uint16_t from, uint16_t to, uint16_t pa
         case NODE_ELSE: {
             /* a stray else without a chain head: the parse pairs
              * them; reaching one here is a chain bug — refuse */
-            return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
+    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
         }
         case NODE_WHILE: {
             /* THE LOOP (flow.md: the exit IS a branch back): the
@@ -4313,7 +4351,7 @@ static uint64_t block_emit(dbuild_t *db, uint16_t from, uint16_t to, uint16_t pa
             size_t top = s->n;
             uint64_t cond = cond_lower(db, m);
             if (cond == 0u) {
-                return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
+    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
             }
             size_t branch_at = s->n;
             st_branch(s, cond, 0u, 0u);
@@ -4360,7 +4398,7 @@ static uint64_t block_emit(dbuild_t *db, uint16_t from, uint16_t to, uint16_t pa
             {
                 uint64_t v = expr_fold(db, m);
                 if (v == 0u) {
-                    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
+    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
                 }
                 (void)v; /* the answer drops */
             }
@@ -4373,7 +4411,7 @@ static uint64_t block_emit(dbuild_t *db, uint16_t from, uint16_t to, uint16_t pa
             if (m->expr_len != 0u) {
                 uint64_t v = expr_fold(db, m);
                 if (v == 0u) {
-                    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
+    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT;
                 }
                 if (v != status_id) {
                     if (fold_sink(s, v, status_id) != 0) {

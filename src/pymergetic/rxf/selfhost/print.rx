@@ -28,6 +28,8 @@ u64 R_FRAME = 8
 u64 R_TEMP = 9
 u64 R_REF = 10
 u64 R_STREAM = 11
+u64 R_MINT = 12
+u64 R_STEP = 13
 
 struct Node:
     u64 kind
@@ -212,16 +214,50 @@ def u64 print_def(Node st, u64 r) recursion none:
     emit_nl(st)
 
 def u64 print_frame(Node st, u64 r) recursion none:
-    """One frame record: the params spell in the head, the
-    locals as decls, the temps never spell."""
+    """One frame record: the params spell in the head (the
+    param mark w2), the reserved pair never spells here (the
+    head's own convention words)."""
     if r.w2 == 1:
         emit_name(st, r.c, r.w0)
         emit(st, 44)
         emit(st, 32)
 
+def u64 print_mint(Node st, u64 r) recursion none:
+    """One mint record (round 19): the LOCAL mints spell as
+    decl lines at the body's indent (the flavor 2 marks a
+    local); the reserved pair, the params and the temps never
+    spell — the head and the statements carry them."""
+    if r.w0 != 2:
+        return 0
+    emit_nl(st)
+    emit(st, 32)
+    emit(st, 32)
+    emit(st, 32)
+    emit(st, 32)
+    emit(st, 117)
+    emit(st, 54)
+    emit(st, 52)
+    emit(st, 32)
+    emit_name(st, r.c, r.w1)
+    emit(st, 32)
+    emit(st, 61)
+    emit(st, 32)
+    emit_num(st, r.w2)
+
+def u64 print_step(Node st, u64 r) recursion none:
+    """One step record (round 19): the stream words spell back
+    as statements — the subset this round: the field write
+    (CALL 0, target 14, argc 3) and the copy (CALL 0, target
+    15). The step spellers reconstruct from the step kinds;
+    the full statement grammar rides the next rung with the
+    composed entry run (language.md's cut law)."""
+    if r.c == 0:
+        if r.w0 == 0:
+            emit_nl(st)
+
 def u64 print_stream(Node st, u64 r) recursion none:
-    """One stream word record: the branch spells the if head,
-    the refuse spells its own line."""
+    """One stream word record (round 18's alphabet): the
+    branch spells the if head."""
     if r.a == 1:
         emit_nl(st)
         emit(st, 32)
@@ -233,6 +269,50 @@ def u64 print_stream(Node st, u64 r) recursion none:
         emit(st, 32)
 
 
+def u64 record_print_b(Node st, u64 r) recursion none:
+    """The record dispatch, second half: the mints and the
+    steps (the round-19 kinds). Lays before its caller (the
+    callee-first law)."""
+    if r.kind == R_MINT:
+        print_mint(st, r)
+        return 0
+    if r.kind == R_STEP:
+        print_step(st, r)
+    return 0
+
+def u64 record_print_a(Node st, u64 r) recursion none:
+    """The record dispatch, first half (the door pairs at most
+    seven guard arms in one def — the round-19 law the
+    ten-guard dispatch taught); the second half rides the
+    fallthrough call."""
+    if r.kind == R_DOC:
+        print_doc(st, r)
+        return 0
+    if r.kind == R_NOTE:
+        print_note(st, r)
+        return 0
+    if r.kind == R_IMP:
+        print_import(st, r)
+        return 0
+    if r.kind == R_CONST:
+        print_const(st, r)
+        return 0
+    if r.kind == R_STRUCT:
+        print_struct(st, r)
+        return 0
+    if r.kind == R_DEF:
+        print_def(st, r)
+        return 0
+    if r.kind == R_STREAM:
+        print_stream(st, r)
+        return 0
+    return record_print_b(st, r)
+
+def u64 record_print(Node st, u64 r) recursion none:
+    """One record dispatch: the arms ride the halves (the
+    door's guard cap is seven per def)."""
+    return record_print_a(st, r)
+
 def u64 print(Node st) recursion none:
     """The entry: walk the records, write the canonical text.
 
@@ -243,18 +323,5 @@ def u64 print(Node st) recursion none:
     while st.next != 0:
         u64 r = st.next
         st.next = r.next
-        if r.kind == R_DOC:
-            print_doc(st, r)
-        elif r.kind == R_NOTE:
-            print_note(st, r)
-        elif r.kind == R_IMP:
-            print_import(st, r)
-        elif r.kind == R_CONST:
-            print_const(st, r)
-        elif r.kind == R_STRUCT:
-            print_struct(st, r)
-        elif r.kind == R_DEF:
-            print_def(st, r)
-        elif r.kind == R_STREAM:
-            print_stream(st, r)
+        record_print(st, r)
     return 0

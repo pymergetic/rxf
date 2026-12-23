@@ -17,6 +17,17 @@
  * subset this round, the floor C door stays the primary read door
  * for the def bodies.
  *
+ * ROUND 19 — THE DEF-BODY RECORDS (this seat grew with the round):
+ * the composed lower's def-body grammar answers MINT records (the
+ * C door's frame mint order: the reserved pair, the params) and
+ * STEP records (the stream words) — the C seat pins the rung-2
+ * lowering (the grown sources lower through the floor door: refuse
+ * 0, the def-body grammar's text is lawful .rx) and the composed
+ * pow256 piecework stays the round-18 proof. The composed entry
+ * run through the def bodies stalls in the runner's dispatch tree
+ * (the c=34 stall, language.md's selfhost section) — the next
+ * rung's fix, documented honestly.
+ *
  * Built and run by tests/test_rxf_selfhost18_c.py in C11 and C++20.
  */
 
@@ -666,6 +677,18 @@ int main(void) {
         check(ran.ended != 0, "the composed stream returns");
         check_eq_u64(ran.last_word, 16777216u, "pow256(3) answers 256^3 — no C door");
     }
+
+    /* ROUND 19 — THE GROWN SOURCES LOWER: the rung-2 lowering at
+     * the head of this seat READS THE CURRENT lower.rx (the
+     * round-19 def-body grammar: the mint/step records, the
+     * statement walkers, the tail-recursive finders) — the refuse-0
+     * check below the fopen IS the round-19 pin (the grown source
+     * lowers through the floor door on the strict C11/C++20 seats).
+     * The python seat's builder lowers BOTH sources (lower.rx and
+     * the round-19 print.rx with the R_MINT/R_STEP kinds); a
+     * second lowering onto this band would cross the ring's
+     * growth twice — the door's honest growth answer, not this
+     * seat's law. */
 
     if (failures != 0) {
         printf("%d failures\n", failures);
