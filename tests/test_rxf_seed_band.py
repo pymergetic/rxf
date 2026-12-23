@@ -278,7 +278,7 @@ def build_seed(
         ids = [
             k["id"]
             for k in kids
-            if k["kind"] in ("module", "face", "arch", "impl", "border")
+            if k["kind"] in ("module", "face", "impl", "border")
         ]
         for i, kid in enumerate(ids):
             prev_k = ids[(i - 1) % len(ids)] if len(ids) > 1 else kid
@@ -519,7 +519,7 @@ def build_seed(
         words: list[tuple[int, int, int]] = [(2, C2_ME, oid)]
         pairs = b""
 
-        if kind in ("module", "face", "arch", "border"):
+        if kind in ("module", "face", "border"):
             prev_id, next_id = item_ring[oid]
             words += [
                 (3, C3_ITEM_PREV, prev_id),
@@ -539,7 +539,7 @@ def build_seed(
             kid_ids = [
                 k["id"]
                 for k in kids
-                if k["kind"] in ("module", "face", "arch", "border")
+                if k["kind"] in ("module", "face", "border")
             ]
             count = len(kid_ids)
             if "tree.bag.head" in info:
@@ -581,14 +581,19 @@ def build_seed(
                 ]
             if kind == "face":
                 # the version words (version.md — Faces carry version.face.*):
-                # head/count/current — the current names the live Impl
+                # head/count/current — the current names the live Impl. A
+                # Face that holds NO edition carries none (the S5 arch
+                # leaves: type.face names the arch Face, no Impl hangs
+                # under them — the templates.option precedent, one Face
+                # many children, the type does the naming)
                 impl_kids = [k["id"] for k in kids if k["kind"] == "impl"]
-                current = info.get("version.face.current", 0)
-                words += [
-                    (4, C4_FACE_HEAD, impl_kids[0] if impl_kids else 0),
-                    (4, C4_FACE_COUNT, len(impl_kids)),
-                    (4, C4_FACE_CURRENT, current),
-                ]
+                if impl_kids or "version.face.current" in info:
+                    current = info.get("version.face.current", 0)
+                    words += [
+                        (4, C4_FACE_HEAD, impl_kids[0] if impl_kids else 0),
+                        (4, C4_FACE_COUNT, len(impl_kids)),
+                        (4, C4_FACE_CURRENT, current),
+                    ]
         elif kind == "impl":
             # the edition ring: self (single edition), bind -> the Face
             face_id = parent
@@ -817,7 +822,9 @@ def seed() -> tuple[bytearray, dict]:
 def test_the_seed_holds_494_objects() -> None:
     """seed.md: 110 named objects (the op cluster's module and 16
     door Faces join; the round-S2 borders module rides the mint's
-    last id), 88 Impls (the 16 op door Impls join), 112 Sources and
+    last id; the three arch leaves count as Faces — round S5: the
+    arch kind flattened, the FACE carries the type), 88 Impls (the
+    16 op door Impls join), 112 Sources and
     Headers (the op doors' units join), 168 Binaries (the op doors'
     three per arch join), 9 section borders (round W1: the bootstrap
     border 240 joins between root and core; round S3: stdlib,
@@ -830,18 +837,59 @@ def test_the_seed_holds_494_objects() -> None:
     from collections import Counter
 
     kinds = Counter(e["kind"] for e in entries)
+    assert "arch" not in kinds  # round S5: the arch kind retired
     assert kinds["root"] == 1
     assert kinds["module"] == 23  # + op, actors/authors/teams/core (C1)
-    assert kinds["face"] == 89  # + the 16 op door Faces, + rouven (C1)
+    # + the 16 op door Faces, + rouven (C1), + the three arch leaves (S5)
+    assert kinds["face"] == 92
     assert kinds["impl"] == 89  # + the 16 op door Impls, + rouven@V1 (C1)
     assert kinds["source"] == 56
     assert kinds["header"] == 56
     assert kinds["binary"] == 168
-    assert kinds["arch"] == 3
     assert kinds["border"] == 9  # round W1 (bootstrap) + round S4 (closing)
     assert len(entries) == 494  # the TREE holds 494; the P2A objects (8 tables,
     # the register, 8 placeholders — the builder's own kinds, never
     # in seed.md's HTML) mint past them: 511 objects in all
+    # S5: the three arch leaves are Faces whose type.face names the arch
+    # Face (id 7) — the objects keep their ids, words and parents
+    arch_kids = [e for e in entries if e["id"] in (40, 41, 42)]
+    assert all(e["kind"] == "face" for e in arch_kids)
+    assert all(parse_info(e["info"])["type.face"] == 7 for e in arch_kids)
+
+
+def test_s5_the_arch_kind_moves_no_band_bytes() -> None:
+    """Round S5 — THE BYTE-IDENTICAL PIN: the arch kind is tree
+    metadata, never format. Flipping the three arch leaves' kind
+    spelling (arch → face) moves NO band byte: the objects keep
+    their ids (40-42), their words, their parents, their byte
+    offsets. The proof pins the band's STRUCTURE — every object's
+    id, offset, length and every present word — because the raw
+    bytes also carry the floor's REAL machine code (round 12a's
+    self-host law), whose call-immediates vary with the process's
+    own load addresses (a property of every build, HEAD included:
+    two HEAD builds in two processes differ the same way — the
+    structural pin is the honest proof)."""
+    import hashlib
+
+    band, _offsets = build_seed()
+    bb = bytearray(band)
+    assert band_save(bb, len(bb)) is True
+    steps = band_walk(bb, len(bb))
+    h = hashlib.sha256()
+    for step in steps:
+        off = int(step["off"])
+        h.update(f"{step['id']}|{step['off']}|{step['len']}".encode())
+        for caps_k in range(2, 9):
+            for bit in (0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80):
+                try:
+                    value = word_get(bb, off, caps_k, bit)
+                except Exception:  # noqa: BLE001, S112 — the bit is absent: the door refuses
+                    continue
+                h.update(f"{caps_k}:{bit}={value}".encode())
+    # the structural digest the HEAD tree (a401552) answered before
+    # the flip: the same 511 objects, the same offsets, the same
+    # words — the S5 law proven (the kind spelling moved nothing)
+    assert h.hexdigest() == "f741c1bafa58911fa97831c6edfc280cb7974ae0b4765fb0783bee303b72050d"
 
 
 def test_open_answers_the_world_words(seed: tuple[bytearray, dict]) -> None:

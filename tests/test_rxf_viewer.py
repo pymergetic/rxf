@@ -473,6 +473,51 @@ def test_the_sample_band_names_the_eight_sections(tmp_path: Path) -> None:
     assert graph["world"]["world_end"] == 493
 
 
+def test_s5_the_arch_tint_rides_the_type_not_the_kind(tmp_path: Path) -> None:
+    """Round S5 — THE ARCH KIND FLATTENS: the three arch leaves
+    (x86_64 40, aarch64 41, wasm32 42) carry kind "module" in the
+    band (the bag words spell it — the bytes never moved); the
+    arch COLOR and the architecture TAG ride the graph's own
+    detection: type.face resolving to the arch Face
+    (pymergetic.rxf.types.arch), the seed's leaves reached through
+    the arch tree the compiler resolves (pymergetic.rxf.arch). The
+    page tints them as architecture; no kind string says "arch"."""
+    from tests.test_rxf_seed_band import build_seed
+
+    band, _offsets = build_seed()
+    bb = bytearray(band)
+    assert band_save(bb, len(bb)) is True
+    out = tmp_path / "seed.band"
+    out.write_bytes(bb)
+    graph = BandFile(out).graph()
+    by_id = {o["id"]: o for o in graph["objects"] if o["id"] is not None}
+
+    # exactly the three arch leaves tag — no more, no less
+    tagged = sorted(o["id"] for o in graph["objects"] if o.get("arch"))
+    assert tagged == [40, 41, 42]
+    names = {40: "x86_64", 41: "aarch64", 42: "wasm32"}
+    for oid in (40, 41, 42):
+        assert by_id[oid]["kind"] == "module"  # the band's own words spell the kind
+        assert by_id[oid]["path"] == f"pymergetic.rxf.arch.{names[oid]}"
+        assert by_id[oid]["arch"] is True
+
+    # the arch Face itself (the type axis) does NOT tag — it is
+    # the TYPE, not an instance of itself; the arch module tags
+    # only through its leaves
+    assert by_id[7]["path"] == "pymergetic.rxf.types.arch"
+    assert not by_id[7].get("arch")
+    assert by_id[39]["path"] == "pymergetic.rxf.arch"
+    assert not by_id[39].get("arch")
+
+    # the page plumbing: the tint constant, the legend swatch and
+    # the tag chip exist; no kind string says "arch"
+    js = (STATIC / "viewer.js").read_text()
+    assert "ARCH_COLOR" in js and '"architecture"' in js
+    assert "o.arch" in js  # the detection flag drives the tint
+    css = (STATIC / "viewer.css").read_text()
+    assert "--arch" in css and "architecture" in css
+
+
 def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
     """Rounds S1/K1 (intrinsics.md — Compression): build_sample
     seals the fat Source/Header payloads — the DEFAULT (no flag)

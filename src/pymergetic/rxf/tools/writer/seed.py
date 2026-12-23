@@ -110,10 +110,11 @@ SECTION_WEIGHTS: dict[str, int] = {
 # (impls), then the unit texts (sources, headers), then the
 # machine code (binaries). The mint's walk order IS this order,
 # so ids and bytes agree by construction; the rank names it.
+# Round S5: the arch kind retired — the three arch leaves are
+# Faces (type.face → 7, the arch Face); they ride the face rank.
 LAY_RANK: dict[str, int] = {
     "module": 0,
     "face": 1,
-    "arch": 1,
     "impl": 2,
     "source": 3,
     "header": 3,

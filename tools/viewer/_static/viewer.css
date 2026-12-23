@@ -231,6 +231,14 @@ html, body {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 .tile.hit { box-shadow: 0 0 0 2px #eab308; } /* a search hit */
+/* S5 — the architecture tint: the arch kind string retired; the color
+   rides the face-type detection (type.face → the arch Face). A tile the
+   tag marks keeps its family color and gains the arch underline. */
+.tile[style*="--arch"] {
+  background:
+    linear-gradient(to top, var(--arch) 0 3px, transparent 3px),
+    color-mix(in srgb, var(--fam) 72%, white);
+}
 
 /* ---- the object rows (the zoomed-in mode) ---- */
 
@@ -250,6 +258,12 @@ html, body {
 .row:hover { background: color-mix(in srgb, var(--fam) 16%, var(--panel)); }
 .row.sel { outline: 2px solid var(--accent); }
 .row.hit { box-shadow: inset 0 0 0 1px #eab308; }
+/* S5 — the row's arch tint: the tag names the architecture beside
+   the kind, the same copper the tile carries */
+.row[style*="--arch"] .fam::after {
+  content: " · architecture";
+  color: var(--arch);
+}
 .row .idb {
   font-family: var(--mono);
   font-size: 11px;
@@ -332,6 +346,9 @@ html, body {
   background: color-mix(in srgb, var(--fam) 10%, transparent);
   margin-right: 6px;
 }
+/* S5 — the architecture tag chip: the kind stays the band's own,
+   the type names the architecture */
+.detail .klabel.arch-label { margin-right: 6px; }
 
 .dwords { margin: 10px 0; }
 .dword {
@@ -497,6 +514,15 @@ html, body {
   user-select: none;
 }
 .tree-label { color: var(--fam, var(--ink-1)); font-weight: 600; }
+/* S5 — the tree's arch tint: the label keeps its family color, the
+   dot rides the architecture detection */
+.tree-label[style*="--arch"]::before {
+  content: "●";
+  color: var(--arch);
+  font-size: 8px;
+  margin-right: 3px;
+  vertical-align: 1px;
+}
 .tree-label.hit { background: #f5c518; color: #333; border-radius: 3px; padding: 0 3px; }
 .tree-branch { border-left: 1px solid var(--line); margin-left: 12px; }
 .tree .empty { color: var(--ink-2); padding: 8px 10px; font-size: 11px; }

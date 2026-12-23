@@ -6,13 +6,21 @@ or a function. The first edition of every Face is an Impl. A type Impl
 holds layout. A function Impl holds the unit, the headers and one binary
 per architecture ({doc}`code`).
 
+The tree kinds are module, face, impl and border — nothing else
+(round S5). The arch objects ARE special, but their specialness
+lives in their TYPE: they are Faces whose `type.face` resolves to
+the arch Face (id 7), the way every other Face instance names its
+type. No door reads a separate arch kind; every door that reads an
+arch object already follows `type.face` (the templates.option
+precedent: one Face, many children).
+
 Names carry no version suffix. The Face keeps the stable name. The Impl is
 the edition, bound with `version.impl.bind`, and the Face names the live
 edition with `version.face.current`. In this image every Face has one
 edition, so head, current and that Impl are the same object.
 
-Ids run in walk order: the named tree first (root, modules, Faces,
-arches), then every Impl, then the Source and Header of each function
+Ids run in walk order: the named tree first (root, modules, Faces),
+then every Impl, then the Source and Header of each function
 Impl, then the binaries of those Impls; the nine section borders
 (bootstrap, core, stdlib, driver, os, original, state, temp and
 the closing border — round S4) walk
@@ -26,7 +34,8 @@ the closing border is the exception that proves the law — it lays
 as the walk's LAST object, the band's end).
 The floor counts 110 named objects (round 17: the op cluster's
 module and its 16 door Faces join; the round-S2 borders module
-rides the mint's last id), 88 Impls (the 16 op door Impls join),
+rides the mint's last id; the three arch leaves count as Faces —
+round S5), 88 Impls (the 16 op door Impls join),
 112 Sources and Headers (the op doors' units join), 168 binaries
 (the op doors' three per arch join) and 7 borders — 486 objects.
 Round C1 joins the **actors** (the authorship axis,
@@ -83,7 +92,6 @@ of an otherwise stackless band ({doc}`code`).
   <span class="seed-legend__item"><span class="seed-kind seed-kind--module">module</span> name node</span>
   <span class="seed-legend__item"><span class="seed-kind seed-kind--face">Face</span> type or function</span>
   <span class="seed-legend__item"><span class="seed-kind seed-kind--impl">Impl</span> first edition</span>
-  <span class="seed-legend__item"><span class="seed-kind seed-kind--arch">arch</span> architecture</span>
   <span class="seed-legend__item"><span class="seed-kind seed-kind--source">source</span> unit text</span>
   <span class="seed-legend__item"><span class="seed-kind seed-kind--header">header</span> header text</span>
   <span class="seed-legend__item"><span class="seed-kind seed-kind--binary">binary</span> code for one arch</span>
@@ -239,9 +247,9 @@ of an otherwise stackless band ({doc}`code`).
 </details>
 <details open data-kind="module">
 <summary><span class="seed-name">arch</span><span class="seed-id">39</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
-<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">40</span><span class="seed-kind seed-kind--arch">arch</span><span class="seed-info">type.face → 7</span></div>
-<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">41</span><span class="seed-kind seed-kind--arch">arch</span><span class="seed-info">type.face → 7</span></div>
-<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">42</span><span class="seed-kind seed-kind--arch">arch</span><span class="seed-info">type.face → 7</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">40</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">type.face → 7 · the arch Face</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">41</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">type.face → 7 · the arch Face</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">42</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">type.face → 7 · the arch Face</span></div>
 </details>
 <details open data-kind="module">
 <summary><span class="seed-name">intrinsic</span><span class="seed-id">43</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6 · band.section → bootstrap</span></summary>

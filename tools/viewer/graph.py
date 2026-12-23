@@ -767,6 +767,7 @@ class BandFile:
         by_id = {o["id"]: o for o in objects if o["id"] is not None}
         self._wire_tree(objects, by_id)
         self._wire_kinds(objects, by_id)
+        self._wire_arch_faces(objects)
         self._wire_sections(objects)
         self._wire_rings(objects)
         reach = sum(o["len"] for o in objects)
@@ -1257,6 +1258,42 @@ class BandFile:
                         at += 8
                 else:
                     at += span
+
+    def _wire_arch_faces(self, objects: list[dict]) -> None:
+        """Round S5 — the arch kind flattened: the FACE carries the
+        type. An object is ARCHITECTURE when its caps-1 type.face
+        prefix field resolves to the arch Face — the Face whose own
+        path is ``pymergetic.rxf.types.arch`` (seed.md: id 7 in the
+        seed, but the id is the mint's answer, never the law; the
+        PATH is what the detection follows).
+
+        The seed's own arch leaves predate the type words — their
+        bytes do not move (round S5 changes the KIND spelling, never
+        the band) — so the second route rides the tree the compiler
+        itself resolves through (compile.h: the band carries the
+        arch tree under ``pymergetic.rxf.arch``): a named leaf of
+        that module is an arch object. Both routes are the band's
+        own data; the kind string is gone."""
+        arch_face = next(
+            (o for o in objects if o.get("path") == "pymergetic.rxf.types.arch"), None
+        )
+        arch_module = next(
+            (o for o in objects if o.get("path") == "pymergetic.rxf.arch"), None
+        )
+        for obj in objects:
+            via_type = (
+                arch_face is not None
+                and obj.get("type_face") is not None
+                and obj["type_face"] == arch_face["id"]
+            )
+            via_tree = (
+                arch_module is not None
+                and obj.get("parent") == arch_module["id"]
+                and bool(obj.get("name"))
+                # the module's own head-leaf ring: the bag holds the leaves
+                and obj["id"] in (arch_module.get("children") or [])
+            )
+            obj["arch"] = bool(via_type or via_tree)
 
     def _wire_sections(self, objects: list[dict]) -> None:
         """The sections: a border object opens a section; the weight

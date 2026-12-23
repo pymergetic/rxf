@@ -270,6 +270,7 @@
     objects.forEach(function (o) {
       var t = el("div", "tile");
       t.style.setProperty("--fam", famColor(o.family));
+      if (o.arch) t.style.setProperty("--arch", ARCH_COLOR);
       if (state.hits[o.off]) t.classList.add("hit");
       if (state.sel && state.sel.off === o.off) t.classList.add("sel");
       t.addEventListener("click", function () { select(o, t); });
@@ -321,6 +322,7 @@
     var r = el("div", "row");
     r.style.setProperty("--fam", famColor(o.family));
     r.style.setProperty("--idc", idColor(o.id));
+    if (o.arch) r.style.setProperty("--arch", ARCH_COLOR);
     if (state.hits[o.off]) r.classList.add("hit");
     if (state.sel && state.sel.off === o.off) r.classList.add("sel");
     var idb = el("span", "idb", o.id === null || o.id === undefined ? "–" : String(o.id));
@@ -354,6 +356,7 @@
     var typeLine = faceName
       ? "type: " + faceName
       : (o.kind && o.kind !== "bare" ? "kind: " + o.kind : null);
+    if (o.arch) typeLine = "architecture" + (faceName ? " · " + typeLine : "");
     tip.appendChild(el("div", "t2", (o.path || "") + " · " + fmt(o.len) + " B @ " + fmt(o.off)));
     if (typeLine) tip.appendChild(el("div", "t3", typeLine));
     // THE GATE/CAPS LANE: the byte structure at a glance — the gate
@@ -541,6 +544,16 @@
     var kl = el("span", "klabel", o.kind);
     kl.style.setProperty("--fam", famColor(o.family));
     sub.appendChild(kl);
+    // S5 — THE ARCH TINT: the kind string stays the band's own; the
+    // arch color rides the type detection (type.face → the arch
+    // Face, or the arch tree the compiler resolves through), never
+    // a kind. The tag names the architecture beside the kind.
+    if (o.arch) {
+      var at = el("span", "klabel arch-label", "architecture");
+      at.style.setProperty("--fam", ARCH_COLOR);
+      at.title = "type.face → the arch Face (pymergetic.rxf.types.arch) — the S5 law: the arch objects are Faces; their type names the architecture";
+      sub.appendChild(at);
+    }
     sub.appendChild(document.createTextNode((o.path || "") + " "));
     // the binary status chip: real machine bytes vs the placeholder
     // signature (seed.md: 'the real bytes come from the floor's own
@@ -971,6 +984,9 @@
   }
 
   var ARCH_IDS = { 40: "x86_64", 41: "aarch64", 42: "wasm32" };
+  // S5: the arch COLOR stays (the kind string is gone) — the tint rides
+  // the face-type detection, the same copper the docs' seed swatch wore
+  var ARCH_COLOR = "#ca8a04";
   function hex8(n) { return ("0000000" + n.toString(16)).slice(-8); }
   function hex8v(n) { return ("0" + (n & 0xFF).toString(16)).slice(-2); }
 
@@ -1092,6 +1108,18 @@
       li.appendChild(document.createTextNode(k + " " + kinds[k]));
       l.appendChild(li);
     });
+    // S5 — the architecture swatch: the arch kind string is gone; the
+    // COLOR rides the face-type detection and the legend keeps naming
+    // the architecture (a tint of the objects the tag marks)
+    var archN = (state.graph ? state.graph.objects : []).filter(function (o) { return o.arch; }).length;
+    if (archN) {
+      var li = el("span", "li");
+      var i = el("i");
+      i.style.background = ARCH_COLOR;
+      li.appendChild(i);
+      li.appendChild(document.createTextNode("architecture " + archN));
+      l.appendChild(li);
+    }
     ["root", "core", "original", "state", "temp"].forEach(function (s) {
       var li = el("span", "li");
       var i = el("i");
@@ -1341,6 +1369,7 @@
     row.appendChild(toggle);
     var label = el("span", "tree-label", o.display || o.kind);
     label.style.setProperty("--fam", famColor(o.family));
+    if (o.arch) label.style.setProperty("--arch", ARCH_COLOR);
     if (state.sel && state.sel.id === o.id) row.classList.add("sel");
     if (state.hits[o.off]) label.classList.add("hit");
     row.appendChild(label);

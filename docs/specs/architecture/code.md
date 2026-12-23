@@ -304,6 +304,10 @@ The compiler takes one architecture id. It resolves that id to the arch
 object, reads the name of that object, and builds the Binary for that
 name. In the seed, id `40` is `x86_64`, id `41` is `aarch64`, id `42` is
 `wasm32`. The Binary stores the same id in `code.binary.arch`.
+The arch objects are Faces; their `type.face` names the architecture —
+the arch Face (`pymergetic.rxf.types.arch`) is the type every arch leaf
+carries, the same law every Face instance follows (round S5: no separate
+tree kind).
 
 ```
 compile(function, arch id)

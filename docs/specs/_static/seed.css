@@ -141,7 +141,9 @@
 .seed-kind--module { background: #a855f7; }
 .seed-kind--face { background: #ec4899; }
 .seed-kind--impl { background: #db2777; }
-.seed-kind--arch { background: #ca8a04; }
+/* S5: the arch kind retired — the three arch leaves are Faces; the
+   arch COLOR survives as the viewer's architecture tint, keyed on
+   type.face resolving to the arch Face (id 7), never on a kind. */
 .seed-kind--source { background: #4f46e5; }
 .seed-kind--header { background: #7c3aed; }
 .seed-kind--binary { background: #0891b2; }
