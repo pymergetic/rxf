@@ -2,6 +2,22 @@
  *
  * The header is the ABI (lookup.h); this unit includes it and the
  * package faces it needs: the shared header walk of core.
+ *
+ * ROUND P1 — THE INDEX PAYS OFF (id-index.md — "The pairs are
+ * sorted ... Only there it searches, by halving"): the pairs of a
+ * SAVED table ride SORTED BY ID (build sorts them, save lays them
+ * in rising id order — ids mint rising), so the in-table scan
+ * TRIES A BINARY SEARCH first: a hit is a hit (the probe read the
+ * id itself, no false positives), log(n) reads on the hot path.
+ * A miss falls back to the linear walk: a LIVE table mid-write
+ * may hold pairs out of id order (the lower's pair_append writes
+ * in INSERTION order and the save restores the sorted law), and
+ * the old door's semantics — every pair readable, an unsorted
+ * table still answers its pairs — keep exactly. The bounds checks
+ * keep their exact semantics both ways: every pair touched is
+ * checked (pair + PAIR_BYTES > table.total_len), a corrupt band
+ * refuses as before. The ring walk (index.next through the
+ * doubling tables) keeps its old shape.
  */
 #include "pymergetic/rxf/intrinsic/index/lookup.h"
 
@@ -11,6 +27,64 @@
 #include "pymergetic/rxf/types/object.h"
 #include <stddef.h>
 #include <stdint.h>
+
+/* The pair of an id in ONE table's payload: the halving probe
+ * first (a sorted table's fast path — a hit is definitive, the
+ * probe read the id itself), the linear walk on a miss (a live
+ * table mid-write may hold pairs out of id order — the old door's
+ * semantics keep). Both ways bounds-check every pair they touch:
+ * a pair past the object refuses (-1, the caller's "not in the
+ * band or malformed"). Answers 0 on a hit, -1 on a miss or a
+ * corrupt pair. */
+static int pair_find(
+    const uint8_t *band, size_t table_off,
+    const pymergetic_rxf_intrinsic_core_layout_t *table, uint64_t count, uint64_t id,
+    size_t *out_offset
+) {
+    /* the halving probe (the sorted-pairs law of id-index.md) */
+    size_t lo = 0u;
+    size_t hi = (size_t)count;
+    while (lo < hi) {
+        size_t mid = lo + (hi - lo) / 2u;
+        size_t pair = table->payload_off + PYMERGETIC_RXF_INTRINSIC_INDEX_PAIR_BYTES * mid;
+        if (pair + PYMERGETIC_RXF_INTRINSIC_INDEX_PAIR_BYTES > table->total_len) {
+            return -1; /* a pair past the object */
+        }
+        uint64_t pid = pymergetic_rxf_intrinsic_core_word_read(
+            pymergetic_rxf_intrinsic_core_ptr_add(band, table_off + pair), 8u
+        );
+        if (pid == id) {
+            *out_offset = (size_t)pymergetic_rxf_intrinsic_core_word_read(
+                pymergetic_rxf_intrinsic_core_ptr_add(band, table_off + pair + 8u), 8u
+            );
+            return 0;
+        }
+        if (pid < id) {
+            lo = mid + 1u;
+        } else {
+            hi = mid;
+        }
+    }
+    /* the linear sweep: the fallback for a table the halving
+     * missed — an unsorted live table still answers its pairs
+     * the old way (insertion order, the lower's append) */
+    for (uint64_t i = 0u; i < count; ++i) {
+        size_t pair = table->payload_off + PYMERGETIC_RXF_INTRINSIC_INDEX_PAIR_BYTES * (size_t)i;
+        if (pair + PYMERGETIC_RXF_INTRINSIC_INDEX_PAIR_BYTES > table->total_len) {
+            return -1; /* a pair past the object */
+        }
+        uint64_t pid = pymergetic_rxf_intrinsic_core_word_read(
+            pymergetic_rxf_intrinsic_core_ptr_add(band, table_off + pair), 8u
+        );
+        if (pid == id) {
+            *out_offset = (size_t)pymergetic_rxf_intrinsic_core_word_read(
+                pymergetic_rxf_intrinsic_core_ptr_add(band, table_off + pair + 8u), 8u
+            );
+            return 0;
+        }
+    }
+    return -1; /* the id is not in this table */
+}
 
 int pymergetic_rxf_intrinsic_index_lookup(
     const uint8_t *band, size_t band_len, uint64_t id, size_t *out_offset
@@ -47,21 +121,11 @@ int pymergetic_rxf_intrinsic_index_lookup(
             != 0) {
             return -1;
         }
-        /* the pairs ride in the payload: id (8) then offset (8) */
-        for (uint64_t i = 0; i < count; ++i) {
-            size_t pair = table.payload_off + PYMERGETIC_RXF_INTRINSIC_INDEX_PAIR_BYTES * (size_t)i;
-            if (pair + PYMERGETIC_RXF_INTRINSIC_INDEX_PAIR_BYTES > table.total_len) {
-                return -1; /* a pair past the object */
-            }
-            uint64_t pid = pymergetic_rxf_intrinsic_core_word_read(
-                pymergetic_rxf_intrinsic_core_ptr_add(band, table_off + pair), 8u
-            );
-            if (pid == id) {
-                *out_offset = (size_t)pymergetic_rxf_intrinsic_core_word_read(
-                    pymergetic_rxf_intrinsic_core_ptr_add(band, table_off + pair + 8u), 8u
-                );
-                return 0;
-            }
+        /* the pairs ride in the payload — SORTED BY ID (id-index.md):
+         * the scan is a binary search, the honest cost of the
+         * format's own law (round P1 — the index pays off) */
+        if (pair_find(band, table_off, &table, count, id, out_offset) == 0) {
+            return 0;
         }
         /* the next table in the ring */
         uint64_t next = 0;

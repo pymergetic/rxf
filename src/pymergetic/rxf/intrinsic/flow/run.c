@@ -28,6 +28,27 @@
  * enters at the entry — the firmware seat jumps from the band
  * bytes directly (code.md — Run; the page is the host's answer
  * of the same law, the bytes never change).
+ *
+ * ROUND P1 — THE ALIAS CACHE: an operator call resolves its slot
+ * through the CURRENT Impl's alias pairs EVERY call, and the
+ * pair location walk (the pairs_at arithmetic: inherit pairs,
+ * layout.field pairs, include ids, binary pairs, then the alias
+ * pairs) is a per-call cost the fold loops pay per step. THE
+ * PREMISE the cache stands on: an Impl's alias table is IMMUTABLE
+ * for the duration of a run — editions are live-bound at the
+ * FACE level (version.face.current moves, the alias pair keeps
+ * naming the door's Impl id), a re-point changes which Impl the
+ * runner picks up on its NEXT resolution, never the pairs of an
+ * Impl already standing; the runner's own writes (pin/unpin of
+ * code.use.count, the argv payload words, the field stores)
+ * touch words and payload bytes, never an Impl's caps or its
+ * pairs. So the run context remembers the last N Impls' alias
+ * pair locations (the Impl's band offset -> where its alias
+ * pairs stand + how many), N = 8 — the tour runs few Impls; a
+ * plain array, no hash, INVALIDATED BY NOTHING (the premise),
+ * consulted before the walk. The walk itself keeps its shape:
+ * the alias pairs ride in the table's own order, the scan stays
+ * linear over the cached span.
  */
 #include "pymergetic/rxf/intrinsic/flow/run.h"
 
@@ -61,6 +82,26 @@ typedef struct {
 /* the door call's machine signature (emit.h — the emitted entry
  * takes its arguments in the SysV registers, answers in rax) */
 typedef uint64_t (*pymergetic_rxf_intrinsic_flow_door_t)(uint64_t, uint64_t, uint64_t);
+
+/* ROUND P1 — THE ALIAS CACHE: one remembered Impl. The key is the
+ * Impl's BAND OFFSET (the layout the runner already holds pins
+ * the same object; an offset is exact, an id would cost a
+ * lookup). The value is where the Impl's alias pairs stand and
+ * how many — the pairs_at arithmetic's answer. PREMISE: an
+ * Impl's alias table is immutable for the duration of a run
+ * (the header comment above spells the law); the cache is never
+ * invalidated — a caller that re-points a Face between TWO runs
+ * changes the NEXT run's Impl pick, never a cached span inside
+ * one. The entries ride the run context (run_loop's frame, the
+ * same law the continuation chain keeps: STACK, never static —
+ * the seats run their tests in parallel threads). */
+#define PYMERGETIC_RXF_INTRINSIC_FLOW_ALIAS_CACHE 8u
+
+typedef struct {
+    size_t impl_off;  /* the Impl's band offset (the key; 0 unused) */
+    size_t pairs_at;  /* where its alias pairs stand (a band offset) */
+    uint64_t count;   /* how many alias pairs the table holds */
+} pymergetic_rxf_intrinsic_flow_alias_entry_t;
 
 /* THE LIVE BIND (run.h): resolve a call target through the band.
  * The target is a Face id; version.face.current names the live
@@ -136,15 +177,20 @@ static int live_bind(
     return 0;
 }
 
-/* the alias pair a slot names on the CURRENT Impl: answers the
- * Impl id the slot pins; -1 when the Impl carries no alias
- * table or the slot is not in it (run.h — the disambiguation
- * law: a target is a slot exactly when the table carries it). */
-static int alias_pair_of(
-    uint8_t *band, size_t band_len, const pymergetic_rxf_intrinsic_core_layout_t *impl,
-    size_t impl_off, uint64_t slot, uint64_t *out_impl_id
+/* WHERE an Impl's alias pairs stand and how many it holds: the
+ * pairs_at arithmetic (the pairs ride AFTER the last word,
+ * behind the inherit pairs, the layout.field pairs, the include
+ * ids and the binary pairs — bit order, bit-map.md), the same
+ * walk alias_pair_of spelled inline before round P1. Answers 0
+ * and the span; -1 when the Impl carries no alias table or a
+ * count word refuses. The COUNT reads from the band every call
+ * (the table's own word, never a cached copy): the span cache
+ * below parks the answer of THIS walk, the count rides the same
+ * entry — the premise (the header comment) makes both honest. */
+static int alias_span_of(
+    uint8_t *band, const pymergetic_rxf_intrinsic_core_layout_t *impl, size_t impl_off,
+    size_t *out_pairs_at, uint64_t *out_count
 ) {
-    (void)band_len;
     uint8_t c7 = pymergetic_rxf_intrinsic_core_caps_get(&impl->header, 7u);
     if ((c7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_ALIAS_COUNT) == 0u) {
         return -1; /* no alias table: not a slot target */
@@ -212,6 +258,73 @@ static int alias_pair_of(
             pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u
         );
         pairs_at += 16u * (size_t)n;
+    }
+    *out_pairs_at = pairs_at;
+    *out_count = count;
+    return 0;
+}
+
+/* ROUND P1 — THE CACHE CONSULT: the entry of an Impl in the run
+ * context's cache, or NULL when it is not in (the caller walks
+ * the span and fills it). The premise (the header comment): an
+ * Impl's alias table is immutable for the duration of a run, so
+ * a remembered span stays honest — nothing invalidates it. */
+static pymergetic_rxf_intrinsic_flow_alias_entry_t *alias_cache_find(
+    pymergetic_rxf_intrinsic_flow_alias_entry_t *cache, size_t impl_off
+) {
+    for (size_t i = 0u; i < PYMERGETIC_RXF_INTRINSIC_FLOW_ALIAS_CACHE; ++i) {
+        if (cache[i].impl_off == impl_off) {
+            return &cache[i];
+        }
+    }
+    return 0;
+}
+
+/* the cache's next slot: the plain round-robin hand (the tour
+ * runs few Impls — the oldest entry parts first, no LRU book) */
+static pymergetic_rxf_intrinsic_flow_alias_entry_t *alias_cache_pick(
+    pymergetic_rxf_intrinsic_flow_alias_entry_t *cache, size_t *cursor
+) {
+    pymergetic_rxf_intrinsic_flow_alias_entry_t *slot = &cache[*cursor];
+    *cursor = (*cursor + 1u) % PYMERGETIC_RXF_INTRINSIC_FLOW_ALIAS_CACHE;
+    return slot;
+}
+
+/* the alias pair a slot names on the CURRENT Impl: answers the
+ * Impl id the slot pins; -1 when the Impl carries no alias
+ * table or the slot is not in it (run.h — the disambiguation
+ * law: a target is a slot exactly when the table carries it).
+ * ROUND P1: the span (where the pairs stand, how many) comes
+ * from the run context's CACHE first — the per-call pairs_at
+ * walk is the cost the cache takes off the fold loops' hot
+ * path. The cache rides the caller's frame (run_loop's own,
+ * STACK — never static: the seats run their tests in parallel
+ * threads), so it is handed down, never held in a unit state.
+ * The scan over the pairs keeps its old shape: the alias pairs
+ * ride in the table's own order (never sorted — the pairs hold
+ * SLOTS, the lowering lays them in use order), the walk stays
+ * linear over the cached span. */
+static int alias_pair_of(
+    uint8_t *band, const pymergetic_rxf_intrinsic_core_layout_t *impl, size_t impl_off,
+    uint64_t slot, pymergetic_rxf_intrinsic_flow_alias_entry_t *cache, size_t *cache_cursor,
+    uint64_t *out_impl_id
+) {
+    pymergetic_rxf_intrinsic_flow_alias_entry_t *entry = alias_cache_find(cache, impl_off);
+    size_t pairs_at = 0u;
+    uint64_t count = 0u;
+    if (entry != 0) {
+        pairs_at = entry->pairs_at;
+        count = entry->count;
+    } else if (alias_span_of(band, impl, impl_off, &pairs_at, &count) == 0) {
+        entry = alias_cache_pick(cache, cache_cursor);
+        entry->impl_off = impl_off;
+        entry->pairs_at = pairs_at;
+        entry->count = count;
+    } else {
+        return -1; /* no alias table: not a slot target */
+    }
+    if (count == 0u) {
+        return -1; /* the table holds no pair: not a slot target */
     }
     /* the alias pairs: (slot, Impl id) in the table's order */
     for (uint64_t i = 0u; i < count; ++i) {
@@ -566,11 +679,13 @@ static int door_bind(
 static int operator_call(
     uint8_t *band, size_t band_len, const pymergetic_rxf_intrinsic_core_layout_t *impl,
     size_t impl_off, uint64_t slot, uint64_t arch_id, const uint64_t *argv, uint64_t argc,
+    pymergetic_rxf_intrinsic_flow_alias_entry_t *cache, size_t *cache_cursor,
     uint64_t *out_answer
 ) {
-    /* the alias pair: the slot -> the door's Impl id */
+    /* the alias pair: the slot -> the door's Impl id (through the
+     * run context's span cache — round P1) */
     uint64_t door_impl = 0u;
-    if (alias_pair_of(band, band_len, impl, impl_off, slot, &door_impl) != 0) {
+    if (alias_pair_of(band, impl, impl_off, slot, cache, cache_cursor, &door_impl) != 0) {
         return -1;
     }
     /* the door's binary */
@@ -746,6 +861,20 @@ static int run_loop(
      * round's laying of the same chain */
     pymergetic_rxf_intrinsic_flow_frame_t frames[PYMERGETIC_RXF_INTRINSIC_FLOW_MAX_CONTINUATIONS];
     size_t depth = 0u;
+
+    /* ROUND P1 — THE ALIAS SPAN CACHE: the run context's own
+     * remember-where-the-alias-pairs-stand room (the header
+     * comment spells the premise — an Impl's alias table is
+     * immutable for the duration of a run, the cache is never
+     * invalidated). STACK, this frame, the same law the frames
+     * keep: parallel runners never share it. */
+    pymergetic_rxf_intrinsic_flow_alias_entry_t alias_cache[PYMERGETIC_RXF_INTRINSIC_FLOW_ALIAS_CACHE];
+    for (size_t i = 0u; i < PYMERGETIC_RXF_INTRINSIC_FLOW_ALIAS_CACHE; ++i) {
+        alias_cache[i].impl_off = 0u;
+        alias_cache[i].pairs_at = 0u;
+        alias_cache[i].count = 0u;
+    }
+    size_t alias_cursor = 0u;
 
     /* the current stream — the loop never nests: a composed call
      * switches this pointer, return switches it back */
@@ -1099,7 +1228,7 @@ static int run_loop(
                 uint64_t slot_answer = 0u;
                 if (operator_call(
                         band, band_len, cur_impl, cur_impl_off, target, arch_id,
-                        &cur[pc + 3u], argc, &slot_answer
+                        &cur[pc + 3u], argc, alias_cache, &alias_cursor, &slot_answer
                     )
                     == 0) {
                     answer = slot_answer;
