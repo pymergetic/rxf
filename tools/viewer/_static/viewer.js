@@ -205,8 +205,13 @@
     head.appendChild(el("span", "name", s));
     var bytes = 0;
     objects.forEach(function (o) { bytes += o.len; });
+    // THE HONEST COUNT: the border/root IS an object of its section —
+    // the census counts it (the tile grid holds the members; the
+    // count names every object the section carries)
+    var total = objects.length + (border ? 1 : 0);
+    var totalBytes = bytes + (border ? border.len : 0);
     head.appendChild(el("span", "meta",
-      fmt(objects.length) + " objects · " + fmt(bytes) + " bytes"));
+      fmt(total) + " objects · " + fmt(totalBytes) + " bytes"));
     // THE RESERVE BADGE: at the END of the line (before zoom) — the
     // policy word's face, its own badge, out of the way
     if (border && reserve) {
