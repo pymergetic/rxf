@@ -308,8 +308,10 @@ def test_the_sample_builder_names_the_serve_command() -> None:
 
 
 def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
-    """The seed band the owner opens: 486 objects (round 17: the op cluster joins; the S1/B1/S2 ids shift with the mint order
-    plus the round-S2 borders module), every one wired
+    """The seed band the owner opens: 492 objects (round 17: the op
+    cluster joins; the S1/B1/S2 ids shift with the mint order
+    plus the round-S2 borders module; round C1 joins the actors),
+    every one wired
     with a display path, and no two objects share a path — the
     seed hangs 72 unnamed Impls under the root, so the viewer
     routes each Impl through its bound Face (version.impl.bind)
@@ -324,8 +326,8 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     out = tmp_path / "seed.band"
     out.write_bytes(bb)
     graph = BandFile(out).graph()
-    assert graph["world"]["world_mint"] == 486
-    assert len(graph["objects"]) == 486
+    assert graph["world"]["world_mint"] == 492
+    assert len(graph["objects"]) == 492
     paths = [o["path"] for o in graph["objects"]]
     assert None not in paths
     dupes = [p for p, c in collections.Counter(paths).items() if c > 1]
@@ -353,7 +355,7 @@ def test_the_sample_band_names_the_eight_sections(tmp_path: Path) -> None:
     graph = BandFile(out).graph()
     sections = collections.Counter(o["section"] for o in graph["objects"])
     assert sections["root"] == 1  # the root itself
-    assert sections["core"] == 311  # the core border + the 309 catalog (the op cluster joins) + the borders module
+    assert sections["core"] == 317  # the core border + the 309 catalog + the borders module + the C1 actors
     assert sections["stdlib"] == 1  # the S3 anchor: the border alone, the section ships empty
     assert sections["driver"] == 1  # the S3 anchor: the border alone, the section ships empty
     assert sections["os"] == 1  # the S3 anchor: the border alone, the section ships empty
@@ -423,7 +425,7 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
     dg = dfl.graph()
     lg = lz4.graph()
     assert lg["quirks"] == []  # the viewer reads sealed bytes as bytes
-    assert len(lg["objects"]) == 486
+    assert len(lg["objects"]) == 492
     lby = {o["id"]: o for o in lg["objects"]}
 
     # the code objects (the Sources and Headers — the kind filter
@@ -462,5 +464,5 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
 
     # the sections survive the seal: the borders wire the same eight
     sections = collections.Counter(o["section"] for o in lg["objects"])
-    assert sections["core"] == 311 and sections["original"] == 169
+    assert sections["core"] == 317 and sections["original"] == 169
     assert sections["stdlib"] == 1 and sections["driver"] == 1 and sections["os"] == 1

@@ -85,7 +85,8 @@ bit 1   tree.bag.count    word: how many children the item ring holds
 
 {doc}`item` (`tree.item.prev` / `next`) follows on bits 2–3, then
 {doc}`link` (`tree.link.parent`) on bit 4. {doc}`../caps/acl`
-(`access.control.list`) sits behind on bit 5. Bits 6–7 are
+(`access.control.list` — one reading is the {doc}`credit` list seat)
+sits behind on bit 5. Bits 6–7 are
 {doc}`../caps/inherit`.
 {doc}`../caps/magic` lives on caps 6.
 

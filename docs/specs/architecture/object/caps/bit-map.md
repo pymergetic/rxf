@@ -27,7 +27,7 @@ Every bit of caps 1 to 5 and what it adds. A word is 8 bytes; *prefix*,
 | 3 | 2 | <span class="caps-tag fam--item">tree.item.prev</span> | a word | words |
 | 3 | 3 | <span class="caps-tag fam--item">tree.item.next</span> | a word | words |
 | 3 | 4 | <span class="caps-tag fam--link">tree.link.parent</span> | a word | words |
-| 3 | 5 | <span class="caps-tag fam--control">access.control.list</span> | a word | words |
+| 3 | 5 | <span class="caps-tag fam--control">access.control.list</span> | a word — the {doc}`../addressing/credit` list seat | words |
 | 3 | 6 | <span class="caps-tag fam--bases">inherit.bases.count</span> | a word; that many Face+Impl pairs follow the last word | words |
 | 3 | 7 | <span class="caps-tag fam--reverse">inherit.reverse.count</span> | a word | words |
 | 4 | 0 | <span class="caps-tag fam--face">version.face.head</span> | a word | words |

@@ -207,6 +207,10 @@ byte in the prefix, and the name bytes at the end. No name costs nothing. A
 name has no dot, because a path is names joined by dots. It is at most 255
 bytes, since its length is one byte.
 
+Named objects that are not doors also follow this law: the actors of
+{doc}`credit` (an author Face, a team) hang in the tree by their names
+and resolve by `find` the way every named object does.
+
 An object that has only the name `rxf`:
 
 ```{raw} html

@@ -1,14 +1,17 @@
 """Build the seed band from the docs' tree.
 
 The seed is the first RXF image (docs/specs/architecture/seed.md):
-486 objects — 110 named (the op cluster's module and 16 door
+492 objects — 110 named (the op cluster's module and 16 door
 Faces join them, and the round-S2 borders module), 88 Impls (the
 scalar ones carry layout.width; the 16 op door Impls join), 112
 Sources and Headers (the op doors' units join), 168 Binaries
 (the op doors' three per arch join), 7 section borders (core,
 stdlib, driver, os, original, state, temp — round S3: the three
 anchors between core and original ship empty, the borders
-reserve the room) — every intrinsic carries its unit, its
+reserve the room), and the round-C1 actors (the authorship
+axis: the actors/author/team modules, the team core module,
+rouven's author Face and its Impl — credit.md) — every
+intrinsic carries its unit, its
 header and one binary per architecture. The tree sits in
 ``seed.md`` as HTML; the writer parses it, lays every object in
 walk order (id order) and answers the band.
@@ -76,8 +79,8 @@ def parse_seed() -> list[dict]:
         else:
             if stack:
                 stack.pop()
-    if len(entries) != 486:
-        raise ValueError(f"the seed holds 486 objects, parsed {len(entries)}")
+    if len(entries) != 492:
+        raise ValueError(f"the seed holds 492 objects, parsed {len(entries)}")
     return entries
 
 

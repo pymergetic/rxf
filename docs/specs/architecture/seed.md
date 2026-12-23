@@ -25,6 +25,19 @@ module and its 16 door Faces join; the round-S2 borders module
 rides the mint's last id), 88 Impls (the 16 op door Impls join),
 112 Sources and Headers (the op doors' units join), 168 binaries
 (the op doors' three per arch join) and 7 borders — 486 objects.
+Round C1 joins the **actors** (the authorship axis,
+{doc}`object/addressing/credit`): the actors module under rxf
+holds author `rouven` (a Face + its first-edition Impl —
+versionable like every type) and team `core` (a module object
+whose bag holds rouven's Face — the tree's nesting law, never
+inherit). The count grows to 492 objects: 486 + 6 named (the
+actors, author and team modules, the team core module, rouven's
+Face, its Impl). The works' credit lists ride the
+`access.control.list` seat — the credits land with the works that
+carry them: the demo band of `tools/apidoc/credit_band.py` proves
+the law on the seed's own fresh objects today (the pair list, the
+edition pin, the viewer's credits block), and every later work
+credits itself the same way.
 The op doors ship as seed objects (plan.md's round-15 note
 retired): every operator of {doc}`intrinsics` — the operator
 doors — carries its unit, its header and one binary per
@@ -52,6 +65,7 @@ of an otherwise stackless band ({doc}`code`).
   <span class="seed-legend__item"><span class="seed-kind seed-kind--header">header</span> header text</span>
   <span class="seed-legend__item"><span class="seed-kind seed-kind--binary">binary</span> code for one arch</span>
   <span class="seed-legend__item"><span class="seed-kind seed-kind--border">border</span> opens a section</span>
+  <span class="seed-legend__item"><span class="seed-kind seed-kind--module">actors</span> authors &amp; teams ({doc}`object/addressing/credit`)</span>
 </div>
 <div class="seed-tree" data-seed-tree>
 <details open data-kind="root">
@@ -864,6 +878,23 @@ of an otherwise stackless band ({doc}`code`).
 <div class="seed-leaf"><span class="seed-name">original</span><span class="seed-id">482</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 176</span></div>
 <div class="seed-leaf"><span class="seed-name">state</span><span class="seed-id">483</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 144</span></div>
 <div class="seed-leaf"><span class="seed-name">temp</span><span class="seed-id">484</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 80</span></div>
+</details>
+<details open data-kind="module">
+<summary><span class="seed-name">actors</span><span class="seed-id">486</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
+<details open data-kind="module">
+<summary><span class="seed-name">author</span><span class="seed-id">487</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
+<details data-kind="face">
+<summary><span class="seed-name">rouven</span><span class="seed-id">489</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">type · version.face.current → 491</span></summary>
+<div class="seed-leaf"><span class="seed-name">Impl</span><span class="seed-id">491</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 489</span></div>
+</details>
+</details>
+<details open data-kind="module">
+<summary><span class="seed-name">team</span><span class="seed-id">488</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
+<details data-kind="module">
+<summary><span class="seed-name">core</span><span class="seed-id">490</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6 · tree.bag.head → 489 · tree.bag.count → 1</span></summary>
+</details>
+</details>
+</details>
 </details>
 </details>
 </details>

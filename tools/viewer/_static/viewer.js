@@ -840,6 +840,33 @@
     });
     detail.appendChild(dump);
 
+    // THE CREDITS BLOCK (credit.md — the list seat of
+    // access.control.list): the pairs the credit object holds, as
+    // clickable actor chips — 'rouven — author', the team chip
+    // 'core'. Attribution, never authorization: the block shows
+    // exactly what the pairs say, and nothing consults it to allow.
+    if (d.credits && d.credits.length) {
+      detail.appendChild(el("h3", null, "credits"));
+      var cred = el("div", "dcredits");
+      d.credits.forEach(function (c) {
+        var chip = el("button", "credit-chip");
+        var label = (c.actor_name || "#" + c.actor_id) +
+          " — " + (c.role_word || "role " + c.role);
+        chip.appendChild(document.createTextNode(label));
+        if (c.target) {
+          chip.title = (c.target.path || "#" + c.actor_id) +
+            " · the credit names this actor";
+          (function (t) {
+            chip.addEventListener("click", function () { jumpTo(t.off); });
+          })(c.target);
+        } else {
+          chip.title = "#" + c.actor_id + " — the actor does not resolve (a quirk: attribution is band truth)";
+        }
+        cred.appendChild(chip);
+      });
+      detail.appendChild(cred);
+    }
+
     // the raw object bytes, the regions highlighted in the note
     detail.appendChild(el("h3", null, "raw object — " + fmt(d.len) + " B"));
     var note = [];

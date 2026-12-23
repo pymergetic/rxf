@@ -17,6 +17,7 @@ from __future__ import annotations
 import os
 import struct
 from pathlib import Path
+from typing import ClassVar
 
 from pymergetic.rxf.intrinsic.band import open as band_open
 from pymergetic.rxf.intrinsic.band import walk as band_walk
@@ -1122,6 +1123,76 @@ class BandFile:
                     }
                 )
         out["refs"] = refs
+        # THE CREDITS BLOCK (credit.md — the list seat of
+        # access.control.list): a work that carries the word names a
+        # credit object; the credit object's payload holds the pairs
+        # — a count word, then (actor, role) pairs, 16 bytes each. The
+        # deep view resolves every pair: the actor as a clickable
+        # target (a Face — or an Impl, when the credit pins the
+        # edition; the Impl's bind walks up to the Face for the chip's
+        # name), the role as the image's role word. Attribution, never
+        # authorization: the block shows exactly what the pairs say.
+        out["credits"] = self._credits_of(buf, obj, by_id)
+        return out
+
+    ROLE_WORDS: ClassVar[dict[int, str]] = {1: "author", 2: "maintainer"}
+
+    def _credits_of(
+        self, buf: bytes, obj: dict, by_id: dict[int, dict]
+    ) -> list[dict] | None:
+        """The resolved credit pairs of a work — None when it carries
+        no list word. The reader path: the word names the credit
+        object (a child under the work), the credit object's payload
+        holds the count and the pairs."""
+        acl = next(
+            (w["value"] for w in obj["words"]
+             if w["family"] == "access" and w["field"] == "acl"),
+            None,
+        )
+        if acl is None:
+            return None
+        credit = by_id.get(acl)
+        if credit is None:
+            return [{"actor_id": acl, "role": None, "target": None,
+                     "role_word": None}]  # a dangling credit: a quirk, the truth
+        p0, p1 = credit["regions"]["payload"]
+        raw = buf[credit["off"] + p0 : credit["off"] + p1]
+        if len(raw) < 8:
+            return []
+        count = int.from_bytes(raw[:8], "little")
+        out: list[dict] = []
+        for i in range(count):
+            at = 8 + 16 * i
+            if at + 16 > len(raw):
+                break  # truncated: render what parsed
+            actor_id = int.from_bytes(raw[at : at + 8], "little")
+            role = int.from_bytes(raw[at + 8 : at + 16], "little")
+            target = by_id.get(actor_id)
+            # the actor's display name: the Face's own, or — when the
+            # pair pins the edition — the Impl's bound Face's name
+            # with the edition label (rouven@Impl)
+            name = None
+            if target is not None:
+                if target["kind"] == "impl":
+                    bind = next(
+                        (w["value"] for w in target["words"]
+                         if w["family"] == "version.impl" and w["field"] == "bind"),
+                        None,
+                    )
+                    face = by_id.get(bind) if bind is not None else None
+                    label = (face["name"] if face else None) or target["display"]
+                    name = f"{label} (edition pinned)"
+                else:
+                    name = target["name"] or target["display"]
+            out.append(
+                {
+                    "actor_id": actor_id,
+                    "role": role,
+                    "role_word": self.ROLE_WORDS.get(role, f"role {role}"),
+                    "target": self._target(by_id, actor_id),
+                    "actor_name": name,
+                }
+            )
         return out
 
     @staticmethod

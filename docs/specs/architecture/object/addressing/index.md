@@ -96,4 +96,5 @@ up among the children of the object before it.
 id-index
 identity
 tree
+credit
 ```

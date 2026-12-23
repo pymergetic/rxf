@@ -91,6 +91,12 @@ The format fixes the place, not what the number means: a mask, an owner
 id, a list object and a capability table all fit. An object that does not
 need access control carries no such word.
 
+One reading of the word is {doc}`../addressing/credit` — the list seat
+a work's credits ride: attribution, who made the object, born with it
+and never a permission. The other readings (a mask, an owner, a
+capability table) are authorization, who may touch it. The place is
+one bit; the meanings stay apart.
+
 ## Where the word lands
 
 An object with type.face and `access.control.list`:

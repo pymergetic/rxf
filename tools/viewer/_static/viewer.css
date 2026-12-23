@@ -699,3 +699,28 @@ html, body {
   flex: none;
   cursor: help;
 }
+
+/* ---- the credits block (credit.md — the list seat) ------------------- */
+
+.dcredits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 4px 0 8px;
+}
+
+/* the actor chip: red — the access family's own colour (the list
+   seat rides access.control.list), clickable when the actor
+   resolves; a dangling credit keeps the chip, unclickable, the
+   quirk spelled in the tooltip */
+.credit-chip {
+  font-family: var(--mono);
+  font-size: 10px;
+  border-radius: 4px;
+  padding: 2px 8px;
+  border: 1px solid rgba(239,68,68,.45);
+  background: rgba(239,68,68,.08);
+  color: #ef4444;
+  cursor: pointer;
+}
+.credit-chip:hover { background: rgba(239,68,68,.18); }

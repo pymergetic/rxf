@@ -8,7 +8,7 @@ The report names the exact command:
 
 The builder reuses the seed path the suite already proves
 (``tests/test_rxf_seed_band.py``): the docs' tree
-(docs/specs/architecture/seed.md — 486 objects), laid with the
+(docs/specs/architecture/seed.md — 492 objects), laid with the
 python seat's writer face (``pymergetic.rxf.intrinsic.band``),
 saved (the index pairs follow the walk), written to the path the
 owner names. Off-band, reader-only: nothing here touches ``src/``.
@@ -106,6 +106,12 @@ class Seal:
         self._tmp = tempfile.TemporaryDirectory()  # freed by close()
         so_path = _compress_so(Path(self._tmp.name))
         self._so = ctypes.CDLL(str(so_path))
+        # the caller's working room (round N1): the door races
+        # nothing — the room is ours, one buffer per Seal
+        self._room_fn = self._so.pymergetic_rxf_intrinsic_compress_deflate_room
+        self._room_fn.restype = ctypes.c_size_t
+        self._room_fn.argtypes = []
+        self._deflate_room = ctypes.create_string_buffer(self._room_fn())
         self._pack = self._so.pymergetic_rxf_intrinsic_compress_pack
         self._pack.restype = ctypes.c_int
         self._pack.argtypes = [
@@ -126,6 +132,7 @@ class Seal:
         self._deflate = self._so.pymergetic_rxf_intrinsic_compress_deflate
         self._deflate.restype = ctypes.c_int
         self._deflate.argtypes = [
+            ctypes.c_void_p,
             ctypes.c_char_p,
             ctypes.c_size_t,
             ctypes.c_char_p,
@@ -169,7 +176,9 @@ class Seal:
         cap = len(payload) + len(payload) // 65535 * 5 + 64
         out = ctypes.create_string_buffer(cap)
         out_len = ctypes.c_size_t(0)
-        rc = self._deflate(payload, len(payload), out, cap, ctypes.byref(out_len))
+        rc = self._deflate(
+            self._deflate_room, payload, len(payload), out, cap, ctypes.byref(out_len)
+        )
         if rc != 0:
             raise RuntimeError("compress.deflate refuses the payload")
         return out.raw[: out_len.value]
@@ -250,7 +259,7 @@ def main(argv: list[str] | None = None) -> int:
     assert band_save(bb, len(bb)) is True, "the save freezes the seed"
     out.write_bytes(bb)
     magic = LZ4_MAGIC if lz4 else DEFLATE_MAGIC
-    print(f"the sample band: {out} ({len(bb)} bytes, 486 objects)", file=sys.stderr)
+    print(f"the sample band: {out} ({len(bb)} bytes, 492 objects)", file=sys.stderr)
     print(
         f"the seal: Source/Header payloads over {SEAL_MIN_PAYLOAD} bytes "
         f"ride sealed (law {law}, magic {magic!r})",

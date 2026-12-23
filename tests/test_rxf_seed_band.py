@@ -1,7 +1,7 @@
 """The seed band: the docs' tree as a real band.
 
 The seed is the first RXF image (docs/specs/architecture/seed.md):
-486 objects in walk order — the name tree (root, modules, Faces),
+492 objects in walk order — the name tree (root, modules, Faces),
 the Impls (the scalar ones carry layout.width), the Sources and
 Headers (the floor's OWN texts — 40 units and 40 headers ship as
 payloads), the Binaries (the placeholder signatures this round;
@@ -13,7 +13,10 @@ holds them in the name tree (round S2 — the borders hang under
 pymergetic.rxf.borders, their byte positions unchanged: each
 stays the first object of its section; round S3 anchors stdlib,
 driver, os between core and original — EMPTY sections, reserved
-room, no re-bordering later).
+room, no re-bordering later), and the round-C1 actors (the
+authorship axis — credit.md: the actors/author/team modules,
+the team core module whose bag holds rouven's Face, the author
+Face and its first-edition Impl).
 
     10|The builder lays every object with the tree words (bag/item/link
 rings from the parent links), the version words (head/current
@@ -21,7 +24,7 @@ from the info fields), the code words on the Impls (source.text,
 binary pairs after the last word), the layout words on the scalar
 Impls (layout.width, caps 5), the border words (weight, caps 6 —
 the extension byte), and proves the answer with the
-floor's own reader: open finds the stamp, walk counts 486, find
+floor's own reader: open finds the stamp, walk counts 492, find
 resolves pymergetic.rxf.intrinsic.core.measure to its id, lookup
 answers every id, the source of measure reads back as its own
 unit's bytes.
@@ -191,7 +194,7 @@ def real_binary_bytes_of(
 def build_seed(
     seal: Callable[[bytes], bytes] | None = None,
 ) -> tuple[bytearray, dict]:
-    """The seed band: 486 objects in walk order + the id→offset map.
+    """The seed band: 492 objects in walk order + the id→offset map.
 
     ``seal`` (round S1 — build_sample --lz4): a payload transform for
     the Source and Header payloads — the sealed bytes ride the band
@@ -315,7 +318,7 @@ def build_seed(
                 (3, C3_BAG_COUNT, 1),
                 (6, C6_BORDER_WEIGHT, 255),
                 (6, C6_BORDER_RESERVE, 0),
-                (6, C6_WORLD_MINT, 486),
+                (6, C6_WORLD_MINT, 492),
                 (6, C6_WORLD_SIZE, 0),
                 (6, C6_WORLD_END, world_end),
                 (6, C6_MAGIC, MAGIC),
@@ -343,15 +346,24 @@ def build_seed(
             kids = children.get(oid, [])
             # the bag: the tree's walk children — the borders module's bag
             # holds its border children too (round S2: the four borders
-            # are the module's named members)
+            # are the module's named members). A team module's members
+            # are NOT its tree children (they hang elsewhere in the
+            # tree): the info field names the bag the seed.md tree spells
+            # (round C1 — credit.md's nesting law: a team's bag holds
+            # ids, the same as a module's children).
             kid_ids = [
                 k["id"]
                 for k in kids
                 if k["kind"] in ("module", "face", "arch", "border")
             ]
+            count = len(kid_ids)
+            if "tree.bag.head" in info:
+                # the seed.md info spells the bag honestly (the team law)
+                kid_ids = [info["tree.bag.head"]]
+                count = info.get("tree.bag.count", 1)
             words += [
                 (3, C3_BAG_HEAD, kid_ids[0] if kid_ids else 0),
-                (3, C3_BAG_COUNT, len(kid_ids)),
+                (3, C3_BAG_COUNT, count),
             ]
             if kind == "border":
                 # the border shape (groups.md): the border family only —
@@ -540,36 +552,37 @@ def make_leaf(
 
 @pytest.fixture()
 def seed() -> tuple[bytearray, dict]:
-    """The built seed band: 486 objects, saved (the pairs follow the walk)."""
+    """The built seed band: 492 objects, saved (the pairs follow the walk)."""
     band, offsets = build_seed()
     bb = bytearray(band)
     assert band_save(bb, len(bb)) is True
     return bb, offsets
 
 
-def test_the_seed_holds_486_objects() -> None:
+def test_the_seed_holds_492_objects() -> None:
     """seed.md: 110 named objects (the op cluster's module and 16
     door Faces join; the round-S2 borders module rides the mint's
     last id), 88 Impls (the 16 op door Impls join), 112 Sources and
     Headers (the op doors' units join), 168 Binaries (the op doors'
     three per arch join), 7 section borders (round S3: stdlib,
-    driver, os anchor between core and original) — 486 objects. Round 17
-    lands the op doors as seed objects (plan.md's round-15 note
-    retires: the genesis lowers against the shipped doors)."""
+    driver, os anchor between core and original) — 486 objects;
+    round C1 joins the ACTORS (credit.md): the actors/author/team
+    modules, the team core module, rouven's author Face and its
+    Impl — 6 more, 492 objects."""
     entries = parse_seed()
     from collections import Counter
 
     kinds = Counter(e["kind"] for e in entries)
     assert kinds["root"] == 1
-    assert kinds["module"] == 19  # + pymergetic.rxf.intrinsic.op
-    assert kinds["face"] == 88  # + the 16 op door Faces
-    assert kinds["impl"] == 88
+    assert kinds["module"] == 23  # + op, actors/author/team/core (C1)
+    assert kinds["face"] == 89  # + the 16 op door Faces, + rouven (C1)
+    assert kinds["impl"] == 89  # + the 16 op door Impls, + rouven@V1 (C1)
     assert kinds["source"] == 56
     assert kinds["header"] == 56
     assert kinds["binary"] == 168
     assert kinds["arch"] == 3
     assert kinds["border"] == 7
-    assert len(entries) == 486
+    assert len(entries) == 492
 
 
 def test_open_answers_the_world_words(seed: tuple[bytearray, dict]) -> None:
@@ -577,17 +590,17 @@ def test_open_answers_the_world_words(seed: tuple[bytearray, dict]) -> None:
     opened = band_open(bb)
     assert isinstance(opened, dict)
     assert opened["root_off"] == 0
-    assert opened["world_mint"] == 486
+    assert opened["world_mint"] == 492
     assert opened["world_size"] == len(bb)
     assert opened["border_weight"] == 255
 
 
 def test_the_walk_counts_every_object(seed: tuple[bytearray, dict]) -> None:
-    """The band opens and walks: 486 steps, gate to gate."""
+    """The band opens and walks: 492 steps, gate to gate."""
     bb, _ = seed
     steps = band_walk(bb, len(bb))
     assert isinstance(steps, list)
-    assert len(steps) == 486
+    assert len(steps) == 492
 
 
 def test_find_resolves_the_doors(seed: tuple[bytearray, dict]) -> None:
@@ -788,7 +801,7 @@ def test_the_borders_module_holds_the_borders(seed: tuple[bytearray, dict]) -> N
     assert word_get(bb, root_off, 3, C3_BAG_COUNT) == 1
     rxf_off = find(bb, b"pymergetic.rxf")
     assert rxf_off is not None
-    assert word_get(bb, rxf_off, 3, C3_BAG_COUNT) == 4  # types, arch, intrinsic + borders
+    assert word_get(bb, rxf_off, 3, C3_BAG_COUNT) == 5  # types, arch, intrinsic + borders + actors (C1)
 
 
 def test_the_objects_land_in_their_sections(seed: tuple[bytearray, dict]) -> None:
@@ -822,7 +835,7 @@ def test_the_objects_land_in_their_sections(seed: tuple[bytearray, dict]) -> Non
         seen.setdefault(section, []).append(oid)
     assert seen["root"] == [0]  # only the root itself
     assert seen["core"][0] == 478  # the core border opens the core section
-    assert seen["core"][-1] == 485  # the borders module closes the catalog (round S2)
+    assert seen["core"][-1] == 491  # the actors close the catalog (round C1: the author's Impl is the tree's last object)
     assert seen["stdlib"] == [479]  # the border alone: stdlib ships empty (the S3 anchor)
     assert seen["driver"] == [480]  # the border alone: driver ships empty
     assert seen["os"] == [481]  # the border alone: os ships empty
@@ -830,7 +843,7 @@ def test_the_objects_land_in_their_sections(seed: tuple[bytearray, dict]) -> Non
     assert seen["original"][-1] == 477  # the last Binary (the op cluster's wasm32 door)
     assert seen["state"] == [483]  # the border alone: state ships empty
     assert seen["temp"] == [484]  # the closing border
-    assert len(seen["core"]) == 1 + 309 + 1  # the border + the catalog (the op cluster joins) + the borders module
+    assert len(seen["core"]) == 1 + 309 + 1 + 6  # the border + the catalog (the op cluster joins) + the borders module + the C1 actors
     assert len(seen["original"]) == 1 + 168  # the border + the 168 binaries (the op doors' three per arch join)
     # the C law mirror: the border weights land the objects in the
     # eight sections (the of() door's arithmetic — living_band.c

@@ -11,7 +11,8 @@ bits inside them switch:
 - {doc}`groups` — which fields share a byte, and the shapes that use them
 - the group `header` ({doc}`type`, {doc}`size`) and the group
   `body` ({doc}`payload`, {doc}`trash`) — caps byte 1
-- {doc}`acl` — caps byte 3, group `access` (`access.control.list`), behind tree
+- {doc}`acl` — caps byte 3, group `access` (`access.control.list`), behind tree —
+  one reading is the {doc}`../addressing/credit` list seat (attribution)
 - {doc}`inherit` — caps byte 3 bits 6–7 (`inherit.bases.count`, `inherit.reverse.count`)
 - {doc}`magic` — caps byte 6 (first extension), beside `band`
   (border, world)

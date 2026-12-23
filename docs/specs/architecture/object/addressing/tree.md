@@ -75,6 +75,10 @@ Bits 0–1 are the {doc}`../caps/acl` words. Bit 7 is free.
 {doc}`../caps/magic` lives on caps 6.
 Neither is part of the tree.
 
+Nesting is the tree's only membership law: a team's members ride its
+bag like a module's doors ({doc}`credit`), and no list of ids outside
+the tree words holds a child.
+
 The tree is the third way to address an object: where it hangs, and what
 hangs under it. One group, three ends: {doc}`bag`, {doc}`item`, {doc}`link` under
 `tree`. Bag is the parent end (`tree.bag.head` / `count`). Item is
