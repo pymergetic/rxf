@@ -18,6 +18,7 @@
 #include "pymergetic/rxf/intrinsic/core/call.h"
 #include "pymergetic/rxf/intrinsic/core/find.h"
 #include "pymergetic/rxf/intrinsic/core/make.h"
+#include "pymergetic/rxf/intrinsic/core/word_set.h"
 #include "pymergetic/rxf/intrinsic/index/lookup.h"
 #include "pymergetic/rxf/intrinsic/index/next.h"
 #include "pymergetic/rxf/types/object.h"
@@ -254,6 +255,42 @@ int main(void) {
         uint64_t again = 0u;
         check(pymergetic_rxf_intrinsic_index_next(band, frontier, &again) == 0, "next: after mint");
         check_eq_u64(again, 7u, "next: the frontier moved to 7");
+    }
+
+    /* ---- M1 — the mint overflow law: a doctored band answers a
+     * free id. world.mint is moved back onto the LIVING id 2
+     * (rxf, mid-band — the shape of a world that wrapped): the
+     * mint probes the index, walks past the taken 2, and answers
+     * the free id above the honest frontier. The word is
+     * rewritten through the writer's own door (word_set). ---- */
+    {
+        /* reset the mint to the honest 7 first (the take above moved it) */
+        check(pymergetic_rxf_intrinsic_core_word_set(
+                  band, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_MINT, 7u
+              )
+                  == 0,
+              "mint-law: word_set resets world.mint");
+        check(pymergetic_rxf_intrinsic_core_word_set(
+                  band, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_MINT, 2u
+              )
+                  == 0,
+              "mint-law: word_set doctors world.mint onto id 2");
+        /* the index is honest, only the word lied: id 2 resolves */
+        size_t taken = 0u;
+        check(pymergetic_rxf_intrinsic_index_lookup(band, frontier, 2u, &taken) == 0,
+              "mint-law: the taken id 2 still resolves");
+        /* the walk: the living ids 2, 3, 4, 5 resolve, so the
+         * probe skips them; id 6 was MINTED (the take above) but
+         * never laid — no object holds it — so the walk answers
+         * it: the first id the index does not know (6) */
+        uint64_t id = 0u;
+        check(pymergetic_rxf_intrinsic_index_mint(band, frontier, &id) == 0,
+              "mint-law: the mint answers on a doctored band");
+        check_eq_u64(id, 6u, "mint-law: the mint walked past the taken ids (6)");
+        uint64_t word = 0u;
+        check(pymergetic_rxf_intrinsic_index_next(band, frontier, &word) == 0,
+              "mint-law: next reads the moved word");
+        check_eq_u64(word, 7u, "mint-law: the frontier moved past the answer");
     }
 
     /* ---- call: the bind through current to the binary ---- */

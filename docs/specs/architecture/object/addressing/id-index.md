@@ -294,10 +294,11 @@ there it searches, by halving: a table of 1024 pairs costs 10 steps.
 Ids are made in rising order, so a fresh id is larger than every other and its
 pair is added at the end of the last table. Ids are used again only after the
 counter has overflowed, but it must be possible, and then an id lands in the
-middle. Its pair is inserted at its place: the pairs behind it in that table
-move up by one place. When the table is full, its last pair moves to the front
-of the next table, and so on, until a table has room; when even the last table
-is full, a new alloc object is made for the pair that is left over.
+middle; the mint door walks the counter past every id the index still resolves,
+so it answers a free one. Its pair is inserted at its place: the pairs behind it
+in that table move up by one place. When the table is full, its last pair moves
+to the front of the next table, and so on, until a table has room; when even the
+last table is full, a new alloc object is made for the pair that is left over.
 
 When an object is released, its pair is removed and the pairs behind it in the
 table move down by one place. The next table does not fill the gap: a table may

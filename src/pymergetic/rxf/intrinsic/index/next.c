@@ -1,11 +1,34 @@
 /* pymergetic.rxf.intrinsic.index.next — the unit.
  *
  * The header is the ABI (next.h); this unit includes it and the
- * package faces it needs: the shared header walk of core.
+ * package faces it needs: the shared header walk of core and
+ * the id probe of lookup (the mint's own verification).
+ *
+ * ROUND M1 — THE MINT OVERFLOW LAW (id-index.md: "Ids are used
+ * again only after the counter has overflowed, but it must be
+ * possible"): the counter alone is only right while the world
+ * never wrapped. After a wrap the counter's id may be TAKEN by a
+ * living object, so the mint verifies before it answers: it
+ * probes the index and walks the counter past every id the
+ * index knows, then answers the first free one and moves the
+ * word past it — exactly the documented law.
+ *
+ * THE COST: the normal (unwrapped) case answers at once — the
+ * candidate sits above every living id, so one probe rides P1's
+ * halving search (a miss on a sorted table) and the walk ends;
+ * the mint stays near-O(1) amortized. Only after a wrap does
+ * the walk skip living ids, one probe each. The probe is lookup
+ * itself: a pure reader that takes no locks (header.md's
+ * gate-load law — probing under the root lock the caller holds
+ * is safe; the door never takes a second lock), and its linear
+ * fallback keeps the answer correct even on a LIVE table
+ * mid-append, whose pairs the lower writes in insertion order,
+ * out of id order, until the save restores the sorted law.
  */
 #include "pymergetic/rxf/intrinsic/index/next.h"
 
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
+#include "pymergetic/rxf/intrinsic/index/lookup.h"
 #include "pymergetic/rxf/types/object.h"
 #include <stddef.h>
 #include <stdint.h>
@@ -61,6 +84,19 @@ int pymergetic_rxf_intrinsic_index_mint(
     uint64_t mint = pymergetic_rxf_intrinsic_core_word_read(
         pymergetic_rxf_intrinsic_core_ptr_add(band, root_off + place), 8u
     );
+    /* M1 — the overflow law: an id the index already knows is
+     * taken, so the counter walks past it. Only a RESOLVE walks
+     * (an object holds the id); a probe the index refuses — a
+     * miss, a band without tables (a fresh root, count 0), or a
+     * malformed table, which the door answers as before, never
+     * refusing the mint the root already licensed — names a
+     * free id. Unwrapped, the candidate sits above every living
+     * id and the first probe misses at once; only after a wrap
+     * does this loop skip, one probe per living id. */
+    size_t taken_off = 0u;
+    while (pymergetic_rxf_intrinsic_index_lookup(band, band_len, mint, &taken_off) == 0) {
+        ++mint;
+    }
     *out_id = mint;
     /* the frontier moves under the root's gate lock (the caller
      * holds it — a world word is a root edit, groups.md) */

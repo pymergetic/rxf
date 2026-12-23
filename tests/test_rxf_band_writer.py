@@ -20,6 +20,8 @@ from pymergetic.rxf.intrinsic.core import (
     call_unpin,
     find,
     make,
+    word_get,
+    word_set,
 )
 from pymergetic.rxf.intrinsic.index import build, lookup, mint, next
 
@@ -132,6 +134,43 @@ def test_mint_moves_the_frontier() -> None:
     assert next(band) == 5
     assert mint(band) == 5
     assert next(band) == 6  # the frontier moved
+
+
+def test_mint_walks_past_taken_ids_after_a_wrap() -> None:
+    """M1 — the mint overflow law (id-index.md: ids are used again
+    only after the counter has overflowed). A doctored band:
+    world.mint is moved BACK onto the id of a living object — the
+    next mint must answer an id NO living object holds (it skips
+    the taken one), and the mint after answers the next free one.
+    The normal path stays the old law: an unwrapped counter answers
+    itself at once (test_mint_moves_the_frontier above)."""
+    band = bytearray(4096)
+    frontier = 0
+    # the honest shape first: root, rxf (id 1), core (id 2), the
+    # mint above them (3)
+    off_root, frontier = band_write(band, frontier, make_root(3))
+    assert off_root == 0
+    off_rxf, frontier = band_write(band, frontier, make_node(1, 0, 1, 1, b"rxf"))
+    off_core, frontier = band_write(band, frontier, make_node(2, 0, 2, 2, b"core"))
+    assert band_save(band, frontier) is True
+
+    # the doctor: the counter moves back onto the LIVING id 1
+    # (mid-band — the shape of a world that wrapped). The word is
+    # rewritten through the writer's own door.
+    assert word_set(band, 0, 6, CAPS6_WORLD_MINT, 1) is True
+    assert word_get(band, 0, 6, CAPS6_WORLD_MINT) == 1
+
+    # the index is honest, only the word lied: both ids resolve
+    assert lookup(band, 1) == off_rxf
+    assert lookup(band, 2) == off_core
+
+    # the mint probes: id 1 resolves (taken), id 2 resolves
+    # (taken), id 3 is free — it answers 3 and the word moves to 4
+    assert mint(band) == 3
+    assert word_get(band, 0, 6, CAPS6_WORLD_MINT) == 4
+    # the mint after answers the next free one
+    assert mint(band) == 4
+    assert next(band) == 5
 
 
 def test_make_refuses_a_bad_spec() -> None:

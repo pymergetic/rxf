@@ -17,7 +17,10 @@
  * keep their exact semantics both ways: every pair touched is
  * checked (pair + PAIR_BYTES > table.total_len), a corrupt band
  * refuses as before. The ring walk (index.next through the
- * doubling tables) keeps its old shape.
+ * doubling tables) keeps its old shape with ONE growth: a tail
+ * whose next names ITSELF closes the ring (the live writer's
+ * round-19 mark — save.c's ring walk reads it the same way; the
+ * mint's M1 probe walks live bands and must close on it too).
  */
 #include "pymergetic/rxf/intrinsic/index/lookup.h"
 
@@ -140,6 +143,18 @@ int pymergetic_rxf_intrinsic_index_lookup(
         }
         if ((size_t)next == first) {
             return -1; /* the ring closed: the id is not in the band */
+        }
+        if ((size_t)next == table_off) {
+            /* ROUND M1 — THE TAIL'S SELF-LOOP closes the ring the
+             * same way (lower.c's growth trigger: a live writer
+             * closes the ring on the tail itself, the round-19
+             * mark; save.c's ring walk reads it as the close, and
+             * this walk agrees — a reader that reaches a
+             * self-pointing tail has seen every table). The root's
+             * own offset is never a tail's (the root lays at 0), so
+             * the close-on-root test above stays the saved band's
+             * law. */
+            return -1;
         }
         table_off = (size_t)next;
     }

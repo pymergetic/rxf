@@ -13,7 +13,9 @@
 #include "pymergetic/rxf/intrinsic/band/write.h"
 #include "pymergetic/rxf/intrinsic/core/find.h"
 #include "pymergetic/rxf/intrinsic/core/make.h"
+#include "pymergetic/rxf/intrinsic/core/word_set.h"
 #include "pymergetic/rxf/intrinsic/index/lookup.h"
+#include "pymergetic/rxf/intrinsic/index/next.h"
 
 #include <cstdint>
 #include <cstdio>
@@ -97,6 +99,21 @@ int main() {
     /* find resolves the path */
     check(core::find(band_buf, frontier, (const uint8_t *)"rxf", 3, off) == 0, "find: rxf");
     check(off == off_rxf, "find: rxf's offset");
+
+    /* M1 — the mint overflow law: a doctored band answers a free
+     * id. world.mint is moved back onto the LIVING id 1 (rxf) —
+     * the shape of a world that wrapped; the mint probes the
+     * index, walks past the taken id, and answers the free one
+     * above the honest frontier (2). */
+    check(core::word_set(band_buf, 6, bits::caps6_world_mint, 1) == 0,
+          "mint-law: word_set doctors world.mint onto id 1");
+    uint64_t id = 0;
+    check(idx::next(band_buf, frontier, id) == 0, "mint-law: next reads the doctored word");
+    check(id == 1, "mint-law: the word names the taken id");
+    check(idx::mint(band_buf, frontier, id) == 0, "mint-law: the mint answers");
+    check(id == 2, "mint-law: the mint walked past the taken id (2)");
+    check(idx::next(band_buf, frontier, id) == 0, "mint-law: next reads the moved word");
+    check(id == 3, "mint-law: the frontier moved past the answer");
 
     if (failures != 0) {
         std::printf("%d failures\n", failures);

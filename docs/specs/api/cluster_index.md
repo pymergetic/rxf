@@ -161,7 +161,11 @@ int pymergetic_rxf_intrinsic_index_mint(uint8_t *band, size_t band_len, uint64_t
 ```
 
 Mint: take the next id and move the frontier. The caller holds the root's gate lock
-(the world words are a root edit). Returns 0 on success; -1 on a malformed root.
+(the world words are a root edit). The id is verified against the index (M1,
+id-index.md): after a counter wrap the candidate may be taken by a living object, so
+the door probes lookup and walks the counter past every id the index resolves before it
+answers — unwrapped the first probe misses at once (near-O(1) amortized), only a
+wrapped counter skips. Returns 0 on success; -1 on a malformed root.
 
 **Refusals.** Returns 0 on success; -1 on a malformed root.
 
