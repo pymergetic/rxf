@@ -74,6 +74,9 @@ fn the_wrapped_set_is_pinned() {
         "pymergetic_rxf_intrinsic_index_next",
         "pymergetic_rxf_intrinsic_index_build_collect",
         "pymergetic_rxf_intrinsic_index_drop",
+        "pymergetic_rxf_intrinsic_index_mint_pool",
+        "pymergetic_rxf_intrinsic_index_fill",
+        "pymergetic_rxf_intrinsic_index_take",
         "pymergetic_rxf_intrinsic_bootstrap_setup",
         "pymergetic_rxf_intrinsic_bootstrap_setup_arch",
         "pymergetic_rxf_intrinsic_bootstrap_pack",
@@ -137,10 +140,11 @@ fn the_wrapped_set_is_pinned() {
             "the wrapped door {door} is missing from the committed FFI face"
         );
     }
-    // the count: the wrappers this round (K1: 71 + the two DEFLATE doors)
+    // the count: the wrappers this round (K1: 71 + the two DEFLATE
+    // doors; P2A: + the three pool doors)
     assert_eq!(
         wrapped.len(),
-        73,
+        76,
         "the wrapper set grew — update the crate docs and this pin"
     );
 }

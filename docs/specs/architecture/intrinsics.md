@@ -25,7 +25,7 @@ deliberately does not have is the last section.
   <thead><tr><th>cluster</th><th>intrinsics</th></tr></thead>
   <tbody>
     <tr><td><code>intrinsic.core</code></td><td><code>init</code> <code>call</code> <code>measure</code> <code>find</code> <code>word_get</code> <code>word_set</code> <code>len_get</code> <code>bytes_get</code> <code>bytes_set</code> <code>make</code></td></tr>
-    <tr><td><code>intrinsic.index</code></td><td><code>next</code> <code>build</code> <code>lookup</code> <code>drop</code></td></tr>
+    <tr><td><code>intrinsic.index</code></td><td><code>next</code> <code>build</code> <code>lookup</code> <code>drop</code> <code>mint_pool</code> <code>fill</code> <code>take</code></td></tr>
     <tr><td><code>intrinsic.band</code></td><td><code>band_open</code> <code>band_walk</code> <code>band_write</code> <code>band_save</code></td></tr>
     <tr><td><code>intrinsic.alloc</code></td><td><code>make</code> <code>free</code> <code>compact</code> <code>of</code></td></tr>
     <tr><td><code>intrinsic.edition</code></td><td><code>edition_make</code> <code>current_move</code> <code>edition_release</code></td></tr>
@@ -81,9 +81,14 @@ upkeep is jobs of the band:
 | `build` | rebuild an id→offset table after churn |
 | `lookup` | the id of an object to its band offset, the fast door |
 | `drop` | drop a table that no longer pays |
+| `mint_pool` | draw n ids from a CPU register's placeholder series — the cursor walks, `world.mint` stays (P2A) |
+| `fill` | lay a fresh placeholder series behind the temp frontier and rebind the register (P2A) |
+| `take` | the consume path: a real object takes a placeholder's id — the move law (P2A) |
 
 No `index_` prefix: `pymergetic.rxf.intrinsic.index.build`,
-`.lookup`, `.drop`; and `index.next` mints ids.
+`.lookup`, `.drop`; and `index.next` mints ids. The pool doors
+follow the same law (id-index.md — *The placeholder mint*):
+`index.mint_pool` draws, `index.fill` lays, `index.take` consumes.
 
 ## Band reader &amp; writer
 

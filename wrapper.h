@@ -40,6 +40,9 @@
 #include "pymergetic/rxf/intrinsic/index/next.h"
 #include "pymergetic/rxf/intrinsic/index/build.h"
 #include "pymergetic/rxf/intrinsic/index/lookup.h"
+#include "pymergetic/rxf/intrinsic/index/mint_pool.h"
+#include "pymergetic/rxf/intrinsic/index/fill.h"
+#include "pymergetic/rxf/intrinsic/index/take.h"
 
 #include "pymergetic/rxf/intrinsic/bootstrap/__init__.h"
 #include "pymergetic/rxf/intrinsic/bootstrap/pack.h"

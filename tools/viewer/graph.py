@@ -105,6 +105,11 @@ CAPS7_ALIAS_COUNT = 0x20
 CAPS7_USE_COUNT = 0x40
 CAPS7_EDITION_BIND = 0x80
 
+CAPS8_INDEX_RANGE_LOW = 0x01
+CAPS8_INDEX_RANGE_HIGH = 0x02
+CAPS8_TIER_CODE_WORD = 0x04
+CAPS8_PLACEHOLDER_OWNER = 0x08
+
 GATE_ANCHOR = 0x01
 GATE_LOCK = 0x02
 GATE_EXT = 0x80
@@ -161,6 +166,13 @@ WORD_BITS: dict[tuple[int, int], tuple[str, str]] = {
     (7, CAPS7_ALIAS_COUNT): ("code", "alias.count"),
     (7, CAPS7_USE_COUNT): ("code", "use.count"),
     (7, CAPS7_EDITION_BIND): ("code", "edition.bind"),
+    # caps 8 (round P2A — the extension chain's first free bits,
+    # named by dafc8a9 and this round): the index ranges, the tier
+    # mark, and the placeholder's owner word
+    (8, CAPS8_INDEX_RANGE_LOW): ("index", "range.low"),
+    (8, CAPS8_INDEX_RANGE_HIGH): ("index", "range.high"),
+    (8, CAPS8_TIER_CODE_WORD): ("tier", "code.word"),
+    (8, CAPS8_PLACEHOLDER_OWNER): ("placeholder", "owner"),
 }
 
 # the small prefix fields (not words) the page shows as flags
@@ -352,6 +364,8 @@ KIND_RULES: tuple[tuple[str, tuple[int, int]], ...] = (
     ("binary", (7, CAPS7_BINARY_ARCH)),
     ("header", (7, CAPS7_INCLUDE_COUNT)),
     ("source", (7, CAPS7_SOURCE_TEXT)),
+    ("placeholder", (8, CAPS8_PLACEHOLDER_OWNER)),  # the pool mint's series member (P2A)
+    ("register", (4, CAPS4_HOLD_INST_HEAD)),  # the pool mint's CPU register (P2A)
     ("index", (2, CAPS2_INDEX_SIZE)),
     ("module", (3, CAPS3_BAG_HEAD)),
     ("item", (3, CAPS3_ITEM_NEXT)),
@@ -1165,7 +1179,17 @@ class BandFile:
                 if phase == "tree" and any(n["kind"] == "impl" for n in chain):
                     continue  # under an Impl: waits for the face route
                 if cur is None or cur["path"] is None:
-                    obj["path"] = obj["display"]  # no root above: a loose object
+                    # no root above: a loose object. The seed's P2A
+                    # objects (the section tables, the register, the
+                    # placeholders) hang outside the name tree —
+                    # their display collides (eight "index" tables,
+                    # eight "placeholder" members), so the loose
+                    # path carries the id: unique, honest (the id
+                    # is the mint's answer, the display names what
+                    # it is).
+                    obj["path"] = (
+                        f"{obj['display']}@{obj['id']}" if obj["id"] is not None else obj["display"]
+                    )
                     chain = []
                 for node in reversed(chain):
                     if node["kind"] == "impl":

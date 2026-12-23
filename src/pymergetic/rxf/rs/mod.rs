@@ -28,7 +28,8 @@
 //!   run_arch, run_of (the whole-program door — round 15's law:
 //!   alias pairs, no stand-in), step, value_make, value_word +
 //!   value_word_write (the payload word of an id), compose
-//! * index: lookup, mint, next, build_collect, drop
+//! * index: lookup, mint, next, build_collect, drop, mint_pool,
+//!   fill, take (the placeholder mint's pool doors — P2A)
 //! * bootstrap: setup, setup_arch, pack, pack_seated, unpack,
 //!   seat_scan
 //! * compiler: lex, parse, emit, compile, link

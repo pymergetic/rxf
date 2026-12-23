@@ -30,7 +30,7 @@ one memory, min 1 page, the pointer doors' `at[i]` lowers to
 `i32.load8_u`/`i32.store8` on linear memory (a pointer's wasm
 meaning is an i32 offset), and all 16 operator doors — the
 field doors included — emit and execute on wasm32 like they do
-on x86_64 and aarch64. The seed band lands too: 494 objects from the
+on x86_64 and aarch64. The seed band lands too: 511 objects from the
 docs' tree (the round-17 op cluster's module and 16 door Faces
 with their Impls, Sources, Headers and three binaries per arch
 join the 370 of round S2, round S3 anchors stdlib, driver, os
@@ -40,7 +40,12 @@ the boot chain's own section between root and core, the tree/call/
 type laws proven on every band the writer answers; round S4 joins
 the closing border at weight 0 — the band's end object, reserve 0,
 and the reserve words point inward: every border names the room
-its OWN section wants), every
+its OWN section wants; round P2A joins the per-section index
+tables — one alloc object per section border carrying its
+section's ids and the caps-8 range words — and the placeholder
+mint's proof objects: a CPU register and its 8-placeholder series
+in temp, the pool doors `index.mint_pool`/`fill`/`take` drawing
+ids without touching `world.mint`), every
 Source ships the floor's own unit
 text —
 `find` walks `pymergetic.rxf.intrinsic.core.measure` on the real

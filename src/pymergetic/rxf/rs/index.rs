@@ -1,6 +1,8 @@
-//! The id & index doors (lookup, mint, next, build_collect, drop)
-//! — the fast door behind id addressing, the id source, and
-//! the id→offset tables' rebuild and unhook.
+//! The id & index doors (lookup, mint, next, build_collect, drop,
+//! and the placeholder mint's pool doors: mint_pool, fill, take)
+//! — the fast door behind id addressing, the id source, the
+//! id→offset tables' rebuild and unhook, and the per-CPU id
+//! reserve (round P2A — id-index.md, *The placeholder mint*).
 
 use super::{BandResult, Door, refused};
 use crate::rxf::ffi;
@@ -10,6 +12,9 @@ const MINT: Door = "pymergetic.rxf.intrinsic.index.mint";
 const NEXT: Door = "pymergetic.rxf.intrinsic.index.next";
 const BUILD_COLLECT: Door = "pymergetic.rxf.intrinsic.index.build_collect";
 const DROP: Door = "pymergetic.rxf.intrinsic.index.drop";
+const MINT_POOL: Door = "pymergetic.rxf.intrinsic.index.mint_pool";
+const FILL: Door = "pymergetic.rxf.intrinsic.index.fill";
+const TAKE: Door = "pymergetic.rxf.intrinsic.index.take";
 
 /// The offset of an id through the alloc pairs.
 pub fn lookup(band: &[u8], id: u64) -> BandResult<usize> {
@@ -104,4 +109,71 @@ pub fn drop(band: &mut [u8], table_off: usize) -> BandResult<usize> {
         return refused(DROP, 0);
     }
     Ok(len)
+}
+
+/// Draw n ids from a register's placeholder series (round P2A —
+/// the cursor walks, world.mint stays). The caller holds the
+/// register's gate lock. Answers the drawn ids, rising from the
+/// cursor.
+pub fn mint_pool(
+    band: &mut [u8],
+    register_id: u64,
+    n: usize,
+    out_ids: &mut [u64],
+) -> BandResult<()> {
+    if n > out_ids.len() {
+        return refused(MINT_POOL, 0);
+    }
+    let rc = unsafe {
+        ffi::pymergetic_rxf_intrinsic_index_mint_pool(
+            band.as_mut_ptr(),
+            band.len(),
+            register_id,
+            n as u64,
+            out_ids.as_mut_ptr(),
+        )
+    };
+    if rc != 0 {
+        return refused(MINT_POOL, 0);
+    }
+    Ok(())
+}
+
+/// Lay a fresh series of n placeholders behind the frontier and
+/// rebind the register (round P2A). Answers the new frontier.
+pub fn fill(band: &mut [u8], frontier: usize, register_id: u64, n: u64) -> BandResult<usize> {
+    let mut front = frontier;
+    let rc = unsafe {
+        ffi::pymergetic_rxf_intrinsic_index_fill(
+            band.as_mut_ptr(),
+            band.len(),
+            &mut front,
+            register_id,
+            n,
+        )
+    };
+    if rc != 0 {
+        return refused(FILL, 0);
+    }
+    Ok(front)
+}
+
+/// Consume a placeholder: the real object's made bytes land at
+/// dst_off with the placeholder's id, the pair flips, the old
+/// bytes become trash (round P2A — the move law).
+pub fn take(band: &mut [u8], placeholder_id: u64, dst_off: usize, obj: &[u8]) -> BandResult<()> {
+    let rc = unsafe {
+        ffi::pymergetic_rxf_intrinsic_index_take(
+            band.as_mut_ptr(),
+            band.len(),
+            placeholder_id,
+            dst_off,
+            obj.as_ptr(),
+            obj.len(),
+        )
+    };
+    if rc != 0 {
+        return refused(TAKE, 0);
+    }
+    Ok(())
 }

@@ -73,10 +73,12 @@ round a length up to a multiple of 8 — the words stay aligned
 static inline int pymergetic_rxf_intrinsic_core_is_word_bit(unsigned caps_k, uint8_t bit)
 ```
 
-Is a caps bit a word bit? Every set bit of caps 2..7 switches a word on — except
+Is a caps bit a word bit? Every set bit of caps 2..8 switches a word on — except
 `alloc.identity.name_len` (caps 2 bit 3), a prefix field with name bytes at the end
-(docs/specs/architecture/object/caps/bit-map.md: "prefix, end", not "words"). Caps 8
-and up name no word yet; a later floor that names them grows this.
+(docs/specs/architecture/object/caps/bit-map.md: "prefix, end", not "words"). Caps 8's
+named bits (index.range.low/high, tier.code.word, placeholder.owner — round P2A) are
+words like every other named bit; a set bit of caps 9 and up is refused by the named
+mask before this question is asked, and a later floor that names them grows this.
 
 ## `pymergetic_rxf_intrinsic_core_header_len`
 

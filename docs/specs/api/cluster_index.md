@@ -96,6 +96,53 @@ static inline int drop(uint8_t *band, size_t band_len, size_t table_off, size_t 
 
 **Python** — the binding of this package carries no name of this leaf.
 
+## `pymergetic.rxf.intrinsic.index.fill`
+
+pymergetic.rxf.intrinsic.index.fill — lay a fresh placeholder series behind the temp
+frontier, under the register's words. THE FILL
+(docs/specs/architecture/object/addressing/id-index.md — *The placeholder mint*): when
+the register's cursor is exhausted (or the register is fresh), fill(register_id, n)
+lays a series of n placeholder objects at the temp frontier — a BATCH WRITE under the
+register's lock, then ONE root edit (the world.mint move rides the M1 wrap-safe mint —
+drawn ids stay drawn, an id the index knows is walked past). Each placeholder is a real
+object: identity.me (its id), ring.inst .prev/next (self-closed, the batch's own
+order), and the NEW placeholder.owner word (caps 8 bit 3) naming the register — the
+ownership. The register's words rebind to the new series: hold.inst.head (the first
+placeholder's id), hold.inst.count (n), ring.inst.next (the cursor, reset to the head).
+The whole fill is one root edit: the ids are taken from world.mint (the mint's own
+law), the objects are laid at the frontier, the register rebinds — the caller holds the
+root's gate lock and the register's, in ascending id order (header.md's lock protocol).
+Naming (docs/specs/architecture/module-layout.md): the file is the path — every name
+below carries the prefix of this folder.
+
+The law: {doc}`../architecture/module-layout`,
+{doc}`../architecture/object/addressing/id-index`.
+
+### `pymergetic_rxf_intrinsic_index_fill`
+
+```c
+int pymergetic_rxf_intrinsic_index_fill(uint8_t *band, size_t band_len, size_t *io_frontier, uint64_t register_id, uint64_t n)
+```
+
+Fill the register's series with n fresh placeholders: mint the ids (world.mint,
+wrap-safe), lay the objects at the frontier (the batch write), rebind the register's
+words (hold.inst.head the first id, hold.inst.count n, ring.inst.next the cursor at the
+head). The pairs: each new placeholder's pair lands in the root's table like every made
+object's (the same law edition.make and run.make follow). Returns 0 on success; -1 when
+the register does not resolve or carry the register's words, the mint refuses, the band
+lacks room, or the root's table is full.
+
+**Refusals.** Returns 0 on success; -1 when the register does not resolve or carry the
+register's words, the mint refuses, the band lacks room, or the root's table is full.
+
+**C++** — `pymergetic::rxf::intrinsic::index::fill`:
+
+```cpp
+static inline int fill(uint8_t *band, size_t band_len, size_t &frontier, uint64_t register_id, uint64_t n)
+```
+
+**Python** — `from pymergetic.rxf.intrinsic.index import fill`.
+
 ## `pymergetic.rxf.intrinsic.index.lookup`
 
 pymergetic.rxf.intrinsic.index.lookup — the id of an object to its band offset, the
@@ -129,6 +176,55 @@ static inline int lookup(const uint8_t *band, size_t band_len, uint64_t id, size
 ```
 
 **Python** — `from pymergetic.rxf.intrinsic.index import lookup`.
+
+## `pymergetic.rxf.intrinsic.index.mint_pool`
+
+pymergetic.rxf.intrinsic.index.mint_pool — draw ids from a CPU register's placeholder
+series, without touching world.mint. THE PLACEHOLDER MINT
+(docs/specs/architecture/object/addressing/id-index.md — *The placeholder mint*): a CPU
+that will mint many objects draws them from a POOL — a register object (temp, weight
+80: light, short-lived, built for this) that names a series of placeholder ids. The
+draw is the register's own cursor walking (two word reads and one word write): no root
+lock, no world walk — the world.mint frontier moves only when the series is FILLED
+(pool_fill mints the series through the M1 wrap-safe mint, one root edit under the
+root's gate). The register's lawful shape (id-index.md): plain words on a temp-section
+object — identity.me (its own id), hold.inst.head (the series head: the id of the first
+placeholder), hold.inst .count (the series length), ring.inst.next (the cursor: the
+next id the pool hands out — the holder's member-word pointing at the next member). The
+placeholders carry placeholder.owner (caps 8 bit 3) naming the register back — the
+ownership is bilateral, like the team law. Naming
+(docs/specs/architecture/module-layout.md): the file is the path — every name below
+carries the prefix of this folder.
+
+The law: {doc}`../architecture/module-layout`,
+{doc}`../architecture/object/addressing/id-index`.
+
+### `pymergetic_rxf_intrinsic_index_mint_pool`
+
+```c
+int pymergetic_rxf_intrinsic_index_mint_pool(uint8_t *band, size_t band_len, uint64_t register_id, uint64_t n, uint64_t *out_ids)
+```
+
+Draw n ids from the register's placeholder series: the answers are out_ids[0..n-1],
+rising from the register's cursor; the cursor walks (ring.inst.next moves past the
+drawn ids). The door never touches world.mint — the series was filled ahead
+(pool_fill); the draw is the register's own edit. The caller holds the register's gate
+lock (the cursor is a register edit — header.md's lock protocol). Returns 0 on success;
+-1 when the register does not resolve, does not carry the register's words, its cursor
+sits outside the series, or the series holds fewer than n undrawn ids (the caller fills
+first).
+
+**Refusals.** Returns 0 on success; -1 when the register does not resolve, does not
+carry the register's words, its cursor sits outside the series, or the series holds
+fewer than n undrawn ids (the caller fills first).
+
+**C++** — `pymergetic::rxf::intrinsic::index::mint_pool`:
+
+```cpp
+static inline int mint_pool(uint8_t *band, size_t band_len, uint64_t register_id, uint64_t n, uint64_t *out_ids)
+```
+
+**Python** — `from pymergetic.rxf.intrinsic.index import mint_pool`.
 
 ## `pymergetic.rxf.intrinsic.index.next`
 
@@ -182,4 +278,49 @@ static inline int mint(uint8_t *band, size_t band_len, uint64_t &out_id)
 ```
 
 **Python** — `from pymergetic.rxf.intrinsic.index import mint, next`.
+
+## `pymergetic.rxf.intrinsic.index.take`
+
+pymergetic.rxf.intrinsic.index.take — the consume path: a real object takes a
+placeholder's id (the relocation). THE MOVE LAW
+(docs/specs/architecture/object/header.md — The lock protocol): when a real object
+takes a placeholder's id, the move writes the real object's bytes at the destination
+WITH the placeholder's id (no placeholder.owner word — it is real now), then flips the
+index pair to the new offset; the placeholder's old bytes become trash (alloc.free's
+mark-then-compact law — the bytes are the allocation's business). Locks in ascending id
+order: placeholder + destination. The caller hands the real object's made bytes
+(core.make wrote them); this door performs the swap: the bytes land at the destination
+offset (the caller's placement — alloc.make's answer, or the frontier), the id the pair
+names stays the placeholder's, the pair flips. The placeholder's owner word rides the
+trash mark: the door zeroes the old bytes' gate anchor (a walk past freed bytes steps
+over trash, never reads a half-object). Naming
+(docs/specs/architecture/module-layout.md): the file is the path — every name below
+carries the prefix of this folder.
+
+The law: {doc}`../architecture/module-layout`, {doc}`../architecture/object/header`.
+
+### `pymergetic_rxf_intrinsic_index_take`
+
+```c
+int pymergetic_rxf_intrinsic_index_take(uint8_t *band, size_t band_len, uint64_t placeholder_id, size_t dst_off, const uint8_t *obj, size_t obj_len)
+```
+
+Consume the placeholder: the real object (obj, obj_len bytes — already made, carrying
+NO placeholder.owner word) takes the placeholder's id and lands at dst_off. The move
+law: the bytes land first, the pair flips last; the placeholder's old bytes become
+trash (the gate anchor zeroes — the walk steps over them). The caller holds the locks
+in ascending id order (placeholder + destination). Returns 0 on success; -1 when the id
+does not resolve, the object at it is not a placeholder, or the destination lies
+outside the band.
+
+**Refusals.** Returns 0 on success; -1 when the id does not resolve, the object at it
+is not a placeholder, or the destination lies outside the band.
+
+**C++** — `pymergetic::rxf::intrinsic::index::take`:
+
+```cpp
+static inline int take(uint8_t *band, size_t band_len, uint64_t placeholder_id, size_t dst_off, const uint8_t *obj, size_t obj_len)
+```
+
+**Python** — `from pymergetic.rxf.intrinsic.index import take`.
 

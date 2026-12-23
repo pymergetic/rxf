@@ -1,10 +1,11 @@
 """Build the seed band from the docs' tree.
 
 The seed is the first RXF image (docs/specs/architecture/seed.md):
-494 objects — 110 named (the op cluster's module and 16 door
-Faces join them, and the round-S2 borders module), 88 Impls (the
-scalar ones carry layout.width; the 16 op door Impls join), 112
-Sources and Headers (the op doors' units join), 168 Binaries
+511 objects — the tree's 494 (110 named — the op cluster's module
+and 16 door Faces join them, and the round-S2 borders module), 88
+Impls (the scalar ones carry layout.width; the 16 op door Impls
+join), 112 Sources and Headers (the op doors' units join), 168
+Binaries
 (the op doors' three per arch join), 9 section borders
 (bootstrap, core, stdlib, driver, os, original, state, temp and
 the round-S4 closing border at weight 0 — the band's last object,
@@ -15,7 +16,23 @@ empty, the borders reserve the room), and the round-C1 actors
 (the authorship
 axis: the actors/authors/teams modules, the team core module,
 rouven's author Face and its Impl — credit.md; round C2 spells
-the tree the plural law: authors and teams, the same ids) — every
+the tree the plural law: authors and teams, the same ids). Round
+P2A joins the PER-SECTION INDEX TABLES (id-index.md — *The
+per-section tables*): one alloc object per section border
+(root, bootstrap, core, stdlib, driver, os, original, state —
+temp's objects are transient and the closing border owns
+nothing, so they carry no table), each holding its section's
+ids SORTED and the caps-8 range words
+(alloc.index.range.low/high — dafc8a9's reserved names, now
+carried by real objects) naming the id span it serves; the
+whole-band root table stays (compatibility and id-range
+queries), and the lookup walk's range jump skips a table whose
+range does not hold the id. Round P2A joins the PLACEHOLDER
+MINT'S PROOF OBJECTS (id-index.md — *The placeholder mint*):
+one CPU register (temp, weight 80: a proof register — the async
+runners create theirs at run start) and its placeholder series
+(8 members, each carrying the caps-8 placeholder.owner word
+naming the register) — every
 intrinsic carries its unit, its
 header and one binary per architecture. The tree sits in
 ``seed.md`` as HTML; the writer parses it, lays every object in

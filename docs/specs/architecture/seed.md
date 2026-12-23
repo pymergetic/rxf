@@ -44,7 +44,18 @@ rouven's Face, its Impl). Round W1 joins the **bootstrap border** (the
 weight boundary): one more border, weight 240, the mint's next
 fresh id (492) — 493 objects. Round S4 joins the **closing border**:
 one more border, weight 0, reserve 0, the mint's next fresh id
-(493) — 494 objects. The works' credit lists ride the
+(493) — 494 objects. Round P2A joins the **per-section index
+tables** (id-index.md — *The per-section tables*): eight alloc
+objects, ids 494–501, one per section border that owns content
+(root, bootstrap, core, stdlib, driver, os, original, state — temp
+and the closing border carry none), each laid INSIDE its section
+as the section's own lookup room, carrying its section's ids
+sorted and the caps-8 range words; and the **placeholder mint's
+proof objects** (id-index.md — *The placeholder mint*): the CPU
+register (id 502) and its 8-placeholder series (ids 503–510), temp
+objects — the register holds the series words, each placeholder
+carries the owner word naming the register. The mint census: 511
+objects. The works' credit lists ride the
 `access.control.list` seat — the credits land with the works that
 carry them: the demo band of `tools/apidoc/credit_band.py` proves
 the law on the seed's own fresh objects today (the pair list, the
@@ -946,6 +957,21 @@ binaries of the seed; they are big and write-once. New Impls a later
 upgrade writes land in state, beside the editions they replace. Runs
 are made in temp and released with their call — the lightest section
 behind every other, gone on the next restart.
+
+**The per-section tables and the placeholder mint (round P2A).**
+Beside the tree's objects the band holds two more families. One
+index table per section border that owns content (root, bootstrap,
+core, stdlib, driver, os, original, state) lays INSIDE its section,
+the section's own lookup room behind its content, carrying the
+section's ids sorted and the caps-8 range words (temp and the
+closing border carry none — id-index.md, *The per-section tables*,
+names the decision). And the placeholder mint's proof objects ride
+temp: one CPU register (id 502) and its 8-placeholder series
+(ids 503–510), the register naming the series with the holder's
+words, every placeholder carrying the owner word back
+(id-index.md, *The placeholder mint*). The mint census: 511
+objects — the tree's 494 plus 8 tables plus the register and
+its 8 placeholders.
 
 **The bootstrap section (round W1).** Between root and core stands one
 more border — bootstrap (240) — the weight boundary. The section holds

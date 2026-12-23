@@ -430,10 +430,30 @@ tree, not from a world word.
   <div class="caps-lane__row">
     <div class="caps-lane__label caps-lane__label--c6">caps 8</div>
     <div class="caps-lane__bits">
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
-      <div class="caps-lane__bit caps-lane__bit--free">free</div>
+      <div class="caps-lane__group caps-lane__group--index caps-lane__group--span2">
+        <div class="caps-lane__group-name">index</div>
+        <div class="caps-lane__group-ends">
+        <div class="caps-lane__fam caps-lane__fam--index caps-lane__fam--span2">
+          <div class="caps-lane__fam-name">range</div>
+          <div class="caps-lane__fam-fields">
+            <div class="caps-lane__field">low</div>
+            <div class="caps-lane__field">high</div>
+          </div>
+        </div>
+        </div>
+      </div>
+      <div class="caps-lane__fam caps-lane__fam--tier caps-lane__fam--span1">
+        <div class="caps-lane__fam-name">tier</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">code.word</div>
+        </div>
+      </div>
+      <div class="caps-lane__fam caps-lane__fam--placeholder caps-lane__fam--span1">
+        <div class="caps-lane__fam-name">placeholder</div>
+        <div class="caps-lane__fam-fields">
+          <div class="caps-lane__field">owner</div>
+        </div>
+      </div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
       <div class="caps-lane__bit caps-lane__bit--free">free</div>
@@ -482,7 +502,10 @@ bit 7   magic.value     word: the stamp (root)
 
 The root carries all of caps 6. Other borders carry `border` (and need
 the extension). Caps 7 is the code byte: the group `code` with its four
-families ({doc}`code`). Caps 8–10 stay free for now.
+families ({doc}`code`). Caps 8 carries the index ranges
+(`alloc.index.range.low/high`), the tier mark (`tier.code.word`)
+and the placeholder ownership (`alloc.placeholder.owner`) — round
+P2A, beside the code byte. Caps 9–10 stay free for now.
 
 ### The world words are the band's own metadata
 

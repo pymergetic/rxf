@@ -65,7 +65,8 @@ Every bit of caps 1 to 5 and what it adds. A word is 8 bytes; *prefix*,
 | 8 | 0 | <span class="caps-tag fam--index">alloc.index.range.low</span> | a word — the smallest id this index table serves; the walk jumps straight to the table whose range holds the id | words |
 | 8 | 1 | <span class="caps-tag fam--index">alloc.index.range.high</span> | a word — the largest id this index table serves | words |
 | 8 | 2 | <span class="caps-tag fam--tier">tier.code.word</span> | a word — the tier mark: 0 stream, 1 native, 2 auto | words |
-| 8 | 3–7 | free | | |
+| 8 | 3 | <span class="caps-tag fam--placeholder">alloc.placeholder.owner</span> | a word — the id of the CPU register that owns this placeholder (the pool mint's series; id-index — *The placeholder mint*) | words |
+| 8 | 4–7 | free | | |
 | 9 | 0–7 | free | | |
 | 10 | 0–7 | free | | |
 

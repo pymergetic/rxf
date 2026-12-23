@@ -343,6 +343,85 @@ compaction learns to carry them. The owner's long-term law puts one table
 behind each border — the section's own lookup room — a follow-up round
 wires; the id→offset ring stays one ring today.
 
+## The per-section tables (round P2A)
+
+The owner's long-term law, wired: **one index table object per section
+border** — root, bootstrap, core, stdlib, driver, os, original, state.
+Each table:
+
+- carries its section's ids, **sorted**, as ordinary id→offset pairs in
+  the payload (the same pair law the root's whole-band table follows);
+- carries the **range words** `alloc.index.range.low` / `high` (caps 8
+  bits 0–1) naming the id span it serves — the smallest and the largest
+  id of its section's objects, the table's own id included (a table is
+  an object of its section like every other);
+- lays **inside its own section**, the last object before the next
+  border — the section's own lookup room behind its content.
+
+**Temp and the closing border carry no table.** Temp's objects are
+transient — a restart forgets them, so a table over them would name
+pairs the next boot cannot trust; the closing border owns nothing
+(behind it is nothing). The decision is the format's own law, not a
+stub: the two sections' lookups ride the root's whole-band table.
+
+**The reader's range jump.** `lookup` walks the ring as before — the
+root's whole-band table first (it answers every id: the compatibility
+law, and id-range queries stay whole-band questions). A table that
+carries the range words may be **skipped** when the probe's id sits
+outside its span: the sortedness law lets the bounds be trusted (a
+pair the range excludes is not there). A table without the range
+words keeps the old semantics exactly — every pair scanned. The
+seed's tables are NOT ring members (their `index.prev/next` stay 0):
+the range jump is how a reader finds them, the ring is how it
+compatibly answers everything.
+
+## The placeholder mint (round P2A)
+
+A CPU that will mint many objects does not walk the world per id. It
+draws them from a **pool**: a register object (temp, weight 80 —
+light, short-lived, built for this) that names a **placeholder
+series**. The whole reserve lives ON THE BAND, never in RAM lists —
+the census is the band's own truth.
+
+**The register's shape** — plain words on a temp-section object:
+
+| word | says |
+|---|---|
+| `hold.inst.head` | the id of the series' first placeholder |
+| `hold.inst.count` | how many placeholders the series holds |
+| `ring.inst.next` | the cursor: the next id the pool hands out |
+
+**The placeholder's shape** — a real object (a reserved id without an
+object would break the no-gap law: the walk is gate-to-gate):
+`alloc.identity.me`, `ring.inst.prev/next` self-closed, and the
+**owner word** `alloc.placeholder.owner` (caps 8 bit 3) naming the
+register — the ownership is bilateral, like the team law: the
+register's words name the series, every placeholder names the
+register back.
+
+**The doors** (`index.mint_pool`, `index.fill`, `index.take`):
+
+- **fill** lays a fresh series behind the temp frontier — a batch
+  write of real placeholder objects, then one root edit per id (the
+  `world.mint` move rides the wrap-safe mint: an id the index knows
+  is walked past) — and rebinds the register's three words.
+- **mint_pool** draws n ids: the cursor walks, `world.mint` stays —
+  the draw is the register's own edit, no root lock. Drawn ids stay
+  drawn: a draw past the series' tail refuses (the caller fills
+  first), an unused tail stays for the same register's next fill or
+  is compacted away by the alloc rounds — a series never leaks.
+- **take** is the consume path: a real object takes a placeholder's
+  id. The move follows the lock protocol exactly — new bytes first
+  (the real object lands at its destination WITH the placeholder's
+  id, no owner word: it is real now), the index pair flips last, and
+  the placeholder's old bytes become the hole shape (`body.trash`,
+  the anchor kept) — the walk stays gate-to-gate over the freed
+  room. Locks in ascending id order: placeholder + destination.
+
+The seed carries the proof: one register (a proof register — the
+async runners create theirs at run start) and its 8-placeholder
+series in temp.
+
 ## A border: weight and reserve
 
 Only borders carry weight. The band is sorted by the weight of its borders,

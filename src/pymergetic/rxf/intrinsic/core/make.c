@@ -11,10 +11,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* the spec as a caps map: which caps bytes exist, which bits */
+/* the spec as a caps map: which caps bytes exist, which bits.
+ * The map holds caps 1..8: caps 8 rides the extension byte's
+ * bit 4 (EXT_BASE << 2 — header.md's chain: the first extension
+ * byte names caps 6..10 on bits 2..6). */
 static int spec_caps(const pymergetic_rxf_intrinsic_core_make_t *spec, uint8_t *caps,
                      uint8_t *ncaps_out) {
-    for (unsigned i = 0; i < 7u; ++i) {
+    for (unsigned i = 0; i < 8u; ++i) {
         caps[i] = 0u;
     }
     /* caps 1 */
@@ -30,7 +33,7 @@ static int spec_caps(const pymergetic_rxf_intrinsic_core_make_t *spec, uint8_t *
     /* the word bytes */
     for (size_t i = 0; i < spec->nwords; ++i) {
         unsigned k = spec->words[i].caps_k;
-        if (k < 2u || k > 7u || !pymergetic_rxf_intrinsic_core_is_word_bit(k, spec->words[i].bit)) {
+        if (!pymergetic_rxf_intrinsic_core_is_word_bit(k, spec->words[i].bit)) {
             return -1; /* not a word bit */
         }
         caps[k - 1u] |= spec->words[i].bit;
@@ -48,7 +51,7 @@ static int spec_caps(const pymergetic_rxf_intrinsic_core_make_t *spec, uint8_t *
 
     /* which caps bytes exist */
     *ncaps_out = 0u;
-    for (unsigned k = 1; k <= 7u; ++k) {
+    for (unsigned k = 1; k <= 8u; ++k) {
         if (caps[k - 1u] != 0u) {
             ++*ncaps_out;
         }
@@ -74,13 +77,13 @@ static size_t spec_prefix_len(const pymergetic_rxf_intrinsic_core_make_t *spec, 
 int pymergetic_rxf_intrinsic_core_make_measure(
     const pymergetic_rxf_intrinsic_core_make_t *spec, size_t *out_len
 ) {
-    uint8_t caps[7];
+    uint8_t caps[8];
     uint8_t ncaps = 0u;
     if (spec_caps(spec, caps, &ncaps) != 0) {
         return -1;
     }
-    /* header: gate + ext (when caps 6 or 7 exist) + the caps bytes */
-    int needs_ext = (caps[5] != 0u) || (caps[6] != 0u);
+    /* header: gate + ext (when caps 6, 7 or 8 exist) + the caps bytes */
+    int needs_ext = (caps[5] != 0u) || (caps[6] != 0u) || (caps[7] != 0u);
     size_t header_len = 1u + (size_t)ncaps + (needs_ext ? 1u : 0u);
     size_t p = spec_prefix_len(spec, header_len);
     /* words + the pad to 8 when words follow */
@@ -106,12 +109,12 @@ int pymergetic_rxf_intrinsic_core_make_write(
         return -1;
     }
 
-    uint8_t caps[7];
+    uint8_t caps[8];
     uint8_t ncaps = 0u;
     if (spec_caps(spec, caps, &ncaps) != 0) {
         return -1;
     }
-    int needs_ext = (caps[5] != 0u) || (caps[6] != 0u);
+    int needs_ext = (caps[5] != 0u) || (caps[6] != 0u) || (caps[7] != 0u);
 
     /* zero the room: the pad bytes and the trash are 0 */
     for (size_t i = 0; i < want; ++i) {
@@ -132,17 +135,19 @@ int pymergetic_rxf_intrinsic_core_make_write(
     pymergetic_rxf_intrinsic_core_byte_set(dst + at, gate);
     ++at;
 
-    /* the extension byte: bit 2 names caps 6, bit 3 caps 7 */
+    /* the extension byte: bit 2 names caps 6, bit 3 caps 7, bit 4
+     * caps 8 (header.md's chain: bits 2–6 name caps 6..10) */
     if (needs_ext) {
         uint8_t ext = 0u;
         if (caps[5] != 0u) ext |= PYMERGETIC_RXF_TYPES_OBJECT_EXT_BASE;
         if (caps[6] != 0u) ext |= (uint8_t)(PYMERGETIC_RXF_TYPES_OBJECT_EXT_BASE << 1);
+        if (caps[7] != 0u) ext |= (uint8_t)(PYMERGETIC_RXF_TYPES_OBJECT_EXT_BASE << 2);
         pymergetic_rxf_intrinsic_core_byte_set(dst + at, ext);
         ++at;
     }
 
     /* the caps bytes in number order */
-    for (unsigned k = 1; k <= 7u; ++k) {
+    for (unsigned k = 1; k <= 8u; ++k) {
         if (caps[k - 1u] != 0u) {
             pymergetic_rxf_intrinsic_core_byte_set(dst + at, caps[k - 1u]);
             ++at;
@@ -191,8 +196,9 @@ int pymergetic_rxf_intrinsic_core_make_write(
 
     /* the words in bit order: caps byte 2 first, lowest bit first.
      * The spec's words list is in bit order already — write them
-     * in the order the reader derives them: sort by (caps_k, bit). */
-    for (unsigned k = 2; k <= 7u; ++k) {
+     * in the order the reader derives them: sort by (caps_k, bit).
+     * Caps 8's words ride last (the extension chain's order). */
+    for (unsigned k = 2; k <= 8u; ++k) {
         for (unsigned b = 0; b < 8u; ++b) {
             for (size_t i = 0; i < spec->nwords; ++i) {
                 if (spec->words[i].caps_k == k && spec->words[i].bit == (uint8_t)(1u << b)) {

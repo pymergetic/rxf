@@ -39,7 +39,7 @@ below were measured on this tree, the before column a rebuild of
 the pre-P1 code, same machine, same Release build; the
 CORRECTNESS sweeps beside them are the hard pins):
 
-  index.lookup over the seed band (494 ids, a SAVED table — the
+  index.lookup over the seed band (511 ids, a SAVED table — the
   format's sorted law holds):
     hits, before (linear):   ~1.15 us per call
     hits, after  (halving):  ~0.50 us per call   (2.3x)
@@ -218,7 +218,7 @@ def linear_lookup(band: bytearray, oid: int) -> int | None:
 
 
 def test_the_binary_search_answers_the_linear_walk() -> None:
-    """THE CORRECTNESS SWEEP: over the SEED band (494 objects, the
+    """THE CORRECTNESS SWEEP: over the SEED band (511 objects, the
     root's 2048-pair table + the ring's growth tables after the
     selfhost room's saves), every id the band names answers the
     SAME offset through the halving door and the linear reference
@@ -232,7 +232,7 @@ def test_the_binary_search_answers_the_linear_walk() -> None:
 
     # the ids the band names (from the walk, the honest source)
     walked = [int(step["id"]) for step in band_walk(band, len(band))]
-    assert len(walked) == 494
+    assert len(walked) == 511
 
     # HITS: every id, binary search vs the linear reference
     for oid in walked:
@@ -390,7 +390,7 @@ def test_the_alias_cache_keeps_the_re_point_law() -> None:
 
 def test_the_lookup_sweep_is_cheap() -> None:
     """A soft bound, not a pin: the halving sweep over the seed
-    band's 494 ids stays far under the linear era's per-call cost
+    band's 511 ids stays far under the linear era's per-call cost
     (the record: ~0.50 us/call after, ~1.15 us/call before). The
     assertion keeps a generous ceiling so the test stays honest on
     slow machines while still catching a regressed door that walks

@@ -1,7 +1,7 @@
 """The seed band: the docs' tree as a real band.
 
 The seed is the first RXF image (docs/specs/architecture/seed.md):
-494 objects in walk order — the name tree (root, modules, Faces),
+511 objects in walk order — the name tree (root, modules, Faces),
 the Impls (the scalar ones carry layout.width), the Sources and
 Headers (the floor's OWN texts — 40 units and 40 headers ship as
 payloads), the Binaries (the placeholder signatures this round;
@@ -18,20 +18,22 @@ driver, os between core and original — EMPTY sections, reserved
 room, no re-bordering later; round W1 joins the bootstrap border
 between root and core — the weight boundary: the boot chain's
 minimal closure rides the 240 section, the tree/call/type laws
-proven on every band the writer answers), and the round-C1
-actors (the
-authorship axis — credit.md: the actors/authors/teams modules,
-the team core module whose bag holds rouven's Face, the author
-Face and its first-edition Impl — round C2 spells the tree the
-plural law: authors and teams, the same ids).
+proven on every band the writer answers), the round-C1 actors
+(the authorship axis — credit.md: the actors/authors/teams
+modules, the team core module, the author Face and its
+first-edition Impl), the round-P2A PER-SECTION INDEX TABLES
+(id-index.md — one alloc object per section border carrying its
+section's ids and the caps-8 range words), and the round-P2A
+PLACEHOLDER MINT'S PROOF OBJECTS (id-index.md — one CPU register
+and its 8-placeholder series in temp).
 
-    10|The builder lays every object with the tree words (bag/item/link
+The builder lays every object with the tree words (bag/item/link
 rings from the parent links), the version words (head/current
 from the info fields), the code words on the Impls (source.text,
 binary pairs after the last word), the layout words on the scalar
 Impls (layout.width, caps 5), the border words (weight, caps 6 —
 the extension byte), and proves the answer with the
-floor's own reader: open finds the stamp, walk counts 494, find
+floor's own reader: open finds the stamp, walk counts 511, find
 resolves pymergetic.rxf.intrinsic.core.measure to its id, lookup
 answers every id, the source of measure reads back as its own
 unit's bytes.
@@ -75,7 +77,11 @@ C4_FACE_CURRENT = 0x04
 C4_IMPL_PREV = 0x08
 C4_IMPL_NEXT = 0x10
 C4_IMPL_BIND = 0x20
+C4_HOLD_INST_HEAD = 0x40
+C4_HOLD_INST_COUNT = 0x80
 C5_LAYOUT_WIDTH = 0x04  # types/object.h CAPS5_LAYOUT_WIDTH (language.md — the layout caps family)
+C5_RING_INST_PREV = 0x01
+C5_RING_INST_NEXT = 0x02
 C6_BORDER_WEIGHT = 0x01
 C6_BORDER_RESERVE = 0x02
 C6_WORLD_END = 0x40
@@ -89,6 +95,9 @@ C7_BINARY_ARCH = 0x08
 C7_BINARY_ENTRY = 0x10
 C7_USE_COUNT = 0x40
 C7_EDITION_BIND = 0x80
+C8_INDEX_RANGE_LOW = 0x01  # caps 8 bit 0 (dafc8a9's reserved name, carried by the section tables)
+C8_INDEX_RANGE_HIGH = 0x02  # caps 8 bit 1
+C8_PLACEHOLDER_OWNER = 0x08  # caps 8 bit 3 — the placeholder names its register (P2A)
 
 ARCH_X86_64 = 40
 ARCH_AARCH64 = 41
@@ -124,7 +133,7 @@ def make_obj(
     has_name = name is not None
     if has_name:
         caps[2] = caps.get(2, 0) | 0x08  # name_len
-    need_ext = bool(caps.get(6) or caps.get(7))
+    need_ext = bool(caps.get(6) or caps.get(7) or caps.get(8))
     gate = 0x01
     for k in (1, 2, 3, 4, 5):
         if caps.get(k):
@@ -136,8 +145,9 @@ def make_obj(
     if need_ext:
         ext = 0x04 if caps.get(6) else 0
         ext |= 0x08 if caps.get(7) else 0
+        ext |= 0x10 if caps.get(8) else 0  # ext bit 4 names caps 8 (header.md)
         out.append(ext)
-    for k in range(1, 8):
+    for k in range(1, 9):
         if caps.get(k):
             out.append(caps[k])
     # the small fields: name_len at the end of the prefix
@@ -345,6 +355,124 @@ def build_seed(
     lay_order.append(temp_border)  # the temp border opens the temp section
     lay_order.append(closing_border)  # round S4: the closing border, the walk's LAST object
 
+    # ---- ROUND P2A — the mint census BEFORE the lay (id-index.md —
+    # *The placeholder mint*, *The per-section tables*). The tree's
+    # 494 objects hold ids 0..493; the new objects mint past them:
+    # 494..501 the eight section tables (one per section border that
+    # owns content: root, bootstrap, core, stdlib, driver, os,
+    # original, state — temp's objects are transient and the closing
+    # border owns nothing, so neither carries a table), then 502 the
+    # CPU register and 503..510 its placeholder series (8 members).
+    # The TABLES' ids mint FIRST (the section census needs them in
+    # the counts); the byte order below places each table INSIDE its
+    # own section (the owner's long-term law — id-index.md K1: "one
+    # table behind each border — the section's own lookup room"),
+    # the register and its series in temp, all before the closing
+    # border (S4's law: the closing border stays the walk's LAST
+    # object).
+    register_id = 502
+    series_ids = list(range(503, 511))
+    table_ids = {
+        name: 494 + i
+        for i, name in enumerate(
+            ("root", "bootstrap", "core", "stdlib", "driver", "os", "original", "state")
+        )
+    }
+
+    # the section census over the TREE's lay order (the border walk —
+    # the same arithmetic the viewer's section wiring spells); every
+    # table's own id joins its section's census too (a table is an
+    # object of its section like every other)
+    from tools.viewer.graph import section_of_weight
+
+    section_members: dict[str, list[int]] = {}
+    walk_section = "root"
+    for e in lay_order:
+        if e["kind"] == "border":
+            walk_section = section_of_weight(parse_info(e["info"])["band.border.weight"])
+        section_members.setdefault(walk_section, []).append(e["id"])
+    for name, tid in table_ids.items():
+        section_members.setdefault(name, []).append(tid)
+    section_members.setdefault("temp", []).append(register_id)
+    section_members["temp"].extend(series_ids)
+
+    # the synthesized entries: each carries the words the lay switch
+    # below reads (kind "table", "register", "placeholder" — the
+    # builder's own kinds; the tree's parse never sees them)
+    def table_entry(name: str, tid: int) -> dict:
+        ids_here = sorted(section_members[name])
+        return {
+            "kind": "table",
+            "name": name,
+            "id": tid,
+            "info": "",
+            "parent": None,
+            "ids": ids_here,
+        }
+
+    table_entries = {
+        "root": table_entry("root", table_ids["root"]),
+        "bootstrap": table_entry("bootstrap", table_ids["bootstrap"]),
+        "core": table_entry("core", table_ids["core"]),
+        "stdlib": table_entry("stdlib", table_ids["stdlib"]),
+        "driver": table_entry("driver", table_ids["driver"]),
+        "os": table_entry("os", table_ids["os"]),
+        "original": table_entry("original", table_ids["original"]),
+        "state": table_entry("state", table_ids["state"]),
+    }
+    register_entry = {
+        "kind": "register",
+        "name": "register",
+        "id": register_id,
+        "info": "",
+        "parent": None,
+        "series": series_ids,
+    }
+    placeholder_entries = [
+        {"kind": "placeholder", "name": f"placeholder{i}", "id": sid, "info": "", "parent": None}
+        for i, sid in enumerate(series_ids)
+    ]
+
+    # re-lay the order with the P2A objects at their lawful places:
+    # each section's table stands LAST in its section (the section's
+    # own room behind its content), the register and its series in
+    # temp — all before the closing border. The root's table stands
+    # right behind the root itself (the root section holds only the
+    # root, and the bootstrap border must stay the second object:
+    # the table rides behind the root, inside the root section).
+    p2a_lay_order: list[dict] = []
+    for e in lay_order:
+        # the tables stand at their sections' closes: the LAST object
+        # before the next border opens the next section. The root's
+        # table rides behind the root itself (the root section holds
+        # only the root); the bootstrap table closes the bootstrap
+        # section (before the core border); the core table closes the
+        # core section (before the stdlib border); and so on — each
+        # section's own room behind its content.
+        if e["id"] == core_border["id"]:
+            p2a_lay_order.append(table_entries["bootstrap"])
+        elif e["id"] == stdlib_border["id"]:
+            p2a_lay_order.append(table_entries["core"])
+        elif e["id"] == driver_border["id"]:
+            p2a_lay_order.append(table_entries["stdlib"])
+        elif e["id"] == os_border["id"]:
+            p2a_lay_order.append(table_entries["driver"])
+        elif e["id"] == original_border["id"]:
+            p2a_lay_order.append(table_entries["os"])
+        elif e["id"] == state_border["id"]:
+            p2a_lay_order.append(table_entries["original"])
+        elif e["id"] == temp_border["id"]:
+            p2a_lay_order.append(table_entries["state"])
+        p2a_lay_order.append(e)
+        if e["id"] == entries[0]["id"]:
+            p2a_lay_order.append(table_entries["root"])
+        elif e["id"] == temp_border["id"]:
+            # the register and its series: temp's proof content,
+            # between the temp border and the closing border
+            p2a_lay_order.append(register_entry)
+            p2a_lay_order.extend(placeholder_entries)
+    lay_order = p2a_lay_order
+
     for e in lay_order:
         oid = e["id"]
         kind = e["kind"]
@@ -373,7 +501,7 @@ def build_seed(
                 (3, C3_BAG_COUNT, 1),
                 (6, C6_BORDER_WEIGHT, 255),
                 (6, C6_BORDER_RESERVE, 512),
-                (6, C6_WORLD_MINT, 494),  # round S4: the closing border joins the mint
+                (6, C6_WORLD_MINT, 511),  # rounds S4/P2A: the closing border + the tables/register/series join the mint
                 (6, C6_WORLD_SIZE, 0),
                 (6, C6_WORLD_END, world_end),
                 (6, C6_MAGIC, MAGIC),
@@ -517,6 +645,66 @@ def build_seed(
                     (7, C7_USE_COUNT, 0),
                     (7, C7_EDITION_BIND, parent),
                 ]
+        elif kind == "table":
+            # ROUND P2A — the per-section index table: an alloc object
+            # of its OWN section, holding the section's ids SORTED and
+            # the caps-8 range words naming the span it serves. The
+            # pairs ride the payload (filled by band.save the same
+            # way the root's table fills — the pairs come from the
+            # walk, sorted by id); the ring words stay 0 (the whole-
+            # band ring's law: the section tables are NOT ring
+            # members — the root's ring stays the compatibility
+            # table, the range jump is what a reader uses to find
+            # the section table it needs).
+            ids_here: list[int] = e["ids"]
+            pairs = b"".join(
+                int(i).to_bytes(8, "little") + int(offsets[i]).to_bytes(8, "little")
+                for i in ids_here
+                if i in offsets
+            )
+            # the room: the ids the census named (some may not be
+            # laid yet — the table lays inside its section, the
+            # section's earlier objects already stand); size = the
+            # census count so the save never overflows the room
+            room = len(ids_here)
+            words += [
+                (2, 0x10, room),  # index.size: the room, one pair per census id
+                (2, 0x20, len(ids_here)),  # index.count: the census, laid now
+                (2, 0x40, 0),  # index.prev (not a ring member)
+                (2, 0x80, 0),  # index.next (not a ring member)
+                (8, C8_INDEX_RANGE_LOW, ids_here[0] if ids_here else 0),
+                (8, C8_INDEX_RANGE_HIGH, ids_here[-1] if ids_here else 0),
+            ]
+            payload = pairs + bytes(16 * (room - len(ids_here)))
+            obj = make_leaf(None, words, b"", payload)
+            lay(obj, oid)
+            continue
+        elif kind == "register":
+            # ROUND P2A — the CPU register: plain words on a
+            # temp-section object. The holder's words name the
+            # series (hold.inst.head the first placeholder's id,
+            # hold.inst.count the length), the cursor (ring.inst
+            # .next) points at the head (a fresh series — every
+            # id undrawn). The mint's pool doors read exactly
+            # these three words (index.mint_pool, index.fill).
+            words += [
+                (4, C4_HOLD_INST_HEAD, e["series"][0]),
+                (4, C4_HOLD_INST_COUNT, len(e["series"])),
+                (5, C5_RING_INST_NEXT, e["series"][0]),
+            ]
+        elif kind == "placeholder":
+            # ROUND P2A — the series member: a mini object, real
+            # (identity.me — the walk stays gate-to-gate, a
+            # reserved id without an object would break the
+            # no-gap law), self-closed on the ring words (the
+            # batch's members are equal), and the caps-8
+            # placeholder.owner word naming the register — the
+            # ownership, legible to every seat.
+            words += [
+                (5, C5_RING_INST_PREV, oid),
+                (5, C5_RING_INST_NEXT, oid),
+                (8, C8_PLACEHOLDER_OWNER, register_id),
+            ]
 
         # lay the object
         obj = make_obj(name, words, pairs=pairs)
@@ -567,6 +755,7 @@ def build_seed(
     return band, offsets
 
 
+
 def make_leaf(
     name: bytes | None, words: list[tuple[int, int, int]], pairs: bytes, payload: bytes
 ) -> bytes:
@@ -579,7 +768,7 @@ def make_leaf(
         caps[2] = caps.get(2, 0) | 0x08
     long = len(payload) >= 256
     caps[1] = caps.get(1, 0) | (0x20 if long else 0x10)  # payload.long / short
-    need_ext = bool(caps.get(6) or caps.get(7))
+    need_ext = bool(caps.get(6) or caps.get(7) or caps.get(8))
     gate = 0x01
     for k in (1, 2, 3, 4, 5):
         if caps.get(k):
@@ -591,8 +780,9 @@ def make_leaf(
     if need_ext:
         ext = 0x04 if caps.get(6) else 0
         ext |= 0x08 if caps.get(7) else 0
+        ext |= 0x10 if caps.get(8) else 0  # ext bit 4 names caps 8 (header.md)
         out.append(ext)
-    for k in range(1, 8):
+    for k in range(1, 9):
         if caps.get(k):
             out.append(caps[k])
     # the prefix walk order: type ids, size, payload len, trash len —
@@ -649,7 +839,9 @@ def test_the_seed_holds_494_objects() -> None:
     assert kinds["binary"] == 168
     assert kinds["arch"] == 3
     assert kinds["border"] == 9  # round W1 (bootstrap) + round S4 (closing)
-    assert len(entries) == 494
+    assert len(entries) == 494  # the TREE holds 494; the P2A objects (8 tables,
+    # the register, 8 placeholders — the builder's own kinds, never
+    # in seed.md's HTML) mint past them: 511 objects in all
 
 
 def test_open_answers_the_world_words(seed: tuple[bytearray, dict]) -> None:
@@ -657,7 +849,7 @@ def test_open_answers_the_world_words(seed: tuple[bytearray, dict]) -> None:
     opened = band_open(bb)
     assert isinstance(opened, dict)
     assert opened["root_off"] == 0
-    assert opened["world_mint"] == 494
+    assert opened["world_mint"] == 511  # 494 tree objects + 17 P2A objects (round P2A)
     assert opened["world_size"] == len(bb)
     assert opened["border_weight"] == 255
 
@@ -692,16 +884,16 @@ def test_the_actors_speak_the_plural(seed: tuple[bytearray, dict]) -> None:
     rouven_off = lookup(bb, 489)
     assert rouven_off is not None
     assert word_get(bb, rouven_off, 3, C3_LINK_PARENT) == 487
-    # the mint stays the mint: 494 objects, the world words unchanged
-    assert word_get(bb, 0, 6, 0x10) == 494  # world.mint
+    # the mint stays the mint: 511 objects, the world words unchanged
+    assert word_get(bb, 0, 6, 0x10) == 511  # world.mint
 
 
 def test_the_walk_counts_every_object(seed: tuple[bytearray, dict]) -> None:
-    """The band opens and walks: 494 steps, gate to gate."""
+    """The band opens and walks: 511 steps, gate to gate."""
     bb, _ = seed
     steps = band_walk(bb, len(bb))
     assert isinstance(steps, list)
-    assert len(steps) == 494
+    assert len(steps) == 511
 
 
 def test_find_resolves_the_doors(seed: tuple[bytearray, dict]) -> None:
@@ -957,37 +1149,58 @@ def test_the_objects_land_in_their_sections(seed: tuple[bytearray, dict]) -> Non
     # closing border (round S4 — the walk's last object)
     walk = band_walk(bb, len(bb))
     assert isinstance(walk, list)
+    # the P2A ids the tree does not name (the tables, the register,
+    # the placeholders — the builder's own kinds): their sections
+    # follow from the BORDER WALK alone, never from the tree
+    p2a_ids = {494, 495, 496, 497, 498, 499, 500, 501, 502,
+               503, 504, 505, 506, 507, 508, 509, 510}
     section = "root"
     seen: dict[str, list[int]] = {}
     for step in walk:
         oid = int(step["id"])
+        if oid in p2a_ids:
+            seen.setdefault(section, []).append(oid)
+            continue
         e = by_id[oid]
         if e["kind"] == "border":
             weight = parse_info(e["info"])["band.border.weight"]
             section = section_of_weight(weight)
         seen.setdefault(section, []).append(oid)
-    assert seen["root"] == [0]  # only the root itself
+    assert seen["root"] == [0, 494]  # the root itself + its section table (P2A)
     assert seen["bootstrap"][0] == 492  # the bootstrap border opens the boot chain (round W1)
     assert seen["bootstrap"][1] == 1  # the lay law: the spine modules first (pymergetic)
-    assert seen["bootstrap"][-1] == 408  # the lay law: the machine code last (unpack's wasm32 binary)
+    assert seen["bootstrap"][-2] == 408  # the machine code last (unpack's wasm32 binary)
+    assert seen["bootstrap"][-1] == 495  # the bootstrap table closes the section (P2A)
     assert seen["core"][0] == 478  # the core border opens the core section
-    assert seen["core"][-1] == 491  # the actors close the catalog (round C1: the author's Impl is the tree's last object)
-    assert seen["stdlib"] == [479]  # the border alone: stdlib ships empty (the S3 anchor)
-    assert seen["driver"] == [480]  # the border alone: driver ships empty
-    assert seen["os"] == [481]  # the border alone: os ships empty
+    assert seen["core"][-2] == 491  # the actors close the catalog's tree objects (round C1)
+    assert seen["core"][-1] == 496  # the core table closes the section (P2A)
+    # the S3 anchors' sections hold their borders + their own tables
+    assert seen["stdlib"] == [479, 497]  # the border + its table (P2A)
+    assert seen["driver"] == [480, 498]  # the border + its table (P2A)
+    assert seen["os"] == [481, 499]  # the border + its table (P2A)
     assert seen["original"][0] == 482
-    assert seen["original"][-1] == 477  # the last Binary (the op cluster's wasm32 door)
-    assert seen["state"] == [483]  # the border alone: state ships empty
-    assert seen["temp"] == [484]  # the temp border opens the temp section (empty today)
+    assert seen["original"][-1] == 500  # the original table closes the binaries (P2A)
+    assert seen["state"] == [483, 501]  # the border + its table (P2A)
+    # the bootstrap/core tables close their sections (the bootstrap
+    # table before the core border, the core table before the stdlib
+    # border — each section's own room behind its content)
+    assert seen["bootstrap"][-1] == 495  # the bootstrap table (P2A)
+    assert seen["core"][-1] == 496  # the core table (P2A)
+    # round P2A: temp holds its border, the register, the series — the
+    # proof objects of the placeholder mint
+    assert seen["temp"] == [484, 502, 503, 504, 505, 506, 507, 508, 509, 510]
     assert seen["closing"] == [493]  # round S4: the closing border, the walk's LAST object
     assert int(walk[-1]["id"]) == 493  # the walk order law: heaviest first, the 0-weight closes
     # round W1's move: the boot chain's 163 marked objects + the border
-    assert len(seen["bootstrap"]) == 1 + 163
+    # + the bootstrap table (P2A)
+    assert len(seen["bootstrap"]) == 1 + 163 + 1
     # the core keeps the rest of the catalog: the border + 309 - 96
     # moved + the C1 actors (the borders module moved to bootstrap —
-    # the tree law)
-    assert len(seen["core"]) == 1 + 309 - 96 + 6
-    assert len(seen["original"]) == 1 + 168 - 66  # the border + the binaries that stayed (66 moved to bootstrap)
+    # the tree law) + the core table (P2A)
+    assert len(seen["core"]) == 1 + 309 - 96 + 6 + 1
+    # the border + the binaries that stayed (66 moved to bootstrap)
+    # + the original table (P2A)
+    assert len(seen["original"]) == 1 + 168 - 66 + 1
     # the C law mirror: the border weights land the objects in the
     # nine sections plus the closing floor (the of() door's
     # arithmetic — living_band.c proves the C side), the ladder
@@ -1040,7 +1253,7 @@ def test_the_bootstrap_border_opens_the_chain(seed: tuple[bytearray, dict]) -> N
     assert word_get(bb, off, 3, C3_LINK_PARENT) == 485  # the borders module
     assert find(bb, b"pymergetic.rxf.borders.bootstrap") == off
     # the root's mint names the fresh count
-    assert word_get(bb, 0, 6, C6_WORLD_MINT) == 494
+    assert word_get(bb, 0, 6, C6_WORLD_MINT) == 511
 
 
 def test_the_closing_border_ends_the_band(seed: tuple[bytearray, dict]) -> None:
@@ -1068,14 +1281,19 @@ def test_the_closing_border_ends_the_band(seed: tuple[bytearray, dict]) -> None:
     assert find(bb, b"pymergetic.rxf.borders.closing") == off
     # the WALK order law (seed.md): heaviest first, the 0-weight
     # closes — the closing border is the walk's LAST object
+    # (round P2A: the register and its series stand in temp BEFORE
+    # it, the law unchanged)
     walk = band_walk(bb, len(bb))
     assert int(walk[-1]["id"]) == 493
     # and it stands behind the temp border (the temp border OPENS
-    # the temp section; the closing border ends the band)
+    # the temp section; the closing border ends the band) — temp's
+    # P2A content (the register, the series) rides between them:
+    # the temp border + the register + 8 placeholders + the closing
+    # border = the walk's last 10 objects
     temp_pos = next(i for i, s in enumerate(walk) if int(s["id"]) == 484)
-    assert temp_pos == len(walk) - 2
-    # the mint names the fresh count (494 objects)
-    assert word_get(bb, 0, 6, C6_WORLD_MINT) == 494
+    assert temp_pos == len(walk) - 11  # temp's ten objects (border, register, series) + closing behind it
+    # the mint names the fresh count (511 objects)
+    assert word_get(bb, 0, 6, C6_WORLD_MINT) == 511
 
 
 def test_the_reserve_words_point_inward(seed: tuple[bytearray, dict]) -> None:
@@ -1183,11 +1401,16 @@ def test_the_lay_law_orders_by_dependency_depth(seed: tuple[bytearray, dict]) ->
     entries = parse_seed()
     by_id = {e["id"]: e for e in entries}
     walk = band_walk(bb, len(bb))
-    # the bootstrap section's members in byte order (past the border)
+    # the bootstrap section's members in byte order (past the border);
+    # the P2A ids (the bootstrap table 495) are the builder's own
+    # kinds — the rank walk steps over them, never the tree's
+    p2a_ids = set(range(494, 511))
     in_bootstrap = False
     ranks: list[tuple[int, int]] = []  # (rank, id) in byte order
     for step in walk:
         oid = int(step["id"])
+        if oid in p2a_ids:
+            continue
         e = by_id[oid]
         if e["kind"] == "border":
             in_bootstrap = parse_info(e["info"])["band.border.weight"] == 240

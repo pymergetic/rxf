@@ -326,14 +326,18 @@ def test_the_sample_builder_names_the_serve_command() -> None:
 
 
 def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
-    """The seed band the owner opens: 494 objects (rounds W1/S4: the
-    bootstrap border and the closing border join the seed — the
-    count follows
+    """The seed band the owner opens: 511 objects (rounds W1/S4/P2A:
+    the bootstrap border, the closing border, the per-section index
+    tables and the placeholder mint's register + series join the
+    seed — the count follows
     seed.md's own census, never a position), every one wired
     with a display path, and no two objects share a path — the
     seed hangs 72 unnamed Impls under the root, so the viewer
     routes each Impl through its bound Face (version.impl.bind)
-    instead of colliding on ``root.Impl``."""
+    instead of colliding on ``root.Impl``. The P2A objects (the
+    tables, the register, the placeholders) are unnamed off-tree
+    objects: the viewer wires them as the loose objects they are
+    (one root.<kind> path each — distinct, never colliding)."""
     import collections
 
     from tests.test_rxf_seed_band import build_seed
@@ -344,8 +348,8 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     out = tmp_path / "seed.band"
     out.write_bytes(bb)
     graph = BandFile(out).graph()
-    assert graph["world"]["world_mint"] == 494
-    assert len(graph["objects"]) == 494
+    assert graph["world"]["world_mint"] == 511
+    assert len(graph["objects"]) == 511
     paths = [o["path"] for o in graph["objects"]]
     assert None not in paths
     dupes = [p for p, c in collections.Counter(paths).items() if c > 1]
@@ -414,15 +418,18 @@ def test_the_sample_band_names_the_eight_sections(tmp_path: Path) -> None:
     out.write_bytes(bb)
     graph = BandFile(out).graph()
     sections = collections.Counter(o["section"] for o in graph["objects"])
-    assert sections["root"] == 1  # the root itself
-    assert sections["bootstrap"] == 164  # round W1: the bootstrap border + the boot chain's 163 objects
-    assert sections["core"] == 220  # the core border + the catalog the bootstrap section did not take
-    assert sections["stdlib"] == 1  # the S3 anchor: the border alone, the section ships empty
-    assert sections["driver"] == 1  # the S3 anchor: the border alone, the section ships empty
-    assert sections["os"] == 1  # the S3 anchor: the border alone, the section ships empty
-    assert sections["original"] == 103  # the original border + the binaries the bootstrap section did not take
-    assert sections["state"] == 1  # the state border: the section ships empty
-    assert sections["temp"] == 1  # round S4: the temp border OPENS the temp section (empty today)
+    # round P2A: every section that owns content carries its own
+    # index table (one more object per section), and temp holds the
+    # placeholder mint's proof objects (the register + its series)
+    assert sections["root"] == 2  # the root itself + its section table (P2A)
+    assert sections["bootstrap"] == 165  # the border + the boot chain's 163 + the section table (P2A)
+    assert sections["core"] == 221  # the border + the catalog + the section table (P2A)
+    assert sections["stdlib"] == 2  # the S3 anchor: the border + its table (P2A)
+    assert sections["driver"] == 2  # the S3 anchor: the border + its table (P2A)
+    assert sections["os"] == 2  # the S3 anchor: the border + its table (P2A)
+    assert sections["original"] == 104  # the border + the binaries + the section table (P2A)
+    assert sections["state"] == 2  # the state border + its table (P2A)
+    assert sections["temp"] == 10  # the temp border + the register + the 8 placeholders (P2A)
     assert sections["closing"] == 1  # round S4: the closing border, the walk's LAST object
     # the borders themselves name their sections (the weights of seed.md)
     borders = {o["name"]: o["section"] for o in graph["objects"] if o["kind"] == "border"}
@@ -494,7 +501,7 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
     dg = dfl.graph()
     lg = lz4.graph()
     assert lg["quirks"] == []  # the viewer reads sealed bytes as bytes
-    assert len(lg["objects"]) == 494  # rounds W1/S4: the bootstrap and closing borders join the seed
+    assert len(lg["objects"]) == 511  # rounds W1/S4/P2A: the borders, the section tables, the register + series join the seed
     lby = {o["id"]: o for o in lg["objects"]}
 
     # the code objects (the Sources and Headers — the kind filter
@@ -535,8 +542,8 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
     # plus the closing floor (rounds W1/S4: the bootstrap section
     # joins between root and core; the closing border ends the band)
     sections = collections.Counter(o["section"] for o in lg["objects"])
-    assert sections["bootstrap"] == 164 and sections["core"] == 220 and sections["original"] == 103
-    assert sections["stdlib"] == 1 and sections["driver"] == 1 and sections["os"] == 1
+    assert sections["bootstrap"] == 165 and sections["core"] == 221 and sections["original"] == 104
+    assert sections["stdlib"] == 2 and sections["driver"] == 2 and sections["os"] == 2
     assert sections["closing"] == 1  # round S4: the band's end object
 
 

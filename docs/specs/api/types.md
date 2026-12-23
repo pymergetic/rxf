@@ -109,10 +109,11 @@ long, both set is refused
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_NAMED` | `0xFFu` | ring + the type layout family; no free bit left |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_NAMED` | `0xFFu` | — |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_NAMED` | `0xFFu` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_NAMED` | `0x07u` | index.range.low/high, tier.code.word; bits 3–7 free |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_NAMED` | `0x0Fu` | index.range.low/high, tier.code.word, placeholder.owner; bits 4–7 free |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_LOW` | `0x01u` | — |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_HIGH` | `0x02u` | — |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD` | `0x04u` | — |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_PLACEHOLDER_OWNER` | `0x08u` | — |
 | `PYMERGETIC_RXF_TYPES_OBJECT_GATE_ANCHOR` | `0x01u` | always 1 |
 | `PYMERGETIC_RXF_TYPES_OBJECT_GATE_LOCK` | `0x02u` | the writer spinlock |
 | `PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS1` | `0x04u` | bit 2: caps byte 1 exists |

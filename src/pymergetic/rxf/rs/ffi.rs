@@ -199,10 +199,11 @@ pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_NAMED: u32 = 255;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_NAMED: u32 = 255;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_NAMED: u32 = 255;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_NAMED: u32 = 255;
-pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_NAMED: u32 = 7;
+pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_NAMED: u32 = 15;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_LOW: u32 = 1;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_HIGH: u32 = 2;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD: u32 = 4;
+pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_PLACEHOLDER_OWNER: u32 = 8;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_GATE_ANCHOR: u32 = 1;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_GATE_LOCK: u32 = 2;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS1: u32 = 4;
@@ -1242,6 +1243,34 @@ unsafe extern "C" {
         band_len: usize,
         id: u64,
         out_offset: *mut usize,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_index_mint_pool(
+        band: *mut u8,
+        band_len: usize,
+        register_id: u64,
+        n: u64,
+        out_ids: *mut u64,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_index_fill(
+        band: *mut u8,
+        band_len: usize,
+        io_frontier: *mut usize,
+        register_id: u64,
+        n: u64,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_index_take(
+        band: *mut u8,
+        band_len: usize,
+        placeholder_id: u64,
+        dst_off: usize,
+        obj: *const u8,
+        obj_len: usize,
     ) -> ::std::os::raw::c_int;
 }
 #[repr(C)]

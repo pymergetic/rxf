@@ -21,6 +21,23 @@
  * whose next names ITSELF closes the ring (the live writer's
  * round-19 mark — save.c's ring walk reads it the same way; the
  * mint's M1 probe walks live bands and must close on it too).
+ *
+ * ROUND P2A — THE PER-SECTION TABLES (id-index.md — *The
+ * per-section tables*): beside the whole-band ring, one index
+ * table object per SECTION border (root, bootstrap, core,
+ * stdlib, driver, os, original, state — temp and closing need
+ * none: temp's objects are transient, closing owns nothing),
+ * each carrying its section's ids, SORTED, and the caps-8 range
+ * words (alloc.index.range.low/high — dafc8a9's reserved names,
+ * now carried by real objects) naming the id span it serves. The
+ * walk's RANGE JUMP: the root table first (the whole-band table
+ * stays — compatibility and id-range queries answer there), then
+ * a table whose range does NOT hold the id is SKIPPED — the
+ * halving probe's bounds come from the range words (a table that
+ * declares its span may be trusted when the id sits outside it).
+ * A table WITHOUT range words keeps the old semantics exactly:
+ * every pair scanned (the old door's law — the fallback for a
+ * live table mid-write).
  */
 #include "pymergetic/rxf/intrinsic/index/lookup.h"
 
@@ -124,12 +141,50 @@ int pymergetic_rxf_intrinsic_index_lookup(
             != 0) {
             return -1;
         }
+        /* ROUND P2A — THE RANGE JUMP (id-index.md — *The
+         * per-section tables*): a table that carries the range
+         * words (alloc.index.range.low/high, caps 8 bits 0–1)
+         * declares the id span it serves; a probe whose id sits
+         * outside the span SKIPS the table — the sortedness law
+         * lets the bounds be trusted (a pair the range excludes
+         * is not there). A table WITHOUT the range words keeps
+         * the old semantics: every pair scanned. The root table
+         * (the whole-band ring) carries no range words — it
+         * serves every id and is walked first. */
+        uint8_t c8 = pymergetic_rxf_intrinsic_core_caps_get(&table.header, 8u);
+        if ((c8 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_LOW) != 0u
+            && (c8 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_HIGH) != 0u) {
+            uint64_t low = 0u;
+            uint64_t high = 0u;
+            int has_low = pymergetic_rxf_intrinsic_core_word_get(
+                pymergetic_rxf_intrinsic_core_ptr_add(band, table_off),
+                8u,
+                PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_LOW,
+                &low
+            );
+            int has_high = pymergetic_rxf_intrinsic_core_word_get(
+                pymergetic_rxf_intrinsic_core_ptr_add(band, table_off),
+                8u,
+                PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_HIGH,
+                &high
+            );
+            if (has_low != 0 || has_high != 0) {
+                return -1; /* the range words the bits name do not read */
+            }
+            if (id < low || id > high) {
+                /* the range does not hold the id: SKIP the table
+                 * (the walk goes to the next in the ring below) */
+                goto next_table;
+            }
+        }
+
         /* the pairs ride in the payload — SORTED BY ID (id-index.md):
          * the scan is a binary search, the honest cost of the
          * format's own law (round P1 — the index pays off) */
         if (pair_find(band, table_off, &table, count, id, out_offset) == 0) {
             return 0;
         }
+    next_table:;
         /* the next table in the ring */
         uint64_t next = 0;
         if (pymergetic_rxf_intrinsic_core_word_get(

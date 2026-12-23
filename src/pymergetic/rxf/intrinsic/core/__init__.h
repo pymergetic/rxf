@@ -93,13 +93,17 @@ static inline uint8_t *pymergetic_rxf_intrinsic_core_ptr_add_mut(uint8_t *p, siz
     return p + off;
 }
 
-/* Is a caps bit a word bit? Every set bit of caps 2..7 switches a
+/* Is a caps bit a word bit? Every set bit of caps 2..8 switches a
  * word on — except `alloc.identity.name_len` (caps 2 bit 3), a
  * prefix field with name bytes at the end (docs/specs/architecture/
- * object/caps/bit-map.md: "prefix, end", not "words"). Caps 8 and up
- * name no word yet; a later floor that names them grows this. */
+ * object/caps/bit-map.md: "prefix, end", not "words"). Caps 8's
+ * named bits (index.range.low/high, tier.code.word,
+ * placeholder.owner — round P2A) are words like every other
+ * named bit; a set bit of caps 9 and up is refused by the named
+ * mask before this question is asked, and a later floor that
+ * names them grows this. */
 static inline int pymergetic_rxf_intrinsic_core_is_word_bit(unsigned caps_k, uint8_t bit) {
-    if (caps_k < 2u || caps_k > 7u) {
+    if (caps_k < 2u || caps_k > 8u) {
         return 0;
     }
     if (caps_k == 2u && bit == PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NAME_LEN) {
@@ -418,11 +422,13 @@ static inline int pymergetic_rxf_intrinsic_core_layout_read(
     p += (size_t)out->name_len;
     out->prefix_len = p;
 
-    /* the words: 8 bytes per set word bit of caps 2..7, in bit
+    /* the words: 8 bytes per set word bit of caps 2..8, in bit
      * order — name_len (caps 2 bit 3) is a prefix field, not a
-     * word (bit-map.md) */
+     * word (bit-map.md). Caps 8 needs the extension byte: its
+     * named bits (index.range.low/high, tier.code.word,
+     * placeholder.owner) ride after caps 7's words. */
     out->nwords = 0u;
-    for (unsigned k = 2; k <= 7u; ++k) {
+    for (unsigned k = 2; k <= 8u; ++k) {
         uint8_t cb = pymergetic_rxf_intrinsic_core_caps_get(&out->header, k);
         for (unsigned b = 0; b < 8u; ++b) {
             if ((cb & (uint8_t)(1u << b)) != 0u

@@ -125,16 +125,19 @@ extern "C" {
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_NAMED 0xFFu /* ring + the type layout family; no free bit left */
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_NAMED 0xFFu
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_NAMED 0xFFu
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_NAMED 0x07u /* index.range.low/high, tier.code.word; bits 3–7 free */
-/* ---- caps byte 8: the index ranges and the tier mark ---- */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_NAMED 0x0Fu /* index.range.low/high, tier.code.word, placeholder.owner; bits 4–7 free */
+/* ---- caps byte 8: the index ranges, the tier mark, the placeholder ---- */
 /* The words the fast readers weigh: an index table names the id range
  * it serves (the walk jumps straight to the table whose range holds
  * the id), a composed Impl names its tier (0 stream, 1 native,
- * 2 auto — the promotion driver's mark). */
+ * 2 auto — the promotion driver's mark), and a placeholder names the
+ * CPU register that owns it (the pool mint's series — id-index.md,
+ * *The placeholder mint*). */
 
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_LOW 0x01u
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_HIGH 0x02u
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD 0x04u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_PLACEHOLDER_OWNER 0x08u
 
 
 /* The named mask of caps byte k (1..): which bits the grammar of
@@ -240,6 +243,10 @@ inline constexpr uint8_t caps7_binary_entry = PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_
 inline constexpr uint8_t caps7_alias_count = PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_ALIAS_COUNT;
 inline constexpr uint8_t caps7_use_count = PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT;
 inline constexpr uint8_t caps7_edition_bind = PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_EDITION_BIND;
+inline constexpr uint8_t caps8_index_range_low = PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_LOW;
+inline constexpr uint8_t caps8_index_range_high = PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_HIGH;
+inline constexpr uint8_t caps8_tier_code_word = PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD;
+inline constexpr uint8_t caps8_placeholder_owner = PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_PLACEHOLDER_OWNER;
 
 static inline uint8_t named_mask(unsigned caps_k) {
     return pymergetic_rxf_types_object_named_mask(caps_k);
