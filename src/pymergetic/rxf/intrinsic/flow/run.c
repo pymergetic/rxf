@@ -24,11 +24,30 @@
  * THE EXECUTABLE PAGE (the honest host half of the jump): the
  * Binary's payload is PIC bytes with an entry offset
  * (code.binary.entry); a host cannot execute bytes in place, so
- * the runner copies the payload to a fresh executable page and
+ * the runner copies the payload to an executable page and
  * enters at the entry — the firmware seat jumps from the band
  * bytes directly (code.md — Run; the page is the host's answer
  * of the same law, the bytes never change).
  *
+ * ROUND P2B — THE EXECUTABLE PAGE CACHE. Before P2B the host
+ * half mmap'ed a FRESH page per operator call and munmap'ed it
+ * on the way back — roughly two syscalls per op, the measured
+ * per-op floor P1 named. The cache: the run context remembers
+ * CACHED, PINNED pages keyed by the BINARY ID — the same
+ * immutable premise as P1's caches (a Binary's payload never
+ * changes while the object stands; the writer lays fresh
+ * objects, never edits a standing payload — so a remembered page
+ * holds exactly the bytes the Binary names). A re-point binds a
+ * DIFFERENT Binary (a different id) — a different page; the
+ * repoint proof passes through the cache untouched. THE PIN LAW
+ * IS UNTOUCHED: code.use.count +1 before the jump, -1 after,
+ * every call — the cache never absorbs the pin (a cached page is
+ * not a held pin; between calls the Binary counts zero, the
+ * page is only the host's copy of bytes the band still owns).
+ * The pages die with the run: the run context is STACK in
+ * run_loop's frame (the thread law — parallel runs never share)
+ * and EVERY exit of the loop munmaps each cached page — no page
+ * outlives the run.
  * ROUND P1 — THE RUN CONTEXT'S CACHES. The runner re-resolves the
  * same facts EVERY step: the ids -> offsets through the index
  * pairs, the objects' header layouts (the caps walk
@@ -56,11 +75,30 @@
  *     walk's answer — the layout fact)
  *   - the alias pair SPANS, N = 8 (impl_off -> pairs_at + count)
  *   - the binary pair SPANS, N = 8 (impl_off -> pairs_at + count)
+ *   - the EXECUTABLE PAGES, N = 8 (binary id -> the copied page)
  * A plain array each, no hash, INVALIDATED BY NOTHING (the
  * premise), STACK in run_loop's frame (the thread law — parallel
  * runs never share), consulted before the walk. The walks
  * themselves keep their shapes: a miss falls through to the door,
  * the door's answers stay byte-identical.
+ *
+ * ROUND P2B — THE CONTINUATION POOL. The law (the user's settled
+ * decision): a composed-to-composed call must not pay a FRESH
+ * continuation per call — a POOL of reusable frames lives in the
+ * run context. What stands today is already half of it: the
+ * chain parks in the runner's own fixed C array (round 12 — the
+ * parkable band objects are a later round), so no fresh mint per
+ * call happens on the band either way. The pool names the other
+ * half explicitly: the array is the pool, the push at a composed
+ * call TAKES a frame from it, the pop at the callee's RETURN
+ * RETURNS the frame to it — a frame below the pool's high-water
+ * mark is a REUSED frame (repeated composed calls — a fold loop
+ * calling the same callee, tail recursion — park on the same
+ * pool slots, never a fresh one). The depth cap keeps its exact
+ * semantics: depth counts the frames the run holds NOW, the cap
+ * refuses at FLOW_MAX_CONTINUATIONS as before, every answer stays
+ * byte-identical — the pool is a performance law, never a
+ * semantics change.
  */
 #include "pymergetic/rxf/intrinsic/flow/run.h"
 
@@ -81,7 +119,14 @@
  * object the callee's answer lands in. The frame also parks the
  * caller's Impl LAYOUT (by value): the alias table the caller's
  * own slot calls resolve through — the pop restores it without
- * a second band walk. */
+ * a second band walk.
+ *
+ * ROUND P2B — THE POOL FRAME: the frames are POOL STORAGE, not
+ * per-call mints — the pool (below) hands one out at a composed
+ * call's push and takes it back at the return's pop. A frame
+ * carries no lifetime of its own; the pool's depth and
+ * high-water mark are the only bookkeeping (the take/return law
+ * the pool comment in the header spells). */
 typedef struct {
     const uint64_t *steps;    /* the caller's stream */
     size_t steps_words;       /* its length in words */
@@ -90,6 +135,21 @@ typedef struct {
     pymergetic_rxf_intrinsic_core_layout_t impl; /* the caller's Impl */
     size_t impl_off;          /* the caller's Impl's band offset */
 } pymergetic_rxf_intrinsic_flow_frame_t;
+
+/* THE CONTINUATION POOL (P2B — the header comment spells the
+ * law): the run's own reusable frames. take: the push at a
+ * composed call takes frames[depth]; give: the pop returns it.
+ * hwm names the pool's HIGH-WATER MARK — a push at depth below
+ * hwm lands on a frame a previous call already used (REUSE, the
+ * pool's whole point: repeated composed calls pay no fresh
+ * frame); hwm only ever grows within a run. The depth cap keeps
+ * its exact semantics: a take past MAX_CONTINUATIONS refuses,
+ * exactly the round-12 refusal word. */
+typedef struct {
+    pymergetic_rxf_intrinsic_flow_frame_t frames[PYMERGETIC_RXF_INTRINSIC_FLOW_MAX_CONTINUATIONS];
+    size_t depth; /* the frames the run holds now (the pop's count) */
+    size_t hwm;   /* the deepest the run ever parked — the reuse mark */
+} pymergetic_rxf_intrinsic_flow_pool_t;
 
 /* the door call's machine signature (emit.h — the emitted entry
  * takes its arguments in the SysV registers, answers in rax) */
@@ -120,6 +180,19 @@ typedef struct {
     uint64_t count;  /* how many pairs the table holds */
 } pymergetic_rxf_intrinsic_flow_span_entry_t;
 
+/* ROUND P2B — ONE CACHED EXECUTABLE PAGE: the host's copy of one
+ * Binary's payload, keyed by the BINARY ID (the header comment
+ * spells the premise — the payload never changes while the
+ * Binary stands, so the page holds exactly the bytes the band
+ * names; a re-point binds a different Binary, a different id, a
+ * different page). */
+typedef struct {
+    int used;         /* 0: the slot is empty */
+    uint64_t bin_id;  /* the Binary's id (the key) */
+    void *page;       /* the mmap'ed executable copy */
+    size_t page_bytes; /* its length (the munmap length) */
+} pymergetic_rxf_intrinsic_flow_page_entry_t;
+
 typedef struct {
     /* id -> offset (the index pairs' answers) */
     pymergetic_rxf_intrinsic_flow_id_entry_t ids[PYMERGETIC_RXF_INTRINSIC_FLOW_CACHE];
@@ -133,6 +206,9 @@ typedef struct {
     /* the binary pair spans (impl_off -> where + how many) */
     pymergetic_rxf_intrinsic_flow_span_entry_t bins[8u];
     size_t bin_cursor;
+    /* the executable pages (binary id -> the copied page) */
+    pymergetic_rxf_intrinsic_flow_page_entry_t pages[8u];
+    size_t page_cursor;
 } pymergetic_rxf_intrinsic_flow_ctx_t;
 
 /* THE CACHE CONSULT/FILL: id -> offset. A hit answers the
@@ -190,8 +266,10 @@ static int ctx_layout(
 }
 
 /* THE RUN CONTEXT'S ZERO: the fresh run's empty room (the ids'
- * sentinel is UINT64_MAX, the spans' and layouts' is the used
- * flag). run_loop calls this once per run. */
+ * sentinel is UINT64_MAX, the spans', layouts' and pages' is the
+ * used flag — a page slot holds no mapping before its first
+ * fill, so the release walk below munmaps nothing on a fresh
+ * ctx). run_loop calls this once per run. */
 static void ctx_init(pymergetic_rxf_intrinsic_flow_ctx_t *ctx) {
     for (size_t i = 0u; i < PYMERGETIC_RXF_INTRINSIC_FLOW_CACHE; ++i) {
         ctx->ids[i].id = UINT64_MAX;
@@ -204,11 +282,87 @@ static void ctx_init(pymergetic_rxf_intrinsic_flow_ctx_t *ctx) {
         ctx->alias[i].impl_off = 0u;
         ctx->bins[i].used = 0;
         ctx->bins[i].impl_off = 0u;
+        ctx->pages[i].used = 0;
+        ctx->pages[i].bin_id = 0u;
+        ctx->pages[i].page = 0;
+        ctx->pages[i].page_bytes = 0u;
     }
     ctx->id_cursor = 0u;
     ctx->lay_cursor = 0u;
     ctx->alias_cursor = 0u;
     ctx->bin_cursor = 0u;
+    ctx->page_cursor = 0u;
+}
+
+/* ROUND P2B — THE PAGE RELEASE: the run's end path. Every cached
+ * page of the run context dies with the run — the loop's EVERY
+ * exit calls this walk, so no page outlives the run (the header
+ * comment's lifetime law). munmap's own verdict is taken as
+ * given (a failed munmap at run end has no recovery the runner
+ * could offer; the mapping dies with the process in the worst
+ * case, and the law this walk keeps is the RUNNER's bookkeeping:
+ * the slot is empty again either way). */
+static void ctx_pages_release(pymergetic_rxf_intrinsic_flow_ctx_t *ctx) {
+    for (size_t i = 0u; i < 8u; ++i) {
+        if (ctx->pages[i].used != 0 && ctx->pages[i].page != 0) {
+            (void)munmap(ctx->pages[i].page, ctx->pages[i].page_bytes);
+        }
+        ctx->pages[i].used = 0;
+        ctx->pages[i].bin_id = 0u;
+        ctx->pages[i].page = 0;
+        ctx->pages[i].page_bytes = 0u;
+    }
+    ctx->page_cursor = 0u;
+}
+
+/* ROUND P2B — THE PAGE CONSULT/FILL: the executable page of one
+ * Binary (the operator jump's host half). A hit answers the
+ * remembered page — ZERO syscalls, the bytes identical to the
+ * Binary's payload (the premise: the payload never changes while
+ * the object stands). A miss mmaps a fresh page, copies the
+ * payload, remembers it. The round-robin hand (the same shape as
+ * the span tables: the tour runs few distinct Binaries). Returns
+ * 0 with the page; -1 when mmap refuses or the payload is empty.
+ * The page is NOT a pin: the caller keeps the pin law (use.count
+ * +1 before the jump, -1 after) untouched. */
+static int ctx_page_of(
+    const uint8_t *band, size_t bin_off,
+    const pymergetic_rxf_intrinsic_core_layout_t *bin, uint64_t bin_id,
+    pymergetic_rxf_intrinsic_flow_ctx_t *ctx, void **out_page
+) {
+    for (size_t i = 0u; i < 8u; ++i) {
+        if (ctx->pages[i].used != 0 && ctx->pages[i].bin_id == bin_id) {
+            *out_page = ctx->pages[i].page;
+            return 0; /* the cache answers: zero mmap, zero copy */
+        }
+    }
+    if (bin->payload_bytes == 0u) {
+        return -1; /* nothing to execute */
+    }
+    void *page = mmap(0, bin->payload_bytes, PROT_READ | PROT_WRITE | PROT_EXEC,
+                      MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (page == MAP_FAILED) {
+        return -1;
+    }
+    uint8_t *dst = (uint8_t *)page;
+    const uint8_t *src = pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + bin->payload_off);
+    for (size_t i = 0u; i < bin->payload_bytes; ++i) {
+        dst[i] = src[i];
+    }
+    pymergetic_rxf_intrinsic_flow_page_entry_t *slot = &ctx->pages[ctx->page_cursor];
+    /* the hand may pass a USED slot (more than 8 distinct
+     * Binaries in one run): the old page dies first — the run
+     * still owns every mapping it made, one walk at the end */
+    if (slot->used != 0 && slot->page != 0) {
+        (void)munmap(slot->page, slot->page_bytes);
+    }
+    slot->used = 1;
+    slot->bin_id = bin_id;
+    slot->page = page;
+    slot->page_bytes = bin->payload_bytes;
+    ctx->page_cursor = (ctx->page_cursor + 1u) % 8u;
+    *out_page = page;
+    return 0;
 }
 
 /* THE LIVE BIND (run.h): resolve a call target through the band.
@@ -629,10 +783,14 @@ static int field_place(
  * Face; the Face's current re-resolves (the re-point law: the
  * pair stays, the current moves, the answer follows); the
  * binary pair of the arch names the Binary; the Binary's payload
- * and entry answer the bytes. Returns 0 on success. */
+ * and entry answer the bytes. Returns 0 on success.
+ * ROUND P2B: the bind also answers the Binary's ID — the
+ * executable page cache's key (a re-point binds a different
+ * Binary, a different id; the page follows the id, the repoint
+ * proof passes through the cache). */
 static int door_bind(
     uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *ctx, uint64_t impl_id,
-    uint64_t arch_id, size_t *out_binary_off, uint64_t *out_entry
+    uint64_t arch_id, size_t *out_binary_off, uint64_t *out_entry, uint64_t *out_bin_id
 ) {
     size_t impl_off = 0u;
     if (ctx_lookup(band, band_len, ctx, impl_id, &impl_off) != 0) {
@@ -798,6 +956,7 @@ static int door_bind(
         *out_entry = pymergetic_rxf_intrinsic_core_word_read(
             pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u
         );
+        *out_bin_id = bid; /* the page cache's key (P2B) */
         return 0;
     }
     return -1; /* no binary for the arch */
@@ -828,7 +987,8 @@ static int operator_call(
     /* the door's binary */
     size_t bin_off = 0u;
     uint64_t entry = 0u;
-    if (door_bind(band, band_len, ctx, door_impl, arch_id, &bin_off, &entry) != 0) {
+    uint64_t bin_id = 0u;
+    if (door_bind(band, band_len, ctx, door_impl, arch_id, &bin_off, &entry, &bin_id) != 0) {
         return -1;
     }
     pymergetic_rxf_intrinsic_core_layout_t bin;
@@ -923,19 +1083,20 @@ static int operator_call(
         }
     }
 
-    /* jump: copy the payload to an executable page, enter at the
-     * entry (the host half — the firmware jumps from the band) */
+    /* jump: the executable page comes from the run context's PAGE
+     * CACHE (P2B — the header comment spells the premise), a miss
+     * copying the payload once per Binary per run; enter at the
+     * entry (the host half — the firmware jumps from the band).
+     * The page outlives the call (the cache holds it until the
+     * run's end walk) — the PIN below still pairs +1/-1 around
+     * the jump, every call. */
     uint64_t answer = 0u;
     {
-        void *page = mmap(0, bin.payload_bytes, PROT_READ | PROT_WRITE | PROT_EXEC,
-                          MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-        if (page == MAP_FAILED) {
+        void *page = 0;
+        if (ctx_page_of(band, bin_off, &bin, bin_id, ctx, &page) != 0) {
             return -1;
         }
         uint8_t *dst = (uint8_t *)page;
-        for (size_t i = 0u; i < bin.payload_bytes; ++i) {
-            dst[i] = pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + bin.payload_off)[i];
-        }
         /* the word arguments: the field doors take the PLACE as
          * a pointer into the band bytes — the page's entry gets
          * the pointer, the band keeps the words (write-back is
@@ -950,7 +1111,6 @@ static int operator_call(
         } cast;
         cast.data = (void *)(dst + (size_t)entry);
         answer = cast.fn(a_arg, b, c);
-        munmap(page, bin.payload_bytes);
     }
 
     /* unpin: code.use.count -1 on the way back */
@@ -984,25 +1144,20 @@ static int operator_call(
  * Impl — its alias table the stream's slot calls resolve
  * through; NULL when the caller named a bare stream); answer_for
  * the non-operator stand-in */
-static int run_loop(
+/* THE RUN'S WALK (P2B split): the loop body over the run context
+ * and the pool — both by pointer, both owned by run_loop below,
+ * so every exit of this walk funnels through run_loop's single
+ * release path (the page cache dies with the run, every exit).
+ * The walk keeps run_loop's old shape verbatim: the same stream
+ * variables, the same bind order, the same refusal words. */
+static int run_walk(
     uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words,
     const pymergetic_rxf_intrinsic_core_layout_t *impl, size_t impl_off,
     uint64_t (*answer_for)(uint64_t target, const uint64_t *args, unsigned argc, void *ctx),
-    void *ctx, size_t max_steps, uint64_t arch_id, pymergetic_rxf_intrinsic_flow_ran_t *out
+    void *ctx, size_t max_steps, uint64_t arch_id,
+    pymergetic_rxf_intrinsic_flow_ctx_t *runctx, pymergetic_rxf_intrinsic_flow_pool_t *pool,
+    pymergetic_rxf_intrinsic_flow_ran_t *out
 ) {
-    /* the continuation chain (run.h): the frames park in this
-     * runner's own array — the parkable band objects are a later
-     * round's laying of the same chain */
-    pymergetic_rxf_intrinsic_flow_frame_t frames[PYMERGETIC_RXF_INTRINSIC_FLOW_MAX_CONTINUATIONS];
-    size_t depth = 0u;
-
-    /* ROUND P1 — THE RUN CONTEXT: the caches of this run (the
-     * header comment spells the premise — what is immutable
-     * during a run is cacheable, the live Face->Impl bind and
-     * every payload word are NOT). STACK, this frame, the same
-     * law the frames keep: parallel runners never share it. */
-    pymergetic_rxf_intrinsic_flow_ctx_t runctx;
-    ctx_init(&runctx);
 
     /* the current stream — the loop never nests: a composed call
      * switches this pointer, return switches it back */
@@ -1030,7 +1185,7 @@ static int run_loop(
         if (pc >= cur_words) {
             /* the stream ended without a return: an implicit
              * return — pop the chain or finish */
-            if (depth == 0u) {
+            if (pool->depth == 0u) {
                 out->steps_run = ran;
                 out->ended = 0;
                 out->last_word = last;
@@ -1061,17 +1216,27 @@ static int run_loop(
              * stand-in and no resolution: refused. */
             const uint64_t *callee = 0;
             size_t callee_words = 0u;
-            if (live_bind(band, band_len, &runctx, target, &callee, &callee_words) == 0) {
-                if (depth >= PYMERGETIC_RXF_INTRINSIC_FLOW_MAX_CONTINUATIONS) {
+            if (live_bind(band, band_len, runctx, target, &callee, &callee_words) == 0) {
+                /* THE POOL TAKE (P2B — the header comment's law):
+                 * a composed call parks on a REUSABLE frame — a
+                 * take below the high-water mark lands on a frame
+                 * an earlier call already used; only a take AT the
+                 * mark reaches fresh storage, and the mark grows
+                 * with it. The depth cap keeps its exact round-12
+                 * refusal word. */
+                if (pool->depth >= PYMERGETIC_RXF_INTRINSIC_FLOW_MAX_CONTINUATIONS) {
                     return -1; /* the continuation depth cap */
                 }
-                frames[depth].steps = cur;
-                frames[depth].steps_words = cur_words;
-                frames[depth].pc = pc + 4u + argc;
-                frames[depth].result_id = cur[pc + 3u + argc];
-                frames[depth].impl = cur_impl_lay;
-                frames[depth].impl_off = cur_impl_off;
-                ++depth;
+                pool->frames[pool->depth].steps = cur;
+                pool->frames[pool->depth].steps_words = cur_words;
+                pool->frames[pool->depth].pc = pc + 4u + argc;
+                pool->frames[pool->depth].result_id = cur[pc + 3u + argc];
+                pool->frames[pool->depth].impl = cur_impl_lay;
+                pool->frames[pool->depth].impl_off = cur_impl_off;
+                ++pool->depth;
+                if (pool->depth > pool->hwm) {
+                    pool->hwm = pool->depth; /* the fresh-frame mark */
+                }
                 /* THE ARGV BIND (run.h — round 16): the callee's
                  * param frames take the caller's argument words.
                  * The callee's Impl walks the same hops the alias
@@ -1079,9 +1244,9 @@ static int run_loop(
                  * once, read its frame bag, and write the words. */
                 {
                     size_t cface_off = 0u;
-                    if (ctx_lookup(band, band_len, &runctx, target, &cface_off) == 0) {
+                    if (ctx_lookup(band, band_len, runctx, target, &cface_off) == 0) {
                         pymergetic_rxf_intrinsic_core_layout_t cface;
-                        if (ctx_layout(band, cface_off, &runctx, &cface) == 0) {
+                        if (ctx_layout(band, cface_off, runctx, &cface) == 0) {
                             uint8_t cc4 = pymergetic_rxf_intrinsic_core_caps_get(&cface.header, 4u);
                             if ((cc4 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT)
                                 != 0u) {
@@ -1101,11 +1266,11 @@ static int run_loop(
                                         );
                                     size_t cimpl_off = 0u;
                                     if (ctx_lookup(
-                                            band, band_len, &runctx, cimpl_id, &cimpl_off
+                                            band, band_len, runctx, cimpl_id, &cimpl_off
                                         )
                                         == 0) {
                                         pymergetic_rxf_intrinsic_core_layout_t cimpl;
-                                        if (ctx_layout(band, cimpl_off, &runctx, &cimpl) == 0) {
+                                        if (ctx_layout(band, cimpl_off, runctx, &cimpl) == 0) {
                                             /* the param frames: the callee
                                              * Impl's named children after
                                              * recursion/status, in bag order;
@@ -1170,14 +1335,14 @@ static int run_loop(
                                                      ++fi) {
                                                     size_t foff = 0u;
                                                     if (ctx_lookup(
-                                                            band, band_len, &runctx, fcur, &foff
+                                                            band, band_len, runctx, fcur, &foff
                                                         )
                                                         != 0) {
                                                         break;
                                                     }
                                                     pymergetic_rxf_intrinsic_core_layout_t
                                                         flay;
-                                                    if (ctx_layout(band, foff, &runctx, &flay)
+                                                    if (ctx_layout(band, foff, runctx, &flay)
                                                         != 0) {
                                                         break;
                                                     }
@@ -1284,9 +1449,9 @@ static int run_loop(
                 cur_impl_off = 0u;
                 {
                     size_t face_off = 0u;
-                    if (ctx_lookup(band, band_len, &runctx, target, &face_off) == 0) {
+                    if (ctx_lookup(band, band_len, runctx, target, &face_off) == 0) {
                         pymergetic_rxf_intrinsic_core_layout_t face;
-                        if (ctx_layout(band, face_off, &runctx, &face) == 0) {
+                        if (ctx_layout(band, face_off, runctx, &face) == 0) {
                             uint8_t c4 = pymergetic_rxf_intrinsic_core_caps_get(
                                 &face.header, 4u
                             );
@@ -1308,11 +1473,11 @@ static int run_loop(
                                         );
                                     size_t callee_impl_off = 0u;
                                     if (ctx_lookup(
-                                            band, band_len, &runctx, impl_id, &callee_impl_off
+                                            band, band_len, runctx, impl_id, &callee_impl_off
                                         )
                                         == 0) {
                                         if (ctx_layout(
-                                                band, callee_impl_off, &runctx, &cur_impl_lay
+                                                band, callee_impl_off, runctx, &cur_impl_lay
                                             )
                                             == 0) {
                                             cur_impl = &cur_impl_lay;
@@ -1332,7 +1497,7 @@ static int run_loop(
                 uint64_t slot_answer = 0u;
                 if (operator_call(
                         band, band_len, cur_impl, cur_impl_off, target, arch_id,
-                        &cur[pc + 3u], argc, &runctx, &slot_answer
+                        &cur[pc + 3u], argc, runctx, &slot_answer
                     )
                     == 0) {
                     answer = slot_answer;
@@ -1366,25 +1531,29 @@ static int run_loop(
             last = one.result;
         }
         if (one.ended != 0) {
-            if (depth != 0u) {
-                /* RETURN: pop the continuation — the callee's
+            if (pool->depth != 0u) {
+                /* RETURN: pop the continuation — THE POOL GIVE
+                 * (P2B): the frame returns to the pool and the
+                 * next composed call takes it again (repeated
+                 * calls reuse pool storage; the pop only drops
+                 * the depth, the slot stays warm). The callee's
                  * answer word lands in the caller's result object
-                 * and the caller's loop resumes at its pc */
-                --depth;
-                uint64_t result_id = frames[depth].result_id;
+                 * and the caller's loop resumes at its pc. */
+                --pool->depth;
+                uint64_t result_id = pool->frames[pool->depth].result_id;
                 if (pymergetic_rxf_intrinsic_flow_value_word_write(
                         band, band_len, result_id, last
                     )
                     != 0) {
                     return -1;
                 }
-                cur = frames[depth].steps;
-                cur_words = frames[depth].steps_words;
-                pc = frames[depth].pc;
+                cur = pool->frames[pool->depth].steps;
+                cur_words = pool->frames[pool->depth].steps_words;
+                pc = pool->frames[pool->depth].pc;
                 /* restore the caller's Impl (the parked layout) */
-                cur_impl_lay = frames[depth].impl;
+                cur_impl_lay = pool->frames[pool->depth].impl;
                 cur_impl = &cur_impl_lay;
-                cur_impl_off = frames[depth].impl_off;
+                cur_impl_off = pool->frames[pool->depth].impl_off;
                 continue;
             }
             out->steps_run = ran;
@@ -1394,6 +1563,32 @@ static int run_loop(
         }
         pc = one.pc;
     }
+}
+
+/* THE RUN LOOP (P2B shape): the run's own room — the continuation
+ * pool (STACK, this frame: a run's frames never outlive it, the
+ * same thread law the caches keep) and the run context. The walk
+ * runs; the SINGLE exit path below releases the page cache after
+ * it — every cached page dies with the run, no exit skips the
+ * walk (the header comment's lifetime law). The pool needs no
+ * release: its frames are this frame's own storage. */
+static int run_loop(
+    uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words,
+    const pymergetic_rxf_intrinsic_core_layout_t *impl, size_t impl_off,
+    uint64_t (*answer_for)(uint64_t target, const uint64_t *args, unsigned argc, void *ctx),
+    void *ctx, size_t max_steps, uint64_t arch_id, pymergetic_rxf_intrinsic_flow_ran_t *out
+) {
+    pymergetic_rxf_intrinsic_flow_ctx_t runctx;
+    ctx_init(&runctx);
+    pymergetic_rxf_intrinsic_flow_pool_t pool;
+    pool.depth = 0u;
+    pool.hwm = 0u;
+    int rc = run_walk(
+        band, band_len, steps, steps_words, impl, impl_off, answer_for, ctx, max_steps, arch_id,
+        &runctx, &pool, out
+    );
+    ctx_pages_release(&runctx);
+    return rc;
 }
 
 int pymergetic_rxf_intrinsic_flow_run(

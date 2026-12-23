@@ -139,6 +139,24 @@ parkable, movable spelling this section names — are the later
 round that makes a composed call survivable across a restart; the
 frame the runner keeps today holds the same three words.
 
+### The continuation pool (P2B)
+
+The pool law: **a composed-to-composed call does not pay a fresh
+continuation per call.** The chain's frames live in a POOL owned
+by the run context — the push at a composed call takes a frame
+from the pool, the pop at the callee's return gives it back, and
+the next call takes the same storage again. A frame below the
+pool's high-water mark is a REUSED frame: repeated composed calls
+(a fold calling the same callee, tail recursion) park on the same
+pool slots, never a fresh one. The depth cap keeps its exact
+semantics — depth counts the frames the run holds now, the take
+refuses past `FLOW_MAX_CONTINUATIONS` exactly as before — and
+every answer stays byte-identical: the pool is a performance law,
+never a semantics change. The proofs ride the runner's own seats:
+the hop/tail-recursion proof, the depth-cap proof, and the C
+seat's pool unit (`tests/rxf_c/flow_pool.c` — the reuse fold, the
+nested LIFO chain, the cap refusal).
+
 This is the step-world's spelling of the parking law
 ({doc}`code` — *Parking*): the machine-code half parks a run by
 writing a payload offset into the run object; the composed half

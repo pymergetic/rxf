@@ -54,20 +54,42 @@ CORRECTNESS sweeps beside them are the hard pins):
   floor door (the same shape test_rxf_selfhost18 drives through the
   composed translator; here the FLOOR door lowers it, so the run is
   green on this tree while round 19's edits ride):
-    n =   3: before 0.17 ms / after 0.17 ms    (20 steps)
-    n =  30: before 1.06 ms / after 1.02 ms   (155 steps)
-    n = 100: before 3.37 ms / after 3.27 ms   (505 steps)
-    n = 300: before 10.15 ms / after 9.71 ms (1505 steps)
-    (per step: before ~6.7 us, after ~6.4 us. The run context's
-     caches took the RESOLUTION cost off the hot path (every id,
-     layout and span rides the cache after the first iteration);
-     the remaining floor is the EXECUTABLE PAGE: the host half
-     mmaps a fresh page, copies the binary's payload and unmaps
-     PER CALL — the dominant per-op cost now, and the honest next
-     round's target (a per-Binary page, pinned like the Binary,
-     is the P3 shape). The big composed lower run of round 18
-     (~156 s) rides the same per-step law at a much bigger
-     stream count.)
+    n =   3: P1-before 0.17 ms / P1-after 0.17 ms  (20 steps)
+    n =  30: P1-before 1.06 ms / P1-after 1.02 ms  (155 steps)
+    n = 100: P1-before 3.37 ms / P1-after 3.27 ms  (505 steps)
+    n = 300: P1-before 10.15 ms / P1-after 9.71 ms (1505 steps)
+    (per step: P1-before ~6.7 us, P1-after ~6.4 us. The run
+     context's caches took the RESOLUTION cost off the hot path;
+     the remaining floor was the EXECUTABLE PAGE: the host half
+     mmap'ed a fresh page, copied the binary's payload and
+     unmapped PER CALL — the dominant per-op cost, P1's honest
+     next-round target.)
+
+  ROUND P2B — THE EXECUTABLE PAGE CACHE (flow/run.c): the run
+  context now remembers CACHED, PINNED executable pages keyed by
+  the Binary id (the same immutable premise as P1's caches: a
+  Binary's payload never changes while it stands; a re-point
+  binds a different Binary — a different id, a different page,
+  and the repoint proof passes through the cache). The pin law
+  is untouched (+1 before the jump, -1 after, every call); the
+  pages die with the run (every loop exit releases them — the
+  no-leak proof rides tests/rxf_c/op_page_cache.c's wrap
+  counters). The measured per-op floor, same tree, same build,
+  the before column the P2B-prior HEAD (45891a4):
+    n =   3: P2B-before 0.15 ms / P2B-after 0.10 ms  (20 steps)
+    n =  30: P2B-before 1.02 ms / P2B-after 0.40 ms  (155 steps)
+    n = 100: P2B-before 3.30 ms / P2B-after 1.17 ms (505 steps)
+    n = 300: P2B-before 9.71 ms / P2B-after 3.35 ms (1505 steps)
+    (per step: P2B-before ~6.4 us, P2B-after ~2.2 us — the fold's
+     op calls (word.gt, word.mul, word.sub) ride cached pages;
+     the syscall pair is gone from the per-op path, a ~2.9x run
+     speedup. The FIRST op call on each distinct Binary still
+     pays its one mmap+copy; the fold's three binaries pay it
+     once per run.)
+    the composed hop fold (drive -> hop tail-recursion, budget
+    under the depth cap): P2B-before 0.27 ms (budget 10) /
+    P2B-after 0.12 ms — the continuation pool's take/give cycle
+    and the page cache ride the same run.
 
   the path cache — find vs find_cached:
     the seed band's shallow paths (3-5 segments, narrow bags):
@@ -91,14 +113,15 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))  # the test helpers
 
+from test_rxf_lower import build_lower_band
+from test_rxf_seed_band import build_seed
+
 from pymergetic.rxf.intrinsic.band import save as band_save
 from pymergetic.rxf.intrinsic.band import walk as band_walk
 from pymergetic.rxf.intrinsic.compiler import arch_x86_64
 from pymergetic.rxf.intrinsic.core import word_get
 from pymergetic.rxf.intrinsic.flow import lower, run_of
 from pymergetic.rxf.intrinsic.index import lookup
-from test_rxf_lower import build_lower_band
-from test_rxf_seed_band import build_seed
 
 # the caps bits (types/object.h)
 C2_ME = 0x01
@@ -306,8 +329,9 @@ def _pow256_band() -> tuple[bytearray, int]:
 def _bind_param(band: bytearray, impl: int, name: bytes, value: int) -> None:
     """Write the param frame's payload word (the argv bind by hand —
     the same walk test_rxf_selfhost18's bind_params spells)."""
-    from pymergetic.rxf.intrinsic.core import bytes_get, bytes_name
     from test_rxf_lower import _payload_off_of
+
+    from pymergetic.rxf.intrinsic.core import bytes_get, bytes_name
 
     ioff = lookup(band, impl)
     cur = word_get(band, ioff, 3, C3_BAG_HEAD)

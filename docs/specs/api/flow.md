@@ -449,14 +449,28 @@ a composed call, popped at the return step. The law's letter — "the frame of t
 is a continuation object, not a machine frame" — names the parkable shape a later round
 lays on the band; the C array is that chain's storage this round, one entry per
 composed call, refused when the depth passes FLOW_MAX_CONTINUATIONS (the honest cap: a
-composed graph declaring `recursion none` never reaches it). THE ARCH OF THE RUN (round
-15): the runner calls the door binaries for the arch the caller names (arch 40, x86_64,
-this round; the band's arch objects are the later wiring). The entry word of the Binary
-is an offset into its payload — the runner copies the payload bytes to a fresh
-executable page, enters at the entry, and calls the SysV signature u64(u64, u64, u64)
-the door binaries carry (emit.h — the emitted entry takes its arguments in rdi, rsi,
-rdx). Naming (docs/specs/architecture/module-layout.md): the file is the path — every
-name below carries the prefix of this folder.
+composed graph declaring `recursion none` never reaches it). ROUND P2B — THE
+CONTINUATION POOL (flow.md — The continuation pool): the chain's frames are a POOL in
+the run context, not a fresh mint per call — the push at a composed call TAKES a pooled
+frame, the pop at the return GIVES it back, the next call takes the same storage again
+(a frame below the pool's high-water mark is a reused frame). The depth cap keeps its
+exact semantics and every answer stays byte-identical: the pool is a performance law,
+never a semantics change. ROUND P2B — THE EXECUTABLE PAGE CACHE (flow.md — the runner;
+run.c's header comment spells the premise): the operator jump's host half copies a
+Binary's payload to an executable page; the run context CACHES those pages keyed by the
+Binary id — a Binary's payload never changes while it stands, so a cached page holds
+exactly the bytes the band names, and a re-point binds a different Binary (a different
+id, a different page; the repoint proof passes through the cache). THE PIN LAW IS
+UNTOUCHED: code.use.count +1 before the jump, -1 after, every call — the cache never
+absorbs the pin. The pages die with the run: the run context is stack in the runner's
+frame (the thread law) and every loop exit releases them — no page outlives the run.
+THE ARCH OF THE RUN (round 15): the runner calls the door binaries for the arch the
+caller names (arch 40, x86_64, this round; the band's arch objects are the later
+wiring). The entry word of the Binary is an offset into its payload — the runner copies
+the payload bytes to a fresh executable page, enters at the entry, and calls the SysV
+signature u64(u64, u64, u64) the door binaries carry (emit.h — the emitted entry takes
+its arguments in rdi, rsi, rdx). Naming (docs/specs/architecture/module-layout.md): the
+file is the path — every name below carries the prefix of this folder.
 
 The law: {doc}`../architecture/module-layout`.
 
