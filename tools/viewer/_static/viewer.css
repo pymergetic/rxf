@@ -661,14 +661,14 @@ html, body {
 /* the weight badge: like the reserve badge, the SECTION's color */
 .section-head .weight-badge {
   display: inline-block;
-  padding: 1px 5px;
+  padding: 1px 6px;
   border-radius: 3px;
-  background: color-mix(in srgb, var(--sec, #94a3b8) 22%, transparent);
-  border: 1px solid color-mix(in srgb, var(--sec, #94a3b8) 45%, transparent);
-  color: var(--sec, #94a3b8);
+  background: var(--sec, #94a3b8);
+  border: 1px solid color-mix(in srgb, var(--sec, #94a3b8) 70%, #000 30%);
+  color: #1a1a1a;
   font-family: var(--mono);
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 11px;
   align-self: center;
   flex: none;
@@ -678,14 +678,14 @@ html, body {
 /* the reserve badge: at the END of the line, blue, its own face */
 .section-head .reserve-badge {
   display: inline-block;
-  padding: 1px 5px;
+  padding: 1px 6px;
   border-radius: 3px;
-  background: rgba(14,165,233,.18);
-  border: 1px solid rgba(14,165,233,.4);
-  color: #0ea5e9;
+  background: #0ea5e9;
+  border: 1px solid #0284c7;
+  color: #0a1620;
   font-family: var(--mono);
   font-size: 9px;
-  font-weight: 600;
+  font-weight: 800;
   line-height: 11px;
   align-self: center;
   flex: none;
