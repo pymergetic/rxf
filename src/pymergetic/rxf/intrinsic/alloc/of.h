@@ -4,11 +4,23 @@
  * The job (docs/specs/architecture/intrinsics.md — Allocation &
  * sections; docs/specs/architecture/object/addressing/id-index.
  * md — A border: weight and reserve): the band is sorted by the
- * weight of its borders, heaviest first; the part between two
- * borders is a section. The `of` job answers the section
- * arithmetic: a border of this weight ends a section, an object
- * lands in the section its weight names. The leaf names the job
- * without the stem (section.of).
+ * weight of its borders, heaviest first; a border OPENS its
+ * section (the section-opener law). The `of` job answers the
+ * section arithmetic: an object lands in the section its weight
+ * names — the section of the NEXT HEAVIER border, the border
+ * that opens it. The leaf names the job without the stem
+ * (section.of).
+ *
+ * Round S4 — THE CLOSING BORDER: the band's last object is a
+ * border of weight 0, reserve 0, standing behind the lightest
+ * section's content (the seed's temp section). of(x) names the
+ * border that OPENS the section x lands in; the closing border
+ * opens NO section — behind it is nothing — so the ladder reads
+ * it as the FLOOR: of(0) = 0 (the closing border names itself),
+ * and every weight at or below the lightest section border
+ * (the seed's temp, 80) lands in temp's section, never behind
+ * the closing border. A weight of 0 is the closing border's
+ * own answer; a plain object never carries weight 0.
  *
  * Naming (docs/specs/architecture/module-layout.md): the file is
  * the path — every name below carries the prefix of this folder.
@@ -35,7 +47,10 @@ extern "C" {
  * (state), 80 (temp)
  * — the round-S3 anchors sit between core and original, their
  * sections empty today. A weight heavier than root is root's; a
- * weight lighter than temp is temp's. */
+ * weight at or below temp's border (the lightest section) is
+ * temp's — the closing border (0, round S4) opens no section, it
+ * is the floor everything lands above: of(0) = 0 names it, and
+ * no positive weight answers it. */
 static inline uint64_t pymergetic_rxf_intrinsic_alloc_of(uint64_t weight) {
     if (weight > PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ROOT) {
         return PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ROOT;
@@ -63,6 +78,9 @@ static inline uint64_t pymergetic_rxf_intrinsic_alloc_of(uint64_t weight) {
     }
     if (weight > PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_TEMP) {
         return PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STATE;
+    }
+    if (weight == 0u) {
+        return 0u; /* the closing border names itself: the floor */
     }
     return PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_TEMP;
 }

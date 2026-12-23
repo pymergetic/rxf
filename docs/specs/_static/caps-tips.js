@@ -437,13 +437,13 @@
       fields: {
         weight: {
           gives: "band.border.weight — the weight of this border.",
-          use: "Sort borders heaviest first; place the section it ends.",
-          who: "Borders (root has the highest).",
+          use: "Sort borders heaviest first; place the section it opens.",
+          who: "Borders (root has the highest; the closing border 0).",
         },
         reserve: {
-          gives: "band.border.reserve — wanted free room in front of the border.",
+          gives: "band.border.reserve — the free room the border's OWN section wants behind its content.",
           use: "Section-local pull; world.density is the general policy.",
-          who: "Borders (root usually 0: nothing stands in front).",
+          who: "Borders (the closing border 0: behind the band's end is nothing).",
         },
       },
     },

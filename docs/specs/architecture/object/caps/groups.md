@@ -281,7 +281,7 @@ Gate caps 1–5 stay free for
 everyday and chaos objects; only root, borders and code objects pay the
 extension byte.
 `density` is the general policy for how tight the band stays;
-`border.reserve` still works per section, toward the border that ends it.
+`border.reserve` still works per section, on the border that opens it.
 `end` is the id of the last border, so the band always names its closing
 border. The default section follows from the parent / container in the
 tree, not from a world word.
@@ -471,7 +471,7 @@ tree, not from a world word.
 
 ```
 bit 0   border.weight   word: weight of a border; heaviest first; root highest
-bit 1   border.reserve  word: free room wanted in front of a border
+bit 1   border.reserve  word: free room wanted behind the border's OWN section content
 bit 2   world.offset    word: physical address of the first byte of the band
 bit 3   world.size      word: size of the band in bytes
 bit 4   world.mint      word: next fresh id (still checked against the alloc tables)

@@ -23,6 +23,13 @@
  * once (under its own link.parent); the team's detail answers
  * "who is in" with a "members" chip row of clickable member
  * Faces (the docs chips' own style).
+ *
+ * Round S4 — THE CLOSING BORDER: the band's last object is a
+ * border of weight 0, reserve 0 — it opens NO section, it is the
+ * band's end (SECTION_ORDER's last entry, its own swatch; the
+ * walk order law: heaviest first, the 0-weight closes). The
+ * reserve badge reads the round-S4 law: the room the border's
+ * OWN section wants behind its content.
  */
 (function () {
   "use strict";
@@ -32,7 +39,7 @@
     "world", "identity", "index", "item", "bag", "inherit", "layout",
     "include", "payload", "access", "magic", "trash"
   ];
-  var SECTION_ORDER = ["root", "bootstrap", "core", "stdlib", "driver", "os", "original", "state", "temp"];
+  var SECTION_ORDER = ["root", "bootstrap", "core", "stdlib", "driver", "os", "original", "state", "temp", "closing"];
 
   var state = {
     bands: [],
@@ -242,10 +249,13 @@
     head.appendChild(el("span", "meta",
       fmt(total) + " objects · " + fmt(totalBytes) + " bytes"));
     // THE RESERVE BADGE: at the END of the line (before zoom) — the
-    // policy word's face, its own badge, out of the way
+    // policy word's face, its own badge, out of the way. Round S4:
+    // the reserve points inward — the room the border's OWN section
+    // wants behind its content (the closing border carries none:
+    // reserve 0 shows no badge — behind the band's end is nothing)
     if (border && reserve) {
       var rb = el("span", "reserve-badge", "+" + fmt(reserve) + " B");
-      rb.title = "border.reserve — the free-room policy: " + fmt(reserve) + " bytes wanted in front of this border (alloc places)";
+      rb.title = "border.reserve — the section's own room: " + fmt(reserve) + " bytes wanted behind this border's content (the room its objects grow into; alloc places)";
       head.appendChild(rb);
     }
     var zoom = el("button", "zoom", "zoom in");
@@ -463,7 +473,7 @@
   function secColor(s) {
     var map = {
       root: "#eab308", bootstrap: "#22d3ee", core: "#3b82f6", stdlib: "#14b8a6", driver: "#f59e0b",
-      os: "#7c3aed", original: "#ec4899", state: "#818cf8", temp: "#94a3b8"
+      os: "#7c3aed", original: "#ec4899", state: "#818cf8", temp: "#94a3b8", closing: "#334155"
     };
     return map[s] || "#94a3b8";
   }

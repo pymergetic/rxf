@@ -29,6 +29,7 @@ every name below carries the prefix of this folder.
 | `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ORIGINAL` | `176u` | — |
 | `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STATE` | `144u` | — |
 | `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_TEMP` | `80u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CLOSING` | `0u` | — |
 
 ## `pymergetic.rxf.intrinsic.alloc.compact`
 
@@ -142,12 +143,19 @@ firmware seats (a missing fill is a stub the prove names, not a dark port).
 pymergetic.rxf.intrinsic.alloc.of — the weight arithmetic: which section an object of
 this weight lands in. The job (docs/specs/architecture/intrinsics.md — Allocation &
 sections; docs/specs/architecture/object/addressing/id-index. md — A border: weight and
-reserve): the band is sorted by the weight of its borders, heaviest first; the part
-between two borders is a section. The `of` job answers the section arithmetic: a border
-of this weight ends a section, an object lands in the section its weight names. The
-leaf names the job without the stem (section.of). Naming
-(docs/specs/architecture/module-layout.md): the file is the path — every name below
-carries the prefix of this folder.
+reserve): the band is sorted by the weight of its borders, heaviest first; a border
+OPENS its section (the section-opener law). The `of` job answers the section
+arithmetic: an object lands in the section its weight names — the section of the NEXT
+HEAVIER border, the border that opens it. The leaf names the job without the stem
+(section.of). Round S4 — THE CLOSING BORDER: the band's last object is a border of
+weight 0, reserve 0, standing behind the lightest section's content (the seed's temp
+section). of(x) names the border that OPENS the section x lands in; the closing border
+opens NO section — behind it is nothing — so the ladder reads it as the FLOOR: of(0) =
+0 (the closing border names itself), and every weight at or below the lightest section
+border (the seed's temp, 80) lands in temp's section, never behind the closing border.
+A weight of 0 is the closing border's own answer; a plain object never carries weight
+0. Naming (docs/specs/architecture/module-layout.md): the file is the path — every name
+below carries the prefix of this folder.
 
 The law: {doc}`../architecture/intrinsics`, {doc}`../architecture/module-layout`.
 
@@ -164,7 +172,9 @@ object's own). The answer names the section by its border's weight: 255 (root se
 240 (bootstrap, round W1 — the boot chain's border between root and core), 224 (core),
 208 (stdlib), 192 (driver), 184 (os), 176 (original), 144 (state), 80 (temp) — the
 round-S3 anchors sit between core and original, their sections empty today. A weight
-heavier than root is root's; a weight lighter than temp is temp's.
+heavier than root is root's; a weight at or below temp's border (the lightest section)
+is temp's — the closing border (0, round S4) opens no section, it is the floor
+everything lands above: of(0) = 0 names it, and no positive weight answers it.
 
 **C++** — `pymergetic::rxf::intrinsic::alloc::of`:
 

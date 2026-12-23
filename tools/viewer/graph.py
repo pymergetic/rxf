@@ -214,12 +214,14 @@ ID_WORDS: dict[tuple[int, int], str] = {
 ARCH_IDS = {40: "x86_64", 41: "aarch64", 42: "wasm32"}
 
 # the section weights (seed.md — The band of the seed): a border
-# ends a section; the section of an object follows from the weight
-# of the border before it, heaviest first. Round S3 anchors three
-# sections between core and original (stdlib, driver, os): they
-# ship empty, the borders reserve the room. Round W1 joins the
+# OPENS its section; the section of an object follows from the
+# weight of the border before it, heaviest first. Round S3 anchors
+# three sections between core and original (stdlib, driver, os):
+# they ship empty, the borders reserve the room. Round W1 joins the
 # bootstrap border (240) between root and core: the boot chain's
-# own section — the weight boundary.
+# own section — the weight boundary. Round S4 joins the closing
+# border (0) behind temp's content: the band's end object, reserve
+# 0 — the floor of the ladder, opening no section.
 SECTION_ROOT = 255
 SECTION_BOOTSTRAP = 240
 SECTION_CORE = 224
@@ -229,6 +231,7 @@ SECTION_OS = 184
 SECTION_ORIGINAL = 176
 SECTION_STATE = 144
 SECTION_TEMP = 80
+SECTION_CLOSING = 0
 
 SECTION_NAMES = {
     SECTION_ROOT: "root",
@@ -240,6 +243,7 @@ SECTION_NAMES = {
     SECTION_ORIGINAL: "original",
     SECTION_STATE: "state",
     SECTION_TEMP: "temp",
+    SECTION_CLOSING: "closing",
 }
 
 
@@ -248,9 +252,15 @@ def section_of_weight(weight: int) -> str:
     (alloc/of.h): every weight lands in the section of the NEXT
     HEAVIER border — the border that OPENS it (the smallest border
     weight at or above the object's own; of(200) = 208, stdlib);
-    heavier than root is root's, lighter than temp is temp's.
+    heavier than root is root's. Round S4 — the closing border
+    (0) is the floor: it answers "closing" only for its own
+    weight; every POSITIVE weight at or below temp's border lands
+    in temp, never behind the closing border (of(1) = 80, of(0)
+    = 0 — the C seat's 0-arm).
     Round W1: of(230) = 240, bootstrap — the boot chain's border
     between root and core."""
+    if weight == SECTION_CLOSING:
+        return "closing"
     ladder = (
         (SECTION_TEMP, "temp"),
         (SECTION_STATE, "state"),
@@ -1225,8 +1235,10 @@ class BandFile:
                     at += span
 
     def _wire_sections(self, objects: list[dict]) -> None:
-        """The sections: a border object starts a section; the weight
-        names it (seed.md's five)."""
+        """The sections: a border object opens a section; the weight
+        names it (seed.md's table; the closing border — round S4 —
+        wires "closing" and opens nothing: it is the band's last
+        object)."""
         section = "root"
         for obj in objects:
             weight = next(

@@ -850,7 +850,10 @@ mod housekeeping {
         // S3: an object lands in the section of the NEXT HEAVIER
         // border, the border that opens it; of(200) = 208 stdlib;
         // round W1 joins the bootstrap border: of(230) = 240 —
-        // the boot chain's section between root and core)
+        // the boot chain's section between root and core; round
+        // S4 joins the closing border: of(0) = 0 — the floor, the
+        // closing border names itself, opens no section; every
+        // positive weight at or below temp's border lands in temp)
         assert_eq!(alloc::of(255), 255);
         assert_eq!(alloc::of(256), 255); // heavier than root is root's
         assert_eq!(alloc::of(250), 255); // between root and bootstrap: root's
@@ -866,7 +869,9 @@ mod housekeeping {
         assert_eq!(alloc::of(100), 144); // state opens
         assert_eq!(alloc::of(81), 144);
         assert_eq!(alloc::of(80), 80); // the temp border's own weight
-        assert_eq!(alloc::of(3), 80);
+        assert_eq!(alloc::of(50), 80); // a positive weight below temp lands in temp
+        assert_eq!(alloc::of(1), 80); // never behind the closing border
+        assert_eq!(alloc::of(0), 0); // round S4: the closing border names itself — the floor
 
         let (mut band, frontier) = plain_band();
         // make: a hole search over the range behind the frontier

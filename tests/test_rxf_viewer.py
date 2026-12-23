@@ -285,10 +285,13 @@ def test_the_palette_law_holds() -> None:
     assert "original 176" in css
     assert "state 144" in css
     assert "temp 80" in css
-    # the graph's section arithmetic answers the same nine — and
-    # follows the C of() door: a weight lands in the section of
+    assert "closing 0" in css  # round S4: the band's end border, a dark slate
+    # the graph's section arithmetic answers the same nine plus the
+    # closing floor — and follows the C of() door: a weight lands in
+    # the section of
     # the NEXT HEAVIER border (tests/rxf_c/living_band.c proves
-    # of(200) = 208 — stdlib; of(230) = 240 — bootstrap, round W1)
+    # of(200) = 208 — stdlib; of(230) = 240 — bootstrap, round W1;
+    # of(0) = 0 — the closing border names itself, round S4)
     from tools.viewer.graph import section_of_weight
 
     assert [section_of_weight(w) for w in (255, 240, 224, 208, 192, 184, 176, 144, 80)] == [
@@ -302,6 +305,7 @@ def test_the_palette_law_holds() -> None:
         "state",
         "temp",
     ]
+    assert section_of_weight(0) == "closing"  # of(0) = 0, the round-S4 floor
     assert section_of_weight(230) == "bootstrap"  # of(230) = 240, the C seat's answer (round W1)
     assert section_of_weight(200) == "stdlib"  # of(200) = 208, the C seat's answer
     assert section_of_weight(190) == "driver"  # of(190) = 192, the C seat's answer
@@ -322,8 +326,9 @@ def test_the_sample_builder_names_the_serve_command() -> None:
 
 
 def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
-    """The seed band the owner opens: 493 objects (round W1: the
-    bootstrap border joins the seed — the count follows
+    """The seed band the owner opens: 494 objects (rounds W1/S4: the
+    bootstrap border and the closing border join the seed — the
+    count follows
     seed.md's own census, never a position), every one wired
     with a display path, and no two objects share a path — the
     seed hangs 72 unnamed Impls under the root, so the viewer
@@ -339,8 +344,8 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     out = tmp_path / "seed.band"
     out.write_bytes(bb)
     graph = BandFile(out).graph()
-    assert graph["world"]["world_mint"] == 493
-    assert len(graph["objects"]) == 493
+    assert graph["world"]["world_mint"] == 494
+    assert len(graph["objects"]) == 494
     paths = [o["path"] for o in graph["objects"]]
     assert None not in paths
     dupes = [p for p, c in collections.Counter(paths).items() if c > 1]
@@ -387,13 +392,16 @@ def test_the_tree_adopts_not_a_membership_reference(tmp_path: Path) -> None:
 
 
 def test_the_sample_band_names_the_eight_sections(tmp_path: Path) -> None:
-    """Rounds B1/S2/S3/W1: the seed sample's eight borders wire the
-    nine sections (seed.md — The band of the seed): the root alone,
+    """Rounds B1/S2/S3/W1/S4: the seed sample's nine borders wire the
+    ten sections (seed.md — The band of the seed): the root alone,
     the bootstrap section (round W1: the boot chain's minimal
     closure behind the 240 border), the core catalog (the round-S2
     borders module closes it), the three S3 anchors (stdlib, driver,
     os — empty sections, reserved room), the original binaries, the
-    empty state, the closing temp border — the same names the border
+    empty state, the temp section (round S4: the temp border OPENS
+    it, the section ships empty), and the closing border (round
+    S4: weight 0, reserve 0, the walk's last object — its own
+    section name, opening nothing) — the same names the border
     weights spell (the C of() arithmetic)."""
     import collections
 
@@ -414,7 +422,8 @@ def test_the_sample_band_names_the_eight_sections(tmp_path: Path) -> None:
     assert sections["os"] == 1  # the S3 anchor: the border alone, the section ships empty
     assert sections["original"] == 103  # the original border + the binaries the bootstrap section did not take
     assert sections["state"] == 1  # the state border: the section ships empty
-    assert sections["temp"] == 1  # the closing temp border
+    assert sections["temp"] == 1  # round S4: the temp border OPENS the temp section (empty today)
+    assert sections["closing"] == 1  # round S4: the closing border, the walk's LAST object
     # the borders themselves name their sections (the weights of seed.md)
     borders = {o["name"]: o["section"] for o in graph["objects"] if o["kind"] == "border"}
     assert borders == {
@@ -426,6 +435,7 @@ def test_the_sample_band_names_the_eight_sections(tmp_path: Path) -> None:
         "original": "original",
         "state": "state",
         "temp": "temp",
+        "closing": "closing",
     }
     # round S2 — the borders hang under the borders module in the name
     # tree (parent word), their sections unchanged (byte order is
@@ -443,15 +453,17 @@ def test_the_sample_band_names_the_eight_sections(tmp_path: Path) -> None:
         ("original", 482),
         ("state", 483),
         ("temp", 484),
+        ("closing", 493),
     ):
         assert by_id[oid]["parent"] == 485
         assert by_id[oid]["path"] == f"pymergetic.rxf.borders.{name}"
     borders_mod = by_id[485]
     assert borders_mod["kind"] == "module"
     assert borders_mod["path"] == "pymergetic.rxf.borders"
-    assert by_id[485]["children"] == [492, 478, 479, 480, 481, 482, 483, 484]  # the bag in walk order (W1: the bootstrap border leads)
-    # world.end names the last border (groups.md — the world words)
-    assert graph["world"]["world_end"] == 484
+    assert by_id[485]["children"] == [492, 478, 479, 480, 481, 482, 483, 484, 493]  # the bag in walk order (W1: the bootstrap border leads, S4: the closing border closes)
+    # world.end names the last border (groups.md — the world words):
+    # round S4 — the closing border, the band's end object
+    assert graph["world"]["world_end"] == 493
 
 
 def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
@@ -482,7 +494,7 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
     dg = dfl.graph()
     lg = lz4.graph()
     assert lg["quirks"] == []  # the viewer reads sealed bytes as bytes
-    assert len(lg["objects"]) == 493  # round W1: the bootstrap border joins the seed
+    assert len(lg["objects"]) == 494  # rounds W1/S4: the bootstrap and closing borders join the seed
     lby = {o["id"]: o for o in lg["objects"]}
 
     # the code objects (the Sources and Headers — the kind filter
@@ -520,10 +532,12 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
         seal.close()
 
     # the sections survive the seal: the borders wire the same nine
-    # (round W1: the bootstrap section joins between root and core)
+    # plus the closing floor (rounds W1/S4: the bootstrap section
+    # joins between root and core; the closing border ends the band)
     sections = collections.Counter(o["section"] for o in lg["objects"])
     assert sections["bootstrap"] == 164 and sections["core"] == 220 and sections["original"] == 103
     assert sections["stdlib"] == 1 and sections["driver"] == 1 and sections["os"] == 1
+    assert sections["closing"] == 1  # round S4: the band's end object
 
 
 # ---------------------------------------------------------------------------

@@ -136,7 +136,9 @@ No `alloc_` prefix either: `pymergetic.rxf.intrinsic.alloc.make`,
 
 `alloc_compact` re-tightens a section that stretched like an elastic
 band; `border.reserve` ({doc}`object/caps/groups`) names the wanted
-room of a section, not of an object.
+room of the section the border OPENS — its own section's room, not
+an object's — and the alloc doors consult it when they place INTO
+the section.
 
 ## Version &amp; editions
 

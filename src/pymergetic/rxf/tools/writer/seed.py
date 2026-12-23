@@ -1,12 +1,14 @@
 """Build the seed band from the docs' tree.
 
 The seed is the first RXF image (docs/specs/architecture/seed.md):
-493 objects — 110 named (the op cluster's module and 16 door
+494 objects — 110 named (the op cluster's module and 16 door
 Faces join them, and the round-S2 borders module), 88 Impls (the
 scalar ones carry layout.width; the 16 op door Impls join), 112
 Sources and Headers (the op doors' units join), 168 Binaries
-(the op doors' three per arch join), 8 section borders
-(bootstrap, core, stdlib, driver, os, original, state, temp —
+(the op doors' three per arch join), 9 section borders
+(bootstrap, core, stdlib, driver, os, original, state, temp and
+the round-S4 closing border at weight 0 — the band's last object,
+reserve 0;
 round W1 joins the bootstrap border at weight 240 between root
 and core; the three S3 anchors between core and original ship
 empty, the borders reserve the room), and the round-C1 actors
@@ -56,7 +58,9 @@ FLOOR = ROOT / "src" / "pymergetic" / "rxf" / "intrinsic"
 # the section weights (seed.md — The band of the seed; the C face
 # mirrors them in intrinsic/alloc/__init__.h): the root opens the
 # band, the bootstrap border (round W1) stands between root and
-# core with the boot chain, the ladder stays strictly monotone.
+# core with the boot chain, the ladder stays strictly monotone,
+# and the closing border (round S4) — weight 0 — is the band's
+# LAST object: behind it is nothing.
 WEIGHT_ROOT = 255
 WEIGHT_BOOTSTRAP = 240
 WEIGHT_CORE = 224
@@ -66,6 +70,7 @@ WEIGHT_OS = 184
 WEIGHT_ORIGINAL = 176
 WEIGHT_STATE = 144
 WEIGHT_TEMP = 80
+WEIGHT_CLOSING = 0
 
 # the section an object lands in (seed.md's table; the weight
 # arithmetic the alloc/of door spells — of(weight) answers the
@@ -141,8 +146,8 @@ def parse_seed() -> list[dict]:
         else:
             if stack:
                 stack.pop()
-    if len(entries) != 493:
-        raise ValueError(f"the seed holds 493 objects, parsed {len(entries)}")
+    if len(entries) != 494:
+        raise ValueError(f"the seed holds 494 objects, parsed {len(entries)}")
     return entries
 
 
@@ -219,7 +224,9 @@ def parse_info(info: str) -> dict:
 def section_of(entry: dict) -> str:
     """The section an object lays in (seed.md — The band of the
     seed). The root is the root section; a border opens the
-    section its weight names; every other object answers from
+    section its weight names (the closing border, round S4,
+    opens none — it answers "closing"); every other object
+    answers from
     its own marker (``band.section``, round W1) — the tree says
     which of the catalog's objects ride the bootstrap section —
     and the kind law names the rest: binaries are the original
@@ -240,7 +247,13 @@ def section_of_weight(weight: int) -> str:
     """The section a border weight names — the ceiling law
     (intrinsic/alloc/of.h): the smallest border weight at or
     above the object's own; of(200) = 208 (stdlib), of(230) =
-    255 (root), of(100) = 144 (state)."""
+    255 (root), of(100) = 144 (state). The closing border
+    (round S4, weight 0) opens NO section — it is the band's
+    end object — so it answers "closing" only for its own
+    weight; every POSITIVE weight at or below temp's border
+    lands in temp, never behind the closing border."""
+    if weight == WEIGHT_CLOSING:
+        return "closing"
     for name in ("temp", "state", "original", "os", "driver", "stdlib", "core", "bootstrap"):
         if weight <= SECTION_WEIGHTS[name]:
             return name
@@ -248,8 +261,11 @@ def section_of_weight(weight: int) -> str:
 
 
 def section_weight_of(entry: dict) -> int:
-    """The weight of an object's section (seed.md's table)."""
-    return SECTION_WEIGHTS[section_of(entry)]
+    """The weight of an object's section (seed.md's table). The
+    closing border (round S4) opens no section: its weight 0 is
+    the floor, lawful under every parent."""
+    section = section_of(entry)
+    return WEIGHT_CLOSING if section == "closing" else SECTION_WEIGHTS[section]
 
 
 def check_weight_laws(entries: list[dict]) -> None:

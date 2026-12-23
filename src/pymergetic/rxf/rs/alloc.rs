@@ -13,7 +13,8 @@ const COMPACT: Door = "pymergetic.rxf.intrinsic.alloc.compact";
 /// stand heaviest first; an object lands in the section of the
 /// next heavier border — the border that opens it. Round W1
 /// joins the bootstrap weight (240): the boot chain's border
-/// between root and core.
+/// between root and core. Round S4 joins the closing weight
+/// (0): the band's last object, reserve 0 — the floor.
 pub const WEIGHT_ROOT: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ROOT as u64;
 pub const WEIGHT_BOOTSTRAP: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_BOOTSTRAP as u64;
 pub const WEIGHT_CORE: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CORE as u64;
@@ -23,6 +24,7 @@ pub const WEIGHT_OS: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_OS as u64;
 pub const WEIGHT_ORIGINAL: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ORIGINAL as u64;
 pub const WEIGHT_STATE: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STATE as u64;
 pub const WEIGHT_TEMP: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_TEMP as u64;
+pub const WEIGHT_CLOSING: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CLOSING as u64;
 
 /// Find the place for an object of `obj_len` bytes in the range
 /// `[from, to)`: the first hole that fits, or the range's end
@@ -84,7 +86,10 @@ pub fn compact(band: &mut [u8], from: usize, to: usize) -> BandResult<usize> {
 /// header holds, so the safe face answers the same law: an
 /// object lands in the section of the next heavier border — the
 /// border that opens it (of(200) = 208, stdlib; of(230) = 240,
-/// bootstrap — round W1).
+/// bootstrap — round W1). Round S4 — the closing border: of(0) =
+/// 0, the floor — the closing border names itself, opens no
+/// section; every positive weight at or below temp's border
+/// lands in temp.
 pub fn of(weight: u64) -> u64 {
     if weight > WEIGHT_ROOT {
         return WEIGHT_ROOT;
@@ -112,6 +117,9 @@ pub fn of(weight: u64) -> u64 {
     }
     if weight > WEIGHT_TEMP {
         return WEIGHT_STATE;
+    }
+    if weight == 0 {
+        return 0; // the closing border names itself: the floor
     }
     WEIGHT_TEMP
 }

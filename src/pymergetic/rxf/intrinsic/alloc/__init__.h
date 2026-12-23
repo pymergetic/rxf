@@ -44,9 +44,11 @@ extern "C" {
  * chain's own border between root and core), 224 core,
  * 208 stdlib, 192 driver, 184 os, 176 original, 144 state,
  * 80 temp — round S3 anchors the three between core and
- * original: they ship empty, the borders reserve the room).
- * The weights of the seed, heaviest first; a border ends a
- * section. */
+ * original: they ship empty, the borders reserve the room —
+ * and 0: the closing border (round S4), the band's last
+ * object, reserve 0, behind the lightest section's content.
+ * The weights of the seed, heaviest first; a border OPENS its
+ * section; the closing border opens none — it is the floor. */
 #define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ROOT 255u
 #define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_BOOTSTRAP 240u
 #define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CORE 224u
@@ -56,6 +58,7 @@ extern "C" {
 #define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ORIGINAL 176u
 #define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STATE 144u
 #define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_TEMP 80u
+#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CLOSING 0u
 
 #ifdef __cplusplus
 } /* extern "C" */
@@ -70,6 +73,7 @@ inline constexpr uint64_t weight_os = PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_OS;
 inline constexpr uint64_t weight_original = PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ORIGINAL;
 inline constexpr uint64_t weight_state = PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STATE;
 inline constexpr uint64_t weight_temp = PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_TEMP;
+inline constexpr uint64_t weight_closing = PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CLOSING;
 } /* namespace pymergetic::rxf::intrinsic::alloc */
 #endif /* __cplusplus */
 

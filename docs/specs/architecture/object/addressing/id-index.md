@@ -237,8 +237,10 @@ without a gap. The picture is not to scale:
 4. Caps 6 carries the special words in order: `border`, `world`,
    `magic`. `world.offset` is 0x40000000; `world.size` is 0x10000000 (256 MiB).
    The object at offset 8344 lies at the physical address 0x40002098.
-5. `border.weight` is 255: the root is the heaviest border. `border.reserve`
-   is 0. `world.mint` is 513; `world.end` names the closing border.
+5. `border.weight` is 255: the root is the heaviest border, opening the root
+   section. `border.reserve` names the room the root's OWN section wants
+   behind its content (the seed carries a small real value — round S4).
+   `world.mint` is 513; `world.end` names the closing border.
 6. The sizes add up. The payload is 16 × `size`, 8192 bytes, and needs
    `body.payload.long`. The prefix is the gate, caps 1–3, the extension, caps 6,
    the type and an 8-byte length: 16 bytes. With 17 words of 8 bytes (three of
@@ -344,46 +346,53 @@ wires; the id→offset ring stays one ring today.
 ## A border: weight and reserve
 
 Only borders carry weight. The band is sorted by the weight of its borders,
-heaviest first. A **border** ends a section: the part of the band between two
-borders is a section. An object of a heavy section is never the child of an
-object of a lighter one. Normal objects have no weight word.
+heaviest first. A **border** OPENS its section (the section-opener law): the
+part of the band between a border and the next one is that border's section.
+An object of a heavy section is never the child of an object of a lighter
+one. Normal objects have no weight word.
 
 The root is a border. Its weight is the highest of every border in the band,
-so it stands at the start. The band always has an end border as well.
+so it stands at the start and opens the root section. The band always has an
+end border as well: the **closing border**, weight 0, standing behind the
+lightest section's content — behind it is nothing. Its reserve is exactly 0,
+the one place where 0 is semantic, not missing: no section follows, no room
+is wanted.
 
-Free room in front of a border lets its section grow without allocating
-again and again. Two things are told apart: the **reserve** is the wanted
-size of that room, a word on the border; the **room** is what is actually
-there, and follows from the offsets.
+Free room behind a section's content lets its objects grow without
+allocating again and again. Two things are told apart: the **reserve** is
+the wanted size of that room, a word on the border that OPENS the section —
+the room its OWN section wants behind its content; the **room** is what is
+actually there, and follows from the offsets. The alloc doors consult the
+reserve of the section they place INTO.
 
 ```{raw} html
 <div class="caps-band">
+  <div class="caps-band__block caps-band__block--e" style="flex-grow: 104">
+    <div class="caps-band__name">border</div>
+    <div class="caps-band__size">104 bytes</div>
+    <div class="caps-band__at">at 400</div>
+  </div>
   <div class="caps-band__block caps-band__block--c" style="flex-grow: 80">
     <div class="caps-band__name">X</div>
     <div class="caps-band__size">80 bytes</div>
-    <div class="caps-band__at">at 400</div>
+    <div class="caps-band__at">at 504</div>
   </div>
   <div class="caps-band__block caps-band__block--d" style="flex-grow: 72">
     <div class="caps-band__name">Y</div>
     <div class="caps-band__size">72 bytes</div>
-    <div class="caps-band__at">at 480</div>
+    <div class="caps-band__at">at 584</div>
   </div>
   <div class="caps-band__block caps-band__block--room" style="flex-grow: 56">
     <div class="caps-band__name">room</div>
     <div class="caps-band__size">56 bytes</div>
-    <div class="caps-band__at">at 552</div>
-  </div>
-  <div class="caps-band__block caps-band__block--e" style="flex-grow: 104">
-    <div class="caps-band__name">border</div>
-    <div class="caps-band__size">104 bytes</div>
-    <div class="caps-band__at">at 608</div>
+    <div class="caps-band__at">at 656</div>
   </div>
 </div>
 <div class="caps-objs">
   <div class="caps-obj caps-obj--e">
     <div class="caps-obj__head">
       <span class="caps-obj__name">border</span>
-      <span class="caps-obj__note">ends the section X, Y</span>
+      <span class="caps-obj__note">opens the section X, Y</span>
     </div>
     <div class="caps-obj__rows">
       <div class="caps-obj__row fam--border">
@@ -399,11 +408,13 @@ there, and follows from the offsets.
 </div>
 ```
 
-1. The last object of the section is `Y`, at 480.
-2. `Y` ends at 480 + 72 = 552. The border stands at 608. The room between is
-   608 − 552 = 56 bytes.
+1. The border at 400 OPENS the section: its content is `X` and `Y`, the part
+   of the band between this border and the next one.
+2. `Y` ends at 584 + 72 = 656. The next border stands at 712. The room
+   between is 712 − 656 = 56 bytes.
 3. `weight` is 192: this border stands after every border of a heavier weight
    and before every border of a lighter one.
-4. `reserve` is 35: the room is wanted to be 35 percent of the used size of
-   the section, 80 + 72 = 152 bytes, so about 53. The word is the intention.
+4. `reserve` is 35: the room its OWN section wants behind its content is
+   wanted to be 35 percent of the used size of the section,
+   80 + 72 = 152 bytes, so about 53. The word is the intention.
    The 56 bytes that are there are the fact.

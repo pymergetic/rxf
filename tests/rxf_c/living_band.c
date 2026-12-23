@@ -324,7 +324,10 @@ int main(void) {
      * lands in the section of the NEXT HEAVIER border — the
      * border that opens it; of(200) = 208 stdlib; round W1
      * joins the bootstrap border: of(230) = 240 — the boot
-     * chain's section between root and core) ---- */
+     * chain's section between root and core; round S4 joins the
+     * closing border: of(0) = 0 — the floor, the closing border
+     * names itself and opens no section; every positive weight
+     * at or below temp's border lands in temp) ---- */
     check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(255u), 255u, "of: root");
     check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(256u), 255u, "of: heavier than root is root's");
     check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(250u), 255u, "of: 250 lands in root");
@@ -341,7 +344,9 @@ int main(void) {
     check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(100u), 144u, "of: 100 lands in state");
     check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(81u), 144u, "of: 81 lands in state");
     check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(80u), 80u, "of: the temp border's own weight");
-    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(50u), 80u, "of: lighter than temp is temp");
+    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(50u), 80u, "of: a positive weight below temp lands in temp");
+    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(1u), 80u, "of: 1 lands in temp, never behind the closing border");
+    check_eq_u64(pymergetic_rxf_intrinsic_alloc_of(0u), 0u, "of: the closing border names itself — the floor (round S4)");
 
     /* ---- alloc.make: the hole search ---- */
     {

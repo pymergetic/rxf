@@ -13,13 +13,17 @@ edition, so head, current and that Impl are the same object.
 
 Ids run in walk order: the named tree first (root, modules, Faces,
 arches), then every Impl, then the Source and Header of each function
-Impl, then the binaries of those Impls; the eight section borders
-(bootstrap, core, stdlib, driver, os, original, state, temp) walk
+Impl, then the binaries of those Impls; the nine section borders
+(bootstrap, core, stdlib, driver, os, original, state, temp and
+the closing border — round S4) walk
 at the section breaks and the
-borders module that holds them (round S2) takes the mint's last
-fresh id — an id is the mint's answer, never a position, while the
+borders module that holds them (round S2) took the mint's next
+fresh id at its own round — an id is the mint's answer, never a
+position, while the
 BAND lays each border as the first object of its section (the index
-pairs map every id to its offset, so the two orders may differ).
+pairs map every id to its offset, so the two orders may differ;
+the closing border is the exception that proves the law — it lays
+as the walk's LAST object, the band's end).
 The floor counts 110 named objects (round 17: the op cluster's
 module and its 16 door Faces join; the round-S2 borders module
 rides the mint's last id), 88 Impls (the 16 op door Impls join),
@@ -38,7 +42,9 @@ the same ids. The count grows to 492 objects: 486 + 6 named (the
 actors, authors and teams modules, the team core module,
 rouven's Face, its Impl). Round W1 joins the **bootstrap border** (the
 weight boundary): one more border, weight 240, the mint's next
-fresh id (492) — 493 objects. The works' credit lists ride the
+fresh id (492) — 493 objects. Round S4 joins the **closing border**:
+one more border, weight 0, reserve 0, the mint's next fresh id
+(493) — 494 objects. The works' credit lists ride the
 `access.control.list` seat — the credits land with the works that
 carry them: the demo band of `tools/apidoc/credit_band.py` proves
 the law on the seed's own fresh objects today (the pair list, the
@@ -70,7 +76,7 @@ of an otherwise stackless band ({doc}`code`).
   <span class="seed-legend__item"><span class="seed-kind seed-kind--source">source</span> unit text</span>
   <span class="seed-legend__item"><span class="seed-kind seed-kind--header">header</span> header text</span>
   <span class="seed-legend__item"><span class="seed-kind seed-kind--binary">binary</span> code for one arch</span>
-  <span class="seed-legend__item"><span class="seed-kind seed-kind--border">border</span> opens a section</span>
+  <span class="seed-legend__item"><span class="seed-kind seed-kind--border">border</span> opens a section (the closing border ends the band)</span>
   <span class="seed-legend__item"><span class="seed-kind seed-kind--module">actors</span> authors &amp; teams ({doc}`object/addressing/credit`)</span>
 </div>
 <div class="seed-tree" data-seed-tree>
@@ -885,6 +891,7 @@ of an otherwise stackless band ({doc}`code`).
 <div class="seed-leaf"><span class="seed-name">original</span><span class="seed-id">482</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 176</span></div>
 <div class="seed-leaf"><span class="seed-name">state</span><span class="seed-id">483</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 144</span></div>
 <div class="seed-leaf"><span class="seed-name">temp</span><span class="seed-id">484</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 80</span></div>
+<div class="seed-leaf"><span class="seed-name">closing</span><span class="seed-id">493</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 0</span></div>
 </details>
 <details open data-kind="module">
 <summary><span class="seed-name">actors</span><span class="seed-id">486</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6</span></summary>
@@ -930,6 +937,7 @@ sections follow, heaviest first. Every seed object has its section:
 | original | 176 | Binaries — the compiled floor the image ships |
 | state | 144 | new editions an upgrade writes beside the old |
 | temp | 80 | runs, holes, everything a restart forgets |
+| — | 0 | the closing border: the band's end object, reserve 0 — behind it is nothing |
 
 The root border stands first with the highest weight (255). The core
 section holds the name tree and every edition that must not drift: a
@@ -966,18 +974,29 @@ sections par excellence: every anchor carries the 4096 reserve word
 like core, original and state — the room a growing image fills before
 the alloc machinery must look again.
 
-**The reserve words (round K1).** Every border of the seed carries its
-`border.reserve` word — the WANTED free room in front of it
-({doc}`object/addressing/id-index` — *A border: weight and reserve*):
-about 4 KiB for the growable sections (bootstrap, core, stdlib,
-driver, os, original, state — the three anchors are THE growable
-sections par excellence, round S3), and about
-ten percent of the band ahead of the closing temp border — the room a
-restart's writes fill before the alloc machinery must look again. The
-root keeps `reserve` 0: it is the band's start, nothing stands in front
-of it. The word is the intention; the room that is actually there
-follows from the offsets — the seed writes the words, the alloc doors
-consult them when they place.
+**The reserve words (round K1, the direction flipped by round
+S4).** Every border of the seed carries its `border.reserve`
+word — the WANTED free room BEHIND the border, the room its OWN
+section's objects grow into
+({doc}`object/addressing/id-index` — *A border: weight and
+reserve*): a border OPENS its section (the section-opener law),
+and its reserve names the room THAT section wants behind its
+content. About 4 KiB for the growable sections (bootstrap, core,
+stdlib, driver, os, original, state — the three anchors are THE
+growable sections par excellence, round S3), and about
+ten percent of the band ahead of the temp border — the temp
+section's own room, the space a restart's writes fill
+before the alloc machinery must look again. The root border
+carries a real reserve too (round S4: the root section may grow
+— new alloc tables the save lays at the frontier land there):
+512, small and lawful — the root section is nearly static, one
+eighth of the growable sections' word. The closing border
+(weight 0, round S4) carries reserve exactly 0 — behind the
+band's end is nothing, and it is the one place where 0 is
+semantic, not missing. The word is the intention; the room that
+is actually there follows from the offsets — the seed writes
+the words, the alloc doors consult the reserve of the section
+they place INTO when they place.
 
 **The seed lays the borders itself** (round S1): a border object is
 the FIRST object of its section, in the band's walk order — the root
@@ -995,10 +1014,13 @@ stands after the os border and before the first Binary — the
 binaries are the original section's whole content — the state border
 (weight 144) follows the last Binary (the state section ships
 empty: no seed object lands there, the border reserves the room for
-later upgrades), and the temp border (weight 80) closes the
-walk. That POSITION law is unchanged by round S2 and round 17
+later upgrades), the temp border (weight 80) opens the temp
+section, and the closing border (weight 0, round S4) stands
+BEHIND temp's content — the walk's LAST object, the band's end:
+the walk order law is heaviest first, the 0-weight closes. That
+POSITION law is unchanged by round S2 and round 17
 (the op cluster shifted every minted id; the borders walk at
-478–484 and 492 now, the borders module at 485 — id ≠ position): an
+478–484, 492 and 493 now, the borders module at 485 — id ≠ position): an
 object's id says nothing about its position — position is band
 byte order (the section-opener law), identity is the mint.
 
@@ -1012,30 +1034,33 @@ keep the section-opener law: every border is the first object of its
 section. The law is proven by the ids the builder mints: the writer
 refuses a build whose lay order violates the depth ranks.
 
-**Round S2 — the borders module**: in the NAME tree the eight borders
+**Round S2 — the borders module**: in the NAME tree the nine borders
 stop hanging as direct children of the root and live under
 `pymergetic.rxf.borders` — a module object under rxf (like
-`intrinsic`), holding the eight borders in its bag in walk order
-(bootstrap, core, stdlib, driver, os, original, state, temp). Their
+`intrinsic`), holding the nine borders in its bag in walk order
+(bootstrap, core, stdlib, driver, os, original, state, temp,
+closing — round S4 joins the closing border last). Their
 `tree.link.parent` words name the borders module; their byte
 positions stay exactly what round S1
 laid (each stays the first object of its section — the name-tree
-move changes zero band physics). The borders module itself takes
-the mint's last fresh id (485 after round S3 — the
-ids of the borders walk at 478–484 and 492: the mint, not the position,
+move changes zero band physics; the closing border's position is
+the walk's end, round S4's law). The borders module itself took
+the mint's next fresh id at its own round (485 after round S3 — the
+ids of the borders walk at 478–484, 492 and 493: the mint, not the position,
 owns identity), so `find` resolves the
 borders by their paths —
-`pymergetic.rxf.borders.{bootstrap,core,stdlib,driver,os,original,state,temp}` — the payoff of
+`pymergetic.rxf.borders.{bootstrap,core,stdlib,driver,os,original,state,temp,closing}` — the payoff of
 the arrangement, not a new format law. `world.end` (the root's
-word, caps 6 bit 6) still names the temp border's id: 484,
-unchanged — id, not position.
+word, caps 6 bit 6) names the closing border's id: 493 — the
+band's LAST border is the band's end object (round S4) — id, not
+position.
 
 A border is a type Face 12 (`pymergetic.rxf.types.border`)
 object: alloc identity words, the weight word (`band.border.weight`,
 caps 6 — borders pay the extension byte), and the tree words
 (`tree.item.{prev,next}`, `tree.link.parent` → the borders module —
 the root's own border shape minus world/magic). `world.end` names
-the id of the LAST border: the temp border, 484.
+the id of the LAST border: the closing border, 493.
 
 **The weight boundary (round W1).** The sections are not just places —
 they are a proven law. Three rules hold on every band the writer
