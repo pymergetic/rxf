@@ -46,6 +46,7 @@
   --caps-fam-use: #f97316;
   --caps-fam-alias: #b45309;
   --caps-fam-edition: #0f766e;
+  --caps-fam-tier: #65a30d;
 
   --caps-id-a: #4f46e5;
   --caps-id-b: #ea580c;
@@ -1359,6 +1360,7 @@ body[data-theme="dark"] .caps-tip {
 .caps-lane__fam--use, .caps-shape__tag--use, .fam--use { --fam: var(--caps-fam-use); }
 .caps-lane__fam--alias, .caps-shape__tag--alias, .fam--alias { --fam: var(--caps-fam-alias); }
 .caps-lane__fam--edition, .caps-shape__tag--edition, .fam--edition { --fam: var(--caps-fam-edition); }
+.caps-shape__tag--tier, .fam--tier { --fam: var(--caps-fam-tier); }
 .caps-lane__group--ring .caps-lane__fam--inst { --fam: var(--caps-fam-ring); }
 
 /* ---- dark theme: a little more fill so tints stay visible ---------------- */
