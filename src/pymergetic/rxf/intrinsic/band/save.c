@@ -12,18 +12,19 @@
  * Round K1 — the multi-table save (id-index.md — How the tables
  * grow): the root's table saturates honestly at its own size
  * (512 for the seed's law), and the overflow rides second and
- * further alloc objects: each carries identity.me and the four
- * index words (size/count/prev/next), no tree words, no name —
- * the shape of id-index.md's picture. Every table after the
- * root holds twice as many pairs as the one before it, up to
- * 2^20; the ring closes through index.prev/next (absolute
- * offsets, the root's offset 0 included). New tables are made
- * at the frontier (the writer's only fresh space; the alloc
- * rounds move them into the section of their parent when the
- * placement door owns the layout), and their own pair — their
- * id to their offset — rides their own table's payload, sorted
- * by id with every other pair (the mint is above every walked
- * id, so the pair sorts last of the set).
+ * further alloc objects: each carries identity.me, the circle
+ * words (round CH — identity.prev/next, the id circle of
+ * identity.md, threaded with the root) and the four index words
+ * (size/count/prev/next), no tree words, no name — the shape of
+ * id-index.md's picture. Every table after the root holds twice
+ * as many pairs as the one before it, up to 2^20; the ring closes
+ * through index.prev/next (absolute offsets, the root's offset 0
+ * included). New tables are made at the frontier (the writer's
+ * only fresh space; the alloc rounds move them into the section
+ * of their parent when the placement door owns the layout), and
+ * their own pair — their id to its offset — rides their own
+ * table's payload, sorted by id with every other pair (the mint
+ * is above every walked id, so the pair sorts last of the set).
  *
  * ROUND M2 — THE FRONTIER WORKROOM: the working set rides the
  * BAND'S OWN ROOM, not the call stack. The old shape held the
@@ -289,9 +290,13 @@ static void save_spec_word(
     ++*w;
 }
 
-/* The make spec of one table object: identity.me and the four
- * index words, the pair room as payload (make zeroes it — the
- * payload pointer stays NULL, the room-only law). */
+/* The make spec of one table object: identity.me, the circle
+ * words (round CH — identity.prev/next, threaded by the caller:
+ * the mint's cursor and the root's close), and the four index
+ * words, the pair room as payload (make zeroes it — the payload
+ * pointer stays NULL, the room-only law). The spec's measure is
+ * the caller's too: the words live in the spec, the values in
+ * the lay — one shape, two places, never a second spelling. */
 static void save_table_spec(
     pymergetic_rxf_intrinsic_core_make_t *spec, uint64_t id, uint64_t room
 ) {
@@ -302,6 +307,8 @@ static void save_table_spec(
     spec->len.payload_bytes = (size_t)room * 16u;
     unsigned w = 0u;
     save_spec_word(spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, id);
+    save_spec_word(spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV, 0u);
+    save_spec_word(spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT, 0u);
     save_spec_word(spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE, room);
     save_spec_word(spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT, 0u);
     save_spec_word(spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_PREV, 0u);
@@ -460,35 +467,122 @@ int pymergetic_rxf_intrinsic_band_save(
     /* step 5 — the lay: the planned tables at the frontier (the
      * room's head). The mint's id sits above every walked id (the
      * mint's own law — a band whose mint lies refuses, never
-     * writes a pair out of order). The lay writes the objects at
-     * tables_at and forward; the scratch behind them stays
-     * untouched (disjoint spans — the move order's own point). */
-    for (size_t t = ntables; t < planned; ++t) {
-        uint64_t id = 0u;
-        if (pymergetic_rxf_intrinsic_index_mint(band, band_len, &id) != 0) {
-            return -1;
+     * writes a pair out of order). ROUND CH — the circle threads
+     * the tables too (identity.md — *The circle*: "prev and next
+     * close a circle through the objects, in the order they were
+     * made"): the mint's cursor (the root's identity.prev — the
+     * mint moved it with its answer) names the newest minted
+     * object, the table's prev takes it, and the root's own
+     * identity.prev/next (when the root carries the words) close
+     * the circle over the batch — the root's prev names the NEWEST
+     * (the cursor the mint left), the root's next keeps naming
+     * the OLDEST member. A root without the identity words (the
+     * pre-circle shape) lays the tables the old way: the words
+     * stay 0, the honest, never-silent downgrade. The lay writes
+     * the objects at tables_at and forward; the scratch behind
+     * them stays untouched (disjoint spans — the move order's
+     * own point). */
+    {
+        /* the circle's cursor BEFORE the first table's mint: the
+         * mint below moves it per answer, so the spec's prev for
+         * table t is the cursor as it stands after t-1 mints —
+         * held here, threaded below */
+        uint64_t circle_cursor = 0u;
+        int root_carries_circle = 0;
+        size_t root_prev_place = 0u;
+        size_t root_next_place = 0u;
+        pymergetic_rxf_intrinsic_core_layout_t root_circle;
+        if (pymergetic_rxf_intrinsic_core_layout_read(band, &root_circle) == 0) {
+            uint8_t cc2 = pymergetic_rxf_intrinsic_core_caps_get(&root_circle.header, 2u);
+            if ((cc2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV) != 0u
+                && (cc2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT) != 0u
+                && pymergetic_rxf_intrinsic_core_word_place(
+                       &root_circle, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV,
+                       &root_prev_place
+                   )
+                       == 0
+                && pymergetic_rxf_intrinsic_core_word_place(
+                       &root_circle, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT,
+                       &root_next_place
+                   )
+                       == 0) {
+                root_carries_circle = 1;
+                circle_cursor = pymergetic_rxf_intrinsic_core_word_read(
+                    pymergetic_rxf_intrinsic_core_ptr_add(band, root_prev_place), 8u
+                );
+            }
         }
-        if (npairs != 0u && id <= pairs[2u * (npairs - 1u)]) {
-            return -1; /* the mint is below an existing id: the band lies */
+        for (size_t t = ntables; t < planned; ++t) {
+            uint64_t id = 0u;
+            if (pymergetic_rxf_intrinsic_index_mint(band, band_len, &id) != 0) {
+                return -1;
+            }
+            if (npairs != 0u && id <= pairs[2u * (npairs - 1u)]) {
+                return -1; /* the mint is below an existing id: the band lies */
+            }
+            pymergetic_rxf_intrinsic_core_make_t spec;
+            save_table_spec(&spec, id, tables[t].size);
+            /* the circle words: the table's prev is the cursor
+             * (the newest minted before it — the root when the
+             * band minted nothing yet), its next closes on the
+             * root (identity.md: "the newest object's next is
+             * the root") */
+            if (root_carries_circle != 0) {
+                for (unsigned iw = 0u; iw < spec.nwords; ++iw) {
+                    if (spec.words[iw].caps_k == 2u
+                        && spec.words[iw].bit
+                               == PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV) {
+                        spec.words[iw].value = circle_cursor;
+                    }
+                    if (spec.words[iw].caps_k == 2u
+                        && spec.words[iw].bit
+                               == PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT) {
+                        spec.words[iw].value = 0u; /* the root closes the circle */
+                    }
+                }
+                circle_cursor = id; /* the mint's own cursor walk, held here */
+            }
+            size_t obj_len = 0u;
+            if (pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len) != 0) {
+                return -1;
+            }
+            uint8_t *dst = pymergetic_rxf_intrinsic_core_ptr_add_mut(band, tables_at);
+            if (tables_at + obj_len > band_len) {
+                return -1; /* the belt: the plan's room check owns the law */
+            }
+            if (pymergetic_rxf_intrinsic_core_make_write(&spec, dst, obj_len) != 0) {
+                return -1;
+            }
+            tables[t].off = tables_at;
+            pairs[2u * npairs] = id;
+            pairs[2u * npairs + 1u] = (uint64_t)tables_at;
+            ++npairs;
+            tables_at += obj_len;
         }
-        pymergetic_rxf_intrinsic_core_make_t spec;
-        save_table_spec(&spec, id, tables[t].size);
-        size_t obj_len = 0u;
-        if (pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len) != 0) {
-            return -1;
+        /* the root's own words close the circle over the batch:
+         * the cursor the mint left names the NEWEST member (the
+         * last table's id); the root's next — the OLDEST member —
+         * opens the circle at the FIRST minted member when the
+         * band's only member was the root itself (the cursor sat
+         * at 0). When the band already held members, the root's
+         * next keeps its word: the oldest member never changed. */
+        if (root_carries_circle != 0 && planned > ntables) {
+            pymergetic_rxf_intrinsic_core_word_write(
+                pymergetic_rxf_intrinsic_core_ptr_add_mut(band, root_prev_place), 8u,
+                circle_cursor
+            );
+            uint64_t root_next = pymergetic_rxf_intrinsic_core_word_read(
+                pymergetic_rxf_intrinsic_core_ptr_add(band, root_next_place), 8u
+            );
+            if (root_next == 0u) {
+                /* the root was the band's only member: the first
+                 * table of the batch is the OLDEST member now */
+                pymergetic_rxf_intrinsic_core_word_write(
+                    pymergetic_rxf_intrinsic_core_ptr_add_mut(band, root_next_place), 8u,
+                    pairs[2u * (npairs - (planned - ntables))]
+                );
+            }
         }
-        uint8_t *dst = pymergetic_rxf_intrinsic_core_ptr_add_mut(band, tables_at);
-        if (tables_at + obj_len > band_len) {
-            return -1; /* the belt: the plan's room check owns the law */
-        }
-        if (pymergetic_rxf_intrinsic_core_make_write(&spec, dst, obj_len) != 0) {
-            return -1;
-        }
-        tables[t].off = tables_at;
-        pairs[2u * npairs] = id;
-        pairs[2u * npairs + 1u] = (uint64_t)tables_at;
-        ++npairs;
-        tables_at += obj_len;
     }
     ntables = planned;
 

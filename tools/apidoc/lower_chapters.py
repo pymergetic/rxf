@@ -81,6 +81,11 @@ CHAPTERS_DIR = (
 # objects together, so its room is wider.
 ROOM = 65536
 BOOK_ROOM = 262144
+# ROUND CH — the circle words grow every laid object by two words
+# (16 bytes): the family's ~5500 objects (~87 KiB) plus the save's
+# growth-table room ride the band; the book's chapters add their
+# own objects on top. One honest block, grown once.
+CIRCLE_ROOM = 524288
 
 
 @dataclass
@@ -212,7 +217,7 @@ def build_book_band() -> tuple[bytearray, dict[str, int]]:
     bb = bytearray(band)
     assert band_save(bb, len(band)) is True
     frontier = len(band)
-    bb.extend(b"\x00" * BOOK_ROOM)
+    bb.extend(b"\x00" * (BOOK_ROOM + CIRCLE_ROOM))
 
     # the docs module (the tree root of the documentation)
     docs_id = mint(bb)

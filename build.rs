@@ -79,6 +79,7 @@ fn main() {
         "intrinsic/index/lookup.c",
         "intrinsic/index/next.c",
         "intrinsic/index/build.c",
+        "intrinsic/index/chain.c",     // the truth chain's resolver (CH)
         "intrinsic/index/mint_pool.c", // the placeholder mint's draw (P2A)
         "intrinsic/index/fill.c",      // the placeholder mint's fill (P2A)
         "intrinsic/index/take.c",      // the placeholder mint's consume/relocation (P2A)

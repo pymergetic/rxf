@@ -4,8 +4,10 @@
  *
  * 1. THE FILL: a register (the holder's words hold.inst.head/count
  *    + ring.inst.next), a series of 8 placeholders behind the
- *    frontier — real objects (identity.me, ring words
- *    self-closed, the caps-8 placeholder.owner word), gate to
+ *    frontier — real objects (identity.me, the circle words
+ *    threading the batch in mint order — round CH — and the
+ *    caps-8 placeholder.owner word; the ring self-words retired
+ *    with the diet), gate to
  *    gate; the register rebinds; world.mint moved.
  * 2. THE DRAW: mint_pool answers rising ids, the cursor walks,
  *    world.mint STAYS; the exhausted tail refuses.
@@ -62,8 +64,9 @@ static void spec_word(
     ++*w;
 }
 
-/* the root: identity, the index words, 512 pairs of room, the
- * world words. Answers the frontier. */
+/* the root: identity (the circle words included — round CH: the
+ * mint's cursor and the open end), the index words, 512 pairs of
+ * room, the world words. Answers the frontier. */
 static size_t build_root(uint8_t *band, size_t cap, uint64_t mint) {
     pymergetic_rxf_intrinsic_core_make_t spec;
     memset(&spec, 0, sizeof(spec));
@@ -71,6 +74,8 @@ static size_t build_root(uint8_t *band, size_t cap, uint64_t mint) {
     spec.len.payload_bytes = 16u * 512u;
     unsigned w = 0u;
     spec_word(&spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, 0u);
+    spec_word(&spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV, 0u);
+    spec_word(&spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT, 0u);
     spec_word(&spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE, 512u);
     spec_word(&spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT, 0u);
     spec_word(&spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_PREV, 0u);
@@ -161,18 +166,20 @@ int main(void) {
         pymergetic_rxf_intrinsic_core_word_get(
             band + off, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, &me
         );
+        /* ROUND CH — the circle words thread the batch in mint
+         * order; the ring self-words retired with the diet */
         pymergetic_rxf_intrinsic_core_word_get(
-            band + off, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_PREV, &prev
+            band + off, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV, &prev
         );
         pymergetic_rxf_intrinsic_core_word_get(
-            band + off, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_NEXT, &next
+            band + off, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT, &next
         );
         pymergetic_rxf_intrinsic_core_word_get(
             band + off, 8u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_PLACEHOLDER_OWNER, &owner
         );
         check_eq_u64(me, sid, "fill: the placeholder's me");
-        check_eq_u64(prev, sid, "fill: the ring closes on itself");
-        check_eq_u64(next, sid, "fill: the ring closes on itself");
+        check_eq_u64(prev, (i == 0u) ? reg_id : sid - 1u, "fill: the circle's prev");
+        check_eq_u64(next, (i + 1u == 8u) ? 0u : sid + 1u, "fill: the circle's next");
         check_eq_u64(owner, reg_id, "fill: the owner names the register");
     }
 
@@ -233,8 +240,8 @@ int main(void) {
         spec.len.payload_bytes = 16u;
         unsigned w = 0u;
         spec_word(&spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, ph_id);
-        spec_word(&spec, &w, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_PREV, ph_id);
-        spec_word(&spec, &w, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_NEXT, ph_id);
+        spec_word(&spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV, ph_id);
+        spec_word(&spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT, ph_id);
         spec.nwords = w;
         uint8_t obj[256];
         size_t obj_len = 0u;

@@ -227,7 +227,10 @@ def build_lower_band() -> tuple[bytearray, int, int, int]:
     head = current = self). The lowering hangs its module under
     the root (a fresh module node, id 7).
     """
-    band = bytearray(32768)
+    # ROUND CH — the circle words grow every laid object by two
+    # words (16 bytes): the tour's ~160 objects ride ~2.5 KiB more,
+    # the band grows with them (the growth-table room included).
+    band = bytearray(65536)
     frontier = 0
     offsets: dict[int, int] = {}
 

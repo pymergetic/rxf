@@ -62,6 +62,70 @@ static inline int build_collect(const uint8_t *band, size_t band_len, uint64_t *
 
 **Python** — `from pymergetic.rxf.intrinsic.index import build`.
 
+## `pymergetic.rxf.intrinsic.index.chain`
+
+pymergetic.rxf.intrinsic.index.chain — the chain resolver: the truth walk under the
+index. THE TRUTH CHAIN (the owner's law, settled 2026-12-24): the prev/next chains are
+the band's ground truth, the index is speed, not truth — its authority is derived, and
+a door that finds the two in disagreement resolves FOR THE CHAIN. This door is the
+chain's reader: it answers id→offset with NO tables at all, the walk identity.md itself
+spells (*Finding an id*): "it reads me, and if that is not the id it wants, it steps
+over the object by its size and reads the next one" — the walk that needs nothing but
+the band. THE MODES this door serves (id-index.md — *The truth chain*): -
+ULTRA-COMPACT: a band may ship without tables; this door answers every id the walk
+reaches. - REPAIR: a corrupt index (a pair that lies) is healed from OUTSIDE:
+chain_lookup names the truth, build + save rebuild the index from the census.
+chain_verify crosses the two and names the first disagreement — the repair's own probe.
+The circle words (identity.prev/next, identity.md — *The circle*) are the truth DATA
+this round wires on the writers' side (the mint-and-lay doors thread them); this door
+reads identity.me alone — the walk is the resolver, the circle is the ordering the
+walk's answers can be checked against. Naming
+(docs/specs/architecture/module-layout.md): the file is the path — every name below
+carries the prefix of this folder.
+
+The law: {doc}`../architecture/module-layout`.
+
+### `pymergetic_rxf_intrinsic_index_chain_lookup`
+
+```c
+int pymergetic_rxf_intrinsic_index_chain_lookup(const uint8_t *band, size_t band_len, uint64_t id, size_t *out_offset)
+```
+
+The offset of an id through the chain alone — NO alloc pair is read. The walk
+(identity.md — *Finding an id*): read me, step over the object by its size, repeat to
+the band's end. Returns 0 on success; -1 when the id is not in the band or an object is
+malformed.
+
+**Refusals.** Returns 0 on success; -1 when the id is not in the band or an object is
+malformed.
+
+### `pymergetic_rxf_intrinsic_index_chain_verify`
+
+```c
+int pymergetic_rxf_intrinsic_index_chain_verify(const uint8_t *band, size_t band_len, uint64_t *out_id, size_t *out_chain_off)
+```
+
+The disagreement the repair heals: walk the chain and cross every id against the index.
+Answers 0 when the two agree, 1 when they disagree — *out_id and *out_chain_off name
+the first offender (the chain's answer for it: the offset the truth says), and -1 on a
+malformed band. The index is trusted 1:1 in the normal mode (lookup never calls this);
+this door is the OUTSIDE probe — the tool a repair runs before it rebuilds through
+index.build + band.save.
+
+**C++** — `pymergetic::rxf::intrinsic::index::chain_lookup`:
+
+```cpp
+static inline int chain_lookup(const uint8_t *band, size_t band_len, uint64_t id, size_t &out_offset)
+```
+
+**C++** — `pymergetic::rxf::intrinsic::index::chain_verify`:
+
+```cpp
+static inline int chain_verify(const uint8_t *band, size_t band_len, uint64_t &out_id, size_t &out_chain_off)
+```
+
+**Python** — `from pymergetic.rxf.intrinsic.index import chain_lookup, chain_verify`.
+
 ## `pymergetic.rxf.intrinsic.index.drop`
 
 pymergetic.rxf.intrinsic.index.drop — drop a table that no longer pays. The job
@@ -267,6 +331,23 @@ wrapped counter skips. Returns 0 on success; -1 on a malformed root.
 
 **Refusals.** Returns 0 on success; -1 on a malformed root.
 
+### `pymergetic_rxf_intrinsic_index_mint_last`
+
+```c
+int pymergetic_rxf_intrinsic_index_mint_last(const uint8_t *band, size_t band_len, uint64_t *out_id)
+```
+
+The circle's cursor: the id the mint answered LAST (the newest minted object's
+identity.me), or 0 when the mint has answered none yet since the words were threaded.
+The mint-and-lay doors (index.fill, band.save's table mint) read this word to thread a
+fresh object into the id circle (identity.md — *The circle*): the new object's prev is
+the cursor's id, and the words close through the root. Returns 0 on success; -1 when
+the root carries no identity.prev word (a pre-chain root — the caller threads nothing
+and documents the shape).
+
+**Refusals.** Returns 0 on success; -1 when the root carries no identity.prev word (a
+pre-chain root — the caller threads nothing and documents the shape).
+
 **C++** — `pymergetic::rxf::intrinsic::index::next`:
 
 ```cpp
@@ -277,6 +358,12 @@ static inline int next(const uint8_t *band, size_t band_len, uint64_t &out_id)
 
 ```cpp
 static inline int mint(uint8_t *band, size_t band_len, uint64_t &out_id)
+```
+
+**C++** — `pymergetic::rxf::intrinsic::index::mint_last`:
+
+```cpp
+static inline int mint_last(const uint8_t *band, size_t band_len, uint64_t &out_id)
 ```
 
 **Python** — `from pymergetic.rxf.intrinsic.index import mint, next`.

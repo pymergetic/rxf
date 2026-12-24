@@ -11,6 +11,15 @@ third table (2048 pairs).
 The book band (the D2 workaround relaxed): the seed and all six
 chapters in ONE band — the whole book loads (id-index.md's
 growth law carries the pairs past any single table).
+
+ROUND CH — THE TRUTH CHAIN (the owner's law, settled 2026-12-24:
+the chain is the truth, the index is speed): the chain resolver
+(index/chain.c — identity.md's walk, no tables), lookup's miss
+fallback (a probe the ring never answers walks the chain before
+it refuses), the verify/repair pass (a doctored pair heals
+through build + save), and the ULTRA-COMPACT band (a band that
+ships without any index words at all, every id answered through
+the chain alone).
 """
 
 from __future__ import annotations
@@ -28,6 +37,8 @@ SRC = ROOT / "src" / "pymergetic" / "rxf"
 
 # the caps bits the M2 tests write (types/object.h)
 C2_ME = 0x01
+C2_IDENTITY_PREV = 0x02  # the circle (round CH)
+C2_IDENTITY_NEXT = 0x04  # the circle (round CH)
 C2_INDEX_SIZE = 0x10
 C2_INDEX_COUNT = 0x20
 C2_INDEX_PREV = 0x40
@@ -75,6 +86,7 @@ UNITS = [
     SRC / "intrinsic" / "band" / "save.c",
     SRC / "intrinsic" / "index" / "lookup.c",
     SRC / "intrinsic" / "index" / "next.c",
+    SRC / "intrinsic" / "index" / "chain.c",
     SRC / "intrinsic" / "index" / "build.c",
 ]
 
@@ -411,3 +423,318 @@ def test_the_room_check_refuses_a_tight_band_whole() -> None:
     assert band_save(wide, frontier) is True, "the wide room saves"
     wide_size = word_get(wide, 0, 6, C6_WORLD_SIZE)
     assert wide_size > frontier, "the growth tables moved the frontier"
+
+
+# ---------------------------------------------------------------------------
+# round CH — the truth chain: the resolver, the fallback, the repair, the
+# ultra-compact band
+
+def _lay_circle_root(band: bytearray, root_pairs: int, mint_next: int) -> int:
+    """Lay a root carrying the CIRCLE words (identity.prev/next — the
+    mint's cursor and the open end) beside the index words. Answers the
+    frontier. Round CH's writer shape: the chain-resolver bands thread
+    the circle so the words are real, not synthetic."""
+    import sys
+
+    for extra in (str(ROOT / "tests"), str(ROOT / "tools")):
+        if extra not in sys.path:
+            sys.path.insert(0, extra)
+
+    from pymergetic.rxf.intrinsic.band import write as band_write
+    from pymergetic.rxf.intrinsic.core import make
+
+    root = make(
+        {
+            "words": [
+                (2, C2_ME, 0),
+                (2, C2_IDENTITY_PREV, 0),  # the circle's cursor (the newest)
+                (2, C2_IDENTITY_NEXT, 0),  # the circle's open end (the oldest)
+                (2, C2_INDEX_SIZE, root_pairs),
+                (2, C2_INDEX_COUNT, 0),
+                (2, C2_INDEX_PREV, 0),
+                (2, C2_INDEX_NEXT, 0),
+                (3, C3_BAG_HEAD, 0),
+                (3, C3_BAG_COUNT, 0),
+                (6, C6_BORDER_WEIGHT, 255),
+                (6, C6_WORLD_MINT, mint_next),
+                (6, C6_WORLD_SIZE, 0),
+                (6, C6_MAGIC, MAGIC),
+            ],
+            "payload": b"\x00" * (root_pairs * 16),
+            "payload_long": True,
+        }
+    )
+    ans = band_write(band, 0, root)
+    assert ans is not None, "the circle root lays"
+    _off, frontier = ans
+    return frontier
+
+
+def test_the_chain_resolves_what_the_index_resolves() -> None:
+    """ROUND CH — THE CHAIN RESOLVER (identity.md — *Finding an id*):
+    on a tabled band every id answers the SAME offset through the
+    chain (the walk, no tables) and through the index (the pairs) —
+    the two readers of one truth. The misses refuse both ways."""
+    import sys
+
+    for extra in (str(ROOT / "tests"), str(ROOT / "tools")):
+        if extra not in sys.path:
+            sys.path.insert(0, extra)
+
+    from pymergetic.rxf.intrinsic.band import save as band_save
+    from pymergetic.rxf.intrinsic.index import chain_lookup, lookup
+
+    # a saved band: root + 40 leaves, the circle threaded
+    bb = bytearray(64 * 1024)
+    frontier = _lay_circle_root(bb, 64, 41)
+    from pymergetic.rxf.intrinsic.band import write as band_write
+    from pymergetic.rxf.intrinsic.core import make
+
+    for oid in range(1, 41):
+        leaf = make(
+            {
+                "words": [
+                    (2, C2_ME, oid),
+                    (2, C2_IDENTITY_PREV, oid - 1),
+                    (2, C2_IDENTITY_NEXT, oid + 1),
+                ],
+            }
+        )
+        ans = band_write(bb, frontier, leaf)
+        assert ans is not None
+        _off, frontier = ans
+    assert band_save(bb, frontier) is True
+
+    # every id: the chain and the index agree
+    for oid in range(41):
+        want = lookup(bb, oid)
+        assert want is not None, f"id {oid} resolves through the index"
+        got = chain_lookup(bb, oid)
+        assert got == want, f"id {oid}: chain {got} vs index {want}"
+    # the misses: the chain refuses the ids no object shows in me
+    for miss in (41, 100, 2**32):
+        assert chain_lookup(bb, miss) is None
+        assert lookup(bb, miss) is None
+
+
+def test_lookup_falls_to_the_chain_on_a_miss() -> None:
+    """ROUND CH — THE MODE LAW (the owner's words: normal mode trusts
+    the index 1:1; a miss was never 'the id is absent' — it now walks
+    the chain before refusing). The proof: a band whose root table
+    carries NO pairs (count 0 — the ultra-compact root: the whole-band
+    table is a stub) still answers every id through lookup, because
+    the miss falls to the chain. The disagreement case is the next
+    test's (a pair that lies)."""
+    import sys
+
+    for extra in (str(ROOT / "tests"), str(ROOT / "tools")):
+        if extra not in sys.path:
+            sys.path.insert(0, extra)
+
+    from pymergetic.rxf.intrinsic.band import save as band_save
+    from pymergetic.rxf.intrinsic.core import word_get
+    from pymergetic.rxf.intrinsic.index import chain_lookup, lookup
+
+    # the band: a root with an EMPTY table (count 0, size 4 — the
+    # table words exist, no pair rides them), 30 leaves with the
+    # circle words
+    bb = bytearray(64 * 1024)
+    frontier = _lay_circle_root(bb, 4, 31)
+    from pymergetic.rxf.intrinsic.band import write as band_write
+    from pymergetic.rxf.intrinsic.core import make
+
+    for oid in range(1, 31):
+        leaf = make(
+            {
+                "words": [
+                    (2, C2_ME, oid),
+                    (2, C2_IDENTITY_PREV, oid - 1),
+                    (2, C2_IDENTITY_NEXT, oid + 1),
+                ],
+            }
+        )
+        ans = band_write(bb, frontier, leaf)
+        assert ans is not None
+        _off, frontier = ans
+    # NO save: the root's table stays empty — the index refuses
+    # every id, the chain answers (the fallback's whole point)
+    assert word_get(bb, 0, 2, C2_INDEX_COUNT) == 0
+    for oid in range(1, 31):
+        want = chain_lookup(bb, oid)
+        assert want is not None
+        got = lookup(bb, oid)
+        assert got == want, f"id {oid}: the miss fell to the chain ({got} vs {want})"
+    # a save fills the table; the answers stay (the hit path now)
+    assert band_save(bb, frontier) is True
+    for oid in (1, 15, 30):
+        assert lookup(bb, oid) == chain_lookup(bb, oid)
+
+
+def test_the_verify_names_and_the_repair_heals_a_doctored_pair() -> None:
+    """ROUND CH — REPAIR (the owner's law: the walk-the-chain path is
+    the repair tool — a band whose index is corrupt is repaired from
+    OUTSIDE through the chain). The proof builds a band, DOCTORS one
+    index pair to point at the wrong offset, and walks the repair:
+    chain_verify names the disagreement (the id, the chain's truth),
+    chain_lookup answers the truth, and the rebuilt index
+    (index.build through band.save) heals the band — verify agrees
+    again, and lookup answers the healed pair."""
+    import sys
+
+    for extra in (str(ROOT / "tests"), str(ROOT / "tools")):
+        if extra not in sys.path:
+            sys.path.insert(0, extra)
+
+    from pymergetic.rxf.intrinsic.band import save as band_save
+    from pymergetic.rxf.intrinsic.index import chain_lookup, chain_verify, lookup
+
+    # the band: root + 12 leaves, saved (the pairs ride the root's table)
+    bb = bytearray(64 * 1024)
+    frontier = _lay_circle_root(bb, 64, 13)
+    from pymergetic.rxf.intrinsic.band import write as band_write
+    from pymergetic.rxf.intrinsic.core import make
+    from pymergetic.rxf.intrinsic.core import word_get as wg
+
+    for oid in range(1, 13):
+        leaf = make(
+            {
+                "words": [
+                    (2, C2_ME, oid),
+                    (2, C2_IDENTITY_PREV, oid - 1),
+                    (2, C2_IDENTITY_NEXT, oid + 1),
+                ],
+            }
+        )
+        ans = band_write(bb, frontier, leaf)
+        assert ans is not None
+        _off, frontier = ans
+    assert band_save(bb, frontier) is True
+    assert chain_verify(bb) == (False, None, None), "the saved band agrees"
+
+    # DOCTOR: the pair of id 7 points at id 8's offset (the lie).
+    # The pairs ride the root's payload SORTED by id (the save's own
+    # law), so id 7's pair sits at payload offset + 7*16.
+    payload_off = _payload_off_of(bb, 0)
+    true_7 = lookup(bb, 7)
+    lie = lookup(bb, 8)
+    assert true_7 is not None and lie is not None and true_7 != lie
+    bb[payload_off + 7 * 16 + 8 : payload_off + 7 * 16 + 16] = int(lie).to_bytes(
+        8, "little"
+    )
+    # verify names the disagreement: id 7, the chain's offset
+    verdict = chain_verify(bb)
+    assert verdict == (True, 7, true_7), f"verify names the lie: {verdict}"
+    # the chain names the truth; the index still answers its pair
+    # in the normal mode (a hit is the ring's — the disagreement
+    # is the QUIRK the caller names through verify, the repair
+    # heals). The owner's law: the chain is the truth, the index
+    # is speed — speed that lies is healed, never trusted.
+    assert chain_lookup(bb, 7) == true_7
+    # THE REPAIR: rebuild the index from the walk (build + save —
+    # the store's own words), the band heals
+    assert band_save(bb, frontier) is True
+    assert chain_verify(bb) == (False, None, None), "the healed band agrees"
+    assert lookup(bb, 7) == true_7
+    assert wg(bb, 0, 2, C2_INDEX_COUNT) == 13
+
+
+def _payload_off_of(band: bytearray, obj_off: int) -> int:
+    """The payload offset of the object at obj_off (the layout walk,
+    the same helper the lower tests spell)."""
+    import sys
+
+    for extra in (str(ROOT / "tests"), str(ROOT / "tools")):
+        if extra not in sys.path:
+            sys.path.insert(0, extra)
+
+    from test_rxf_lower import _payload_off_of as lower_payload_off
+
+    return lower_payload_off(band, obj_off)
+
+
+def test_the_ultra_compact_band_resolves_through_the_chain() -> None:
+    """ROUND CH — ULTRA-COMPACT (Finding 7's mode 3, exercised): a band
+    may ship WITHOUT tables — the root carries the world words and
+    the circle words but NO index words at all (no index.size/count/
+    prev/next: caps 2 holds identity alone), a band whose objects
+    carry identity and the circle. EVERY id resolves through the
+    chain resolver — the same ids, the same offsets the tabled band
+    answers. This is the chain's own mode, proven, not promised."""
+    import sys
+
+    for extra in (str(ROOT / "tests"), str(ROOT / "tools")):
+        if extra not in sys.path:
+            sys.path.insert(0, extra)
+
+    from pymergetic.rxf.intrinsic.band import write as band_write
+    from pymergetic.rxf.intrinsic.core import make, word_get
+    from pymergetic.rxf.intrinsic.index import chain_lookup
+
+    # the ULTRA-COMPACT root: identity + circle + bag + border +
+    # world + magic — NO index words (the whole ring is absent)
+    root = make(
+        {
+            "words": [
+                (2, C2_ME, 0),
+                (2, C2_IDENTITY_PREV, 0),
+                (2, C2_IDENTITY_NEXT, 0),
+                (3, C3_BAG_HEAD, 0),
+                (3, C3_BAG_COUNT, 0),
+                (6, C6_BORDER_WEIGHT, 255),
+                (6, C6_WORLD_MINT, 26),
+                (6, C6_WORLD_SIZE, 0),
+                (6, C6_MAGIC, MAGIC),
+            ],
+        }
+    )
+    bb = bytearray(16 * 1024)
+    ans = band_write(bb, 0, root)
+    assert ans is not None
+    _off, frontier = ans
+    offsets: dict[int, int] = {0: 0}
+    from pymergetic.rxf.intrinsic.core import word_set
+
+    for oid in range(1, 26):
+        leaf = make(
+            {
+                "words": [
+                    (2, C2_ME, oid),
+                    (2, C2_IDENTITY_PREV, oid - 1),
+                    (2, C2_IDENTITY_NEXT, oid + 1),
+                ],
+            }
+        )
+        ans = band_write(bb, frontier, leaf)
+        assert ans is not None
+        off, frontier = ans
+        offsets[oid] = off
+        # the circle threads as the mint-and-lay doors do: the
+        # previous member's next names this id, the root's cursor
+        # (identity.prev) names it too
+        assert word_set(bb, offsets[oid - 1], 2, C2_IDENTITY_NEXT, oid) is True
+        assert word_set(bb, 0, 2, C2_IDENTITY_PREV, oid) is True
+    # the root's open end names the oldest (id 1); the newest's
+    # next closes on the root
+    assert word_set(bb, 0, 2, C2_IDENTITY_NEXT, 1) is True
+    assert word_set(bb, offsets[25], 2, C2_IDENTITY_NEXT, 0) is True
+
+    # the band carries NO index words anywhere: every id resolves
+    # through the chain alone, the same offsets the lay recorded
+    assert word_get(bb, 0, 2, C2_INDEX_SIZE) is None, "the root carries no index words"
+    for oid, want in offsets.items():
+        got = chain_lookup(bb, oid)
+        assert got == want, f"id {oid}: the chain answers {got}, the lay said {want}"
+    # the circle closes through the root: the oldest is 1, the
+    # newest 25, the root's words name both ends
+    assert word_get(bb, 0, 2, C2_IDENTITY_NEXT) == 1
+    assert word_get(bb, 0, 2, C2_IDENTITY_PREV) == 25
+    assert word_get(bb, offsets[25], 2, C2_IDENTITY_NEXT) == 0
+    # lookup rides the same fallback (the index is absent — the
+    # miss walks the chain): every id answers
+    from pymergetic.rxf.intrinsic.index import lookup
+
+    for oid, want in offsets.items():
+        assert lookup(bb, oid) == want, f"id {oid}: the fallback answered"
+    # an absent id refuses (the honest miss)
+    assert chain_lookup(bb, 26) is None
+    assert lookup(bb, 26) is None

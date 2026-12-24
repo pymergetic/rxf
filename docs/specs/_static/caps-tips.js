@@ -103,14 +103,14 @@
           who: "Every object in the id circle.",
         },
         prev: {
-          gives: "alloc.identity.prev — id before it in the circle.",
-          use: "Walk the circle backwards (newer → older).",
-          who: "Every object in the id circle.",
+          gives: "alloc.identity.prev — id before it in the circle (the root's word names the newest member: the circle's cursor).",
+          use: "Walk the circle backwards (newer → older); the mint-and-lay doors thread it on every object they lay.",
+          who: "Every object in the id circle (a hand-laid band may omit the words: the honest pre-circle shape).",
         },
         next: {
-          gives: "alloc.identity.next — id after it in the circle.",
-          use: "Walk the circle forwards (older → newer).",
-          who: "Every object in the id circle.",
+          gives: "alloc.identity.next — id after it in the circle (the newest member's next names the root).",
+          use: "Walk the circle forwards (older → newer); the truth chain resolves ids with no tables at all.",
+          who: "Every object in the id circle (a hand-laid band may omit the words: the honest pre-circle shape).",
         },
         name_len: {
           gives: "alloc.identity.name_len — 1-byte length, then that many name bytes.",

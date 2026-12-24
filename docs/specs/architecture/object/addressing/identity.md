@@ -200,6 +200,19 @@ Forwards from the root: `next` is 1, then 1's `next` is 2, then 2's `next` is
 0, 2, 1, 0. Both ways end where they began, so a walk knows when it has been
 all the way round.
 
+**Who writes the circle.** The mint-and-lay doors thread the words on every
+object they lay (round CH): `index.fill` closes a placeholder batch through
+the root in one root edit, `band.save` threads the alloc tables it mints,
+and the lowering door (`flow.lower`) threads every family object. The root's
+own `prev` is the circle's cursor — the id of the newest minted object; the
+mint moves it in the same root-edit window the `world.mint` frontier moves
+in, and the root's `next` names the oldest member. An object laid without
+the words (a hand-built band, a pre-circle root) keeps its old shape: a
+reader threads nothing, the honest downgrade — the words are the writer's
+law, never the reader's refusal. When the words are there, they are the
+truth: the resolver that needs no tables at all is `index.chain`
+({doc}`id-index` — *The truth chain*).
+
 ## The name
 
 The name is part of the object, not an object of its own: a length of one

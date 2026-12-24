@@ -8,8 +8,10 @@ series. The doors:
 
 * ``index.fill``: lay a fresh series of n placeholders behind the
   temp frontier — a BATCH WRITE (each a real object: identity.me,
-  ring.inst.prev/next self-closed, the NEW caps-8
-  placeholder.owner word naming the register), then ONE root edit
+  identity.prev/next threading the id circle — round CH — and the
+  caps-8 placeholder.owner word naming the register; the ring
+  self-words retired with round CH's diet: the owner word alone
+  identifies a member, nothing read them), then ONE root edit
   (the world.mint move rides the M1 wrap-safe mint). The register
   rebinds: hold.inst.head the first id, hold.inst.count n,
   ring.inst.next the cursor at the head.
@@ -59,6 +61,8 @@ C11_FLAGS = [
 
 # the caps bits (types/object.h)
 C2_ME = 0x01
+C2_IDENTITY_PREV = 0x02  # the circle (round CH)
+C2_IDENTITY_NEXT = 0x04  # the circle (round CH)
 C2_INDEX_SIZE = 0x10
 C2_INDEX_COUNT = 0x20
 C2_INDEX_PREV = 0x40
@@ -78,11 +82,16 @@ MAGIC = 0x216A6230667872
 
 
 def build_root(band: bytearray, mint_word: int) -> int:
-    """A root with the mint word and 512 pairs of room. Answers the frontier."""
+    """A root with the mint word and 512 pairs of room, carrying the
+    CIRCLE words (round CH: identity.prev/next — the mint's cursor and
+    the open end; the fill threads the batch through them). Answers the
+    frontier."""
     root = make(
         {
             "words": [
                 (2, C2_ME, 0),
+                (2, C2_IDENTITY_PREV, 0),
+                (2, C2_IDENTITY_NEXT, 0),
                 (2, C2_INDEX_SIZE, 512),
                 (2, C2_INDEX_COUNT, 0),
                 (2, C2_INDEX_PREV, 0),
@@ -164,14 +173,22 @@ def test_fill_lays_the_series_and_rebinds(pool_band: tuple[bytearray, int, int])
     assert cursor == head  # the fresh series: every id undrawn
     series = list(range(head, head + 8))  # type: ignore[arg-type]
 
-    # every placeholder resolves, carries the ring words self-closed
-    # and the owner word naming the register
-    for sid in series:
+    # every placeholder resolves, carries the circle words
+    # (round CH: the id circle threaded in mint order) and the
+    # owner word naming the register — the ring self-words are
+    # retired (the diet: the owner word alone identifies a member)
+    for i, sid in enumerate(series):
         off = lookup(band, sid)
         assert off is not None, f"placeholder {sid} resolves"
         assert word_get(band, off, 2, C2_ME) == sid
-        assert word_get(band, off, 5, C5_RING_INST_PREV) == sid
-        assert word_get(band, off, 5, C5_RING_INST_NEXT) == sid
+        assert word_get(band, off, 2, C2_IDENTITY_PREV) == (
+            reg_id if i == 0 else series[i - 1]
+        )
+        assert word_get(band, off, 2, C2_IDENTITY_NEXT) == (
+            0 if i == len(series) - 1 else series[i + 1]
+        )
+        assert word_get(band, off, 5, C5_RING_INST_PREV) is None
+        assert word_get(band, off, 5, C5_RING_INST_NEXT) is None
         assert word_get(band, off, 8, C8_PLACEHOLDER_OWNER) == reg_id
 
     # the mint moved past the series
@@ -244,8 +261,8 @@ def test_take_relocates_the_real_object(pool_band: tuple[bytearray, int, int]) -
         {
             "words": [
                 (2, C2_ME, ph_id),
-                (5, C5_RING_INST_PREV, ph_id),
-                (5, C5_RING_INST_NEXT, ph_id),
+                (2, C2_IDENTITY_PREV, ph_id),
+                (2, C2_IDENTITY_NEXT, ph_id),
             ],
             "payload": b"real object",
         }
@@ -345,6 +362,7 @@ def test_the_pool_mint_c11_seat() -> None:
         SRC / "intrinsic" / "band" / "save.c",
         SRC / "intrinsic" / "index" / "lookup.c",
         SRC / "intrinsic" / "index" / "next.c",
+        SRC / "intrinsic" / "index" / "chain.c",
         SRC / "intrinsic" / "index" / "build.c",
         SRC / "intrinsic" / "index" / "mint_pool.c",
         SRC / "intrinsic" / "index" / "fill.c",

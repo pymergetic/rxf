@@ -38,6 +38,19 @@ int pymergetic_rxf_intrinsic_index_mint(
     uint8_t *band, size_t band_len, uint64_t *out_id
 );
 
+/* The circle's cursor: the id the mint answered LAST (the newest
+ * minted object's identity.me), or 0 when the mint has answered
+ * none yet since the words were threaded. The mint-and-lay doors
+ * (index.fill, band.save's table mint) read this word to thread
+ * a fresh object into the id circle (identity.md — *The
+ * circle*): the new object's prev is the cursor's id, and the
+ * words close through the root. Returns 0 on success; -1 when
+ * the root carries no identity.prev word (a pre-chain root —
+ * the caller threads nothing and documents the shape). */
+int pymergetic_rxf_intrinsic_index_mint_last(
+    const uint8_t *band, size_t band_len, uint64_t *out_id
+);
+
 #ifdef __cplusplus
 } /* extern "C" */
 
@@ -47,6 +60,9 @@ static inline int next(const uint8_t *band, size_t band_len, uint64_t &out_id) {
 }
 static inline int mint(uint8_t *band, size_t band_len, uint64_t &out_id) {
     return pymergetic_rxf_intrinsic_index_mint(band, band_len, &out_id);
+}
+static inline int mint_last(const uint8_t *band, size_t band_len, uint64_t &out_id) {
+    return pymergetic_rxf_intrinsic_index_mint_last(band, band_len, &out_id);
 }
 } /* namespace pymergetic::rxf::intrinsic::index */
 #endif /* __cplusplus */

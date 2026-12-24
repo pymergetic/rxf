@@ -11,10 +11,19 @@
  * no world walk), fill (the batch lay behind the temp frontier),
  * take (the consume path — a real object takes a placeholder's
  * id, the move law).
+ *
+ * ROUND CH — THE TRUTH CHAIN (the owner's law: the chain is the
+ * truth, the index is speed, not truth): chain_lookup (the
+ * id→offset walk with NO tables — identity.md's linear walk, the
+ * ultra-compact reader and the repair's probe), chain_collect
+ * (the chain's census — the pairs a repair rebuilds the index
+ * from), chain_verify (the cross: the first id the index and
+ * the chain disagree on).
  */
 #include "pymergetic/rxf/intrinsic/index/__bind__.hpp"
 
 #include "pymergetic/rxf/intrinsic/index/build.h"
+#include "pymergetic/rxf/intrinsic/index/chain.h"
 #include "pymergetic/rxf/intrinsic/index/fill.h"
 #include "pymergetic/rxf/intrinsic/index/lookup.h"
 #include "pymergetic/rxf/intrinsic/index/mint_pool.h"
@@ -24,6 +33,7 @@
 #include <nanobind/nanobind.h>
 
 #include <cstdint>
+#include <cstddef>
 
 namespace nb = nanobind;
 
@@ -31,7 +41,8 @@ namespace pymergetic::rxf::intrinsic::index {
 
 void __bind__(nb::module_ &index_m) {
     index_m.doc() =
-        "The id & index machinery of pymergetic.rxf: lookup, next, build, mint_pool, fill, take.";
+        "The id & index machinery of pymergetic.rxf: lookup, next, build, chain, mint_pool, fill,"
+        " take.";
 
     /* lookup: the id of an object to its band offset, the fast door */
     index_m.def(
@@ -117,6 +128,49 @@ void __bind__(nb::module_ &index_m) {
         nb::arg("frontier"),
         "The id/offset pairs of every object that carries identity.me, in rising id order."
         " None on a malformed band."
+    );
+
+    /* chain (round CH): the truth-chain doors — the walk with no
+     * tables, and the cross. */
+    index_m.def(
+        "chain_lookup",
+        [](nb::bytearray &band, nb::handle id) -> nb::object {
+            size_t off = 0;
+            if (pymergetic_rxf_intrinsic_index_chain_lookup(
+                    static_cast<const uint8_t *>(band.data()), band.size(),
+                    nb::cast<uint64_t>(id), &off
+                )
+                != 0) {
+                return nb::none();
+            }
+            return nb::int_(off);
+        },
+        nb::arg("band"),
+        nb::arg("id"),
+        "The band offset of an id through the CHAIN alone (identity.md's walk, no alloc"
+        " pairs). None when the id is not in the band or the band is malformed."
+    );
+
+    index_m.def(
+        "chain_verify",
+        [](nb::bytearray &band) -> nb::object {
+            uint64_t id = 0;
+            size_t chain_off = 0;
+            int rc = pymergetic_rxf_intrinsic_index_chain_verify(
+                static_cast<const uint8_t *>(band.data()), band.size(), &id, &chain_off
+            );
+            if (rc < 0) {
+                return nb::none(); /* a malformed band: no verdict */
+            }
+            if (rc == 0) {
+                return nb::make_tuple(false, nb::none(), nb::none());
+            }
+            return nb::make_tuple(true, nb::int_(id), nb::int_(chain_off));
+        },
+        nb::arg("band"),
+        "The cross: walk the chain, probe the index. (False, None, None) when they agree;"
+        " (True, id, offset) naming the first id the pair LIES about; None on a malformed"
+        " band."
     );
 
     /* mint_pool (round P2A): draw n ids from the register's

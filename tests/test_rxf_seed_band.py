@@ -32,7 +32,10 @@ rings from the parent links), the version words (head/current
 from the info fields), the code words on the Impls (source.text,
 binary pairs after the last word), the layout words on the scalar
 Impls (layout.width, caps 5), the border words (weight, caps 6 —
-the extension byte), and proves the answer with the
+the extension byte), the circle words (identity.prev/next — round
+CH: the id circle identity.md promises, threaded in mint order
+through every object the band names, the root closing it), and
+proves the answer with the
 floor's own reader: open finds the stamp, walk counts 6008, find
 resolves pymergetic.rxf.intrinsic.core.measure to its id, lookup
 answers every id, the source of measure reads back as its own
@@ -86,6 +89,8 @@ from pymergetic.rxf.tools.writer.seed import (
 
 # the caps bits (types/object.h)
 C2_ME = 0x01
+C2_IDENTITY_PREV = 0x02  # caps 2 bit 1 — the circle (round CH)
+C2_IDENTITY_NEXT = 0x04  # caps 2 bit 2 — the circle (round CH)
 C3_BAG_HEAD = 0x01
 C3_BAG_COUNT = 0x02
 C3_ITEM_PREV = 0x04
@@ -493,12 +498,12 @@ def build_seed(
     placeholder_entries = [
         {
             "kind": "placeholder",
-            "name": f"placeholder{i}",
+            "name": None,  # round CH: the doors lay placeholders UNNAMED (fill.c's law)
             "id": sid,
             "info": "",
             "parent": None,
         }
-        for i, sid in enumerate(series_ids)
+        for sid in series_ids
     ]
 
     # re-lay the order with the P2A objects at their lawful places:
@@ -550,8 +555,24 @@ def build_seed(
         info = parse_info(e["info"])
         parent = e["parent"]
 
+        # ROUND CH — the circle's thread (identity.md — *The
+        # circle*: "prev and next close a circle through the
+        # objects, in the order they were made, oldest first. The
+        # root closes it"): the seed's ids ARE the mint order (the
+        # builder mints as the tree walks), so the circle words
+        # name the id neighbours — prev the id one below, next
+        # the id one above, the last id's next the root. The family
+        # ids (round 21, minted by the floor door past 539) join by
+        # the same arithmetic once the family phase lays them; the
+        # threading below runs AGAIN after the family (the words
+        # of the objects already laid are rewritten through the
+        # builder's own record — the same law the save's fill
+        # follows, one writer, honest threading).
         if kind == "root":
-            # the root: identity, index (8192 pairs — the K1
+            # the root: identity (the circle words included — the
+            # root's prev names the NEWEST object, its next the
+            # OLDEST, identity.md's own picture), index (8192 pairs
+            # — the K1
             # amendment, grown by round 21 past round 17's 1024
             # stopgap and round K1's 2048: the family's pairs ride
             # the root whole, no mid-build ring growth; the
@@ -565,6 +586,8 @@ def build_seed(
             # static, one eighth of the growable sections' word.
             words = [
                 (2, C2_ME, oid),
+                (2, C2_IDENTITY_PREV, 0),  # the circle: threaded below (the newest)
+                (2, C2_IDENTITY_NEXT, 0),  # the circle: threaded below (the oldest)
                 (
                     2,
                     0x10,
@@ -595,12 +618,23 @@ def build_seed(
             lay(obj, oid)
             return
 
-        # the name (every object but the root carries one)
-        name = e["name"].encode() if e["name"] not in ("Impl",) else None
+        # the name (every object but the root carries one; the
+        # placeholders carry none — round CH's diet, fill.c's law)
+        name = e["name"].encode() if e["name"] and e["name"] != "Impl" else None
         if kind == "impl":
             name = None
 
-        words: list[tuple[int, int, int]] = [(2, C2_ME, oid)]
+        # the circle words: the id neighbours (mint order), laid
+        # with the object's own words; the root's words close the
+        # circle from both ends (thread_circle below rewrites the
+        # ends once every object stands)
+        prev_id = oid - 1 if oid > 0 else 0
+        next_id = oid + 1
+        words: list[tuple[int, int, int]] = [
+            (2, C2_ME, oid),
+            (2, C2_IDENTITY_PREV, prev_id),
+            (2, C2_IDENTITY_NEXT, next_id),
+        ]
         pairs = b""
 
         if kind in ("module", "face", "border"):
@@ -785,13 +819,17 @@ def build_seed(
             # ROUND P2A — the series member: a mini object, real
             # (identity.me — the walk stays gate-to-gate, a
             # reserved id without an object would break the
-            # no-gap law), self-closed on the ring words (the
-            # batch's members are equal), and the caps-8
-            # placeholder.owner word naming the register — the
-            # ownership, legible to every seat.
+            # no-gap law), and the caps-8 placeholder.owner word
+            # naming the register — the ownership, legible to
+            # every seat. ROUND CH — THE DIET: the ring
+            # self-words (ring.inst.prev/next) retire — the owner
+            # word alone identifies a placeholder (take refuses
+            # anything without caps 8 bit 3, the register's words
+            # name the series), and nothing ever read the
+            # self-words; the circle words (identity.prev/next,
+            # threaded with every object) take their place — the
+            # placeholder is a band citizen of the circle.
             words += [
-                (5, C5_RING_INST_PREV, oid),
-                (5, C5_RING_INST_NEXT, oid),
                 (8, C8_PLACEHOLDER_OWNER, register_id),
             ]
 
@@ -857,6 +895,12 @@ def build_seed(
     # selfhost ONCE through the floor door; seed.py's build path)
     FAMILY_ROOM = 8 * 1024 * 1024  # the door lays at the frontier
     band.extend(b"\x00" * FAMILY_ROOM)
+    # ROUND CH — the circle's cursor names the tree's newest BEFORE
+    # the family lays (lower.c reads it once at its start: the
+    # family's first object threads its prev from the cursor)
+    from pymergetic.rxf.intrinsic.core import word_set
+
+    assert word_set(band, 0, 2, C2_IDENTITY_PREV, max(offsets)) is True
     submodule_ids = {e["name"]: e["id"] for e in selfhost_tree if e["kind"] == "module"}
     frontier, family_ids = lower_selfhost_family(band, cursor, submodule_ids)
     cursor = frontier
@@ -871,6 +915,30 @@ def build_seed(
     stdlib_table_entry = table_entry("stdlib", table_ids["stdlib"])
     for e in [stdlib_table_entry, *p2a_lay_order[split_at:]]:
         lay_entry(e)
+
+    # ROUND CH — THE CIRCLE CLOSES (identity.md — *The circle*):
+    # the family objects (laid by the floor door mid-build, when
+    # the mint's cursor sat at the tree's newest-before-the-split)
+    # and the tail tree objects behind them (laid after the
+    # family) splice at the seam — the builder rethreads the WHOLE
+    # circle from its own records once every object stands: every
+    # object's prev/next name its id neighbours (the mint order),
+    # the LAST member's next closes on the root, and the root's
+    # two words name the ends: next the OLDEST member, prev the
+    # NEWEST. One pass, word_set through the builder's offsets —
+    # the same law fill.c threads a batch with.
+    from pymergetic.rxf.intrinsic.core import word_set
+
+    all_ids = sorted(offsets)
+    for i, oid in enumerate(all_ids):
+        want_prev = all_ids[i - 1] if i > 0 else all_ids[-1]
+        want_next = all_ids[i + 1] if i + 1 < len(all_ids) else 0
+        off = offsets[oid]
+        assert word_set(band, off, 2, C2_IDENTITY_PREV, want_prev) is True
+        assert word_set(band, off, 2, C2_IDENTITY_NEXT, want_next) is True
+    # the root's words: prev the newest, next the oldest (id 1)
+    assert word_set(band, 0, 2, C2_IDENTITY_PREV, all_ids[-1]) is True
+    assert word_set(band, 0, 2, C2_IDENTITY_NEXT, all_ids[1]) is True
 
     # the band ends at the cursor: the build room trims away
     del band[cursor:]
@@ -1753,6 +1821,7 @@ def test_the_chain_calls_stay_in_bootstrap() -> None:
         "index/next.c",
         "index/build.c",
         "index/lookup.c",
+        "index/chain.c",
         "compiler/compile.c",
         "compiler/lex.c",
         "compiler/parse.c",

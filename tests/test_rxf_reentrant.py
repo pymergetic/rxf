@@ -83,6 +83,7 @@ UNITS = [
     SRC / "intrinsic" / "band" / "write.c",
     SRC / "intrinsic" / "band" / "save.c",
     SRC / "intrinsic" / "index" / "lookup.c",
+    SRC / "intrinsic" / "index" / "chain.c",
     SRC / "intrinsic" / "index" / "next.c",
     SRC / "intrinsic" / "index" / "build.c",
     SRC / "intrinsic" / "bootstrap" / "pack.c",

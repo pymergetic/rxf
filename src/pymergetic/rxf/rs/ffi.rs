@@ -1212,6 +1212,13 @@ unsafe extern "C" {
         out_id: *mut u64,
     ) -> ::std::os::raw::c_int;
 }
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_index_mint_last(
+        band: *const u8,
+        band_len: usize,
+        out_id: *mut u64,
+    ) -> ::std::os::raw::c_int;
+}
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub struct pymergetic_rxf_intrinsic_index_built_t {
@@ -1239,6 +1246,22 @@ unsafe extern "C" {
         out_pairs: *mut u64,
         max_pairs: usize,
         out: *mut pymergetic_rxf_intrinsic_index_built_t,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_index_chain_lookup(
+        band: *const u8,
+        band_len: usize,
+        id: u64,
+        out_offset: *mut usize,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_index_chain_verify(
+        band: *const u8,
+        band_len: usize,
+        out_id: *mut u64,
+        out_chain_off: *mut usize,
     ) -> ::std::os::raw::c_int;
 }
 unsafe extern "C" {

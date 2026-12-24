@@ -13,6 +13,13 @@
  * band past the working room names itself). Built and run by
  * tests/test_rxf_band_tables.py in C11 and C++20 under the
  * strict flags.
+ *
+ * ROUND CH — THE TRUTH CHAIN (the owner's law): the same band
+ * proves the chain doors — chain_lookup answers what lookup
+ * answers (no tables read), the doctored pair is named by
+ * chain_verify and healed by the save (the repair), and the
+ * ULTRA-COMPACT band (a root without index words at all)
+ * resolves every id through the chain alone.
  */
 
 #include "pymergetic/rxf/intrinsic/band/__init__.h"
@@ -24,6 +31,7 @@
 #include "pymergetic/rxf/intrinsic/core/find.h"
 #include "pymergetic/rxf/intrinsic/core/make.h"
 #include "pymergetic/rxf/intrinsic/core/word_get.h"
+#include "pymergetic/rxf/intrinsic/index/chain.h"
 #include "pymergetic/rxf/intrinsic/index/lookup.h"
 #include "pymergetic/rxf/intrinsic/index/next.h"
 #include "pymergetic/rxf/types/object.h"
@@ -336,7 +344,9 @@ int main(void) {
                      0u, "save: the table's prev names the root");
         check_eq_u64(word_at(lay_frontier, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_NEXT),
                      0u, "save: the table's next closes on the root");
-        check_eq_u64(table.nwords, 5u, "save: the table carries five words (no tree)");
+        /* ROUND CH — the table carries SEVEN words: identity (me +
+         * the circle words prev/next) + the four index words */
+        check_eq_u64(table.nwords, 7u, "save: the table carries seven words (no tree)");
     }
 
     /* world.size moved: the save laid the table past the lay frontier */
@@ -481,6 +491,223 @@ int main(void) {
             }
         }
         check(all, "grow: every id resolves through three tables");
+    }
+
+    /* ---- ROUND CH — the truth chain on the same seat ---- */
+    {
+        /* a fresh saved band: root + 24 leaves, the circle threaded */
+        memset(band, 0, sizeof(band));
+        size_t f = lay_root(0u, 25u);
+        check(f != 0u, "chain: the root lands");
+        for (uint64_t id = 1u; id <= 24u; ++id) {
+            pymergetic_rxf_intrinsic_core_make_t spec;
+            memset(&spec, 0, sizeof(spec));
+            unsigned w = 0u;
+            spec.words[w].caps_k = 2u;
+            spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
+            spec.words[w].value = id;
+            ++w;
+            /* the circle words (round CH) */
+            spec.words[w].caps_k = 2u;
+            spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV;
+            spec.words[w].value = id - 1u;
+            ++w;
+            spec.words[w].caps_k = 2u;
+            spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT;
+            spec.words[w].value = id + 1u;
+            ++w;
+            spec.nwords = w;
+            size_t obj_len = 0u;
+            uint8_t *dst = band + f;
+            pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len);
+            pymergetic_rxf_intrinsic_core_make_write(&spec, dst, obj_len);
+            f += obj_len;
+        }
+        check(pymergetic_rxf_intrinsic_band_save(band, sizeof(band), f) == 0,
+              "chain: the band saves");
+
+        /* the chain answers what the index answers */
+        int agree = 1;
+        for (uint64_t id = 0u; id <= 24u; ++id) {
+            size_t want = 0u;
+            size_t got = 0u;
+            if (pymergetic_rxf_intrinsic_index_lookup(band, sizeof(band), id, &want) != 0) {
+                agree = 0;
+                break;
+            }
+            if (pymergetic_rxf_intrinsic_index_chain_lookup(band, sizeof(band), id, &got)
+                != 0) {
+                agree = 0;
+                break;
+            }
+            if (want != got) {
+                agree = 0;
+                break;
+            }
+        }
+        check(agree, "chain: every id answers the same offset both ways");
+        /* the miss refuses both ways */
+        size_t noff = 0u;
+        check(pymergetic_rxf_intrinsic_index_chain_lookup(band, sizeof(band), 99u, &noff)
+                  == -1,
+              "chain: an absent id refuses");
+        /* verify agrees on the honest band */
+        {
+            uint64_t vid = 0u;
+            size_t voff = 0u;
+            check(pymergetic_rxf_intrinsic_index_chain_verify(band, sizeof(band), &vid, &voff)
+                      == 0,
+                  "chain: verify agrees on the saved band");
+            /* DOCTOR: the pair of id 7 points at id 8's offset (the
+             * lie — the pairs ride sorted, id 7 at pair index 7) */
+            pymergetic_rxf_intrinsic_core_layout_t root;
+            check(pymergetic_rxf_intrinsic_core_layout_read(band, &root) == 0,
+                  "chain: the root parses");
+            size_t pair = root.payload_off + 16u * 7u + 8u;
+            uint64_t lie_off =
+                pymergetic_rxf_intrinsic_core_word_read(band + root.payload_off + 16u * 8u + 8u, 8u);
+            pymergetic_rxf_intrinsic_core_word_write(band + pair, 8u, lie_off);
+            check(pymergetic_rxf_intrinsic_index_chain_verify(band, sizeof(band), &vid, &voff)
+                      == 1,
+                  "chain: verify names the doctored pair");
+            check_eq_u64(vid, 7u, "chain: the offender is id 7");
+            /* THE REPAIR: the save rebuilds the index from the walk */
+            check(pymergetic_rxf_intrinsic_band_save(band, sizeof(band), f) == 0,
+                  "chain: the repair saves");
+            check(pymergetic_rxf_intrinsic_index_chain_verify(band, sizeof(band), &vid, &voff)
+                      == 0,
+                  "chain: the healed band agrees");
+        }
+
+        /* THE ULTRA-COMPACT BAND: a root WITHOUT index words at all
+         * (identity + circle + bag + border + world + magic), 15
+         * leaves — every id resolves through the chain alone, and
+         * lookup rides the same fallback (the index is absent) */
+        {
+            static uint8_t small[8192];
+            memset(small, 0, sizeof(small));
+            size_t sf = 0u;
+            {
+                pymergetic_rxf_intrinsic_core_make_t spec;
+                memset(&spec, 0, sizeof(spec));
+                unsigned w = 0u;
+                spec.words[w].caps_k = 2u;
+                spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
+                spec.words[w].value = 0u;
+                ++w;
+                spec.words[w].caps_k = 2u;
+                spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV;
+                spec.words[w].value = 0u;
+                ++w;
+                spec.words[w].caps_k = 2u;
+                spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT;
+                spec.words[w].value = 0u;
+                ++w;
+                spec.words[w].caps_k = 3u;
+                spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD;
+                spec.words[w].value = 0u;
+                ++w;
+                spec.words[w].caps_k = 3u;
+                spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT;
+                spec.words[w].value = 0u;
+                ++w;
+                spec.words[w].caps_k = 6u;
+                spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_BORDER_WEIGHT;
+                spec.words[w].value = 255u;
+                ++w;
+                spec.words[w].caps_k = 6u;
+                spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_MINT;
+                spec.words[w].value = 16u;
+                ++w;
+                spec.words[w].caps_k = 6u;
+                spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_SIZE;
+                spec.words[w].value = 0u;
+                ++w;
+                spec.words[w].caps_k = 6u;
+                spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_MAGIC_VALUE;
+                spec.words[w].value = PYMERGETIC_RXF_INTRINSIC_BAND_MAGIC;
+                ++w;
+                spec.nwords = w;
+                size_t obj_len = 0u;
+                pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len);
+                pymergetic_rxf_intrinsic_core_make_write(&spec, small, obj_len);
+                sf = obj_len;
+            }
+            for (uint64_t id = 1u; id <= 15u; ++id) {
+                pymergetic_rxf_intrinsic_core_make_t spec;
+                memset(&spec, 0, sizeof(spec));
+                unsigned w = 0u;
+                spec.words[w].caps_k = 2u;
+                spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
+                spec.words[w].value = id;
+                ++w;
+                spec.words[w].caps_k = 2u;
+                spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV;
+                spec.words[w].value = id - 1u;
+                ++w;
+                spec.words[w].caps_k = 2u;
+                spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT;
+                spec.words[w].value = id + 1u;
+                ++w;
+                spec.nwords = w;
+                size_t obj_len = 0u;
+                uint8_t *dst = small + sf;
+                pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len);
+                pymergetic_rxf_intrinsic_core_make_write(&spec, dst, obj_len);
+                sf += obj_len;
+            }
+            /* the root's words close the circle: next the oldest
+             * (1), prev the newest (15) */
+            {
+                pymergetic_rxf_intrinsic_core_layout_t root;
+                check(pymergetic_rxf_intrinsic_core_layout_read(small, &root) == 0,
+                      "ultra: the root parses");
+                size_t prev_place = 0u;
+                size_t next_place = 0u;
+                check(pymergetic_rxf_intrinsic_core_word_place(
+                          &root, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV,
+                          &prev_place
+                      )
+                          == 0,
+                      "ultra: the root carries the prev word");
+                check(pymergetic_rxf_intrinsic_core_word_place(
+                          &root, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT,
+                          &next_place
+                      )
+                          == 0,
+                      "ultra: the root carries the next word");
+                pymergetic_rxf_intrinsic_core_word_write(small + prev_place, 8u, 15u);
+                pymergetic_rxf_intrinsic_core_word_write(small + next_place, 8u, 1u);
+            }
+            /* every id resolves through the chain alone */
+            int all_chain = 1;
+            for (uint64_t id = 0u; id <= 15u; ++id) {
+                size_t off = 0u;
+                if (pymergetic_rxf_intrinsic_index_chain_lookup(small, sizeof(small), id, &off)
+                    != 0) {
+                    all_chain = 0;
+                    break;
+                }
+            }
+            check(all_chain, "ultra: every id resolves through the chain");
+            /* lookup rides the same fallback (the index words are
+             * absent — the miss falls to the chain) */
+            int all_fallback = 1;
+            for (uint64_t id = 0u; id <= 15u; ++id) {
+                size_t off = 0u;
+                if (pymergetic_rxf_intrinsic_index_lookup(small, sizeof(small), id, &off)
+                    != 0) {
+                    all_fallback = 0;
+                    break;
+                }
+            }
+            check(all_fallback, "ultra: lookup falls to the chain");
+            /* the absent id refuses */
+            size_t noff2 = 0u;
+            check(pymergetic_rxf_intrinsic_index_lookup(small, sizeof(small), 16u, &noff2)
+                      == -1,
+                  "ultra: an absent id refuses");
+        }
     }
 
     if (failures != 0) {

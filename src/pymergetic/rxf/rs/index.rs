@@ -1,8 +1,10 @@
 //! The id & index doors (lookup, mint, next, build_collect, drop,
-//! and the placeholder mint's pool doors: mint_pool, fill, take)
-//! — the fast door behind id addressing, the id source, the
-//! id→offset tables' rebuild and unhook, and the per-CPU id
-//! reserve (round P2A — id-index.md, *The placeholder mint*).
+//! the truth chain's doors — chain_lookup, chain_verify — and the
+//! placeholder mint's pool doors: mint_pool, fill, take) — the
+//! fast door behind id addressing, the id source, the id→offset
+//! tables' rebuild and unhook, the chain resolver of the owner's
+//! truth law (round CH), and the per-CPU id reserve (round P2A —
+//! id-index.md, *The placeholder mint*).
 
 use super::{BandResult, Door, refused};
 use crate::rxf::ffi;
@@ -15,6 +17,8 @@ const DROP: Door = "pymergetic.rxf.intrinsic.index.drop";
 const MINT_POOL: Door = "pymergetic.rxf.intrinsic.index.mint_pool";
 const FILL: Door = "pymergetic.rxf.intrinsic.index.fill";
 const TAKE: Door = "pymergetic.rxf.intrinsic.index.take";
+const CHAIN_LOOKUP: Door = "pymergetic.rxf.intrinsic.index.chain_lookup";
+const CHAIN_VERIFY: Door = "pymergetic.rxf.intrinsic.index.chain_verify";
 
 /// The offset of an id through the alloc pairs.
 pub fn lookup(band: &[u8], id: u64) -> BandResult<usize> {
@@ -176,4 +180,43 @@ pub fn take(band: &mut [u8], placeholder_id: u64, dst_off: usize, obj: &[u8]) ->
         return refused(TAKE, 0);
     }
     Ok(())
+}
+
+/// The offset of an id through the CHAIN alone (round CH — the
+/// owner's truth law): identity.md's walk, no alloc pairs read.
+/// The ultra-compact reader (a band without tables) and the
+/// repair's probe. None when the id is not in the band.
+pub fn chain_lookup(band: &[u8], id: u64) -> BandResult<usize> {
+    let mut off = 0usize;
+    let rc = unsafe {
+        ffi::pymergetic_rxf_intrinsic_index_chain_lookup(band.as_ptr(), band.len(), id, &mut off)
+    };
+    if rc != 0 {
+        return refused(CHAIN_LOOKUP, 0);
+    }
+    Ok(off)
+}
+
+/// The cross (round CH): walk the chain, probe the index.
+/// `Ok(None)` when they agree; `Ok(Some((id, offset)))` naming
+/// the first id the pair lies about; the refused verdict on a
+/// malformed band.
+pub fn chain_verify(band: &[u8]) -> BandResult<Option<(u64, usize)>> {
+    let mut id = 0u64;
+    let mut chain_off = 0usize;
+    let rc = unsafe {
+        ffi::pymergetic_rxf_intrinsic_index_chain_verify(
+            band.as_ptr(),
+            band.len(),
+            &mut id,
+            &mut chain_off,
+        )
+    };
+    if rc < 0 {
+        return refused(CHAIN_VERIFY, 0);
+    }
+    if rc == 0 {
+        return Ok(None);
+    }
+    Ok(Some((id, chain_off)))
 }

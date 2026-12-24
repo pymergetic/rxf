@@ -686,8 +686,13 @@ def test_the_placeholder_chips_answer(tmp_path: Path) -> None:
         # owner word names the register (the deep view's raw truth)
         words = {f"{w['family']}.{w['field']}": w["value"] for w in ph["words"]}
         assert words["placeholder.owner"] == 502
-        assert words["ring.inst.prev"] == ph["id"]
-        assert words["ring.inst.next"] == ph["id"]
+        # round CH: the circle words thread in MINT order (the id
+        # neighbours — the series continues into the selfhost tree,
+        # id 510's next is 511); the ring self-words retired with
+        # the diet
+        assert words["identity.prev"] == (502 if ph["id"] == 503 else ph["id"] - 1)
+        assert words["identity.next"] == ph["id"] + 1
+        assert "ring.inst.prev" not in words and "ring.inst.next" not in words
         assert not ph["placeholder"] or ph["kind"] == "placeholder"
     # nothing outside the series carries the flag
     flagged = [o for o in graph["objects"] if o.get("placeholder")]

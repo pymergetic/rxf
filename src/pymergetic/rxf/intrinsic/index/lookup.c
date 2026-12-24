@@ -38,12 +38,26 @@
  * A table WITHOUT range words keeps the old semantics exactly:
  * every pair scanned (the old door's law — the fallback for a
  * live table mid-write).
+ *
+ * ROUND CH — THE MISS FALLS TO THE CHAIN (the owner's law: the
+ * chain is the truth, the index is speed, not truth): a probe
+ * the ring never answers was NEVER "the id is absent" — it is
+ * "the index does not know". The miss now walks the chain
+ * (identity.md's linear walk through index.chain — no tables
+ * at all) before it refuses: found there, the answer is the
+ * chain's (the disagreement is a quirk the caller may name —
+ * verify names it, repair heals it); still absent, the honest
+ * refusal keeps its old word. The HIT path never changes: a
+ * probe the ring answers is answered by the ring, 1:1, at the
+ * speed the index exists for (the normal mode's own law — the
+ * fallback rides the MISS alone).
  */
 #include "pymergetic/rxf/intrinsic/index/lookup.h"
 
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
 #include "pymergetic/rxf/intrinsic/core/word_get.h"
 #include "pymergetic/rxf/intrinsic/index/__init__.h"
+#include "pymergetic/rxf/intrinsic/index/chain.h"
 #include "pymergetic/rxf/types/object.h"
 #include <stddef.h>
 #include <stdint.h>
@@ -110,7 +124,12 @@ int pymergetic_rxf_intrinsic_index_lookup(
     const uint8_t *band, size_t band_len, uint64_t id, size_t *out_offset
 ) {
     /* the root is the first alloc object; the ring runs through
-     * index.next until it closes on the root again (id-index.md) */
+     * index.next until it closes on the root again (id-index.md).
+     * ROUND CH — the ring's MISS is never the final word: the
+     * exits below fall to the chain (the truth walk) before the
+     * door refuses; only the chain's own miss refuses. The
+     * malformed refusals keep their old semantics: a corrupt
+     * band refuses, the fallback never invents. */
     size_t table_off = 0u;
     size_t first = table_off;
     for (;;) {
@@ -129,6 +148,17 @@ int pymergetic_rxf_intrinsic_index_lookup(
         }
         uint8_t c2 = pymergetic_rxf_intrinsic_core_caps_get(&table.header, 2u);
         if ((c2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT) == 0u) {
+            /* ROUND CH — the ULTRA-COMPACT root (Finding 7's mode 3):
+             * the band ships without tables; the root carries the
+             * world words but no index words at all. The walk falls
+             * to the chain (the truth resolver) — the honest reader
+             * of the table-less band, the same door the repair
+             * uses. A table DEEPER in the ring without the count
+             * word is a corrupt table: the hard refusal keeps its
+             * old word. */
+            if (table_off == first) {
+                break;
+            }
             return -1; /* not an alloc object */
         }
         uint64_t count = 0;
@@ -194,10 +224,19 @@ int pymergetic_rxf_intrinsic_index_lookup(
                 &next
             )
             != 0) {
-            return -1;
+            /* the ring ends without a next word: the pre-K1 root's
+             * own shape — the chain answers what the lone table
+             * never named (round CH's fallback) */
+            break;
         }
         if ((size_t)next == first) {
-            return -1; /* the ring closed: the id is not in the band */
+            /* the ring closed: the id is not in any pair. ROUND CH
+             * — the miss falls to the chain (the owner's law: the
+             * index is speed, not truth; a band without tables, a
+             * table that lies, a live root mid-fill — the chain
+             * answers, the disagreement is the caller's quirk to
+             * name). */
+            break;
         }
         if ((size_t)next == table_off) {
             /* ROUND M1 — THE TAIL'S SELF-LOOP closes the ring the
@@ -208,9 +247,16 @@ int pymergetic_rxf_intrinsic_index_lookup(
              * self-pointing tail has seen every table). The root's
              * own offset is never a tail's (the root lays at 0), so
              * the close-on-root test above stays the saved band's
-             * law. */
-            return -1;
+             * law. The chain takes the miss from here too. */
+            break;
         }
         table_off = (size_t)next;
     }
+    /* ROUND CH — THE CHAIN FALLBACK (identity.md — *Finding an
+     * id*): the ring's miss walks the chain before the refusal.
+     * The chain resolves FOR the truth; a hit here is the answer
+     * (the index's disagreement is a quirk chain_verify names and
+     * the repair heals); the chain's own miss is the honest
+     * refusal the door always answered. */
+    return pymergetic_rxf_intrinsic_index_chain_lookup(band, band_len, id, out_offset);
 }

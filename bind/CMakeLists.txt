@@ -44,6 +44,7 @@ add_library(rxf_floor STATIC
   ${RXF_PKG}/intrinsic/index/lookup.c
   ${RXF_PKG}/intrinsic/index/next.c
   ${RXF_PKG}/intrinsic/index/build.c
+  ${RXF_PKG}/intrinsic/index/chain.c
   ${RXF_PKG}/intrinsic/index/mint_pool.c
   ${RXF_PKG}/intrinsic/index/fill.c
   ${RXF_PKG}/intrinsic/index/take.c

@@ -343,6 +343,34 @@ compaction learns to carry them. The owner's long-term law puts one table
 behind each border — the section's own lookup room — a follow-up round
 wires; the id→offset ring stays one ring today.
 
+## The truth chain (round CH)
+
+The owner's settled law of the addressing layer, in four parts:
+
+1. **The chain is the truth.** The id circle (`identity.prev/next`,
+   {doc}`identity`) and the linear walk (read `me`, step over by size) are
+   the band's ground truth. A reader that needs certainty walks the chain;
+   what the chain says IS the band.
+2. **The index is speed, not truth.** In the normal mode the pairs are
+   trusted 1:1 — looked up, answered, never re-checked; speed is the
+   normal case. But its authority is derived: a HIT answers the ring, a
+   MISS was never "the id is absent" — `lookup` falls to the chain
+   (`index.chain`, the walk with no tables) before it refuses. Found
+   there, the answer is the chain's; still absent, the honest refusal.
+3. **Ultra-compact mode.** A band may ship without tables — the whole
+   ring absent, the root carrying only the world words and the circle.
+   `chain_lookup` answers every id on such a band, and `lookup` rides
+   the same fallback. Ultra-compact is the exception, never the default.
+4. **Repair mode.** A corrupt index heals from outside: `chain_verify`
+   walks the chain and crosses it against the index, naming the first id
+   the two disagree on; the chain's offset is the truth; a `save`
+   rebuilds the index from the census and the band is whole again.
+
+The whole-band table stays the compatibility law (the root answers every
+id); the per-section tables stay range-jump accelerators; the chain
+resolver is the floor under all of them — the reader that never needs a
+single pair.
+
 ## The per-section tables (round P2A)
 
 The owner's long-term law, wired: **one index table object per section
@@ -393,11 +421,17 @@ the census is the band's own truth.
 
 **The placeholder's shape** — a real object (a reserved id without an
 object would break the no-gap law: the walk is gate-to-gate):
-`alloc.identity.me`, `ring.inst.prev/next` self-closed, and the
-**owner word** `alloc.placeholder.owner` (caps 8 bit 3) naming the
-register — the ownership is bilateral, like the team law: the
+`alloc.identity.me`, the circle words `identity.prev/next` (round CH —
+the placeholder is a band citizen of the id circle like every object),
+and the **owner word** `alloc.placeholder.owner` (caps 8 bit 3) naming
+the register — the ownership is bilateral, like the team law: the
 register's words name the series, every placeholder names the
-register back.
+register back. The ring self-words (`ring.inst.prev/next`) retired
+with round CH's diet: the owner word alone identifies a series member
+(`take` refuses anything without caps 8 bit 3, the register's words
+name the series), and no reader ever walked the self-words. The
+placeholders carry NO name bytes — display routes by id (the viewer's
+`#id` route).
 
 **The doors** (`index.mint_pool`, `index.fill`, `index.take`):
 
@@ -443,6 +477,13 @@ the wanted size of that room, a word on the border that OPENS the section —
 the room its OWN section wants behind its content; the **room** is what is
 actually there, and follows from the offsets. The alloc doors consult the
 reserve of the section they place INTO.
+
+> **Wiring status (round CH's honest matrix).** The reserve is
+> WRITTEN — the seed's borders all carry their word (round S4) — but
+> no alloc door consults it yet: `alloc.make`'s hole search takes the
+> first fit and `alloc.compact` pulls to the frontier, neither reads
+> the word. The bit, the writer and the docs' law stay; the reader is
+> the alloc round that owns placement policy.
 
 ```{raw} html
 <div class="caps-band">

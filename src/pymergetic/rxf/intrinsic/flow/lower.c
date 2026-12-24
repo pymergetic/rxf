@@ -2657,6 +2657,14 @@ typedef struct {
      * the largest single object the door lays (the doubling
      * cap's worst case + the words). */
     uint8_t buf[139264];
+    /* ROUND CH — THE CIRCLE'S CURSOR: the id of the newest minted
+     * object (the last id_mint answer — the threading's anchor).
+     * The lay doors write the circle words (identity.prev/next)
+     * through it; 0 means the root itself is the newest (the
+     * pre-lay shape — lower.c is handed a band whose builder
+     * already threaded its own objects). */
+    uint64_t circle_last;
+    int circle_on;
 } build_t;
 
 /* the root's pair append (edition.make's law: what lands must
@@ -2777,8 +2785,9 @@ static int pair_grow_append(
         return -1; /* the honest cap this door grows by (512K pairs) */
     }
     uint64_t next_size = tail_size * 2u;
-    /* the new table object: identity + the four index words, the
-     * pair room as payload (zeroed by make) */
+    /* the new table object: identity (the circle words included —
+     * round CH, threaded like every laid object) + the four index
+     * words, the pair room as payload (zeroed by make) */
     uint64_t tid = 0u;
     if (id_mint(b, &tid) != 0) {
         return -1;
@@ -2791,6 +2800,17 @@ static int pair_grow_append(
     spec.words[w].caps_k = 2u;
     spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
     spec.words[w].value = tid;
+    ++w;
+    /* ROUND CH — the circle words on the growth table too (the
+     * threading is obj_lay's own pass; this object bypasses it —
+     * the scratch cannot hold it — so the words are threaded HERE) */
+    spec.words[w].caps_k = 2u;
+    spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV;
+    spec.words[w].value = b->circle_on ? b->circle_last : tid;
+    ++w;
+    spec.words[w].caps_k = 2u;
+    spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT;
+    spec.words[w].value = 0u; /* the open end until the next lay */
     ++w;
     spec.words[w].caps_k = 2u;
     spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE;
@@ -2929,6 +2949,81 @@ static int obj_lay(build_t *b, pymergetic_rxf_intrinsic_core_make_t *spec, size_
     }
     if (pair_append(b, id, off) != 0) {
         return -1;
+    }
+    /* ROUND CH — THE CIRCLE THREADS (identity.md — *The circle*):
+     * the object carries the circle words (the spec laid them:
+     * every caps-2 spec site gained prev/next — the threading
+     * runs HERE, once, at the one place every laid object passes
+     * through): the previous newest member's next flips from the
+     * root's close to THIS id, and this object's words name the
+     * ends — prev the cursor (the newest before it), next the
+     * root (the open end until the next lay closes it). The
+     * root's own cursor word (its identity.prev) moves to this
+     * id in the same window — the same law the mint's own cursor
+     * write rides. A build without the circle (a pre-circle root)
+     * skips the whole pass: the spec laid no words, the band
+     * keeps its old shape exactly. */
+    if (b->circle_on != 0) {
+        pymergetic_rxf_intrinsic_core_layout_t lay;
+        uint8_t c2 = 0u;
+        if (pymergetic_rxf_intrinsic_core_layout_read(b->band + off, &lay) != 0) {
+            return -1;
+        }
+        c2 = pymergetic_rxf_intrinsic_core_caps_get(&lay.header, 2u);
+        if ((c2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV) != 0u
+            && (c2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT) != 0u) {
+            /* the previous newest member: its next word names this
+             * id now (it named the root — the open end — before).
+             * A previous member WITHOUT the word (a hand-laid
+             * object of the pre-circle shape) keeps its own law:
+             * the splice skips it — the honest writer never writes
+             * a word the object does not carry. */
+            if (b->circle_last != id && b->circle_last != 0u) {
+                size_t prev_off = 0u;
+                if (pymergetic_rxf_intrinsic_index_lookup(
+                        b->band, b->band_len, b->circle_last, &prev_off
+                    )
+                    == 0) {
+                    pymergetic_rxf_intrinsic_core_layout_t prev_lay;
+                    if (pymergetic_rxf_intrinsic_core_layout_read(
+                            b->band + prev_off, &prev_lay
+                        )
+                        == 0) {
+                        uint8_t pc2 = pymergetic_rxf_intrinsic_core_caps_get(
+                            &prev_lay.header, 2u
+                        );
+                        if ((pc2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT)
+                            != 0u) {
+                            if (pymergetic_rxf_intrinsic_core_word_set(
+                                    b->band + prev_off, 2u,
+                                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT, id
+                                )
+                                != 0) {
+                                return -1;
+                            }
+                        }
+                    }
+                }
+            }
+            /* this object's words: prev the cursor, next the root */
+            {
+                uint64_t prev_word = (b->circle_last != 0u) ? b->circle_last : 0u;
+                if (pymergetic_rxf_intrinsic_core_word_set(
+                        b->band + off, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV,
+                        prev_word
+                    )
+                    != 0) {
+                    return -1;
+                }
+                if (pymergetic_rxf_intrinsic_core_word_set(
+                        b->band + off, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT, 0u
+                    )
+                    != 0) {
+                    return -1;
+                }
+            }
+            b->circle_last = id;
+        }
     }
     ++b->nobjects;
     *out_off = off;
@@ -3122,6 +3217,15 @@ static int child_lay(
     spec.words[w].caps_k = 2u;
     spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
     spec.words[w].value = id;
+    ++w;
+    /* ROUND CH — the circle words (threaded by obj_lay's pass) */
+    spec.words[w].caps_k = 2u;
+    spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV;
+    spec.words[w].value = 0u;
+    ++w;
+    spec.words[w].caps_k = 2u;
+    spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT;
+    spec.words[w].value = 0u;
     ++w;
     spec.words[w].caps_k = 3u;
     spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV;
@@ -4721,6 +4825,15 @@ static uint64_t type_face_resolve(
             spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
             spec.words[w].value = impl_id;
             ++w;
+            /* ROUND CH — the circle words (threaded by obj_lay's pass) */
+            spec.words[w].caps_k = 2u;
+            spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV;
+            spec.words[w].value = 0u;
+            ++w;
+            spec.words[w].caps_k = 2u;
+            spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT;
+            spec.words[w].value = 0u;
+            ++w;
             spec.words[w].caps_k = 3u;
             spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_LINK_PARENT;
             spec.words[w].value = face_id;
@@ -5022,6 +5135,15 @@ static uint64_t def_lower_owned(
         spec.words[w].caps_k = 2u;
         spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
         spec.words[w].value = impl_id;
+        ++w;
+        /* ROUND CH — the circle words (threaded by obj_lay's pass) */
+        spec.words[w].caps_k = 2u;
+        spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV;
+        spec.words[w].value = 0u;
+        ++w;
+        spec.words[w].caps_k = 2u;
+        spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT;
+        spec.words[w].value = 0u;
         ++w;
         spec.words[w].caps_k = 3u;
         spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_LINK_PARENT;
@@ -5921,6 +6043,14 @@ int pymergetic_rxf_intrinsic_flow_lower(
     b.module_off = module_off;
     b.refuse = 0u;
     b.nobjects = 0u;
+    /* ROUND CH — the circle's cursor: the root's identity.prev
+     * names the newest minted id (the mint's own cursor word —
+     * next.h's mint_last); a root without the word (the pre-circle
+     * shape) keeps its old law exactly: the door lays without the
+     * circle words, the honest, never-silent downgrade. */
+    b.circle_last = 0u;
+    b.circle_on =
+        (pymergetic_rxf_intrinsic_index_mint_last(band, band_len, &b.circle_last) == 0) ? 1 : 0;
     if (bag_read(&b, module_off, &b.mod_bag) != 0) {
         return -1;
     }
@@ -6289,6 +6419,15 @@ int pymergetic_rxf_intrinsic_flow_lower(
                 spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
                 spec.words[w].value = impl_id;
                 ++w;
+                /* ROUND CH — the circle words (threaded by obj_lay's pass) */
+                spec.words[w].caps_k = 2u;
+                spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV;
+                spec.words[w].value = 0u;
+                ++w;
+                spec.words[w].caps_k = 2u;
+                spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT;
+                spec.words[w].value = 0u;
+                ++w;
                 spec.words[w].caps_k = 3u;
                 spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_LINK_PARENT;
                 spec.words[w].value = face_id; /* the tree law: an Impl hangs under its Face */
@@ -6559,6 +6698,15 @@ int pymergetic_rxf_intrinsic_flow_lower(
                 spec.words[w].caps_k = 2u;
                 spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
                 spec.words[w].value = impl_id;
+                ++w;
+                /* ROUND CH — the circle words (threaded by obj_lay's pass) */
+                spec.words[w].caps_k = 2u;
+                spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV;
+                spec.words[w].value = 0u;
+                ++w;
+                spec.words[w].caps_k = 2u;
+                spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT;
+                spec.words[w].value = 0u;
                 ++w;
                 spec.words[w].caps_k = 3u;
                 spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_LINK_PARENT;
@@ -7254,6 +7402,15 @@ int pymergetic_rxf_intrinsic_flow_lower(
                     spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
                     spec.words[w].value = impl_id;
                     ++w;
+                    /* ROUND CH — the circle words (threaded by obj_lay's pass) */
+                    spec.words[w].caps_k = 2u;
+                    spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV;
+                    spec.words[w].value = 0u;
+                    ++w;
+                    spec.words[w].caps_k = 2u;
+                    spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT;
+                    spec.words[w].value = 0u;
+                    ++w;
                     spec.words[w].caps_k = 3u;
                     spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_LINK_PARENT;
                     spec.words[w].value = face_id;
@@ -7714,6 +7871,15 @@ int pymergetic_rxf_intrinsic_flow_lower(
                             spec.words[w].caps_k = 2u;
                             spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
                             spec.words[w].value = nimpl;
+                            ++w;
+                            /* ROUND CH — the circle words (threaded by obj_lay's pass) */
+                            spec.words[w].caps_k = 2u;
+                            spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV;
+                            spec.words[w].value = 0u;
+                            ++w;
+                            spec.words[w].caps_k = 2u;
+                            spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT;
+                            spec.words[w].value = 0u;
                             ++w;
                             spec.words[w].caps_k = 3u;
                             spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_LINK_PARENT;

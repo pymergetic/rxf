@@ -1,10 +1,10 @@
 /* pymergetic.rxf.intrinsic.index.fill — the unit.
  *
- * The header is the ABI (fill.h); this unit includes it and
- * the doors it calls — lookup, mint (the wrap-safe id source),
- * make/write (the placeholder objects land), word_set (the
- * register's rebind), the root's pair append (the same law
- * edition.make and run.make follow).
+ * The header is the ABI (fill.h); this unit includes it and the
+ * doors it calls — lookup, mint (the wrap-safe id source), the
+ * mint's circle cursor (round CH), make/write (the placeholder
+ * objects land), word_set (the register's rebind), the root's
+ * pair append (the same law edition.make and run.make follow).
  *
  * THE BATCH (id-index.md — *The placeholder mint*): n placeholder
  * objects in ONE pass — the ids mint first (world.mint, M1's
@@ -13,8 +13,24 @@
  * break the walk), each carrying identity.me and the
  * placeholder.owner word naming the register. The placeholders
  * carry NO tree words and NO ring words of a wider ring: the
- * series' own order is the ids' order; ring.inst.prev/next stay
- * self-closed (the batch's members are equal, like a run's).
+ * owner word alone identifies a series member (the diet round
+ * CH retired the write-only ring.inst self-words — take refuses
+ * anything without caps 8 bit 3, the register's words name the
+ * series, nothing ever read the self-words).
+ *
+ * ROUND CH — THE CIRCLE THREADS (identity.md — *The circle*):
+ * every minted object is a band citizen; the circle closes
+ * through the placeholders too. The batch threads the words the
+ * honest way: the FIRST member's prev is the mint cursor's last
+ * id (the newest minted object before the batch — the root when
+ * none), each member's next names the next, the LAST member's
+ * next names the root (the circle closes root -> ... -> members
+ * -> root). The root's identity.next opens the circle when the
+ * cursor was the root itself (a band whose only member is the
+ * root: the root's next names the OLDEST, its prev the NEWEST —
+ * the words the picture spells). ONE root edit per batch (the
+ * same law the world.mint move rides): the fill touches the root
+ * once, through the mint's own cursor word and the root's next.
  */
 #include "pymergetic/rxf/intrinsic/index/fill.h"
 
@@ -35,6 +51,23 @@
  * than a run's worst case. A fill past the bound refuses and
  * names itself, never half-lays. */
 #define PYMERGETIC_RXF_INTRINSIC_INDEX_FILL_MAX 1024u
+
+/* The root's identity.next place, when the root carries the
+ * word (the circle's open end — the oldest member). Returns 0 on
+ * success; -1 when the word is absent (the pre-chain root). */
+static int fill_root_next_place(const uint8_t *band, size_t *out_place) {
+    pymergetic_rxf_intrinsic_core_layout_t root;
+    if (pymergetic_rxf_intrinsic_core_layout_read(band, &root) != 0) {
+        return -1;
+    }
+    uint8_t c2 = pymergetic_rxf_intrinsic_core_caps_get(&root.header, 2u);
+    if ((c2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT) == 0u) {
+        return -1;
+    }
+    return pymergetic_rxf_intrinsic_core_word_place(
+        &root, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT, out_place
+    );
+}
 
 int pymergetic_rxf_intrinsic_index_fill(
     uint8_t *band, size_t band_len, size_t *io_frontier, uint64_t register_id, uint64_t n
@@ -61,6 +94,18 @@ int pymergetic_rxf_intrinsic_index_fill(
         return -1; /* not a register: the series words are missing */
     }
 
+    /* the circle's cursor: the mint's last answer (the newest
+     * minted object's id — the member's prev), and the root's
+     * open end. A pre-circle root (no identity words on it)
+     * keeps the old shape: the members close on themselves (the
+     * honest downgrade, documented — the circle is the root's
+     * own upgrade, never the fill's refusal). */
+    uint64_t cursor = 0u; /* the prev of the first member */
+    int has_circle =
+        (pymergetic_rxf_intrinsic_index_mint_last(band, band_len, &cursor) == 0) ? 1 : 0;
+    size_t root_next_place = 0u;
+    int root_carries_next = (fill_root_next_place(band, &root_next_place) == 0) ? 1 : 0;
+
     /* the ids: n fresh answers from the mint (M1's wrap-safe walk
      * — the caller holds the root's gate lock; the mint is a
      * root edit). STACK room, never static: two fills from two
@@ -71,14 +116,20 @@ int pymergetic_rxf_intrinsic_index_fill(
             return -1;
         }
     }
+    /* the mint's cursor now names the LAST id of the batch (the
+     * mint moved it per answer) — the batch's own newest. The
+     * words below close the circle through the root: the last
+     * member's next names the root, the root's prev (the cursor)
+     * already names the last member. */
 
     /* the batch: n placeholder objects at the frontier, gate to
-     * gate. Each carries identity.me, ring.inst.prev/next
-     * self-closed (the batch's members are equal), and the
-     * placeholder.owner word naming the register — the NEW caps-8
-     * bit, the ownership (the owner word is what makes the
-     * placeholder legible to every seat: a reader that meets it
-     * knows what it is and who owns it). */
+     * gate. Each carries identity.me, the circle words
+     * (identity.prev/next — round CH: the member's prev names
+     * the mint-order predecessor, the next the successor, the
+     * last one's next names the root), and the placeholder.owner
+     * word naming the register — the ownership (the owner word
+     * is what makes the placeholder legible to every seat: a
+     * reader that meets it knows what it is and who owns it). */
     size_t frontier = *io_frontier;
     for (uint64_t i = 0u; i < n; ++i) {
         pymergetic_rxf_intrinsic_core_make_t spec;
@@ -102,18 +153,26 @@ int pymergetic_rxf_intrinsic_index_fill(
             empty.trash_bytes = 0u;
             spec.len = empty;
         }
+        /* the circle words: the honest thread (round CH) */
+        uint64_t prev_id = (has_circle != 0) ? ((i == 0u) ? cursor : ids[i - 1u]) : ids[i];
+        uint64_t next_id;
+        if (has_circle != 0) {
+            next_id = (i + 1u == n) ? 0u : ids[i + 1u]; /* the last one closes on the root */
+        } else {
+            next_id = ids[i]; /* the pre-circle shape: self-closed */
+        }
         unsigned w = 0u;
         spec.words[w].caps_k = 2u;
         spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
         spec.words[w].value = ids[i];
         ++w;
-        spec.words[w].caps_k = 5u;
-        spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_PREV;
-        spec.words[w].value = ids[i]; /* self-closed: the batch's own order is the ids' */
+        spec.words[w].caps_k = 2u;
+        spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV;
+        spec.words[w].value = prev_id;
         ++w;
-        spec.words[w].caps_k = 5u;
-        spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_NEXT;
-        spec.words[w].value = ids[i];
+        spec.words[w].caps_k = 2u;
+        spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT;
+        spec.words[w].value = next_id;
         ++w;
         spec.words[w].caps_k = 8u;
         spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_PLACEHOLDER_OWNER;
@@ -182,6 +241,19 @@ int pymergetic_rxf_intrinsic_index_fill(
                 return -1;
             }
         }
+    }
+
+    /* the circle's open end moves once, the batch's whole root
+     * edit: when the root carries the next word and the cursor
+     * sat at the root (the band's oldest member IS the root — no
+     * member minted before this batch), the root's next opens
+     * the circle at the batch's first member. The root's prev
+     * (the cursor) already names the last member — the mint moved
+     * it with every answer. */
+    if (has_circle != 0 && root_carries_next != 0 && cursor == 0u) {
+        pymergetic_rxf_intrinsic_core_word_write(
+            pymergetic_rxf_intrinsic_core_ptr_add_mut(band, root_next_place), 8u, ids[0]
+        );
     }
 
     /* the register's rebind: hold.inst.head the first id,
