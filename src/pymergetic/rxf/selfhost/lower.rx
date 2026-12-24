@@ -51,6 +51,9 @@ same text — tests/test_rxf_selfhost19.py):
 The grammar laws the .rx text obeys (language.md): no branch
 inside a while body (every decision rides its own def); every
 callee lays before its caller; the parser's byte is pre-read.
+ROUND 22 adds the sources' own law: a local is declared ONCE
+per def (the floor door's redecl-assign loses the sink copy
+for a call rvalue — the reads answer the stale first value).
 """
 
 from pymergetic.rxf.types.uint import u64
@@ -451,7 +454,19 @@ def u64 mint_lay(Node st, u64 flavor) recursion none:
     next), the name in c/w1 (the accumulators — the CALLER
     binds and clears them), the literal in w2. Answers the
     ordinal it took. The def's FIRST mint rides st.w14 (the
-    symbol walk's anchor). The literal register w8 clears."""
+    symbol walk's anchor). The literal register w8 clears.
+
+    ROUND 22 — THE DECL TYPE (the print's round trip needs
+    it): a LOCAL's mint (flavor 2) also carries the declared
+    TYPE — the packed word rides w5, the length w6 (the C
+    door's own frame carries the type through its
+    layout.ref.face pin; the composed record's honest echo —
+    the print door spells 'u32 tmp = ...' from it). THE
+    FIELD LAW: w3 stays zero on mints — the name compare
+    (name_eq_saved) reads w3 as the name's high word; the
+    type rides w5/w6, fields no compare touches. The type
+    reads the scratch's word1 (the statement walk saves the
+    TYPE there: one TYPE, one NAME — the subset's decl law)."""
     u64 r = st.a
     if st.w14 == 0:
         st.w14 = r
@@ -461,6 +476,12 @@ def u64 mint_lay(Node st, u64 flavor) recursion none:
     r.c = st.w3
     r.w1 = st.w9
     r.w2 = st.w8
+    if flavor == 2:
+        u64 scr = st.w12
+        u64 tword = scr.c
+        u64 tlen = scr.w0
+        r.w5 = tword
+        r.w6 = tlen
     st.w5 = st.w5 + 1
     st.w8 = 0
     rec_fresh(st)
@@ -492,7 +513,11 @@ def u64 param_emit(Node st) recursion none:
     and its MINT record (round 19: the params mint behind the
     reserved pair, their ordinals follow the frame order). The
     record cursor advances BETWEEN the lays (a record at the
-    cursor is one node — the frame and its mint are two)."""
+    cursor is one node — the frame and its mint are two).
+    ROUND 22 — THE TYPE LENGTH: the declared type's byte
+    length rides w7 (the print door spells 'u32 name' from
+    the frame — the C door's frame pins the type through
+    layout.ref.face; the composed record's honest echo)."""
     u64 r = st.a
     r.kind = R_FRAME
     r.n = st.w9
@@ -500,6 +525,20 @@ def u64 param_emit(Node st) recursion none:
     r.w0 = st.w4
     r.w1 = st.w2
     r.w2 = 1
+    u64 tw = st.w2
+    u64 tlen = 0
+    u64 tby = 0
+    u64 tgo = 1
+    while tgo == 1:
+        if tlen < 8:
+            tby = (tw / pow256(tlen)) % 256
+        else:
+            tby = 0
+        if tby == 0:
+            tgo = 0
+        else:
+            tlen = tlen + 1
+    r.w7 = tlen
     rec_fresh(st)
     mint_lay(st, 1)
     st.w9 = st.w9 + 1
@@ -508,7 +547,9 @@ def u64 param_emit(Node st) recursion none:
 def u64 param_step(Node st) recursion none:
     """One param byte: the comma emits, the space splits the
     type from the name (the subset's params: one TYPE word, one
-    NAME — the type rides the param's w1 word)."""
+    NAME — the type rides the param's w1 word). ROUND 22: the
+    space ALSO saves the type's length into w11 (the frame's
+    type-length echo rides w7 — the print door's spelling)."""
     if st.c == 44:
         param_emit(st)
         st_byte(st)
@@ -520,8 +561,44 @@ def u64 param_step(Node st) recursion none:
         name_fold(st, st.c)
         st_byte(st)
 
+def u64 def_head_byte(u64 lo, u64 hi, u64 at) recursion none:
+    """The at-th byte of the folded head (lo: bytes 0-7,
+    hi: bytes 8-15) — the split's read side (the callee-first
+    law: the fold words rewrite while this def reads the
+    SAVED pair, never the live accumulators)."""
+    if at < 8:
+        return (lo / pow256(at)) % 256
+    return (hi / pow256(at - 8)) % 256
+
+def u64 def_name_split(Node st) recursion none:
+    """ROUND 22 — THE RETURN-TYPE HEAD'S SPLIT: the folded head
+    ('u16 length_of') keeps only the LAST WORD after the final
+    space as the def's record name (the C door's print never
+    spells the return type — the canonical round trip re-lowers
+    identically: the type is optional in the head). The head's
+    packed words SAVE first (the split reads the saved pair,
+    a space byte restarts the fold — the live accumulators
+    rewrite, the saved pair never moves)."""
+    u64 lo = st.w3
+    u64 hi = st.w4
+    u64 headlen = st.w9
+    u64 at = 0
+    st.w3 = 0
+    st.w4 = 0
+    st.w9 = 0
+    while at < headlen:
+        u64 byi = def_head_byte(lo, hi, at)
+        if byi != 32:
+            name_fold(st, byi)
+        else:
+            st.w3 = 0
+            st.w4 = 0
+            st.w9 = 0
+        at = at + 1
+    return 0
+
 def u64 parse_def(Node st) recursion none:
-    """def NAME(TYPE p, ...) [recursion none]: the def + frames.
+    """def [TYPE] NAME(TYPE p, ...) [recursion WORD]: the def.
 
     Round 19: the frame records keep their round-18 shape (the
     reserved pair + the params, the print door's alphabet),
@@ -532,7 +609,16 @@ def u64 parse_def(Node st) recursion none:
     (kind 13) of the def's stream. The mint ordinal counter
     rides st.w5, the stream pc counter rides st.w6; the
     branch-chain state rides st.w12 (0: no open chain).
-    """
+
+    ROUND 22 — THE RETURN-TYPE HEAD: 'def u16 length_of('
+    folds the whole head (the TYPE and the NAME) into the
+    accumulators; the record's name is the LAST WORD after
+    the final space (the C door's print never spells the
+    return type — the head's own honest cut, language.md's
+    translator row: 'the canonical round trip re-lowers
+    identically: lower's return type is optional'). The
+    split rides the def_name_split def below (the
+    callee-first law — the byte walk keeps this def flat)."""
     u64 skipped = 0
     while skipped < 4:
         st_byte(st)
@@ -541,6 +627,7 @@ def u64 parse_def(Node st) recursion none:
     while st.c != 40:
         name_fold(st, st.c)
         st_byte(st)
+    def_name_split(st)
     u64 r = st.a
     r.kind = R_DEF
     r.n = st.w9
@@ -600,13 +687,20 @@ def u64 name_len_of(Node r) recursion none:
     return r.n
 
 def u64 name_eq_saved(Node st, u64 r) recursion none:
-    """The record's packed name equals the saved word."""
-    if r.c != st.w7:
+    """The record's packed name equals the saved word. ROUND
+    22 — THE DIRECT COMPARE: the lookups run while the fold
+    accumulators still hold the name — the compare reads the
+    fold's own words (st.w3/st.w4), never save slots; the old
+    w13 save-slot bridge clobbered the while's loop marker
+    (the register triple-used: name high word, const counter,
+    loop top — the marker died at the body's first resolve and
+    the loop's back jump targeted the chain's close)."""
+    if r.c != st.w3:
         return 0
-    if r.w3 != st.w13:
+    if r.w3 != st.w4:
         return 0
     u64 rl = name_len_of(r)
-    if rl != st.w11:
+    if rl != st.w9:
         return 0
     return 1
 
@@ -1021,9 +1115,6 @@ def u64 resolve_name(Node st) recursion none:
     seam (its subset resolved names only through the
     save-word protocol); the return-with-path of the entry
     run taught it."""
-    st.w7 = st.w3
-    st.w13 = st.w4
-    st.w11 = st.w9
     u64 ordn = mint_lookup(st)
     if ordn != 0:
         name_reset(st)
@@ -1077,9 +1168,6 @@ def u64 field_index_of(Node st, u64 word, u64 len) recursion none:
     st.w3 = word
     st.w4 = 0
     st.w9 = len
-    st.w7 = st.w3
-    st.w13 = st.w4
-    st.w11 = st.w9
     u64 idx = table_lookup(st, R_FIELD)
     name_reset(st)
     return idx
@@ -1157,11 +1245,18 @@ def u64 return_word_step(Node st, u64 dot) recursion none:
     (the scratch's word1), the digits fold a literal, the
     rest folds the name. The guard style keeps the arms flat
     (an elif arm's body never carries a nested chain — the
-    round-19 law the deep else nests taught)."""
+    round-19 law the deep else nests taught). ROUND 22 — THE
+    STALE-SCRATCH LAW: the digit guard consulted the scratch's
+    path save (sc_w1len) — the PREVIOUS statement's base rode
+    it ('p.length' then 'return 1': the base_len 1 turned the
+    literal into a name fold and a phantom REF copy); the
+    digit folds when the fold accumulators are empty (st.w9
+    == 0) — the scratch belongs to the path walk, never the
+    literal test."""
     if st.c == 0:
         st.kind = 9
         st.c = 10
-        return 0
+        return dot
     if st.c == 32:
         st_byte(st)
         return dot
@@ -1173,12 +1268,7 @@ def u64 return_word_step(Node st, u64 dot) recursion none:
     if st.c >= 48:
         if st.c <= 57:
             if st.w9 == 0:
-                u64 base_len = sc_w1len(st)
-                if base_len == 0:
-                    num_fold(st, st.c)
-                    st_byte(st)
-                    return dot
-                name_fold(st, st.c)
+                num_fold(st, st.c)
                 st_byte(st)
                 return dot
             name_fold(st, st.c)
@@ -1306,7 +1396,13 @@ def u64 cond_operand(Node st) recursion none:
     the literal law) mints a literal temp and answers its
     role. The C door's fold order: the left side's steps lay
     before the right's. The stop flag rides the scratch's
-    bit 2, the dot flag bit 1 (both cleared at entry)."""
+    bit 2, the dot flag bit 1 (both cleared at entry).
+    ROUND 22 — THE TEMP-NAME LAW: the path's temp mint carries
+    NO name (the C door's translator temps are unnamed — the
+    ATTR riding the fold at the mint's lay named it 'length'
+    and the print's SUNK-DECL check read the name as a local:
+    'length = p.length' spelled from a compare's fold; the
+    fold clears before the mint, the ATTR saves to the side)."""
     sc_set_flag_dot(st, 0)
     st.w18 = 0
     st.w8 = 0
@@ -1316,9 +1412,11 @@ def u64 cond_operand(Node st) recursion none:
     if flag == 1:
         u64 bw1 = sc_word1(st)
         u64 bl1 = sc_w1len(st)
-        u64 t = mint_lay(st, 3)
-        path_get(st, bw1, bl1, st.w3, st.w9, t)
+        u64 aw1 = st.w3
+        u64 al1 = st.w9
         name_reset(st)
+        u64 t = mint_lay(st, 3)
+        path_get(st, bw1, bl1, aw1, al1, t)
         return 4294967296 + t
     if st.w9 != 0:
         return resolve_name(st)
@@ -1407,7 +1505,16 @@ def u64 open_else_of(Node st, u64 r) recursion none:
     is a BRANCH kind word whose else word (pc+3) is unpatched
     (0) -> the else record answers; else 0. The guard style
     keeps the nest flat (the door's nesting cap is 8 — the
-    round-19 law the deep chains taught)."""
+    round-19 law the deep chains taught).
+
+    ROUND 22 — THE THEN-INDEX GUARD: a copy's argc word (c 1,
+    a raw word) wears the branch head's exact shape, and the
+    walk patched the NEXT STATEMENT's kind word (c 0, a raw
+    word) as the 'else' — the literal-decl round trip taught
+    it (the set's kind word carried the close pc). A TRUE
+    branch's then word (pc+2) ALWAYS carries pc+4 (the body
+    right after the four-word group — cond_emit's own law);
+    the guard turns the shape test into the branch's own."""
     if r.kind != R_STEP:
         return 0
     if r.c != 1:
@@ -1419,6 +1526,10 @@ def u64 open_else_of(Node st, u64 r) recursion none:
         return 0
     u64 e = q.next
     if e == 0:
+        return 0
+    if e.w0 != ROLE_WORD:
+        return 0
+    if e.c != r.n + 4:
         return 0
     u64 th = e.next
     if th == 0:
@@ -1459,7 +1570,11 @@ def u64 patch_open(Node st) recursion none:
 
 def u64 close_branch_step(Node st, u64 r) recursion none:
     """A BRANCH record's close: the else word (pc+3) patches
-    when unpatched. The guard style keeps the nest flat."""
+    when unpatched. The guard style keeps the nest flat.
+    ROUND 22 — THE THEN-INDEX GUARD (open_else_of's own): a
+    copy's argc word wears the branch head's shape; the true
+    branch's then word (pc+2) carries pc+4 — the guard holds
+    the patch to the chain's own branches."""
     if r.c != 1:
         return 0
     if r.w0 != ROLE_WORD:
@@ -1469,6 +1584,10 @@ def u64 close_branch_step(Node st, u64 r) recursion none:
         return 0
     u64 e = q.next
     if e == 0:
+        return 0
+    if e.w0 != ROLE_WORD:
+        return 0
+    if e.c != r.n + 4:
         return 0
     u64 th = e.next
     if th == 0:
@@ -1481,8 +1600,10 @@ def u64 close_branch_step(Node st, u64 r) recursion none:
     return 0
 
 def u64 close_jump_step(Node st, u64 r) recursion none:
-    """A JUMP record's close: the target word patches when
-    unpatched (the arm break's). The guard style."""
+    """A JUMP record's close: the target word patches when it
+    still carries the arm-break sentinel (99999999 — round
+    22's law: a ZERO target collided with the while's back
+    jump, whose live target CAN be pc 0). The guard style."""
     if r.c != 2:
         return 0
     if r.w0 != ROLE_WORD:
@@ -1492,7 +1613,7 @@ def u64 close_jump_step(Node st, u64 r) recursion none:
         return 0
     if q.w0 != ROLE_WORD:
         return 0
-    if q.c != 0:
+    if q.c != 99999999:
         return 0
     q.c = st.w6
     return 0
@@ -1693,7 +1814,14 @@ def u64 field_write_tail(Node st) recursion none:
     value word), then the field.set. ROUND 20 — THE TAIL-FOLD
     LAW (decl_tail's own: the ATTR after the rvalue's dot
     rides the fold at the walk's end — captured BEFORE the
-    base resolve and the attr lookup consume the fold)."""
+    base resolve and the attr lookup consume the fold).
+    ROUND 22 — THE REDECL LAW: the tail's locals rename
+    (tv/tl for rv1v/rv1l) — a local REDECLARED in one def
+    lowers wrong through the floor door (the redecl-assign's
+    call rvalue rides a temp, the sink copy never lays, and
+    the reads answer the stale first value: 'self.dst = tmp'
+    resolved the base's own name). One declaration per name
+    per def — the .rx grammar the floor door lowers truly."""
     u64 rv2l = sc_rv2len(st)
     u64 rv1l0 = sc_rv1len(st)
     if rv2l == 0:
@@ -1740,12 +1868,12 @@ def u64 field_write_tail(Node st) recursion none:
         step_mint(st, lit)
         step_mint(st, 1)
         return 0
-    u64 rv1v = sc_rv1(st)
-    u64 rv1l = sc_rv1len(st)
-    if rv1l != 0:
-        st.w3 = rv1v
+    u64 tv = sc_rv1(st)
+    u64 tl = sc_rv1len(st)
+    if tl != 0:
+        st.w3 = tv
         st.w4 = 0
-        st.w9 = rv1l
+        st.w9 = tl
     u64 val_role = resolve_name(st)
     call_open(st, SLOT_FSET, 3)
     step_role(st, base_role)
@@ -1767,7 +1895,20 @@ def u64 decl_tail(Node st) recursion none:
     round 19's walk only saved rv2 on a space, and the
     mint-first order lost the tail — 'u32 tmp = self.src'
     lowered a bare-name copy of a refuse word; the entry
-    run's statement walk taught both)."""
+    run's statement walk taught both).
+
+    ROUND 22 — TWO RECORD-SIDE LAWS the print's round trip
+    taught: (1) the BARE-NAME tail — a rvalue that never
+    met a space ('u32 i = n') folds into rv1 HERE, the
+    branch round 20's docstring claimed but the code never
+    carried (the fold stayed in the accumulators, the
+    mint's name lay overwrote them, and the decl lowered a
+    self-copy copy(i, i)); (2) the LITERAL SAVE — the decl's
+    number word (st.w8) saves BEFORE the local's mint lay
+    (mint_lay clears w8 as its own last act, so the literal
+    branch below answered 0 and the decl lowered copy(v, v)
+    with the literal lost); the save+restore keeps the C
+    door's shape: mint(temp, lit); copy(lit, v)."""
     u64 dw2 = sc_word2(st)
     u64 dl2 = sc_w2len(st)
     u64 rv2l = sc_rv2len(st)
@@ -1780,6 +1921,15 @@ def u64 decl_tail(Node st) recursion none:
                 sc_set_rv2(st, foldv, foldl)
                 name_reset(st)
                 rv2l = foldl
+    if rv1l0 == 0:
+        if rv2l == 0:
+            if st.w9 != 0:
+                u64 foldn = st.w3
+                u64 foldnl = st.w9
+                sc_set_rv1(st, foldn, foldnl)
+                name_reset(st)
+    u64 num = st.w8
+    st.w8 = 0
     st.w3 = dw2
     st.w4 = 0
     st.w9 = dl2
@@ -1790,16 +1940,20 @@ def u64 decl_tail(Node st) recursion none:
         u64 rv2v = sc_rv2(st)
         path_get(st, rv1v, rv1l, rv2v, rv2l, mint)
         return 0
-    if st.w8 != 0:
+    if num != 0:
+        st.w8 = num
+        st.w3 = 0
+        st.w4 = 0
+        st.w9 = 0
         u64 lit = mint_lay(st, 3)
         copy_mint(st, lit, mint)
         return 0
-    u64 rv1v = sc_rv1(st)
-    u64 rv1l = sc_rv1len(st)
-    if rv1l != 0:
-        st.w3 = rv1v
+    u64 tv = sc_rv1(st)
+    u64 tl = sc_rv1len(st)
+    if tl != 0:
+        st.w3 = tv
         st.w4 = 0
-        st.w9 = rv1l
+        st.w9 = tl
     u64 role = resolve_name(st)
     copy_role(st, role, mint)
     return 0
@@ -1832,9 +1986,15 @@ def u64 parse_stmt(Node st) recursion none:
     """One statement line, ONE PASS (the floor's law: no
     re-walk, no branch in the walk's loop — the dispatch
     rides stmt_step). The scratch (st.w12) holds the saved
-    words and flags; the tail lays the records."""
+    words and flags; the tail lays the records. ROUND 22 —
+    THE FOLD-WORD RESET: the fold words (w3/w4) clear at
+    entry too — a tail that never resolves (the literal
+    decl's mint+copy path) leaves the fold word behind, and
+    the next statement's first name folds INTO the stale
+    word (the bytes accumulate — 'self' over 'tmp' spelled
+    garbage and the base resolve laid a refuse word)."""
     sc_clear(st)
-    st.w9 = 0
+    name_reset(st)
     st.w8 = 0
     while st.c != 10:
         stmt_step(st)
@@ -1850,26 +2010,50 @@ def u64 doc_head(Node st) recursion none:
     doc_line(st)
 
 def u64 def_doc_head(Node st) recursion none:
-    """The def's docstring: the doc record with the def flag."""
+    """The def's docstring: the doc record with the def flag.
+    ROUND 22 — THE FLAG'S FIELD: the def-doc mark rides w7
+    (never w3 — the doc fold lays payload bytes 32..39 into
+    w3, and a doc longer than 32 bytes folded the mark's 1
+    into the 33rd byte: 'the' spelled 'thf'; the mark and
+    the payload cannot share a word)."""
     u64 r = st.a
     r.kind = R_DOC
-    r.w3 = 1
+    r.w7 = 1
     st_byte(st)
     st_byte(st)
     doc_line(st)
 
 def u64 note_head(Node st) recursion none:
-    """The def-body note: consume one hash, collect the line."""
+    """The note line (round 22 — the module-level construct):
+    '## payload' — consume both hashes and the space, collect
+    the line into a NOTE record (the C door's note object
+    carries the payload text; the canonical print spells
+    '## payload' from it)."""
     st_byte(st)
+    st_byte(st)
+    if st.c == 32:
+        st_byte(st)
+    u64 r = st.a
+    r.kind = R_NOTE
     note_line(st)
 
 def u64 refuse_or_return(Node st) recursion none:
     """The r-head: refuse or return (the third byte decides —
     f spells refuse, t spells return; the head's remaining
-    bytes ride the tail defs' own walks)."""
+    bytes ride the tail defs' own walks).
+
+    ROUND 22 — THE HEAD-BYTE LAW: the dispatch hands 'r'
+    pre-read; the arms consume the WHOLE head word and leave
+    the cursor's byte for the tail's own walk. The refuse arm
+    reads SIX ('e','f','u','s','e' + one more — parse_refuse
+    has no leading read of its own, the byte it sees must be
+    the space after 'refuse'); the return arm reads five and
+    parse_return's own first st_byte takes the sixth (the
+    round-19 shape, unchanged)."""
     st_byte(st)
     st_byte(st)
     if st.c == 102:
+        st_byte(st)
         st_byte(st)
         st_byte(st)
         st_byte(st)
@@ -1930,7 +2114,18 @@ def u64 def_line_step_b(Node st) recursion none:
 def u64 def_line_step(Node st) recursion none:
     """One def-body line dispatch (this def holds the branches):
     the first half here, the rest rides def_line_step_b (the
-    callee-first law)."""
+    callee-first law).
+
+    ROUND 22 — THE POST-CLOSE GUARD: the walk loop's step2
+    may CLOSE the def at this very iteration (a line at
+    indent 0 — the next def's head); the dispatch below must
+    not run for the closed def (round 20's loop parsed the
+    NEXT DEF'S HEAD as a statement of the closed def — the
+    chapter's second def never laid its def record, its
+    statements laid into the first def's stream; the two-def
+    round trip taught it)."""
+    if st.kind != 2:
+        return 0
     if st.c == 0:
         st.kind = 9
     elif st.c == 10:
@@ -1982,10 +2177,15 @@ def u64 arm_break(Node st) recursion none:
     body jumps past the chain — every if/elif arm's body ends
     with a JUMP whose target patches at the chain's close.
     The else arm never lays one (its block IS the else path).
-    The jump lays [2, 0]: the close walk patches the 0."""
+    ROUND 22 — THE SENTINEL LAW: the jump lays [2, 99999999]
+    (a ZERO target collides with the loop's back jump — the
+    while's top can BE pc 0, and the close walk's patch read
+    the loop's live 0 as unpatched and repointed the back
+    edge at the chain's close; the close walk patches the
+    sentinel only)."""
     if st.w17 != 0:
         step_raw(st, 2)
-        step_raw(st, 0)
+        step_raw(st, 99999999)
         st.w17 = 0
     return 0
 
@@ -2114,7 +2314,11 @@ def u64 struct_line(Node st) recursion none:
     return 0
 
 def u64 module_line_step(Node st) recursion none:
-    """One module-level line dispatch (the branches live here)."""
+    """One module-level line dispatch (the branches live here).
+    ROUND 22 — THE NOTE RECORD: the '##' line is a construct
+    (the C door lays a note object; the print spells '## pay
+    load'); the composed lower's skip_line lost it and the
+    round trip's text lost the line)."""
     if st.c == 0:
         st.kind = 9
     elif st.c == 10:
@@ -2122,7 +2326,7 @@ def u64 module_line_step(Node st) recursion none:
     elif st.c == 34:
         doc_head(st)
     elif st.c == 35:
-        skip_line(st)
+        note_head(st)
     elif st.c == 102:
         parse_import(st)
     elif st.c == 115:

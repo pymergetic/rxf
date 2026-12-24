@@ -204,10 +204,13 @@ static void camel_lower(const char *src, char *out, size_t cap) {
 #define LOWER_MAX_STREAM 1024u
 /* ROUND 19 — the composed def-body grammar's docstrings
  * total ~18 KiB (109 defs, one doc each); the tour's texts
- * arena was 16 KiB. */
-#define LOWER_MAX_TEXT 32768u
+ * arena was 16 KiB. ROUND 22 — the selfhost's own docstrings
+ * grew with the tail-fold/then-index/post-close laws (the
+ * round's source carries ~2.5 KiB more doc text) and the
+ * arena crossed its brim: doubled. */
+#define LOWER_MAX_TEXT 65536u
 #define LOWER_MAX_WORDS 16u        /* one make's word room (the family sets) */
-#define LOWER_MAX_ETOKS 8192u       /* the expression tokens of one module (round 19: the def-body pass doubles) */
+#define LOWER_MAX_ETOKS 16384u      /* the expression tokens of one module (round 19 doubled it; ROUND 22 doubles again — the grown selfhost tail-fold/return-type laws cross the room the round-19 door left) */
 #define LOWER_MAX_NESTING 8u       /* the open-construct stack (class/def nesting) */
 #define LOWER_PARAM_MARK 0xFFu      /* the DECL scalar mark of a parameter */
 #define PRE_MINT_MARK 0x1000000000000000ull /* the value2 bit: a pre-minted id rides below */

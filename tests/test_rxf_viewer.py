@@ -28,7 +28,7 @@ routes by id ('<parent-path>.#<id>', the hash marks the route);
 the '@' face route, the '#id' route). The placeholder mint reads
 whole (P2A): the owner word flags the series member, the
 register's deep view answers its series as a chip row. The pins:
-every object on the seed band (4258) resolves to EXACTLY ONE
+every object on the seed band (6026) resolves to EXACTLY ONE
 display path; the colliding fold-frame names (rv1v/rv1l) route
 by id; the docs anchors resolve on the routed tree; the chips
 answer (graph decode + deep view + the page's own wiring).
@@ -413,7 +413,7 @@ def test_the_sample_builder_names_the_serve_command() -> None:
 
 def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     """Round V3 — THE ID ROUTE: the seed band the owner opens
-    (4258 objects, seed.md's own census), every one wired with a
+    (6026 objects, seed.md's own census), every one wired with a
     display path that names EXACTLY ONE object. The named tree
     keeps its name routes (the C find face resolves them — one
     face, many readers), the Impls keep their '@' face routes
@@ -422,11 +422,10 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     register, the placeholders), and the children whose name is
     absent or collides within their parent route by id —
     '<parent-path>.#<id>', the hash marks the route (never a
-    name collision). ROUND 21's honest find dissolves: the
-    family's ~2490 unnamed doc/note/temp children and the door's
-    repeated fold-frame names (rv1v/rv1l, one pair per fold block
-    of one Impl — lower.rx's own frame law) each carry their own
-    id-routed path today."""
+    name collision). ROUND 22's redecl law (the tail's tv/tl
+    twins beside rv1v/rv1l) made every fold-frame name unique
+    within its Impl, so the id route now wires only the family's
+    unnamed doc/note/temp children (3596)."""
     import collections
 
     from tests.test_rxf_seed_band import build_seed
@@ -438,38 +437,42 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     out.write_bytes(bb)
     bandfile = BandFile(out)
     graph = bandfile.graph()
-    assert graph["world"]["world_mint"] == 4258
-    assert len(graph["objects"]) == 4258
+    assert graph["world"]["world_mint"] == 6026
+    assert len(graph["objects"]) == 6026
     paths = [o["path"] for o in graph["objects"]]
     assert None not in paths
     # THE UNIQUENESS PIN: every object resolves to exactly one
     # display path — the round's own law
     dupes = [p for p, c in collections.Counter(paths).items() if c > 1]
     assert dupes == []
-    # the id route: the unnamed family members and the colliding
-    # fold-frame names carry the '#id' route under their parent
+    # the id route: the unnamed family members carry the '#id'
+    # route under their parent
     routed = [o for o in graph["objects"] if o.get("id_routed")]
     assert routed, "the id route wires the family's unnamed children"
     for o in routed:
         assert o["path"].endswith(f".#{o['id']}"), o["path"]
         parent_path = o["path"].rsplit(f".#{o['id']}", 1)[0]
         assert parent_path.startswith("pymergetic.rxf.selfhost."), o["path"]
-    # the fold frames: rv1v/rv1l repeat within the fold Impls —
-    # every one of the eight names routes by id
-    frames = [o for o in routed if o["name"] in ("rv1v", "rv1l")]
-    assert sorted(o["id"] for o in frames) == [2824, 2826, 2856, 2858, 2906, 2908, 2922, 2924]
+    # ROUND 22 — THE FOLD FRAMES RIDE NAME ROUTES: the redecl law
+    # renamed the tail's second fold pair (tv/tl beside rv1v/
+    # rv1l), so every fold local is unique within its Impl and
+    # the door's frame names never collide — the eight frames
+    # resolve by name under their fold Impl (no id route)
+    frames = [o for o in graph["objects"] if o["name"] in ("rv1v", "rv1l", "tv", "tl")]
+    assert sorted(o["id"] for o in frames) == [2910, 2912, 2942, 2944, 3008, 3010, 3026, 3028]
     for o in frames:
-        assert o["route_label"] == o["name"]
+        assert not o.get("id_routed"), o["path"]
+        assert o["route_label"] is None  # name-routed: no label to carry
         assert o["path"] in (
-            f"pymergetic.rxf.selfhost.lower.{p}@Impl.#{o['id']}"
+            f"pymergetic.rxf.selfhost.lower.{p}@Impl.{n}"
             for p in ("field_write_tail", "decl_tail")
+            for n in ("rv1v", "rv1l", "tv", "tl")
         )
     # the unnamed temps/notes: the kind label rides the tooltip
     # (route_label), the path routes by id — the family's own
-    # census (2338 unnamed items + the fold Impls' 5 unnamed
-    # named-less children the door lays, probe-honest)
+    # census (3596 unnamed items, probe-honest)
     unnamed_routed = [o for o in routed if not o["name"]]
-    assert len(unnamed_routed) > 2300
+    assert len(unnamed_routed) == 3596
     # the Impls keep the face route: no Impl is id-routed
     assert all(not o.get("id_routed") for o in graph["objects"] if o["kind"] == "impl")
     impl = next(o for o in graph["objects"] if o["kind"] == "impl")
@@ -488,10 +491,11 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
         hit = find(buf, obj["path"].encode())
         assert hit == obj["off"], f"find refuses {obj['path']}"
         checked += 1
-    assert checked == 365  # the name tree the find face answers whole
+    assert checked == 436  # the name tree the find face answers whole
     # (the census: the seed's named modules/Faces/values outside
     # the Impl routes — the V1 pin answered 4 on the init band,
-    # the seed's own tree names 365)
+    # the seed's own tree names 436; round 22's redecl twins
+    # (tv/tl) and the grown family's named leaves join it)
     # THE '#id' ROUTE RESOLVES: find_path answers every display
     # path — the whole band self-resolves
     for obj in graph["objects"]:
@@ -529,17 +533,20 @@ def test_the_id_route_resolves_through_find_path(tmp_path: Path) -> None:
     routed = next(o for o in graph["objects"] if o.get("id_routed") and not o["name"])
     hit = bandfile.find_path(routed["path"])
     assert hit is not None and hit["off"] == routed["off"]
-    # the fold frames: both rv1v members resolve to their own objects
-    for oid in (2824, 2856):
+    # the fold frames: the rv1v members resolve to their own
+    # objects (round 22: the frames ride NAME routes under their
+    # fold Impl — one rv1v per Impl, unique per parent)
+    for oid in (2910, 3008):
         o = by_id[oid]
         hit = bandfile.find_path(o["path"])
         assert hit is not None and hit["id"] == oid
-    # the refusals: a missing name, a foreign id (the routed child
-    # hangs under its own parent — an id under the wrong parent
-    # refuses), a dangling hash
+    # the refusals: a missing name, a foreign id (the id-routed
+    # child hangs under its own parent — an id under the wrong
+    # parent refuses), a dangling hash
     assert bandfile.find_path("pymergetic.rxf.nope") is None
-    foreign = bandfile.find_path("pymergetic.rxf.intrinsic.core.make.#2824")
-    assert foreign is None  # 2824 hangs under the fold Impl, not under make
+    routed_any = next(o for o in graph["objects"] if o.get("id_routed"))
+    foreign = bandfile.find_path(f"pymergetic.rxf.intrinsic.core.make.#{routed_any['id']}")
+    assert foreign is None  # the routed child hangs under its own Impl, not under make
     assert bandfile.find_path("pymergetic.rxf.intrinsic.core.make.#99999") is None
     # the root's own route: 'root' names the walk's start
     hit = bandfile.find_path("root")
@@ -741,10 +748,11 @@ def test_the_sample_band_names_the_eight_sections(tmp_path: Path) -> None:
     assert sections["root"] == 2  # the root itself + its section table (P2A)
     assert sections["bootstrap"] == 165  # the border + the boot chain's 163 + the section table (P2A)
     assert sections["core"] == 221  # the border + the catalog + the section table (P2A)
-    # ROUND 21 — the stdlib anchor filled: the border + the
-    # selfhost tree (7) + the family the floor door lowers (3740)
+    # ROUND 21/22 — the stdlib anchor filled: the border + the
+    # selfhost tree (7) + the family the floor door lowers (5508,
+    # round 22's print grew the sources — the census re-pinned)
     # + the section table (P2A)
-    assert sections["stdlib"] == 1 + 7 + 3740 + 1
+    assert sections["stdlib"] == 1 + 7 + 5508 + 1
     assert sections["driver"] == 2  # the S3 anchor: the border + its table (P2A)
     assert sections["os"] == 2  # the S3 anchor: the border + its table (P2A)
     assert sections["original"] == 104  # the border + the binaries + the section table (P2A)
@@ -866,7 +874,7 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
     dg = dfl.graph()
     lg = lz4.graph()
     assert lg["quirks"] == []  # the viewer reads sealed bytes as bytes
-    assert len(lg["objects"]) == 4258  # rounds W1/S4/P2A/21: the borders, the tables, the register + series, the selfhost family join the seed
+    assert len(lg["objects"]) == 6026  # rounds W1/S4/P2A/21: the borders, the tables, the register + series, the selfhost family join the seed
     lby = {o["id"]: o for o in lg["objects"]}
 
     # the code objects (the Sources and Headers — the kind filter
@@ -908,9 +916,10 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
     # joins between root and core; the closing border ends the band)
     sections = collections.Counter(o["section"] for o in lg["objects"])
     assert sections["bootstrap"] == 165 and sections["core"] == 221 and sections["original"] == 104
-    # round 21: the stdlib anchor carries the selfhost (the tree
-    # + the family); driver and os stay the empty anchors
-    assert sections["stdlib"] == 3749 and sections["driver"] == 2 and sections["os"] == 2
+    # round 21/22: the stdlib anchor carries the selfhost (the
+    # tree + the family — round 22's census); driver and os stay
+    # the empty anchors
+    assert sections["stdlib"] == 5517 and sections["driver"] == 2 and sections["os"] == 2
     assert sections["closing"] == 1  # round S4: the band's end object
 
 

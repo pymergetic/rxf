@@ -13,7 +13,7 @@ emit and execute like they do on x86_64). The selfhost axis is
 complete: the translator's own sources ride the band as `.rx`
 texts (`selfhost` lower/print/writer), the composed translator
 lays real objects with no C door in the loop, and the seed
-carries the family — 4258 objects; the seed build lowers the
+carries the family — 6026 objects; the seed build lowers the
 texts through the floor door once (the last external use), every
 later band translates `.rx` text from within. The reader keeps
 its caches (the halving probe on a saved table's sorted pairs,
@@ -432,7 +432,7 @@ Stage 6: the living band              edition, alloc (make, free, compact,
 ```
 
 Each step is verifiable against the spec: the seed tree is the
-expected object count (4258 after the selfhost family joins),
+expected object count (6026 after the selfhost family joins),
 `band_save` produces the image, `band_open`
 finds it back, and the bootstrap chain proves the whole floor.
 

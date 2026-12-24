@@ -132,7 +132,7 @@ def build_writer_band() -> tuple[bytearray, int, int, int, int]:
     THE ORDER LAW (the fill's own): the pool register's fill appends
     through the ROOT's pair table and refuses when it is full — the
     seed band's root ships 8192 pairs (round 21's K1 amendment) and
-    carries the family (4258); the register fills on the room that
+    carries the family (6026); the register fills on the room that
     stays (1024 covers the writer's draws with room to spare).
     """
     from test_rxf_selfhost18 import build_selfhost_band
@@ -469,9 +469,12 @@ def test_the_fingerprint_object_side() -> None:
         cur = w["next"]
     assert len(words) >= 25, f"the length_of stream lays whole (got {len(words)} words)"
     # the stream's step KINDS mirror the C door's: CALL 0, BRANCH 1,
-    # JUMP 2, RETURN 3 — the word kinds land in the door's own order
-    # (the swap part of the chain: get/get/set/set then the length_of
-    # tail with its branch)
+    # JUMP 2, RETURN 3 — the word kinds land in the door's own order.
+    # ROUND 22: the LAST Impl is length_of's now (the post-close guard
+    # fixed the second-def walk — the writer lays BOTH families); the
+    # stream opens with the field.get (p.length) and carries the branch
+    # chain, the arm break, the refuse copy and BOTH returns — the C
+    # door's length_of shape, word for word.
     assert words[0] == 0 and words[1] == 13, "the stream opens with field.get"
-    assert 14 in words, "the field.set steps ride the stream"
+    assert 1 in words, "the BRANCH word rides the stream"
     assert 3 in words, "the RETURN word rides the stream"

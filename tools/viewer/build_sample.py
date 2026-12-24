@@ -8,7 +8,7 @@ The report names the exact command:
 
 The builder reuses the seed path the suite already proves
 (``tests/test_rxf_seed_band.py``): the docs' tree
-(docs/specs/architecture/seed.md — 4258 objects after round 21:
+(docs/specs/architecture/seed.md — 6026 objects after round 22:
 the seed carries the selfhost family), laid with the
 python seat's writer face (``pymergetic.rxf.intrinsic.band``),
 saved (the index pairs follow the walk), written to the path the

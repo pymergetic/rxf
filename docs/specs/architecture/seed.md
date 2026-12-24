@@ -75,7 +75,7 @@ door lowers from those texts at build time (ids 518…, the
 mint's answers as the door lays: each def a Face + Impl whose
 payload IS the step stream, the frames value objects under the
 Impl, the doc and note children — the composed shape, flow.md).
-The census grows to **4258 objects** (511 + 7 tree + 3740
+The census grows to **6026 objects** (511 + 7 tree + 5508
 family). The seed build lowers the selfhost texts through the
 floor C door ONCE — the last external use of the door on .rx
 text; every later band (editions, upgrades) lowers through the
@@ -1012,8 +1012,8 @@ words, every placeholder carrying the owner word back
 round 21: 511 objects — the tree's 494 plus 8 tables plus the
 register and its 8 placeholders. ROUND 21 grows the tree to 501
 (the selfhost module, its three submodules and their three
-Sources, ids 511-517) and the band to **4258 objects**: the
-501-object tree, the 17 P2A objects and the 3740-object family
+Sources, ids 511-517) and the band to **6026 objects**: the
+501-object tree, the 17 P2A objects and the 5508-object family
 the floor door lowers from the selfhost texts at build time
 (the stdlib section's own content — *The anchor sections*
 below).

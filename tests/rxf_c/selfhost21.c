@@ -81,13 +81,13 @@ int main(int argc, char **argv) {
     check(band_len > 0, "the seed band reads");
 
     /* the open answers the world words: the census grew past the
-     * 511 of rounds S4/P2A — round 21's family joins (4258) */
+     * 511 of rounds S4/P2A — round 21's family joins (6026) */
     pymergetic_rxf_intrinsic_band_opened_t opened;
     check(
         pymergetic_rxf_intrinsic_band_open(band, band_len, &opened) == 0,
         "open: the seed band opens"
     );
-    check_eq_u64(opened.world_mint, 4258u, "open: world.mint names the round-21 census");
+    check_eq_u64(opened.world_mint, 6026u, "open: world.mint names the round-21 census");
     check(opened.world_size <= (uint64_t)band_len, "open: world.size holds the file");
 
     /* the selfhost tree resolves through the name walk: the seed

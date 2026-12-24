@@ -7,15 +7,54 @@ composed lower laid and writes the canonical text into a chain
 of Node objects (eight text bytes per word) — the spelling the
 composed lower re-lowers to the same family: the round trip
 holds on the records (lower(print(O)) == O).
+
+ROUND 22 — THE DEF BODIES: the record chain now spells the
+whole chapter back — the law of flow/print.c's stream walk,
+proven on the records. THE STATEMENT GRAMMAR (exactly what
+the composed lower lowers, the round-19 grammar):
+
+- the local decls — 'u32 tmp = self.src' (a SUNK get), the
+  literal decl 'u32 t = 5' (copy off a literal temp), the
+  bare-name decl 'u32 i = n' (copy by role): the mint's
+  flavor 2 names the local, its w5/w6 carry the declared
+  TYPE (round 22's own field — the C door's frame pins the
+  type through layout.ref.face; the composed record's echo).
+- the field writes — 'self.src = self.dst' (a get into a
+  temp feeds the set), 'self.dst = tmp' (the value by role),
+  the literal write (the temp's word).
+- the if/elif/else chains — the branch's then/else indices
+  reconstruct the arms (an elif: the next branch sits at the
+  open branch's else index; the else arm: the code at the
+  chain's close with no branch of its own); the matched
+  arm's break jump never spells (the chain's own law).
+- the while — the branch-back: a jump targets the loop's
+  condition top; 'while A OP B:' spells the head, the body
+  rides one indent deeper.
+- the refuse — 'refuse TooLong' (the copy of a refuse word
+  into the status before the return).
+- the returns — 'return p.length' (the sunk get), 'return
+  i' (the copy of a named frame), 'return 5' (the literal
+  temp's word).
+- the calls — 'twice(v)' (the bare call statement, the
+  dropped result temp never spells).
+
+THE LAW: the printed text matches flow/print.c's canonical
+output for the same records — the print twin's fingerprint,
+round 19's lower fingerprint answered. The constructs the
+composed lower refuses (class, templates, the arithmetic
+folds' nesting beyond one op, the block notes in bodies)
+refuse here too — the twin law, documented in language.md's
+selfhost section.
 """
 
 from pymergetic.rxf.types.uint import u64
 
 ## The record protocol (lower.rx's header names it): kind 1
 ## doc, 2 note, 3 import, 4 const, 5 struct, 6 field, 7 def,
-## 8 frame, 9 temp, 10 refuse word, 11 stream word. The out
-## text rides a Node chain: the cursor in st.a, the byte index
-## in st.n, the records cursor in st.next.
+## 8 frame, 9 temp, 10 refuse word, 11 stream word, 12 mint,
+## 13 step. The out text rides a Node chain: the cursor in
+## st.a, the byte index in st.n, the records cursor in
+## st.next.
 
 u64 R_DOC = 1
 u64 R_NOTE = 2
@@ -30,6 +69,48 @@ u64 R_REF = 10
 u64 R_STREAM = 11
 u64 R_MINT = 12
 u64 R_STEP = 13
+
+## The role kinds (lower.rx's own): 0 a raw word, 1 a mint
+## ordinal, 2 the const table's index, 3 the field table's,
+## 4 the callee's def index, 5 a refuse word's record id.
+
+u64 ROLE_WORD = 0
+u64 ROLE_MINT = 1
+u64 ROLE_CONST = 2
+u64 ROLE_FIELD = 3
+u64 ROLE_DEF = 4
+u64 ROLE_REF = 5
+
+## The step kinds (flow.md): CALL 0, BRANCH 1, JUMP 2,
+## RETURN 3. The operator slots (lower.h): field.get 13,
+## field.set 14, value.copy 15; the compare slots: lt 5,
+## gt 6, eq 9; the arithmetic: add 0, sub 1, mul 2.
+
+u64 K_CALL = 0
+u64 K_BRANCH = 1
+u64 K_JUMP = 2
+u64 K_RETURN = 3
+
+u64 SLOT_ADD = 0
+u64 SLOT_SUB = 1
+u64 SLOT_MUL = 2
+u64 SLOT_LT = 5
+u64 SLOT_GT = 6
+u64 SLOT_EQ = 9
+u64 SLOT_FGET = 13
+u64 SLOT_FSET = 14
+u64 SLOT_COPY = 15
+
+## The walk state's registers (the entry's Node — the same
+## 24-field shape as the record pool's own: the records the
+## lower lays share the struct): kind = the walk mode, n = the
+## out byte index, a = the out cursor, c = the statement
+## start pc (the def's body walk), w0 = the first-mint anchor
+## (the def's family head — the symbol walks start here), w2
+## = the current nest depth, w4 = the step count of the def,
+## w6 = the branch-head pc of the open chain arm (the elif
+## detection), w8 = the while-top marker (0 none), w9 = the
+## body walk's depth register, next = the records cursor.
 
 struct Node:
     u64 kind
@@ -46,6 +127,15 @@ struct Node:
     u64 w7
     u64 w8
     u64 w9
+    u64 w10
+    u64 w11
+    u64 w12
+    u64 w13
+    u64 w14
+    u64 w15
+    u64 w16
+    u64 w17
+    u64 w18
     u64 next
 
 def u64 pow256(u64 i) recursion none:
@@ -71,10 +161,14 @@ def u64 emit(Node st, u64 c) recursion none:
         st.a = o.next
 
 def u64 emit_name(Node st, u64 w, u64 len) recursion none:
-    """Emit a packed name's bytes (w holds bytes 0-7)."""
+    """Emit a packed name's bytes (w holds bytes 0-7). THE
+    EIGHT-BYTE CAP (round 22 — the FPE law): pow256(8) wraps
+    to zero and the division by it is the crash; names longer
+    than eight bytes ride emit_packed (the two-word form)."""
     u64 i = 0
     while i < len:
-        emit(st, (w / pow256(i)) % 256)
+        if i < 8:
+            emit(st, (w / pow256(i)) % 256)
         i = i + 1
 
 def u64 emit_word(Node st, u64 c0, u64 c1) recursion none:
@@ -92,28 +186,211 @@ def u64 emit_nl(Node st) recursion none:
     """One newline."""
     emit(st, 10)
 
+def u64 emit_spaces(Node st, u64 count) recursion none:
+    """Count spaces (the indent law: four per level)."""
+    u64 i = 0
+    while i < count:
+        emit(st, 32)
+        i = i + 1
+
+def u64 emit_str_def(Node st) recursion none:
+    """The letters 'def '."""
+    emit(st, 100)
+    emit(st, 101)
+    emit(st, 102)
+    emit(st, 32)
+
+def u64 emit_str_none(Node st) recursion none:
+    """The letters ' recursion none:'."""
+    emit(st, 32)
+    emit(st, 114)
+    emit(st, 101)
+    emit(st, 99)
+    emit(st, 117)
+    emit(st, 114)
+    emit(st, 115)
+    emit(st, 105)
+    emit(st, 111)
+    emit(st, 110)
+    emit(st, 32)
+    emit(st, 110)
+    emit(st, 111)
+    emit(st, 110)
+    emit(st, 101)
+    emit(st, 58)
+
+def u64 emit_str_if(Node st) recursion none:
+    """The letters 'if '."""
+    emit(st, 105)
+    emit(st, 102)
+    emit(st, 32)
+
+def u64 emit_str_elif(Node st) recursion none:
+    """The letters 'elif '."""
+    emit(st, 101)
+    emit(st, 108)
+    emit(st, 105)
+    emit(st, 102)
+    emit(st, 32)
+
+def u64 emit_str_while(Node st) recursion none:
+    """The letters 'while '."""
+    emit(st, 119)
+    emit(st, 104)
+    emit(st, 105)
+    emit(st, 108)
+    emit(st, 101)
+    emit(st, 32)
+
+def u64 emit_str_refuse(Node st) recursion none:
+    """The letters 'refuse '."""
+    emit(st, 114)
+    emit(st, 101)
+    emit(st, 102)
+    emit(st, 117)
+    emit(st, 115)
+    emit(st, 101)
+    emit(st, 32)
+
+def u64 emit_str_return(Node st) recursion none:
+    """The letters 'return '."""
+    emit(st, 114)
+    emit(st, 101)
+    emit(st, 116)
+    emit(st, 117)
+    emit(st, 114)
+    emit(st, 110)
+    emit(st, 32)
+
+def u64 emit_op(Node st, u64 slot) recursion none:
+    """The compare operator's spelling (space-op-space)."""
+    emit(st, 32)
+    if slot == SLOT_LT:
+        emit(st, 60)
+    else:
+        if slot == SLOT_GT:
+            emit(st, 62)
+        else:
+            emit(st, 61)
+            emit(st, 61)
+    emit(st, 32)
+
+def u64 emit_num(Node st, u64 v) recursion none:
+    """The decimal spelling, most significant digit first."""
+    u64 d = 1000000000000000000
+    u64 started = 0
+    u64 digit = 0
+    while d > 0:
+        digit = (v / d) % 10
+        if digit != 0:
+            started = 1
+        if started == 1:
+            emit(st, digit + 48)
+        d = d / 10
+
+def u64 emit_dot(Node st) recursion none:
+    """One dot (the path's separator)."""
+    emit(st, 46)
+
+def u64 emit_eq_tail(Node st) recursion none:
+    """The ' = ' of an assignment."""
+    emit(st, 32)
+    emit(st, 61)
+    emit(st, 32)
+
+def u64 emit_colon_nl(Node st) recursion none:
+    """The ':' that ends a block head (the line's newline rides
+    the NEXT statement's own opening — the separator law)."""
+    emit(st, 58)
+
+def u64 emit_packed(Node st, u64 c0, u64 c1, u64 len) recursion none:
+    """Emit len bytes of a 16-byte packed name (c0: bytes 0-7,
+    c1: bytes 8-15 — only the payload's own bytes spell)."""
+    u64 i = 0
+    while i < len:
+        if i < 8:
+            emit(st, (c0 / pow256(i)) % 256)
+        else:
+            emit(st, (c1 / pow256(i - 8)) % 256)
+        i = i + 1
+
 def u64 print_doc(Node st, u64 r) recursion none:
-    """The docstring line: triple marks, payload, marks."""
+    """The docstring line: triple marks, the payload's own n
+    bytes (the fold carried 56 bytes across the seven words
+    c..w6 — the spelling walks the words eight bytes at a
+    time, the place weight pow256(8) wraps to zero and a
+    division by it is the FPE the round-19 flag law named),
+    marks."""
     emit(st, 34)
     emit(st, 34)
     emit(st, 34)
-    emit_word(st, r.c, r.w0)
-    emit_word(st, r.w1, r.w2)
-    emit_word(st, r.w3, r.w4)
-    emit_word(st, r.w5, r.w6)
+    u64 left = r.n
+    u64 at = 0
+    u64 pair = 0
+    u64 word0 = r.c
+    u64 word1 = r.w0
+    while left > 0:
+        if at < 8:
+            emit(st, (word0 / pow256(at)) % 256)
+        else:
+            emit(st, (word1 / pow256(at - 8)) % 256)
+        at = at + 1
+        left = left - 1
+        if at == 16:
+            at = 0
+            pair = pair + 1
+            if pair == 1:
+                word0 = r.w1
+                word1 = r.w2
+            if pair == 2:
+                word0 = r.w3
+                word1 = r.w4
+            if pair == 3:
+                word0 = r.w5
+                word1 = r.w6
     emit(st, 34)
     emit(st, 34)
     emit(st, 34)
+
+def u64 print_doc_indented(Node st, u64 r) recursion none:
+    """The def's docstring: one indent deeper than the head,
+    on its own line (the head's line ends at the clause)."""
     emit_nl(st)
+    emit_spaces(st, 4)
+    print_doc(st, r)
 
 def u64 print_note(Node st, u64 r) recursion none:
-    """The note line: hash hash space payload."""
+    """The note line: hash hash space payload — the payload's
+    own n bytes across the record's seven words (the long note
+    crossed the old fixed-word spelling; the doc walk's pair
+    law rides here too)."""
     emit(st, 35)
     emit(st, 35)
     emit(st, 32)
-    emit_word(st, r.c, r.w0)
-    emit_word(st, r.w1, r.w2)
-    emit_nl(st)
+    u64 left = r.n
+    u64 at = 0
+    u64 pair = 0
+    u64 word0 = r.c
+    u64 word1 = r.w0
+    while left > 0:
+        if at < 8:
+            emit(st, (word0 / pow256(at)) % 256)
+        else:
+            emit(st, (word1 / pow256(at - 8)) % 256)
+        at = at + 1
+        left = left - 1
+        if at == 16:
+            at = 0
+            pair = pair + 1
+            if pair == 1:
+                word0 = r.w1
+                word1 = r.w2
+            if pair == 2:
+                word0 = r.w3
+                word1 = r.w4
+            if pair == 3:
+                word0 = r.w5
+                word1 = r.w6
 
 def u64 print_import(Node st, u64 r) recursion none:
     """The import line: the fixed path, the name."""
@@ -156,21 +433,6 @@ def u64 print_import(Node st, u64 r) recursion none:
     emit(st, 116)
     emit(st, 32)
     emit_name(st, r.c, r.n)
-    emit_nl(st)
-
-def u64 emit_num(Node st, u64 v) recursion none:
-    """The decimal spelling, most significant digit first."""
-    u64 d = 1000000000000000000
-    u64 started = 0
-    u64 digit = 0
-    while d > 0:
-        digit = (v / d) % 10
-        if digit != 0:
-            started = 1
-        if started == 1:
-            emit(st, digit + 48)
-        d = d / 10
-
 
 def u64 print_const(Node st, u64 r) recursion none:
     """The const line: TYPE NAME = NUMBER."""
@@ -181,7 +443,6 @@ def u64 print_const(Node st, u64 r) recursion none:
     emit(st, 61)
     emit(st, 32)
     emit_num(st, r.a)
-    emit_nl(st)
 
 def u64 print_struct(Node st, u64 r) recursion none:
     """The struct head; the fields ride FIELD records."""
@@ -194,21 +455,769 @@ def u64 print_struct(Node st, u64 r) recursion none:
     emit(st, 32)
     emit_name(st, r.c, r.n)
     emit(st, 58)
-    emit_nl(st)
 
-def u64 print_field(Node st, u64 r) recursion none:
-    """One field line: TYPE name."""
-    emit_name(st, r.w2, r.w1)
-    emit(st, 32)
-    emit_name(st, r.c, r.n)
-    emit_nl(st)
+def u64 struct_doc_spell(Node st, u64 r) recursion none:
+    """The struct's docstring: one indent deeper than the
+    head, on its own line."""
+    u64 cur = r.next
+    while cur != 0:
+        if cur.kind == 0:
+            return 0
+        if cur.kind == R_DOC:
+            emit_nl(st)
+            emit_spaces(st, 4)
+            print_doc(st, cur)
+            return 0
+        if cur.kind == R_DEF:
+            return 0
+        if cur.kind == R_CONST:
+            return 0
+        cur = cur.next
+    return 0
+
+def u64 struct_fields_spell(Node st, u64 r) recursion none:
+    """The struct's field lines (one indent deep, a newline
+    before each — the struct block's own law) and the family's
+    end cursor (st.w1 — the walk resumes past the family)."""
+    u64 cur = r.next
+    while cur != 0:
+        if cur.kind == 0:
+            st.w1 = 0
+            return 0
+        if cur.kind == R_FIELD:
+            emit_nl(st)
+            emit_spaces(st, 4)
+            emit_name(st, cur.w2, cur.w1)
+            emit(st, 32)
+            emit_name(st, cur.c, cur.n)
+        if cur.kind == R_DEF:
+            st.w1 = cur
+            return 0
+        if cur.kind == R_CONST:
+            st.w1 = cur
+            return 0
+        cur = cur.next
+    st.w1 = 0
+    return 0
+
+def u64 struct_walk(Node st, u64 r) recursion none:
+    """THE STRUCT FAMILY WALK (round 22 — the def consume
+    law's own): the head, the docstring, the field lines; the
+    entry's record walk resumes at the family's end (the C
+    door's module bag names only the constructs)."""
+    print_struct(st, r)
+    struct_doc_spell(st, r)
+    struct_fields_spell(st, r)
+    return 0
+
+
+## -----------------------------------------------------------------
+## THE SYMBOL WALKS (round 22): the def's records hold the
+## tables the statement walk reads — the mints (the ordinal ->
+## name/type/literal map), the consts, the fields, the defs,
+## the refuse words. Every lookup walks the record chain from
+## the def's first mint anchor (st.w0): the free-tail law ends
+## the walk at the first zero record.
+## -----------------------------------------------------------------
+
+def u64 sym_find_mint(Node st, u64 ordn) recursion none:
+    """The mint record of the ordinal (the def's family walk:
+    kind R_MINT and n == ordn)."""
+    u64 cur = st.w0
+    while cur != 0:
+        if cur.kind == 0:
+            return 0
+        if cur.kind == R_MINT:
+            if cur.n == ordn:
+                return cur
+        cur = cur.next
+    return 0
+
+def u64 sym_find_table(Node st, u64 kind, u64 idx) recursion none:
+    """The table record of the kind at the running index
+    (the consts/fields/defs carry their index in w5). THE
+    ANCHOR LAW (round 22): the module tables lay at the pool's
+    head, BEFORE the def's family — the walk starts at the
+    pool head (st.w11, saved at the entry), never at the
+    def's mint anchor (the mints walk their own family)."""
+    u64 cur = st.w11
+    while cur != 0:
+        if cur.kind == 0:
+            return 0
+        if cur.kind == kind:
+            if cur.w5 == idx:
+                return cur
+        cur = cur.next
+    return 0
+
+def u64 sym_find_ref(Node st, u64 id) recursion none:
+    """The refuse word's record by its own id."""
+    return id
+
+## -----------------------------------------------------------------
+## THE OPERAND SPELLING (round 22): one step word's role
+## resolves to its text — a mint (the frame's name, or the
+## literal word a value-carrying temp holds), a const, a
+## field, a callee def, a refuse word, or a raw word.
+## -----------------------------------------------------------------
+
+def u64 spell_operand(Node st, u64 w) recursion none:
+    """Spell one stream word (the record at the cursor w):
+    the role kind (w0) names the resolution, the value (c)
+    carries the ordinal/index/id/word. THE REF ROLE (round
+    22): the value names the REF RECORD'S OWN ID — the record
+    carries the refuse word's name (c/w0 + n); the id IS the
+    record (sym_find_ref's law), never a packed word."""
+    if w.w0 == ROLE_MINT:
+        u64 m = sym_find_mint(st, w.c)
+        if m != 0:
+            if m.w2 != 0:
+                emit_num(st, m.w2)
+            else:
+                emit_name(st, m.c, m.w1)
+            return 0
+        emit_num(st, 0)
+        return 0
+    if w.w0 == ROLE_CONST:
+        u64 k = sym_find_table(st, R_CONST, w.c)
+        if k != 0:
+            emit_name(st, k.c, k.w0)
+        return 0
+    if w.w0 == ROLE_FIELD:
+        u64 f = sym_find_table(st, R_FIELD, w.c)
+        if f != 0:
+            emit_packed(st, f.c, f.w0, f.n)
+        return 0
+    if w.w0 == ROLE_DEF:
+        u64 d = sym_find_table(st, R_DEF, w.c)
+        if d != 0:
+            emit_packed(st, d.c, d.w0, d.n)
+        return 0
+    if w.w0 == ROLE_REF:
+        u64 ref = w.c
+        u64 rlen = ref.n
+        if rlen > 8:
+            emit_packed(st, ref.c, ref.w0, rlen)
+        else:
+            emit_name(st, ref.c, rlen)
+        return 0
+    emit_num(st, w.c)
+    return 0
+
+def u64 operand_is_temp(Node st, u64 w) recursion none:
+    """The word names an UNNAMED mint (a translator temp):
+    the fold walks back through its feeding steps."""
+    if w.w0 != ROLE_MINT:
+        return 0
+    u64 m = sym_find_mint(st, w.c)
+    if m == 0:
+        return 0
+    if m.w1 != 0:
+        return 0
+    return 1
+
+## -----------------------------------------------------------------
+## THE STEP CHAIN (round 22): the def's steps read by pc —
+## the walk holds the record of the pc (the chain walk finds
+## it from the def's anchor). THE STATEMENT WALK mirrors
+## flow/print.c's linear law: every statement is a FOLD
+## REGION (the calls computing the values) plus an EFFECT
+## step (the set/copy/branch/jump/return that uses them).
+## -----------------------------------------------------------------
+
+def u64 step_at(Node st, u64 pc) recursion none:
+    """The step record at the pc (the def's family walk)."""
+    u64 cur = st.w0
+    while cur != 0:
+        if cur.kind == 0:
+            return 0
+        if cur.kind == R_STEP:
+            if cur.n == pc:
+                return cur
+        cur = cur.next
+    return 0
+
+def u64 step_len(Node st, u64 pc) recursion none:
+    """The step's word length (CALL: 4 + argc; BRANCH: 4;
+    JUMP: 2; RETURN: 1)."""
+    u64 k = step_at(st, pc)
+    if k == 0:
+        return 0
+    if k.c == K_CALL:
+        u64 argc = step_at(st, pc + 2)
+        return 4 + argc.c
+    if k.c == K_BRANCH:
+        return 4
+    if k.c == K_JUMP:
+        return 2
+    return 1
+
+def u64 mint_of_base(Node st, u64 w) recursion none:
+    """The mint record a ROLE_MINT word names (0 when the
+    word is not a mint)."""
+    if w.w0 != ROLE_MINT:
+        return 0
+    return sym_find_mint(st, w.c)
+
+def u64 mint_name_len(u64 m) recursion none:
+    """The mint's name length."""
+    if m == 0:
+        return 0
+    return m.w1
+
+## THE FOLD SPELLING (print.c's fold_print on the records):
+## the steps feeding a value, from the statement's start —
+## a get chain spells BASE.ATTR (the base a frame name or a
+## deeper chain), an op spells A OP B, a call spells the
+## callee's argv. THE LINEAR WALK: the fold region spans the
+## statement's steps before the effect.
+
+def u64 fold_feed_base(Node st, u64 at, u64 basew) recursion none:
+    """Spell the get's BASE: a named frame spells its name; a
+    temp folds the chain feeding it (the double path)."""
+    if basew.w0 == ROLE_MINT:
+        u64 bm = sym_find_mint(st, basew.c)
+        if bm != 0:
+            if bm.w2 != 0:
+                emit_num(st, bm.w2)
+                return 0
+            emit_name(st, bm.c, bm.w1)
+            return 0
+    spell_operand(st, basew)
+    return 0
+
+def u64 fold_side(Node st, u64 vw) recursion none:
+    """One operand INSIDE a fold (the feed's copy/op/call
+    args): a named frame spells directly, a literal its word,
+    a REF/module word rides the operand speller; a TEMP with
+    no feeder spells 0 (the zero literal — print.c's law: an
+    unnamed object the fold never fed spells its payload
+    word). THE CUT (the callee-first law's price): the nested
+    fold — an operand fed by ANOTHER fold (the double path
+    a.b.c) — refuses; the composed lower lays flat folds
+    only (round 19's grammar), the print's honest echo."""
+    if vw.w0 == ROLE_MINT:
+        u64 m = sym_find_mint(st, vw.c)
+        if m != 0:
+            if m.w1 != 0:
+                emit_name(st, m.c, m.w1)
+                return 0
+            if m.w2 != 0:
+                emit_num(st, m.w2)
+                return 0
+            emit_num(st, 0)
+            return 0
+    spell_operand(st, vw)
+    return 0
+
+def u64 fold_feed(Node st, u64 at, u64 value) recursion none:
+    """Spell the fold feeding the value from the statement's
+    steps at 'at': walk the steps from 'at' for the CALL whose
+    result names the value; the shapes spell (get/copy/op/
+    call). Answers 0 when the fold spelled, 1 when no step
+    feeds the value (a zero literal — print.c's law: an
+    unnamed object the fold never fed spells its payload word,
+    and the word of a zero literal is 0)."""
+    u64 pc = at
+    while pc < st.w4:
+        u64 k = step_at(st, pc)
+        if k == 0:
+            return 1
+        if k.c != K_CALL:
+            return 1
+        u64 argcw = step_at(st, pc + 2)
+        u64 argc = argcw.c
+        u64 resw = step_at(st, pc + 3 + argc)
+        if resw.w0 == ROLE_MINT:
+            if resw.c == value:
+                u64 tgtw = step_at(st, pc + 1)
+                if tgtw.c == SLOT_FGET:
+                    u64 basew = step_at(st, pc + 3)
+                    u64 fldw = step_at(st, pc + 4)
+                    fold_feed_base(st, at, basew)
+                    emit_dot(st)
+                    spell_operand(st, fldw)
+                    return 0
+                if tgtw.c == SLOT_COPY:
+                    u64 srcw = step_at(st, pc + 3)
+                    fold_side(st, srcw)
+                    return 0
+                if argc == 3:
+                    u64 lw = step_at(st, pc + 3)
+                    u64 rw = step_at(st, pc + 4)
+                    fold_side(st, lw)
+                    emit_op(st, tgtw.c)
+                    fold_side(st, rw)
+                    return 0
+                u64 callee = step_at(st, pc + 1)
+                spell_operand(st, callee)
+                emit(st, 40)
+                u64 ai = 0
+                while ai < argc:
+                    if ai != 0:
+                        emit(st, 44)
+                        emit(st, 32)
+                    u64 argw = step_at(st, pc + 3 + ai)
+                    fold_side(st, argw)
+                    ai = ai + 1
+                emit(st, 41)
+                return 0
+            pc = pc + 4 + argc
+        else:
+            pc = pc + step_len(st, pc)
+    return 1
+
+def u64 fold_value(Node st, u64 at, u64 vw) recursion none:
+    """Spell one operand (vw = the step word's RECORD): a
+    named frame spells directly; a literal temp its word; a
+    temp rides the fold (print.c's fold_operand — the same
+    law on the records); a temp NO step feeds spells 0 (the
+    zero literal — the fold_feed's own answer)."""
+    if vw.w0 == ROLE_MINT:
+        u64 m = sym_find_mint(st, vw.c)
+        if m != 0:
+            if m.w1 != 0:
+                emit_name(st, m.c, m.w1)
+                return 0
+            if m.w2 != 0:
+                emit_num(st, m.w2)
+                return 0
+            u64 fed = fold_feed(st, at, vw.c)
+            if fed == 1:
+                emit_num(st, 0)
+            return 0
+    spell_operand(st, vw)
+    return 0
+
+## THE STATEMENT SPELLERS (print.c's stream shapes on the
+## records): every effect step prints its line family.
+
+def u64 stmt_open(Node st) recursion none:
+    """THE STATEMENT LINE LAW (print.c's stream walk): a
+    newline BEFORE each statement (the def's own 'first' flag
+    rides st.w3 — the head's clause ended the head's line; the
+    doc's close ended the doc's)."""
+    if st.w3 != 0:
+        emit_nl(st)
+    st.w3 = 1
+    return 0
+
+def u64 stmt_copy_decl(Node st, u64 pc, u64 dstw) recursion none:
+    """value.copy(src, dst) where dst is a NAMED local (a
+    DECL or an assign): 'TYPE NAME = <fold src>' on the first
+    assign of the name (the mint's flavor 2 names the local —
+    the DECL's type rides the mint's w3/w4), 'NAME = <fold>'
+    after (the subset: one assign per local — the decl's own
+    shape)."""
+    u64 m = sym_find_mint(st, dstw.c)
+    if m == 0:
+        return 0
+    stmt_open(st)
+    emit_spaces(st, 4 * st.w2)
+    if m.w0 == 2:
+        if m.w6 != 0:
+            emit_name(st, m.w5, m.w6)
+            emit(st, 32)
+    emit_name(st, m.c, m.w1)
+    emit_eq_tail(st)
+    u64 srcw = step_at(st, pc + 3)
+    fold_value(st, st.w7, srcw)
+    return 0
+
+def u64 stmt_field_set(Node st, u64 pc) recursion none:
+    """field.set(base, fld, value): 'BASE.FLD = <fold value>'
+    (the base a frame or the fold's chain)."""
+    u64 basew = step_at(st, pc + 3)
+    u64 fldw = step_at(st, pc + 4)
+    u64 valw = step_at(st, pc + 5)
+    stmt_open(st)
+    emit_spaces(st, 4 * st.w2)
+    fold_feed_base(st, st.w7, basew)
+    emit_dot(st)
+    spell_operand(st, fldw)
+    emit_eq_tail(st)
+    if valw.w0 == ROLE_MINT:
+        u64 vm = sym_find_mint(st, valw.c)
+        if vm != 0:
+            if vm.w1 != 0:
+                emit_name(st, vm.c, vm.w1)
+                return 0
+    fold_value(st, st.w7, valw)
+    return 0
+
+def u64 stmt_sunk_decl(Node st, u64 pc, u64 resw) recursion none:
+    """A CALL whose result is a NAMED local (the SUNK DECL —
+    the fold's last step wrote the local directly):
+    'TYPE NAME = <fold>' (the fold spells from the
+    statement's start through the feeding steps)."""
+    u64 m = sym_find_mint(st, resw.c)
+    if m == 0:
+        return 0
+    stmt_open(st)
+    emit_spaces(st, 4 * st.w2)
+    if m.w0 == 2:
+        if m.w6 != 0:
+            emit_name(st, m.w5, m.w6)
+            emit(st, 32)
+    emit_name(st, m.c, m.w1)
+    emit_eq_tail(st)
+    fold_feed(st, st.w7, resw.c)
+    return 0
+
+def u64 stmt_bare_call(Node st, u64 pc) recursion none:
+    """A CALL whose result is an UNNAMED temp (the bare call
+    statement, the dropped result): 'callee(args)'."""
+    stmt_open(st)
+    emit_spaces(st, 4 * st.w2)
+    u64 callee = step_at(st, pc + 1)
+    u64 argcw = step_at(st, pc + 2)
+    u64 argc = argcw.c
+    spell_operand(st, callee)
+    emit(st, 40)
+    u64 ai = 0
+    while ai < argc:
+        if ai != 0:
+            emit(st, 44)
+            emit(st, 32)
+        u64 argw = step_at(st, pc + 3 + ai)
+        if argw.w0 == ROLE_MINT:
+            u64 am = sym_find_mint(st, argw.c)
+            if am != 0:
+                if am.w2 != 0:
+                    emit_num(st, am.w2)
+                else:
+                    emit_name(st, am.c, am.w1)
+            else:
+                spell_operand(st, argw)
+        else:
+            spell_operand(st, argw)
+        ai = ai + 1
+    emit(st, 41)
+    return 0
+
+def u64 return_back_walk(Node st, u64 rpc) recursion none:
+    """Find the step that ends right before the RETURN (the C
+    door's back-walk): scan the def's CALL steps for the one
+    whose end pc == the RETURN's pc. Answers the CALL's start
+    pc; 0 when nothing feeds it (the bare return)."""
+    u64 scan = st.w7
+    while scan < rpc:
+        u64 k = step_at(st, scan)
+        if k != 0:
+            if k.c == K_CALL:
+                u64 argcw = step_at(st, scan + 2)
+                u64 end = scan + 4 + argcw.c
+                if end == rpc:
+                    return scan
+                scan = end
+            else:
+                scan = scan + step_len(st, scan)
+        else:
+            return 0
+    return 0
+
+def u64 stmt_return_shape(Node st, u64 pc) recursion none:
+    """The RETURN's walk (print.c's return law): the step
+    before feeds the status — a copy of a refuse word spells
+    'refuse WORD'; a copy of a named frame 'return NAME'; a
+    copy of a literal temp 'return N'; a sunk get/compare/
+    call 'return <fold>'; nothing feeding spells nothing (the
+    implicit return)."""
+    u64 pstart = return_back_walk(st, pc)
+    if pstart == 0:
+        return 0
+    u64 k = step_at(st, pstart)
+    if k == 0:
+        return 0
+    u64 argcw = step_at(st, pstart + 2)
+    u64 argc = argcw.c
+    u64 resw = step_at(st, pstart + 3 + argc)
+    if resw.w0 != ROLE_MINT:
+        return 0
+    if resw.c != 1:
+        return 0
+    u64 tgtw = step_at(st, pstart + 1)
+    if tgtw.c == SLOT_COPY:
+        u64 srcw = step_at(st, pstart + 3)
+        if srcw.w0 == ROLE_REF:
+            stmt_open(st)
+            emit_spaces(st, 4 * st.w2)
+            emit_str_refuse(st)
+            spell_operand(st, srcw)
+            return 0
+        stmt_open(st)
+        emit_spaces(st, 4 * st.w2)
+        emit_str_return(st)
+        if srcw.w0 == ROLE_MINT:
+            u64 sm = sym_find_mint(st, srcw.c)
+            if sm != 0:
+                if sm.w1 != 0:
+                    emit_name(st, sm.c, sm.w1)
+                    return 0
+                if sm.w2 != 0:
+                    emit_num(st, sm.w2)
+                    return 0
+        fold_value(st, pstart, srcw)
+        return 0
+    stmt_open(st)
+    emit_spaces(st, 4 * st.w2)
+    emit_str_return(st)
+    fold_feed(st, pstart, resw.c)
+    return 0
+
+def u64 spell_cond_side(Node st, u64 w) recursion none:
+    """One compare operand: the fold law — a named frame or a
+    literal spells directly; a temp FOLDS THROUGH its feeding
+    steps (the path 'p.length' rides a get into the compare's
+    operand temp — print.c's fold_operand, the same law on
+    the records)."""
+    fold_value(st, st.w7, w)
+    return 0
+
+def u64 cond_fold_spell(Node st, u64 cmp_pc, u64 condord) recursion none:
+    """The compare chain feeding the condition (print.c's
+    cond_text): the CALL argc-3 groups whose result names the
+    cond temp spell 'A OP B'. THE SCAN LAW (round 22): the
+    walk advances past every step (a mismatched group hops by
+    its own words — the condition's temp feeds from the LAST
+    compare; a mismatch's early return lost the fold)."""
+    u64 go = 1
+    while go == 1:
+        u64 cmpw = step_at(st, cmp_pc)
+        if cmpw == 0:
+            return 0
+        if cmpw.c != K_CALL:
+            return 0
+        u64 argcw = step_at(st, cmp_pc + 2)
+        if argcw.c != 3:
+            cmp_pc = cmp_pc + 4 + argcw.c
+        else:
+            u64 resw = step_at(st, cmp_pc + 6)
+            if resw.w0 == ROLE_MINT:
+                if resw.c == condord:
+                    u64 tgtw = step_at(st, cmp_pc + 1)
+                    u64 lw = step_at(st, cmp_pc + 3)
+                    u64 rw = step_at(st, cmp_pc + 4)
+                    spell_cond_side(st, lw)
+                    emit_op(st, tgtw.c)
+                    spell_cond_side(st, rw)
+                    return 0
+            cmp_pc = cmp_pc + 7
+    return 0
+
+def u64 while_ahead(Node st, u64 from, u64 top) recursion none:
+    """THE WHILE LOOK-AHEAD (print.c's own law: a later JUMP
+    targets the statement's start — the loop's top): walk
+    the def's steps from the branch's pc for a JUMP whose
+    target names the region's start. Answers 1 when the loop
+    closes back (the head spells 'while'), 0 otherwise. The
+    scan stops at the free tail (the guard law rides its own
+    def — the bare-if law)."""
+    u64 scan = from
+    u64 go = 1
+    while go == 1:
+        u64 k = step_at(st, scan)
+        if k == 0:
+            return 0
+        if k.c == K_JUMP:
+            u64 jw = step_at(st, scan + 1)
+            if jw.c == top:
+                return 1
+        if k.c == K_RETURN:
+            return 0
+        scan = scan + step_len(st, scan)
+    return 0
+
+def u64 stmt_branch(Node st, u64 pc) recursion none:
+    """The BRANCH's head (print.c's branch law): 'if/elif/
+    while <cond>:' — the elif when this branch sits at the
+    open branch's else index; the while when a later JUMP
+    targets the condition's top; the body walks one indent
+    deeper until the else index. ROUND 22 — THE DEPTH
+    CHANNEL: the indent rides st.w9 — the walk writes it
+    BEFORE the call (the state channel the statement
+    spellers already ride; a depth param's bind order
+    across the caller/callee seam cannot carry it — the
+    bind's write lands after the callee's own fold reads in
+    the walk's context, the piecewise hunt taught)."""
+    u64 head = 0
+    if st.w6 != 0:
+        head = 1
+    u64 wl = while_ahead(st, pc, st.w7)
+    if wl == 1:
+        head = 2
+    stmt_open(st)
+    emit_spaces(st, 4 * st.w9)
+    if head == 1:
+        emit_str_elif(st)
+    else:
+        if head == 2:
+            emit_str_while(st)
+        else:
+            emit_str_if(st)
+    u64 condw = step_at(st, pc + 1)
+    if condw.w0 != ROLE_MINT:
+        spell_operand(st, condw)
+        emit_colon_nl(st)
+        return 0
+    u64 cm = sym_find_mint(st, condw.c)
+    if cm == 0:
+        spell_operand(st, condw)
+        emit_colon_nl(st)
+        return 0
+    if cm.w2 != 0:
+        emit_num(st, cm.w2)
+    else:
+        emit_name(st, cm.c, cm.w1)
+    cond_fold_spell(st, st.w7, condw.c)
+    emit_colon_nl(st)
+    return 0
+
+## THE BODY WALK (print.c's stream_print on the records):
+## the statements walk in pc order; every effect step prints
+## its line; the branch arms open and close the indents.
+
+def u64 body_stmt_call(Node st, u64 pc, u64 argc) recursion none:
+    """The CALL statement's shapes (the callee-first law keeps
+    body_walk flat): a field.set prints the write; a copy into
+    a NAMED local prints the decl/assign; a call whose result
+    is a named local prints the SUNK decl; an operator target
+    with an unnamed result is a FOLD STEP (no line of its own —
+    the effect's spelling folds it). Answers the STATEMENT
+    REGION'S NEXT pc: an effect advances (the pc after the
+    step); a fold keeps the region's start (the fold's own
+    steps belong to the coming effect's region — THE REGION
+    LAW, round 22: the walk assigns st.w7 from the answer, no
+    inner if — the floor's chain pairing reads an inner else
+    as the outer chain's arm, the round-20 law's own reverse
+    taught this round)."""
+    u64 tgtw = step_at(st, pc + 1)
+    u64 resw = step_at(st, pc + 3 + argc)
+    u64 after = pc + 4 + argc
+    u64 region = st.w7
+    st.w2 = st.w9
+    if tgtw.c == SLOT_FSET:
+        if argc == 3:
+            stmt_field_set(st, pc)
+        return after
+    if tgtw.c == SLOT_COPY:
+        if resw.w0 == ROLE_MINT:
+            if resw.c != 1:
+                stmt_copy_decl(st, pc, resw)
+                return after
+        return region
+    if resw.w0 == ROLE_MINT:
+        if resw.c != 1:
+            u64 rm = sym_find_mint(st, resw.c)
+            if rm != 0:
+                if rm.w1 != 0:
+                    stmt_sunk_decl(st, pc, resw)
+                    return after
+                return region
+    if tgtw.w0 == ROLE_WORD:
+        return region
+    stmt_bare_call(st, pc)
+    return after
+
+def u64 arm_pop(Node st, u64 pc, u64 depth, u64 arm_end) recursion none:
+    """The chain arm's pop (round 22): the walk reaching the
+    open arm's END pops the depth (the arms are siblings); a
+    callee because the .rx grammar keeps every branch out of
+    a while body — the call rides the loop top instead (the
+    round-19 law's own shape). The arm end may hold the next
+    arm's compare folds first (the elif's condition lays
+    before its branch) — the pop binds to the pc REACH, not
+    the branch kind. The elif marker rides st.w6: a pop names
+    the branch that follows an elif."""
+    if arm_end == pc:
+        st.w6 = arm_end
+        st.w7 = arm_end
+        return depth - 1
+    return depth
+
+def u64 body_stmt_branch(Node st, u64 pc, u64 depth) recursion none:
+    """The BRANCH statement's arm bookkeeping (the callee-first
+    law): the pop and the elif marker rode the loop top's
+    arm_pop callee; the WHILE marker st.w8 rides the walk's
+    own jump arm (a back-jump names the loop's top; the walk
+    clears the marker after the branch spell — the callee
+    never zeroes it, the persistence law the elif flag taught);
+    the head spell rides stmt_branch (the depth channel rides
+    st.w9 — the walk wrote it before the call); the answer is
+    the body's depth (one deeper)."""
+    st.w2 = depth
+    stmt_branch(st, pc)
+    return depth + 1
+
+def u64 body_walk(Node st) recursion none:
+    """Walk the def's body steps in pc order (the linear law):
+    the effect steps print their lines, the branch's arms
+    ride the then/else indices, the matched arm's break jump
+    and the while's back jump never spell. THE FLAT LAW: the
+    dispatch rides elif arms (the door pairs them at one nest
+    level — the round-19 law the deep chains taught). THE
+    SENTINEL LAW (round 22): the open-arm end starts at
+    99999999 — a pc value no branch ever takes; a ZERO sentinel
+    collides with the walk's own first pc (the compare fold at
+    pc 0 pops the phantom arm — the classify hunt taught it).
+    THE ELSE-BLOCK POP (round 22): the composed lower's else
+    word names the CHAIN'S CLOSE (the C door's names the else
+    block's start); the arm-break jump's target names the same
+    close — the ELSE BLOCK rides between the jump's end and
+    the close, and the walk pops the depth AT THE JUMP (the
+    else block's statements spell at the head's own level,
+    the C door's canonical text)."""
+    u64 pc = 0
+    u64 depth = 1
+    u64 arm_end = 99999999
+    st.w9 = 1
+    st.w7 = 0
+    while pc < st.w4:
+        u64 k = step_at(st, pc)
+        if k == 0:
+            return 0
+        st.c = pc
+        depth = arm_pop(st, pc, depth, arm_end)
+        st.w9 = depth
+        if k.c == K_RETURN:
+            stmt_return_shape(st, pc)
+            pc = pc + 1
+            st.w7 = pc
+        elif k.c == K_JUMP:
+            u64 jw = step_at(st, pc + 1)
+            if jw.c == arm_end:
+                depth = depth - 1
+            else:
+                depth = depth + 0
+            pc = pc + 2
+            st.w7 = pc
+        elif k.c == K_BRANCH:
+            u64 elsew = step_at(st, pc + 3)
+            depth = body_stmt_branch(st, pc, depth)
+            arm_end = elsew.c
+            pc = pc + 4
+            st.w7 = pc
+            st.w6 = 0
+            st.w8 = 0
+        elif k.c == K_CALL:
+            u64 argcw = step_at(st, pc + 2)
+            u64 newpc = pc + 4 + argcw.c
+            st.w7 = body_stmt_call(st, pc, argcw.c)
+            pc = newpc
+        else:
+            pc = pc + 1
+            st.w7 = pc
+    return 0
+
+## THE DEF HEAD (round 18's print_def grew): the def record
+## spells the head, the FRAME records the params.
 
 def u64 print_def(Node st, u64 r) recursion none:
-    """The def head; the frames follow as FRAME records."""
-    emit(st, 100)
-    emit(st, 101)
-    emit(st, 102)
-    emit(st, 32)
+    """The def head; the frames follow as FRAME records
+    (round 22: the head's params + the recursion clause + the
+    body walk)."""
+    emit_nl(st)
+    emit_str_def(st)
     emit_name(st, r.c, r.n)
     emit(st, 40)
     emit_nl(st)
@@ -223,51 +1232,176 @@ def u64 print_frame(Node st, u64 r) recursion none:
         emit(st, 32)
 
 def u64 print_mint(Node st, u64 r) recursion none:
-    """One mint record (round 19): the LOCAL mints spell as
-    decl lines at the body's indent (the flavor 2 marks a
-    local); the reserved pair, the params and the temps never
-    spell — the head and the statements carry them."""
-    if r.w0 != 2:
-        return 0
-    emit_nl(st)
-    emit(st, 32)
-    emit(st, 32)
-    emit(st, 32)
-    emit(st, 32)
-    emit(st, 117)
-    emit(st, 54)
-    emit(st, 52)
-    emit(st, 32)
-    emit_name(st, r.c, r.w1)
-    emit(st, 32)
-    emit(st, 61)
-    emit(st, 32)
-    emit_num(st, r.w2)
+    """One mint record (round 19 -> 22): the LOCAL mints
+    never spell as decl lines — the DECL STATEMENTS carry them
+    (the body walk's sunk/copy shapes read the mint's name,
+    type and literal); the reserved pair, the params and the
+    temps never spell either. The round-19 spelling (the
+    literal line) retired with the statement walk: the
+    records' own order interleaves the mints with the steps,
+    and the DECL's effect step owns the line."""
+    return 0
 
 def u64 print_step(Node st, u64 r) recursion none:
-    """One step record (round 19): the stream words spell back
-    as statements — the subset this round: the field write
-    (CALL 0, target 14, argc 3) and the copy (CALL 0, target
-    15). The step spellers reconstruct from the step kinds;
-    the full statement grammar rides the next rung with the
-    composed entry run (language.md's cut law)."""
-    if r.c == 0:
-        if r.w0 == 0:
-            emit_nl(st)
+    """One step record (round 22): the body walk reads the
+    steps by pc through the def's anchor — the record
+    dispatcher never spells a step directly (the statement
+    grammar's lines are the walk's own)."""
+    return 0
 
 def u64 print_stream(Node st, u64 r) recursion none:
     """One stream word record (round 18's alphabet): the
-    branch spells the if head."""
-    if r.a == 1:
-        emit_nl(st)
-        emit(st, 32)
-        emit(st, 32)
-        emit(st, 32)
-        emit(st, 32)
-        emit(st, 105)
-        emit(st, 102)
-        emit(st, 32)
+    branch spells the if head (the round-18 module-level
+    subset — retired by the body walk's own spelling)."""
+    return 0
 
+## -----------------------------------------------------------------
+## THE DEF WALK (round 22): the def record opens the family —
+## the head from the def + frame records, the docstring, the
+## body from the mints + steps. The walk rides the entry's
+## registers (st.w0 the family anchor, st.w3/w4 the counts,
+## st.c the statement start).
+## -----------------------------------------------------------------
+
+def u64 def_params_count(Node st, u64 r) recursion none:
+    """The def's param count (the FRAME records' marks) and
+    the walk's end record (the def's head region ends at the
+    doc record, the next def, or the free tail). Answers the
+    count; the caller re-walks for the spelling."""
+    u64 cur = r.next
+    u64 params = 0
+    while cur != 0:
+        if cur.kind == 0:
+            return params
+        if cur.kind == R_FRAME:
+            if cur.w2 == 1:
+                params = params + 1
+        if cur.kind == R_DOC:
+            return params
+        if cur.kind == R_DEF:
+            return params
+        cur = cur.next
+    return params
+
+def u64 def_params_spell(Node st, u64 r) recursion none:
+    """Spell the head's param list ('TYPE name, ...') from
+    the FRAME records (the guard law: one walk, the params
+    print at the head's parens — the type's word w1 and its
+    byte length w7, the name c/w0)."""
+    u64 cur = r.next
+    u64 printed = 0
+    while cur != 0:
+        if cur.kind == 0:
+            return 0
+        if cur.kind == R_FRAME:
+            if cur.w2 == 1:
+                if printed != 0:
+                    emit(st, 44)
+                    emit(st, 32)
+                emit_name(st, cur.w1, cur.w7)
+                emit(st, 32)
+                emit_packed(st, cur.c, cur.w0, cur.n)
+                printed = printed + 1
+        if cur.kind == R_DOC:
+            return 0
+        if cur.kind == R_DEF:
+            return 0
+        cur = cur.next
+    return 0
+
+def u64 def_doc_spell(Node st, u64 r) recursion none:
+    """The def's docstring (the DOC record after the frames):
+    one indent deeper than the head."""
+    u64 cur = r.next
+    while cur != 0:
+        if cur.kind == 0:
+            return 0
+        if cur.kind == R_DOC:
+            print_doc_indented(st, cur)
+            return 0
+        if cur.kind == R_DEF:
+            return 0
+        cur = cur.next
+    return 0
+
+def u64 def_body_stats(Node st, u64 r) recursion none:
+    """The def's family facts: the FIRST MINT (the anchor —
+    the symbol walks and the step reads start there) and the
+    STEP count (the body walk's pc bound). The walk stops at
+    the next def or the free tail; the loop rides a done flag
+    (the language has no break — every loop ends by its own
+    condition). ROUND 22 — THE FAMILY CONSUME LAW: the def's
+    family belongs to the def (the C door's own walk — the
+    module bag names only the constructs); the entry's record
+    walk resumes at the family's end (st.w1 answers the
+    resume cursor: the first record PAST the family)."""
+    u64 anchor = 0
+    u64 scount = 0
+    u64 done = 0
+    u64 cur = r.next
+    while done == 0:
+        if cur == 0:
+            done = 1
+        if done == 0:
+            if cur.kind == 0:
+                done = 1
+        if done == 0:
+            if cur.kind == R_MINT:
+                if anchor == 0:
+                    anchor = cur
+        if done == 0:
+            if cur.kind == R_STEP:
+                scount = scount + 1
+        if done == 0:
+            if cur.kind == R_DEF:
+                done = 1
+        if done == 0:
+            cur = cur.next
+    st.w1 = cur
+    if anchor != 0:
+        st.w0 = anchor
+        st.w4 = scount
+        st.w2 = 1
+        st.w9 = 1
+        st.w3 = 1
+        body_walk(st)
+    return 0
+
+def u64 def_walk(Node st, u64 r) recursion none:
+    """THE DEF FAMILY WALK (round 22): the def record opens
+    the family — the head ('def NAME(TYPE p, ...) recursion
+    none:'), the docstring (the DOC record after the frames),
+    then the body (the mints + steps interleave; the anchor
+    and the counts ride def_body_stats, the statement walk
+    rides body_walk).
+
+    THE HEAD LAW: the canonical text spells the recursion
+    clause always ('recursion none' — the composed subset's
+    heads carry none; a def with a tail/unbounded clause
+    lowers through the C door but the composed lower never
+    parses the clause, its records cannot tell — the print
+    spells the canonical none, the round trip re-lowers
+    identically through both doors).
+    """
+    emit_str_def(st)
+    emit_packed(st, r.c, r.w0, r.n)
+    emit(st, 40)
+    def_params_spell(st, r)
+    emit(st, 41)
+    emit_str_none(st)
+    def_doc_spell(st, r)
+    def_body_stats(st, r)
+    return 0
+
+def u64 construct_open(Node st) recursion none:
+    """THE BLANK-LINE LAW (print.h's canonical form): one
+    blank line between top-level constructs — the first
+    construct prints alone (the 'first' flag rides st.w10 —
+    w5 is the fold walk's bound, the round-22 register map)."""
+    if st.w10 != 0:
+        emit_nl(st)
+    st.w10 = 1
+    return 0
 
 def u64 record_print_b(Node st, u64 r) recursion none:
     """The record dispatch, second half: the mints and the
@@ -284,24 +1418,32 @@ def u64 record_print_a(Node st, u64 r) recursion none:
     """The record dispatch, first half (the door pairs at most
     seven guard arms in one def — the round-19 law the
     ten-guard dispatch taught); the second half rides the
-    fallthrough call."""
+    fallthrough call. THE BLANK-LINE LAW rides construct_open
+    (one blank line between top-level constructs — the mint
+    and step records never spell, no line of their own)."""
     if r.kind == R_DOC:
+        construct_open(st)
         print_doc(st, r)
         return 0
     if r.kind == R_NOTE:
+        construct_open(st)
         print_note(st, r)
         return 0
     if r.kind == R_IMP:
+        construct_open(st)
         print_import(st, r)
         return 0
     if r.kind == R_CONST:
+        construct_open(st)
         print_const(st, r)
         return 0
     if r.kind == R_STRUCT:
-        print_struct(st, r)
+        construct_open(st)
+        struct_walk(st, r)
         return 0
     if r.kind == R_DEF:
-        print_def(st, r)
+        construct_open(st)
+        def_walk(st, r)
         return 0
     if r.kind == R_STREAM:
         print_stream(st, r)
@@ -318,10 +1460,17 @@ def u64 print(Node st) recursion none:
 
     The record cursor rides st.next; the out cursor rides st.a
     with the byte index in st.n (the test pre-binds both).
+    A DEF record consumes its whole family (the def's head,
+    doc and body answer def_walk; the family's end cursor
+    rides st.w1 — the walk resumes there, the C door's own
+    module-bag law).
     """
     st.n = 0
+    st.w11 = st.next
     while st.next != 0:
         u64 r = st.next
         st.next = r.next
+        st.w1 = st.next
         record_print(st, r)
+        st.next = st.w1
     return 0

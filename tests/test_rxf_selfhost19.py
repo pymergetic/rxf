@@ -139,15 +139,22 @@ def test_the_def_head_records_match_the_door() -> None:
     # temps — the door's frame law. ROUND 20: the entry run now walks the
     # def bodies end to end (the c=34 stall retired), so the family carries
     # the WHOLE def's mints — swap's tmp local and its fold temps follow
-    # the param in the door's own order.
-    mints = sorted([w for w in records if w["kind"] == R_MINT], key=lambda w: w["n"])
-    assert [m["n"] for m in mints] == [0, 1, 2, 3, 4, 5], "the mints lay in the door's order"
+    # the param in the door's own order. ROUND 22: the chapter's SECOND def
+    # lays now too (the post-close guard fixed the head-as-statement walk,
+    # the return-type head splits) — the ordinals restart per def; the pin
+    # walks the CHAIN ORDER (the record pool's own), the first def's family
+    # first: recursion(0), status(1), self(2), tmp(3), the literal temp(4)
+    # — the literal-decl fix split the temp the old buggy shape folded into
+    # the local's own mint (the old [0..5] pin carried the fold).
+    mints = [w for w in records if w["kind"] == R_MINT]
+    assert [m["n"] for m in mints[:5]] == [0, 1, 2, 3, 4], "the first def's mints lay in the door's order"
     assert mints[0]["w0"] == 0 and mints[1]["w0"] == 0, "the reserved flavors"
     assert mints[2]["w0"] == 1, "the param flavor"
     assert mints[2]["c"].to_bytes(8, "little").rstrip(b"\x00") == b"self", "the param mint names self"
     assert mints[3]["w0"] == 2 and mints[3]["c"].to_bytes(8, "little").rstrip(b"\x00") == b"tmp", (
         "the local's mint follows the params (the door's frame law)"
     )
+    assert mints[4]["w0"] == 3 and mints[4]["w2"] == 0, "the fold temp's mint follows the local"
 
 
 def test_the_statement_piecework_lays_the_door_shape() -> None:
@@ -235,9 +242,11 @@ def test_the_composed_entry_lays_the_module_level() -> None:
     assert 7 in kinds, "the def record"
     assert 8 in kinds, "the frame records"
     assert R_MINT in kinds, "the mint records (round 19)"
-    # the def head's mint family: the reserved pair + the param
-    mints = sorted([w for w in records if w["kind"] == R_MINT], key=lambda w: w["n"])
-    assert [m["n"] for m in mints][:3] == [0, 1, 2], "the door's mint order"
+    # the def head's mint family: the reserved pair + the param. ROUND
+    # 22: both defs lay (the post-close guard) — the ordinals restart
+    # per def; the pin walks the chain order (the first family first).
+    mints = [w for w in records if w["kind"] == R_MINT]
+    assert [m["n"] for m in mints[:3]] == [0, 1, 2], "the door's mint order"
 
 
 def test_the_writer_cut_is_documented() -> None:

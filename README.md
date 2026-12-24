@@ -27,9 +27,9 @@ binds slot → Impl → binary with no address in the bytes.
 **The selfhost axis is closed.** The translator's own sources ride
 the band as `.rx` texts (`src/pymergetic/rxf/selfhost/` — lower,
 print, writer), the composed translator lays real objects with no C
-door in the loop, and the seed carries the family: **4258 objects**
+door in the loop, and the seed carries the family: **6026 objects**
 (the 511-object tree, the 17 P2A tables and register, and the
-3740-object family the floor door lowers once at build time — the
+5508-object family the floor door lowers once at build time — the
 stdlib section's own content). Every band the seed answers
 translates `.rx` text from within; `pow256` runs composed straight
 from the seed band. The band carries its own weight ladder (the
