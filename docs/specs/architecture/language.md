@@ -475,8 +475,28 @@ WRITER retires the staging law — a band that carries lower.rx +
 writer.rx translates .rx text into REAL OBJECTS with no C door in
 the loop (the lay doors ride the answer_for stand-in this rung; the
 next rung wires them onto the band as round 15 did the operators,
-then the seed carries the translator — rung 7). The remaining rungs:
-the composed print's full round trip, and the seed-wiring.
+then the seed carries the translator — rung 7). RUNG 7 — THE SEED
+WIRING (round 21) closes the ladder's wiring axis: the seed tree
+gains `pymergetic.rxf.selfhost` (the module + the lower/print/writer
+submodules + their three Sources, ids 511-517 — seed.md's round-21
+paragraph), the builder lowers the three .rx texts through the
+floor door ONCE at build time and the family rides the STDLIB
+section ("composed programs the image ships as content" — the
+anchor room round S3 reserved, grown into exactly as intended):
+a band that carries the seed can lower, print and lay .rx text
+entirely from within (tests/test_rxf_seed_band.py's round-21
+proofs: the modules resolve by find, the Sources read back byte
+for byte, pow256(3) runs from the seed band and answers 256^3).
+The docs' "last external use" sentence retires into THE HONEST
+LAW: the seed build lowers once, every later band (editions,
+upgrades) lowers through the composed path (rung 6's writer).
+The selfhost's own regression tests (rounds 18-20) ride the
+SEED's family the same way — the pre-rung-7 builders re-lowered
+the sources onto the band at test time; post-rung-7 that second
+lay was test waste on a band that already carries the family
+(the tests' build_selfhost_band answers the seed's own tree).
+The remaining rungs: the composed print's full round trip, and
+the lay doors' own band wiring (the tier emit round 15 named).
 
 ## The versioning of the language
 

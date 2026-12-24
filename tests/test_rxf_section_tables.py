@@ -93,20 +93,29 @@ def test_the_range_words_name_the_spans(seed: bytearray) -> None:
     table's own id included — a table is an object of its
     section like every other). The root's table names the root
     section: [0, 494]. The bootstrap table names the boot chain's
-    span; the core table the catalog's; the S3 anchors name only
-    themselves ([479, 497] — the border and the table)."""
+    span; the core table the catalog's; the S3 anchors driver/os
+    name only themselves — and ROUND 21 fills the stdlib anchor:
+    its table names [479, 4257] (the border, the selfhost tree,
+    the family, the table's own census inside the span)."""
     # the root section: the root (0) + the root's own table (494)
     root_off = lookup(seed, TABLE_IDS["root"])
     assert root_off is not None
     assert word_get(seed, root_off, 8, C8_INDEX_RANGE_LOW) == 0
     assert word_get(seed, root_off, 8, C8_INDEX_RANGE_HIGH) == 494
 
-    # the S3 anchors: the border and the table alone
-    for name, border_id in (("stdlib", 479), ("driver", 480), ("os", 481)):
+    # the S3 anchors: driver and os hold the border and the table
+    # alone; ROUND 21 fills stdlib — the selfhost tree (511-517) and
+    # the family (518-4257) join the census, the table's range names
+    # the whole span
+    for name, border_id in (("driver", 480), ("os", 481)):
         off = lookup(seed, TABLE_IDS[name])
         assert off is not None
         assert word_get(seed, off, 8, C8_INDEX_RANGE_LOW) == border_id
         assert word_get(seed, off, 8, C8_INDEX_RANGE_HIGH) == TABLE_IDS[name]
+    stdlib_off = lookup(seed, TABLE_IDS["stdlib"])
+    assert stdlib_off is not None
+    assert word_get(seed, stdlib_off, 8, C8_INDEX_RANGE_LOW) == 479
+    assert word_get(seed, stdlib_off, 8, C8_INDEX_RANGE_HIGH) == 4257
 
     # the state section: the border + the table
     state_off = lookup(seed, TABLE_IDS["state"])

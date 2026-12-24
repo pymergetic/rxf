@@ -30,8 +30,12 @@ one memory, min 1 page, the pointer doors' `at[i]` lowers to
 `i32.load8_u`/`i32.store8` on linear memory (a pointer's wasm
 meaning is an i32 offset), and all 16 operator doors — the
 field doors included — emit and execute on wasm32 like they do
-on x86_64 and aarch64. The seed band lands too: 511 objects from the
-docs' tree (the round-17 op cluster's module and 16 door Faces
+on x86_64 and aarch64. The seed band lands too: 4258 objects from the
+docs' tree (round 21 — the seed carries the selfhost: the
+translator's own .rx sources and the family the floor door
+lowers at build time ride the stdlib section, and pow256 runs
+composed straight from the seed band; the round-17 op
+cluster's module and 16 door Faces
 with their Impls, Sources, Headers and three binaries per arch
 join the 370 of round S2, round S3 anchors stdlib, driver, os
 between core and original — empty sections, reserved room; round

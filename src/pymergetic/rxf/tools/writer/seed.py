@@ -1,10 +1,12 @@
 """Build the seed band from the docs' tree.
 
 The seed is the first RXF image (docs/specs/architecture/seed.md):
-511 objects — the tree's 494 (110 named — the op cluster's module
-and 16 door Faces join them, and the round-S2 borders module), 88
+511 objects — the tree's 494 before round 21 (110 named — the op
+cluster's module and 16 door Faces join them, and the round-S2
+borders module), 88
 Impls (the scalar ones carry layout.width; the 16 op door Impls
-join), 112 Sources and Headers (the op doors' units join), 168
+join), 112 Sources and Headers before round 21 (the op doors'
+units join), 168
 Binaries
 (the op doors' three per arch join), 9 section borders
 (bootstrap, core, stdlib, driver, os, original, state, temp and
@@ -37,6 +39,25 @@ intrinsic carries its unit, its
 header and one binary per architecture. The tree sits in
 ``seed.md`` as HTML; the writer parses it, lays every object in
 walk order (id order) and answers the band.
+
+ROUND 21 — THE SELFHOST WIRING (rung 7 — seed.md's round-21
+paragraph): the tree's selfhost module
+(``pymergetic.rxf.selfhost`` with the lower/print/writer
+submodules and their Sources, ids 511-517) joins the STDLIB
+section (weight 208 — "composed programs the image ships as
+content", the anchor room round S3 reserved), and the builder
+LOWERS THE THREE .rx TEXTS through the floor door
+(``intrinsic.flow.lower``) at build time: the family the door
+lays (the entry defs' Faces + Impls whose payloads ARE the step
+streams, the frame value objects, the doc/note children) rides
+the band as the submodules' own children — the seed carries the
+translator, and the band it answers can lower, print and lay
+.rx text entirely from within. THE HONEST LAW (seed.md): the
+seed build uses the C door ONCE on .rx text — the last external
+use; every LATER band (editions, upgrades) lowers through the
+composed path (rung 6's writer). The census grows past the
+mint's 511 by the family the door lays; the tests pin the exact
+count (``test_rxf_seed_band.py``).
 
 The sources ship the floor's own texts: the Source object of
 ``intrinsic.core.measure`` holds the bytes of
@@ -71,6 +92,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[5]
 SEED_MD = ROOT / "docs" / "specs" / "architecture" / "seed.md"
 FLOOR = ROOT / "src" / "pymergetic" / "rxf" / "intrinsic"
+SELFHOST = ROOT / "src" / "pymergetic" / "rxf" / "selfhost"
+
+# ROUND 21 — the selfhost's seed ids (seed.md's round-21 paragraph):
+# the tree's selfhost objects take the mint's next fresh answers
+# past the P2A census (511 the module, 512-514 the submodules,
+# 515-517 the Sources); the family the floor door lays mints from
+# 518 (the door reads world.mint — the builder lays the tree's
+# objects first, saves, then lowers; the ids rise deterministically:
+# the same tree and the same texts lay the same band).
+SELFHOST_MODULE_ID = 511
+SELFHOST_SOURCE_IDS = {"lower": 515, "print": 516, "writer": 517}
+SELFHOST_FIRST_FAMILY_ID = 518
 
 # the section weights (seed.md — The band of the seed; the C face
 # mirrors them in intrinsic/alloc/__init__.h): the root opens the
@@ -164,8 +197,8 @@ def parse_seed() -> list[dict]:
         else:
             if stack:
                 stack.pop()
-    if len(entries) != 494:
-        raise ValueError(f"the seed holds 494 objects, parsed {len(entries)}")
+    if len(entries) != 501:
+        raise ValueError(f"the seed holds 501 objects, parsed {len(entries)}")
     return entries
 
 
@@ -186,8 +219,25 @@ def source_bytes_of(impl_id: int, entries: list[dict], by_id: dict) -> bytes:
     The impl's parent is the Face (the door name); the Face's
     parents name the cluster: intrinsic.<cluster>.<name> — the file
     is src/pymergetic/rxf/intrinsic/<cluster>/<name>.c.
+
+    ROUND 21 — the selfhost Sources: a Source under a selfhost
+    submodule (lower/print/writer) answers the submodule's own
+    .rx text (the file-is-the-path law — the seed carries the
+    translator's sources like every source). The callers hand
+    the SOURCE'S PARENT (the door's Impl for the units, the
+    submodule for the selfhost), so the selfhost arm reads the
+    parent itself.
     """
-    impl = by_id[impl_id]
+    holder = by_id[impl_id]
+    if (
+        holder["kind"] == "module"
+        and holder["name"] in SELFHOST_SOURCE_IDS
+        and by_id[holder["parent"]]["name"] == "selfhost"
+    ):
+        unit = SELFHOST / f"{holder['name']}.rx"
+        if unit.exists():
+            return unit.read_bytes()
+    impl = holder
     face = by_id[impl["parent"]]
     face_name = face["name"]
     cluster = by_id[face["parent"]]
@@ -221,6 +271,44 @@ def binary_bytes_of(name: str, arch: str) -> bytes:
     opens and the tree walks today.
     """
     return f"{name}:{arch}".encode()
+
+
+def lower_selfhost_family(
+    band: bytearray, frontier: int, submodule_ids: dict[str, int]
+) -> tuple[int, list[int]]:
+    """ROUND 21 — THE BUILD PATH (seed.md's round-21 paragraph): the
+    three .rx texts lower through the FLOOR door at build time.
+
+    The rung-2 path (tests/test_rxf_selfhost18.py's
+    build_selfhost_band is the reference) — THE LAST EXTERNAL USE of
+    the C door on .rx text: the seed build lowers the selfhost
+    sources ONCE, every later band (editions, upgrades) lowers
+    through the composed path (rung 6's writer). What the rung
+    retires is the RUNTIME external dependency — the band the
+    builder answers carries everything the runner needs.
+
+    The caller extends the band behind the frontier (the door lays
+    at the frontier); the save inside rebuilds the pair tables so
+    the door's tree walks resolve, then the three lowerings mint
+    the family past world.mint (518 — the tree's 518 objects stand)
+    in the seed.md tree order (lower, print, writer). Answers (the
+    new frontier, the family ids in mint order).
+    """
+    from pymergetic.rxf.intrinsic.band import save as band_save
+    from pymergetic.rxf.intrinsic.core import word_get
+    from pymergetic.rxf.intrinsic.flow import lower as flow_lower
+
+    assert band_save(band, frontier) is True, "the mid-build save names the tree"
+    for name in ("lower", "print", "writer"):
+        module_id = submodule_ids[name]
+        text = (SELFHOST / f"{name}.rx").read_bytes()
+        made = flow_lower(band, frontier, module_id, text)
+        if made is None or made["refuse"] != 0:
+            refuse = made["refuse"] if made else "no answer"
+            raise ValueError(f"the selfhost {name}.rx does not lower: refuse {refuse}")
+        frontier = made["frontier"]
+    mint_now = word_get(band, 0, 6, 0x10)
+    return frontier, list(range(SELFHOST_FIRST_FAMILY_ID, mint_now))
 
 
 def parse_info(info: str) -> dict:

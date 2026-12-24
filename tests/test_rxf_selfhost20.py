@@ -53,11 +53,7 @@ sys.path.insert(0, str(HERE))  # the test helpers
 
 from test_rxf_selfhost18 import (
     C2_ME,
-    C3_BAG_COUNT,
-    C3_BAG_HEAD,
     C3_ITEM_NEXT,
-    C3_ITEM_PREV,
-    C3_LINK_PARENT,
     C4_FACE_CURRENT,
     CHAPTER,
     NODE_BYTES,
@@ -78,7 +74,7 @@ from pymergetic.rxf.intrinsic.compiler import arch_x86_64
 from pymergetic.rxf.intrinsic.core import find as core_find
 from pymergetic.rxf.intrinsic.core import make as core_make
 from pymergetic.rxf.intrinsic.core import word_set
-from pymergetic.rxf.intrinsic.flow import lower, run_of
+from pymergetic.rxf.intrinsic.flow import run_of
 from pymergetic.rxf.intrinsic.index import fill, mint, mint_pool
 
 # the round-19/20 record kinds (lower.rx's header names them)
@@ -124,110 +120,39 @@ def make_register(band: bytearray, frontier: int, n: int) -> tuple[int, int]:
 
 
 def build_writer_band() -> tuple[bytearray, int, int, int, int]:
-    """The selfhost band + the pool register + the writer module lowered
-    by the floor door (rung 2). Answers (band, lower module, print
-    module, writer module, register id).
+    """ROUND 21 — THE HONEST POST-RUNG-7 SHAPE: the seed band carries
+    the whole selfhost family already (the builder lowered all three
+    .rx texts at build time); this band adds only the POOL REGISTER
+    the writer's draws need. The pre-rung-7 builder re-lowered the
+    sources onto the seed (a second full family — the band crossed
+    the save's working room); the seed's own family is the carrying
+    one now. Answers (band, lower module, print module, writer
+    module, register id).
 
     THE ORDER LAW (the fill's own): the pool register's fill appends
     through the ROOT's pair table and refuses when it is full — the
-    seed band's root ships 2048 pairs and the translator's own family
-    fills it (the door's lowering grows the RING, the fill does not).
-    The register fills FIRST (the root has room), the translator lowers
-    SECOND (its own growth law carries the rest).
+    seed band's root ships 8192 pairs (round 21's K1 amendment) and
+    carries the family (4258); the register fills on the room that
+    stays (1024 covers the writer's draws with room to spare).
     """
-    from test_rxf_seed_band import build_seed
-    from test_rxf_selfhost18 import LOWER_RX, PRINT_RX
+    from test_rxf_selfhost18 import build_selfhost_band
 
-    from pymergetic.rxf.intrinsic.core import word_set
+    bb, lo_id, pr_id, frontier = build_selfhost_band()
 
-    band, _offs = build_seed()
-    bb = bytearray(band)
-    assert band_save(bb, len(bb))
-    bb.extend(b"\x00" * (8 * 1024 * 1024))
-    frontier = word_get(bb, 0, 6, 0x08)
-
-    # the register FIRST (the root's table has room; the fill's own cap
-    # is 1024 per call — the chapter's family walks ~120 objects, 1024
-    # covers the writer's draws with room to spare)
+    # the register (the root's table has room; the fill's own cap
+    # is 1024 per call — the chapter's family walks ~120 objects)
     reg_id, frontier = make_register(bb, frontier, 1024)
-
-    # the selfhost tree + the sources (the same law build_selfhost_band
-    # follows — replicated here because the register's fill must run on
-    # the roomy root BEFORE the translator's family fills it)
-    rxf_off = core_find(bb, b"pymergetic.rxf")
-    rxf_id = word_get(bb, rxf_off, 2, C2_ME)
-    rxf_count = word_get(bb, rxf_off, 3, C3_BAG_COUNT)
-
-    def lay_tree_node(nid: int, name: bytes, parent: int) -> int:
-        nonlocal frontier
-        words = [
-            (2, C2_ME, nid),
-            (3, C3_ITEM_PREV, nid),
-            (3, C3_ITEM_NEXT, nid),
-            (3, C3_LINK_PARENT, parent),
-            (3, C3_BAG_HEAD, 0),
-            (3, C3_BAG_COUNT, 0),
-        ]
-        node = core_make({"words": words, "name": name})
-        off, frontier = band_write(bb, frontier, node)
-        return off
-
-    sh_id = mint(bb)
-    lo_id = mint(bb)
-    pr_id = mint(bb)
-    wr_id = mint(bb)
-    sh_off = lay_tree_node(sh_id, b"selfhost", rxf_id)
-    lo_off = lay_tree_node(lo_id, b"lower", sh_id)
-    pr_off = lay_tree_node(pr_id, b"print", sh_id)
-
-    # the rings: selfhost into rxf's item ring; the modules into selfhost's
-    head_child = word_get(bb, rxf_off, 3, C3_BAG_HEAD)
-    head_off = lookup(bb, head_child)
-    last_child = word_get(bb, head_off, 3, C3_ITEM_PREV)
-    last_off = lookup(bb, last_child)
-    assert word_set(bb, sh_off, 3, C3_ITEM_PREV, last_child)
-    assert word_set(bb, sh_off, 3, C3_ITEM_NEXT, head_child)
-    assert word_set(bb, last_off, 3, C3_ITEM_NEXT, sh_id)
-    assert word_set(bb, head_off, 3, C3_ITEM_PREV, sh_id)
-    assert word_set(bb, rxf_off, 3, C3_BAG_COUNT, rxf_count + 1)
-    assert word_set(bb, sh_off, 3, C3_BAG_HEAD, lo_id)
-    assert word_set(bb, sh_off, 3, C3_BAG_COUNT, 2)
-    assert word_set(bb, lo_off, 3, C3_ITEM_PREV, pr_id)
-    assert word_set(bb, lo_off, 3, C3_ITEM_NEXT, pr_id)
-    assert word_set(bb, pr_off, 3, C3_ITEM_PREV, lo_id)
-    assert word_set(bb, pr_off, 3, C3_ITEM_NEXT, lo_id)
-
-    assert band_save(bb, frontier), "the save names the tree"
+    # the SAVE names the register's lays (world.size moves past
+    # the fill — the frontier the fill answered and the world
+    # word agree again; the pre-rung-7 builder saved here too)
+    assert band_save(bb, frontier), "the save names the register's series"
     frontier = word_get(bb, 0, 6, 0x08)
 
-    # RUNG 2: the floor door lowers the three .rx sources
-    made_lo = lower(bb, frontier, lo_id, LOWER_RX)
-    assert made_lo is not None, "the floor door answers for lower.rx"
-    assert made_lo["refuse"] == 0, f"lower.rx lowers — refuse {made_lo['refuse']}"
-    frontier = made_lo["frontier"]
-    made_pr = lower(bb, frontier, pr_id, PRINT_RX)
-    assert made_pr is not None, "the floor door answers for print.rx"
-    assert made_pr["refuse"] == 0, f"print.rx lowers — refuse {made_pr['refuse']}"
-    frontier = made_pr["frontier"]
-    assert band_save(bb, frontier), "the save names the translated translator"
-    frontier = word_get(bb, 0, 6, 0x08)
+    # the seed's own writer module (the family the build lowered)
 
-    # the writer module under the selfhost tree
-    wr_off = lay_tree_node(wr_id, b"writer", sh_id)
-    assert word_set(bb, wr_off, 3, C3_ITEM_PREV, pr_id)
-    assert word_set(bb, wr_off, 3, C3_ITEM_NEXT, lo_id)
-    assert word_set(bb, pr_off, 3, C3_ITEM_NEXT, wr_id)
-    assert word_set(bb, lo_off, 3, C3_ITEM_PREV, wr_id)
-    assert word_set(bb, sh_off, 3, C3_BAG_COUNT, 3)
-    assert band_save(bb, frontier), "the save names the writer module"
-    frontier = word_get(bb, 0, 6, 0x08)
-
-    made_wr = lower(bb, frontier, wr_id, WRITER_RX)
-    assert made_wr is not None, "the floor door answers for writer.rx"
-    assert made_wr["refuse"] == 0, f"writer.rx lowers — refuse {made_wr['refuse']}"
-    frontier = made_wr["frontier"]
-    assert band_save(bb, frontier), "the save names the translated writer"
-    frontier = word_get(bb, 0, 6, 0x08)
+    wr_off = core_find(bb, b"pymergetic.rxf.selfhost.writer")
+    assert wr_off is not None, "the seed carries the writer module"
+    wr_id = word_get(bb, wr_off, 2, C2_ME)
     return bb, lo_id, pr_id, wr_id, reg_id
 
 

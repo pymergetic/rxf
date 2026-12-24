@@ -9,6 +9,15 @@ composed lower laid and answers REAL BAND OBJECT IDS — a band
 that carries lower.rx + writer.rx translates .rx text into
 objects with no C door in the loop.
 
+ROUND 21 — THE SEED WIRING (rung 7): this text rides the seed
+band as a first-class source (pymergetic.rxf.selfhost.writer's
+Source, id 517) and the builder lowers it through the floor door
+ONCE at build time — the family it lays rides the stdlib
+section of every seed band. Round 21 also removed the DEAD
+DUPLICATE pow256 (the second def after the stubs — a leftover
+of the round-20 edit that would have laid an ambiguous
+pymergetic.rxf.selfhost.writer.pow256 path on the seed tree).
+
     10|THE BRIDGE (the honest first cut, documented): mint,
 band.write and the bag splice are C doors — a composed function
 reaches them through LIVE-BIND FACES (the same alias law the
@@ -148,14 +157,6 @@ def u64 n_put(u64 id, u64 lit) recursion none:
     """THE STUB (the re-point target): the literal store. The
     test's wiring re-points this Face at the door's Impl."""
     return 0
-
-def u64 pow256(u64 i) recursion none:
-    """256 raised to i — the byte-place weight."""
-    u64 p = 1
-    while i > 0:
-        p = p * 256
-        i = i - 1
-    return p
 
 ## -----------------------------------------------------------------
 ## THE ORDINAL -> ID MAP (the pool register's own law): the ids

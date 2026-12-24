@@ -288,12 +288,49 @@ Stage 5: compiler                     lex, parse, emit, compile
                                     they lower onto the seed band
                                     through the floor door (the
                                     last external use), their
-                                    entry defs run as step streams
-                                    (the module-level subset this
-                                    round — the def-body records,
-                                    the composed round trip and
-                                    the composed writer are the
-                                    next rungs)
+                                    entry defs run as step
+                                    streams. ROUNDS 19-20 grew
+                                    the def-body records and the
+                                    COMPOSED WRITER (rungs 4-6:
+                                    the staging law retired — a
+                                    band that carries lower.rx +
+                                    writer.rx translates .rx text
+                                    into real objects with no C
+                                    door in the loop). RUNG 7 —
+                                    ROUND 21, THE SEED WIRING:
+                                    the seed tree carries the
+                                    selfhost (pymergetic.rxf.
+                                    selfhost + the lower/print/
+                                    writer submodules + their
+                                    Sources, the builder lowers
+                                    the texts through the floor
+                                    door ONCE at build time, the
+                                    family rides the stdlib
+                                    section) — the selfhost axis's
+                                    wiring is CLOSED (the honest
+                                    remainder: the composed
+                                    print's full round trip, the
+                                    lay doors' own band wiring). ROUNDS 19-20
+                                    walk the def bodies end to
+                                    end and retire the staging
+                                    law (the composed writer lays
+                                    real objects); ROUND 21 —
+                                    RUNG 7 closes the axis: the
+                                    seed tree carries the
+                                    selfhost as first-class
+                                    objects (the module + the
+                                    three submodules + their
+                                    Sources, the family the
+                                    build lowers once through
+                                    the floor door riding the
+                                    stdlib section — seed.md's
+                                    round-21 paragraph), so every
+                                    band the seed answers
+                                    translates .rx text from
+                                    within; the lay doors' band
+                                    wiring and the composed
+                                    print's full round trip
+                                    remain the honest tail
 
 Stage 6: the living band              edition, alloc (make, free, compact,
                                     of), compress, run — the machinery a

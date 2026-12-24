@@ -64,7 +64,23 @@ proof objects** (id-index.md — *The placeholder mint*): the CPU
 register (id 502) and its 8-placeholder series (ids 503–510), temp
 objects — the register holds the series words, each placeholder
 carries the owner word naming the register. The mint census: 511
-objects. The works' credit lists ride the
+objects. ROUND 21 — THE SEED WIRING (rung 7, the selfhost ladder's
+last step) joins the **selfhost**: the module
+`pymergetic.rxf.selfhost` with its three submodules
+`lower`, `print`, `writer` (ids 511–514, the mint's next fresh
+answers past the P2A census), their three Source objects
+(ids 515–517, the `.rx` texts riding as `code.source.text`,
+sealed deflate like every source) and THE FAMILY the floor
+door lowers from those texts at build time (ids 518…, the
+mint's answers as the door lays: each def a Face + Impl whose
+payload IS the step stream, the frames value objects under the
+Impl, the doc and note children — the composed shape, flow.md).
+The census grows to **4258 objects** (511 + 7 tree + 3740
+family). The seed build lowers the selfhost texts through the
+floor C door ONCE — the last external use of the door on .rx
+text; every later band (editions, upgrades) lowers through the
+composed path (rung 6's writer).
+The works' credit lists ride the
 `access.control.list` seat — the credits land with the works that
 carry them: the demo band of `tools/apidoc/credit_band.py` proves
 the law on the seed's own fresh objects today (the pair list, the
@@ -900,6 +916,21 @@ of an otherwise stackless band ({doc}`code`).
 </details>
 </details>
 </details>
+<details open data-kind="module">
+<summary><span class="seed-name">selfhost</span><span class="seed-id">511</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6 · band.section → stdlib</span></summary>
+<details open data-kind="module">
+<summary><span class="seed-name">lower</span><span class="seed-id">512</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6 · band.section → stdlib</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">515</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → stdlib</span></div>
+</details>
+<details open data-kind="module">
+<summary><span class="seed-name">print</span><span class="seed-id">513</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6 · band.section → stdlib</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">516</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → stdlib</span></div>
+</details>
+<details open data-kind="module">
+<summary><span class="seed-name">writer</span><span class="seed-id">514</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6 · band.section → stdlib</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">517</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → stdlib</span></div>
+</details>
+</details>
 <details data-kind="module">
 <summary><span class="seed-name">borders</span><span class="seed-id">485</span><span class="seed-kind seed-kind--module">module</span><span class="seed-info">type.face → 6 · band.section → bootstrap</span></summary>
 <div class="seed-leaf"><span class="seed-name">bootstrap</span><span class="seed-id">492</span><span class="seed-kind seed-kind--border">border</span><span class="seed-info">type.face → 12 · band.border.weight → 240</span></div>
@@ -977,9 +1008,15 @@ names the decision). And the placeholder mint's proof objects ride
 temp: one CPU register (id 502) and its 8-placeholder series
 (ids 503–510), the register naming the series with the holder's
 words, every placeholder carrying the owner word back
-(id-index.md, *The placeholder mint*). The mint census: 511
-objects — the tree's 494 plus 8 tables plus the register and
-its 8 placeholders.
+(id-index.md, *The placeholder mint*). The mint census BEFORE
+round 21: 511 objects — the tree's 494 plus 8 tables plus the
+register and its 8 placeholders. ROUND 21 grows the tree to 501
+(the selfhost module, its three submodules and their three
+Sources, ids 511-517) and the band to **4258 objects**: the
+501-object tree, the 17 P2A objects and the 3740-object family
+the floor door lowers from the selfhost texts at build time
+(the stdlib section's own content — *The anchor sections*
+below).
 
 **The bootstrap section (round W1).** Between root and core stands one
 more border — bootstrap (240) — the weight boundary. The section holds
@@ -995,18 +1032,24 @@ ladder strictly monotone (255 > 240 > 224) and reads as the law: the
 boot chain is the heaviest working section — everything a seat touches
 before the band is a band.
 
-**The anchor sections (round S3).** Between core and original stand
-three more borders — stdlib (208), driver (192), os (184) — the room
-an OS image eventually carries: a standard library, a driver layer,
-the os itself. These are ANCHORS: the sections ship EMPTY today (like
-state), their borders reserve the room so a future image grows into
-them without re-bordering — a border added later would split the band
-between two weights that never bordered each other; a border laid now
-holds the ladder monotone (255 > 240 > 224 > 208 > 192 > 184 > 176 >
-144 > 80) and the mint already answers for them. They are the growable
-sections par excellence: every anchor carries the 4096 reserve word
-like core, original and state — the room a growing image fills before
-the alloc machinery must look again.
+**The anchor sections (round S3, stdlib filled by round 21).**
+Between core and original stand three more borders — stdlib
+(208), driver (192), os (184) — the room an OS image eventually
+carries: a standard library, a driver layer, the os itself.
+These are ANCHORS: driver and os ship EMPTY today (like state),
+their borders reserve the room so a future image grows into them
+without re-bordering — a border added later would split the band
+between two weights that never bordered each other; a border laid
+now holds the ladder monotone (255 > 240 > 224 > 208 > 192 > 184 >
+176 > 144 > 80) and the mint already answers for them. They are
+the growable sections par excellence: every anchor carries the
+4096 reserve word like core, original and state — the room a
+growing image fills before the alloc machinery must look again.
+ROUND 21 FILLS THE FIRST ANCHOR: the stdlib section — "composed
+programs the image ships as content" (the table's own law) —
+carries the selfhost (the module tree, ids 511-517, and the
+family the builder lowers, ids 518…): the anchor's reserved room
+was grown into exactly as round S3 intended, no re-bordering.
 
 **The reserve words (round K1, the direction flipped by round
 S4).** Every border of the seed carries its `border.reserve`
@@ -1040,8 +1083,10 @@ moved spine modules, the chain's doors, their Impls, Sources, Headers,
 Binaries — the lay policy below), the core border (weight 224) opens
 the rest of the catalog (Faces, Impls, Sources, Headers), the stdlib
 border (weight 208) stands
-right behind the last catalog object (the stdlib section ships
-empty — the anchor law of round S3), the driver border (weight
+right behind the last catalog object and opens the selfhost
+(round 21: the section's tree modules, their Sources, the family
+the build lowers, and the section's table closing it), the
+driver border (weight
 192) right behind it (empty), the os border (weight 184) right
 behind that (empty), the original border (weight 176)
 stands after the os border and before the first Binary — the

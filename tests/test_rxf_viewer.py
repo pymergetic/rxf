@@ -400,18 +400,28 @@ def test_the_sample_builder_names_the_serve_command() -> None:
 
 
 def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
-    """The seed band the owner opens: 511 objects (rounds W1/S4/P2A:
-    the bootstrap border, the closing border, the per-section index
-    tables and the placeholder mint's register + series join the
-    seed — the count follows
+    """The seed band the owner opens: 4258 objects (rounds
+    W1/S4/P2A/21: the bootstrap border, the closing border, the
+    per-section index tables, the placeholder mint's register +
+    series and the round-21 selfhost family join the seed — the
+    count follows
     seed.md's own census, never a position), every one wired
-    with a display path, and no two objects share a path — the
-    seed hangs 72 unnamed Impls under the root, so the viewer
-    routes each Impl through its bound Face (version.impl.bind)
-    instead of colliding on ``root.Impl``. The P2A objects (the
-    tables, the register, the placeholders) are unnamed off-tree
-    objects: the viewer wires them as the loose objects they are
-    (one root.<kind> path each — distinct, never colliding)."""
+    with a display path. The NAMED tree stays collision-free —
+    the seed hangs 72 unnamed Impls under the root, so the viewer
+    routes each Impl through its bound Face
+    (version.impl.bind) instead of colliding on ``root.Impl``,
+    and the P2A objects (the tables, the register, the
+    placeholders) wire as the loose objects they are (one
+    root.<kind> path each — distinct, never colliding). ROUND 21
+    joins the family's UNNAMED members (the translator temps and
+    notes — the lowering's own law, language.md: a temp is
+    unnamed, a note is unnamed): the viewer's current path law
+    derives their label from the kind, so they share a display
+    path per parent — the DEEP VIEW addresses them by id (the
+    honest route today); routing unnamed children by id is the
+    viewer's next round, exactly as it routes loose objects.
+    The pin: the dupes are EXACTLY the family's unnamed members —
+    no named object, no loose object collides."""
     import collections
 
     from tests.test_rxf_seed_band import build_seed
@@ -422,12 +432,32 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     out = tmp_path / "seed.band"
     out.write_bytes(bb)
     graph = BandFile(out).graph()
-    assert graph["world"]["world_mint"] == 511
-    assert len(graph["objects"]) == 511
+    assert graph["world"]["world_mint"] == 4258
+    assert len(graph["objects"]) == 4258
     paths = [o["path"] for o in graph["objects"]]
     assert None not in paths
     dupes = [p for p, c in collections.Counter(paths).items() if c > 1]
-    assert dupes == []
+    # ROUND 21: every dupe lives INSIDE the family — the kind
+    # label under a selfhost parent (the unnamed temps, the
+    # unnamed notes) and the door's repeated fold-frame names
+    # (rv1v/rv1l, one pair per fold block — the door's own frame
+    # law, lower.c); no object OUTSIDE the family, no loose
+    # object shares a path
+    family_ids = set(range(518, 4258))
+    for p in dupes:
+        members = [o for o in graph["objects"] if o["path"] == p]
+        assert len(members) > 1
+        for o in members:
+            assert o["id"] in family_ids, f"the path {p!r} collides outside the family"
+            assert o["path"].startswith("pymergetic.rxf.selfhost."), (
+                f"the path {p!r} collides outside the selfhost tree"
+            )
+    # and the tree OUTSIDE the family stays unique: strip the
+    # family's members — nothing collides
+    outside = [
+        o["path"] for o in graph["objects"] if o["id"] not in family_ids
+    ]
+    assert [p for p, c in collections.Counter(outside).items() if c > 1] == []
     impl = next(o for o in graph["objects"] if o["kind"] == "impl")
     assert impl["path"].endswith("@Impl")  # the face route: <face path>@Impl
 
@@ -498,7 +528,10 @@ def test_the_sample_band_names_the_eight_sections(tmp_path: Path) -> None:
     assert sections["root"] == 2  # the root itself + its section table (P2A)
     assert sections["bootstrap"] == 165  # the border + the boot chain's 163 + the section table (P2A)
     assert sections["core"] == 221  # the border + the catalog + the section table (P2A)
-    assert sections["stdlib"] == 2  # the S3 anchor: the border + its table (P2A)
+    # ROUND 21 — the stdlib anchor filled: the border + the
+    # selfhost tree (7) + the family the floor door lowers (3740)
+    # + the section table (P2A)
+    assert sections["stdlib"] == 1 + 7 + 3740 + 1
     assert sections["driver"] == 2  # the S3 anchor: the border + its table (P2A)
     assert sections["os"] == 2  # the S3 anchor: the border + its table (P2A)
     assert sections["original"] == 104  # the border + the binaries + the section table (P2A)
@@ -620,7 +653,7 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
     dg = dfl.graph()
     lg = lz4.graph()
     assert lg["quirks"] == []  # the viewer reads sealed bytes as bytes
-    assert len(lg["objects"]) == 511  # rounds W1/S4/P2A: the borders, the section tables, the register + series join the seed
+    assert len(lg["objects"]) == 4258  # rounds W1/S4/P2A/21: the borders, the tables, the register + series, the selfhost family join the seed
     lby = {o["id"]: o for o in lg["objects"]}
 
     # the code objects (the Sources and Headers — the kind filter
@@ -662,7 +695,9 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
     # joins between root and core; the closing border ends the band)
     sections = collections.Counter(o["section"] for o in lg["objects"])
     assert sections["bootstrap"] == 165 and sections["core"] == 221 and sections["original"] == 104
-    assert sections["stdlib"] == 2 and sections["driver"] == 2 and sections["os"] == 2
+    # round 21: the stdlib anchor carries the selfhost (the tree
+    # + the family); driver and os stay the empty anchors
+    assert sections["stdlib"] == 3749 and sections["driver"] == 2 and sections["os"] == 2
     assert sections["closing"] == 1  # round S4: the band's end object
 
 
@@ -701,7 +736,16 @@ def test_the_docs_decoder_answers_chapters_and_notes(chapter_band: tuple[Path, d
     by mint position — the mint moves with the seed."""
     path, made = chapter_band
     graph = BandFile(path).graph()
-    docs = graph["docs"]
+    # ROUND 21 — the band carries TWO doc families: the seed's own
+    # (the selfhost sources' docstrings and ## notes — the family
+    # the floor door lowered) and the chapter's. The pins below
+    # read the CHAPTER's entries (the anchor names the chapter
+    # module); the selfhost's entries answer their own anchors
+    docs = [
+        d
+        for d in graph["docs"]
+        if (d.get("chapter") or {}).get("path", "").startswith("pymergetic.rxf.docs.api.")
+    ]
     assert docs, "the chapter band carries docs entries"
     kinds = [d["kind"] for d in docs]
     assert "docstring" in kinds and "note" in kinds
@@ -751,7 +795,14 @@ def test_the_docs_anchors_resolve_both_ways(chapter_band: tuple[Path, dict]) -> 
     path, made = chapter_band
     band = BandFile(path)
     graph = band.graph()
-    docs = graph["docs"]
+    # ROUND 21 — the docs list carries the seed's own selfhost
+    # entries beside the chapter's; the chapter's are the ones the
+    # anchor law reads (the chapter module's own children)
+    docs = [
+        d
+        for d in graph["docs"]
+        if (d.get("chapter") or {}).get("path", "").startswith("pymergetic.rxf.docs.api.")
+    ]
     intro = next(d for d in docs if d["id"] == made["doc_id"])
 
     # doc -> anchor: the anchor resolves through the deep view
@@ -989,8 +1040,13 @@ def test_the_docs_pane_assets_and_the_reverse_block() -> None:
 
 
 def test_the_seed_band_carries_no_docs(tmp_path: Path) -> None:
-    """A band without documentation objects answers an empty docs
-    list — the pane shows its empty state, never a guess."""
+    """ROUND 21 retires the old premise (the seed carried no
+    documentation objects): the seed band now carries the
+    selfhost's OWN docs — the family the floor door lowered spells
+    its docstrings and ## notes as band objects, every entry
+    anchored inside the selfhost tree. The empty-state law keeps
+    its proof on a hand-built bare band (the pane shows its empty
+    state, never a guess)."""
     from tests.test_rxf_seed_band import build_seed
 
     band, _offsets = build_seed()
@@ -999,4 +1055,38 @@ def test_the_seed_band_carries_no_docs(tmp_path: Path) -> None:
     out = tmp_path / "seed.band"
     out.write_bytes(bb)
     docs = BandFile(out).graph()["docs"]
-    assert docs == []
+    # the seed's docs are the selfhost's own: every entry's
+    # chapter/anchor names the selfhost tree
+    assert docs, "round 21: the seed carries the selfhost's docs"
+    for d in docs:
+        stem = (d.get("chapter") or d.get("anchor") or {}).get("path", "")
+        assert stem.startswith("pymergetic.rxf.selfhost."), (
+            f"the seed's doc {d['id']} anchors outside the selfhost: {stem}"
+        )
+
+    # the empty-state law on a bare band: no doc children, the
+    # pane answers an empty list
+    from pymergetic.rxf.intrinsic.core import make as core_make
+
+    root = core_make(
+        {
+            "words": [
+                (2, 0x01, 0),
+                (2, 0x10, 4),
+                (2, 0x20, 0),
+                (3, 0x01, 0),
+                (3, 0x02, 0),
+                (6, 0x01, 255),
+                (6, 0x10, 1),
+                (6, 0x08, 0),
+                (6, 0x80, 0x216A6230667872),
+            ],
+            "payload": b"\x00" * (4 * 16),
+            "payload_long": True,
+        }
+    )
+    bare = bytearray(4096)
+    bare[: len(root)] = root
+    bare_path = tmp_path / "bare.band"
+    bare_path.write_bytes(bare)
+    assert BandFile(bare_path).graph()["docs"] == []

@@ -24,10 +24,13 @@ pass; the floor C door remains the primary read door for the full
 surface (language.md's cut law: "the C door lowers what the .rx
 door cannot — the ladder names the next rung").
 
-THE PROOFS THIS ROUND PINS:
-  rung 2: the .rx sources lower onto the SEED band through the
-  floor C door; the band's tree carries pymergetic.rxf.selfhost.
-  {lower,print}; the composed defs resolve (the live Faces).
+THE PROOFS THIS ROUND PINS (round 21's shape: the seed band's
+  own builder lowers the sources at build time — build_selfhost_band
+  answers the SEED's own family, no test-time re-lowering):
+  rung 2: the .rx sources ride the SEED band (the build lowered
+  them through the floor C door — the last external use); the
+  band's tree carries pymergetic.rxf.selfhost.{lower,print}; the
+  composed defs resolve (the live Faces).
 
   rung 3 (the composed run): the composed lower's entry def RUNS
   on the band — the runner walks its step stream, no C door in
@@ -62,7 +65,6 @@ from pymergetic.rxf.intrinsic.core import (
     bytes_get,
     bytes_name,
     word_get,
-    word_set,
 )
 from pymergetic.rxf.intrinsic.core import (
     find as core_find,
@@ -70,7 +72,7 @@ from pymergetic.rxf.intrinsic.core import (
 from pymergetic.rxf.intrinsic.core import (
     make as core_make,
 )
-from pymergetic.rxf.intrinsic.flow import lower, run_of
+from pymergetic.rxf.intrinsic.flow import run_of
 from pymergetic.rxf.intrinsic.index import lookup, mint
 
 # the caps bits (types/object.h)
@@ -180,8 +182,18 @@ def lay_record_pool(band: bytearray, frontier: int, count: int) -> tuple[int, in
 
 
 def build_selfhost_band() -> tuple[bytearray, int, int, int]:
-    """The seed band + the selfhost tree + the two .rx sources lowered
-    by the FLOOR C door (rung 2 — the last external use of the door).
+    """ROUND 21 — THE HONEST POST-RUNG-7 SHAPE: the seed band IS the
+    carrying band (the builder lowers the three .rx texts through the
+    floor door at BUILD time — seed.py's lower_selfhost_family, the
+    rung-7 law); the tests ride the seed's own family instead of
+    re-lowering the sources onto a band that already carries them
+    (the pre-rung-7 builder's second lay doubled the family and
+    crossed the save's working room — the re-lower is test waste).
+
+    RUNG 2's door proof now lives in the SEED BAND's own facts: the
+    tree carries pymergetic.rxf.selfhost.{lower,print} (ids 512/513)
+    with their Sources and the family the door laid (test_rxf_
+    seed_band's round-21 proofs pin the lowering itself).
 
     Answers (band, lower module id, print module id, frontier).
     """
@@ -193,63 +205,12 @@ def build_selfhost_band() -> tuple[bytearray, int, int, int]:
     bb.extend(b"\x00" * (8 * 1024 * 1024))
     frontier = word_get(bb, 0, 6, 0x08)
 
-    # the selfhost tree: pymergetic.rxf.selfhost.{lower,print}
-    rxf_off = core_find(bb, b"pymergetic.rxf")
-    rxf_id = word_get(bb, rxf_off, 2, C2_ME)
-    rxf_count = word_get(bb, rxf_off, 3, C3_BAG_COUNT)
-
-    def lay_tree_node(nid, name, parent):
-        nonlocal frontier
-        words = [
-            (2, C2_ME, nid),
-            (3, C3_ITEM_PREV, nid),
-            (3, C3_ITEM_NEXT, nid),
-            (3, C3_LINK_PARENT, parent),
-            (3, C3_BAG_HEAD, 0),
-            (3, C3_BAG_COUNT, 0),
-        ]
-        node = core_make({"words": words, "name": name})
-        off, frontier = band_write(bb, frontier, node)
-        return off
-
-    sh_id = mint(bb)
-    lo_id = mint(bb)
-    pr_id = mint(bb)
-    sh_off = lay_tree_node(sh_id, b"selfhost", rxf_id)
-    lo_off = lay_tree_node(lo_id, b"lower", sh_id)
-    pr_off = lay_tree_node(pr_id, b"print", sh_id)
-
-    # the rings: selfhost into rxf's item ring; the modules into selfhost's
-    head_child = word_get(bb, rxf_off, 3, C3_BAG_HEAD)
-    head_off = lookup(bb, head_child)
-    last_child = word_get(bb, head_off, 3, C3_ITEM_PREV)
-    last_off = lookup(bb, last_child)
-    assert word_set(bb, sh_off, 3, C3_ITEM_PREV, last_child) is True
-    assert word_set(bb, sh_off, 3, C3_ITEM_NEXT, head_child) is True
-    assert word_set(bb, last_off, 3, C3_ITEM_NEXT, sh_id) is True
-    assert word_set(bb, head_off, 3, C3_ITEM_PREV, sh_id) is True
-    assert word_set(bb, rxf_off, 3, C3_BAG_COUNT, rxf_count + 1) is True
-    assert word_set(bb, sh_off, 3, C3_BAG_HEAD, lo_id) is True
-    assert word_set(bb, sh_off, 3, C3_BAG_COUNT, 2) is True
-    assert word_set(bb, lo_off, 3, C3_ITEM_PREV, pr_id) is True
-    assert word_set(bb, lo_off, 3, C3_ITEM_NEXT, pr_id) is True
-    assert word_set(bb, pr_off, 3, C3_ITEM_PREV, lo_id) is True
-    assert word_set(bb, pr_off, 3, C3_ITEM_NEXT, lo_id) is True
-
-    assert band_save(bb, frontier), "the save names the tree"
-
-    # RUNG 2: the floor C door lowers the two .rx sources
-    made_lo = lower(bb, frontier, lo_id, LOWER_RX)
-    assert made_lo is not None, "the floor door answers for lower.rx"
-    assert made_lo["refuse"] == 0, f"lower.rx lowers — refuse {made_lo['refuse']}"
-    assert made_lo["nobjects"] > 0
-    frontier = made_lo["frontier"]
-    made_pr = lower(bb, frontier, pr_id, PRINT_RX)
-    assert made_pr is not None, "the floor door answers for print.rx"
-    assert made_pr["refuse"] == 0, f"print.rx lowers — refuse {made_pr['refuse']}"
-    frontier = made_pr["frontier"]
-    assert band_save(bb, frontier), "the save names the translated translator"
-    frontier = word_get(bb, 0, 6, 0x08)
+    # the seed's own selfhost tree: the modules the build lowered
+    lo_off = core_find(bb, b"pymergetic.rxf.selfhost.lower")
+    pr_off = core_find(bb, b"pymergetic.rxf.selfhost.print")
+    assert lo_off is not None and pr_off is not None, "the seed carries the selfhost"
+    lo_id = word_get(bb, lo_off, 2, C2_ME)
+    pr_id = word_get(bb, pr_off, 2, C2_ME)
     return bb, lo_id, pr_id, frontier
 
 
@@ -339,13 +300,15 @@ def record_name(w: dict[str, int]) -> bytes:
 
 
 def test_rung2_the_translator_rides_the_band() -> None:
-    """RUNG 2 — the bootstrap paradox break: the .rx sources lower onto
-    the SEED band through the floor C door (the last external use);
-    the band's tree carries pymergetic.rxf.selfhost.{lower,print} as
-    module Faces whose composed defs resolve — the translator is a
-    band citizen, and the C door's own caps grew to hold it (the
-    selfhost room: lines, nodes, locals, stream, the scratch, the
-    save's pairs)."""
+    """RUNG 2 — the bootstrap paradox break, proven ROUND 21's way:
+    the SEED band's own builder lowered the .rx sources through the
+    floor door at build time (the last external use — the door's
+    lowering is the seed build's own step now, test_rxf_seed_band's
+    round-21 proofs pin it); the band's tree carries
+    pymergetic.rxf.selfhost.{lower,print} as module Faces whose
+    composed defs resolve — the translator is a band citizen, and
+    the C door's own caps grew to hold it (the selfhost room:
+    lines, nodes, locals, stream, the scratch, the save's pairs)."""
     band, lo_module, pr_module, _ = build_selfhost_band()
     for path in (
         b"pymergetic.rxf.selfhost",
@@ -490,18 +453,19 @@ def test_the_composed_piecework() -> None:
 
 
 def test_the_floor_door_grew_for_the_selfhost() -> None:
-    """THE DOOR'S OWN ROOM (round 18): the floor lower's caps grew so
-    the door can lower its own successor — the module-level budget
-    (lines, nodes, etoks) doubled twice over the tour's shape, the
-    per-def room (locals/frames) grew for the composed folds, and
-    the writer's pair append carries the multi-table ring (id-index
-    md's growth law): the seed band + the translator's own family
-    (~2600 pairs) names every object."""
+    """THE DOOR'S OWN ROOM (round 18, proven on the round-21 seed):
+    the floor lower's caps grew so the door can lower its own
+    successor — the module-level budget (lines, nodes, etoks)
+    doubled twice over the tour's shape, the per-def room
+    (locals/frames) grew for the composed folds, and the seed's
+    root table carries the whole band (the 8192-pair room, round
+    21's K1 amendment): the seed band + the translator's own
+    family names every object."""
     band, lo_module, _pr, _ = build_selfhost_band()
-    # the multi-table ring: the root's count or the ring's tables
-    # hold the whole family — the save rebuilt the pairs
+    # the whole-band table: the root's count names the seed's
+    # census — the family the build lowered rides the pairs
     root_count = word_get(band, 0, 2, 0x20)
-    assert root_count >= 2030, f"the band names the translator's family (count {root_count})"
+    assert root_count >= 4258, f"the band names the translator's family (count {root_count})"
     # the translator's own source is ON the band: the module's bag
     moff = lookup(band, lo_module)
     assert word_get(band, moff, 3, C3_BAG_COUNT) > 20, "the composed defs hang under the module"
