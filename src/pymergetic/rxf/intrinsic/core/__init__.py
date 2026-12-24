@@ -46,6 +46,7 @@ word_get = _core.word_get
 word_set = _core.word_set
 
 __all__ = [
+    "FindCache",
     "bytes_get",
     "bytes_name",
     "bytes_payload",
@@ -57,7 +58,6 @@ __all__ = [
     "call_unpin",
     "find",
     "find_cached",
-    "FindCache",
     "init",
     "len_get",
     "len_name",

@@ -376,8 +376,8 @@ def test_the_promoted_caller_calls_a_composed_callee() -> None:
     live bind, the argv words cross through the callee's param
     frames, and the callee's stream runs through the runner's
     own loop. The promoted caller's own bytes never change."""
-    band, hot_impl, face_id, frontier, stream_impl = _pow256_band()
-    from pymergetic.rxf.intrinsic.core import measure, word_set
+    band, _hot_impl, face_id, frontier, stream_impl = _pow256_band()
+    from pymergetic.rxf.intrinsic.core import measure
 
     # THE CALLER: a composed body whose one CALL names the callee
     # Face — laid first (compose_make names its own Face), then a
@@ -450,7 +450,7 @@ def test_the_promoted_caller_follows_the_callees_editions() -> None:
     (the re-point law: version.face.current is read EVERY call,
     never cached in the bytes)."""
     band, hot_impl, face_id, frontier, stream_impl = _pow256_band()
-    from pymergetic.rxf.intrinsic.core import measure, word_set
+    from pymergetic.rxf.intrinsic.core import measure
 
     # lay the caller (a composed body calling the callee Face)
     made3 = value_make(band, frontier, 3)
@@ -519,7 +519,7 @@ def test_the_auto_word_promotes_on_the_drivers_pass() -> None:
     NOT bypass heat: a tier-2 Impl below the threshold refuses
     exactly like a tier-0 one."""
     band, hot_impl, face_id, frontier, stream_impl = _pow256_band()
-    from pymergetic.rxf.intrinsic.core import measure, word_set
+    from pymergetic.rxf.intrinsic.core import word_set
 
     # THE WORD: a fresh AUTO EDITION of the same Face — the same
     # stream bytes and alias pairs plus tier.code.word 2 and the
@@ -572,7 +572,6 @@ def test_the_tier_one_mark_never_re_promotes() -> None:
     Face refuses (T1's law), and a hand-laid tier-1 stream Impl
     refuses the same way."""
     band, hot_impl, face_id, frontier, _stream_impl = _pow256_band()
-    from pymergetic.rxf.intrinsic.core import word_set
 
     # the normal T1 shape: promote once, the second refuses
     got = _heat_and_promote(band, hot_impl, face_id, frontier)

@@ -269,7 +269,7 @@ def test_the_rollback_still_answers_on_the_stream(driver: Path) -> None:
     import sys
 
     sys.path.insert(0, str(HERE))  # the test helpers
-    from test_rxf_perf import POW256  # noqa: PLC0415 — the fold's own text
+    from test_rxf_perf import POW256
 
     # the driver's band builds the same fold the perf suite's text spells;
     # the interpreter's answer for i is the arithmetic's low word
