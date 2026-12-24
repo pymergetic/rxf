@@ -1114,11 +1114,16 @@ def test_s5_the_arch_kind_moves_no_band_bytes() -> None:
     # re-pins the digest once more: the emit reads the name —
     # emit.c/emit.h/tier.c/compile.c are SEED SOURCES, their grown
     # texts (the name resolution, the emit-target law) move the
-    # Source payloads and with them the offsets: the pin rides
-    # the tree it names (the band FORMAT moved zero bytes).
+    # Source payloads and with them the offsets. THE TRIPLE WAVE
+    # moves it once more: LX (the lay doors' tree, the grown
+    # writer), CH (the circle words thread through the whole
+    # band — the format GREW honestly: every object's prev/next
+    # now ride; the placeholder diet retired the ring self-words),
+    # and W3 (tier.c's wasm32 back end). The pin rides the tree
+    # it names.
     assert (
         h.hexdigest()
-        == "d5597c23b0364ec5dfd4c69cf7ed931c5b8a1e22bd2e57baeb005b4ef1f81023"
+        == "ad70ea2a502bce971f55e5980e66008c1518dfd51606e75a855e879bcce734f7"
     )
 
 
