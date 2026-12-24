@@ -13,24 +13,38 @@ ROUND 21 — THE SEED WIRING (rung 7): this text rides the seed
 band as a first-class source (pymergetic.rxf.selfhost.writer's
 Source, id 517) and the builder lowers it through the floor door
 ONCE at build time — the family it lays rides the stdlib
-section of every seed band. Round 21 also removed the DEAD
-DUPLICATE pow256 (the second def after the stubs — a leftover
-of the round-20 edit that would have laid an ambiguous
-pymergetic.rxf.selfhost.writer.pow256 path on the seed tree).
+section of every seed band.
 
-    10|THE BRIDGE (the honest first cut, documented): mint,
-band.write and the bag splice are C doors — a composed function
-reaches them through LIVE-BIND FACES (the same alias law the
-operator doors ride since round 15): the band carries a Face +
-Impl + Binary for each lay door (the test wires them from the
-floor compiler's own subset — the same bytes the op doors ship),
-and the writer's CALL steps name those Faces. THE POOL REGISTER
-(P2A's placeholder mint): the writer draws its ids from the
-register (mint_pool's Face) — ids to lay objects under, drawn
-fast, world.mint untouched mid-run.
+ROUND LX — THE LAY DOORS' OWN BINARIES: the answer-stub bridge
+RETIRES. The writer IMPORTS the lay doors' Faces
+(pymergetic.rxf.intrinsic.index.mint_pool,
+pymergetic.rxf.intrinsic.band.write) and its CALL steps name
+THE DOORS' OWN FACE IDS — no stub defs, no test re-point: the
+call resolves through the band's own words (the import objects'
+type.face) to the doors' Impls, the Impls the seed tree now
+carries. THE HONEST SCOPE (probed on the compiler's own
+subset): band.write's unit text fits the subset — its C body
+spells the same semantics in the subset's constructs and the
+seed build compiles it to a REAL x86_64 binary (the door law,
+the operator-doors precedent); mint_pool's body speaks the
+bitwise AND and the word stores the subset does not carry
+(no MOD-only spelling of the caps test), so its Impl rides the
+seed with the signature binary and the LX STAND-IN
+(answer_for, round 11's own law: the stand-in keeps the doors
+not yet on the band) answers through the REAL C door — the
+stand-in reads the SAME band words the runner would (the
+import's Face -> the door's Impl), never a re-point. THE
+LITERAL STORE (n_put, the stand-in's third arm of round 20)
+RETIRES with the bridge: the literal word rides the RECORD
+(the composed lower's own answer — the print twin reads the
+mint's words from the records), the laid frame object carries
+its identity word, and the record chain IS the writer's
+answer. THE POOL REGISTER (P2A's placeholder mint): the writer
+draws its ids from the register (mint_pool's Face) — ids to
+lay objects under, drawn fast, world.mint untouched mid-run.
 
-    20|THE WALK: the records describe the family (lower.rx's
-header names the kinds): the module-level records lay as module
+THE WALK: the records describe the family (lower.rx's header
+names the kinds): the module-level records lay as module
 children (the doc payload object, the const value object, the
 struct Face + Impl + field objects, the def Face + Impl); each
 MINT record (kind 12) lays a frame value object under the def's
@@ -44,6 +58,8 @@ with the stream as its payload.
 """
 
 from pymergetic.rxf.types.uint import u64
+from pymergetic.rxf.intrinsic.index import mint_pool
+from pymergetic.rxf.intrinsic.band import write
 
 ## The record protocol (lower.rx's own): kind 1 doc, 2 note, 3
 ## import, 4 const, 5 struct, 6 field, 7 def, 8 frame, 9 temp,
@@ -80,15 +96,14 @@ u64 ROLE_DEF = 4
 ## so far (the ordinal -> id map: ordinal o -> the id drawn at
 ## step o — the ids rise from the register's cursor, so the id
 ## of ordinal o = the register's head cursor at entry + o),
-## w0/w1 = the pre-bound lay-door Face ids (mint_pool, band
-## write), w2 = the module id (the family lays under it), w3
-## = the record cursor, w5 = the current def's mint count, w6
-## = the stream word cursor (the Node chain the stream builds
-## into), w7/w8 = the stream chain's head/tail ids, w9 = the
-## scratch fold count, w10 = the def's Impl id (laid at the
-## def record), w14 = the ids base (the register's cursor at
-## the def's first mint — the ordinal -> id map's origin),
-## next = the record chain cursor.
+## w2 = the module id (the family lays under it), w3 = the
+## record cursor, w5 = the current def's mint count, w6 = the
+## stream word cursor (the Node chain the stream builds into),
+## w7/w8 = the stream chain's head/tail ids, w9 = the scratch
+## fold count, w10 = the def's Impl id (laid at the def
+## record), w14 = the ids base (the register's cursor at the
+## def's first mint — the ordinal -> id map's origin), next =
+## the record chain cursor.
 
 struct Node:
     u64 kind
@@ -130,35 +145,6 @@ def u64 byte_at(u64 w, u64 i) recursion none:
     return (w / d) % 256
 
 ## -----------------------------------------------------------------
-## THE BRIDGE (the re-point law, round 15's own): mint_pool,
-## band_write and the word stores are C doors — a composed text
-## cannot call them (the door's CALL targets resolve as THIS
-## module's defs). The writer defines STUB DEFS with the doors'
-## names and shapes; the test REPOINTS each stub Face's
-## version.face.current at the C door's Impl (the same move the
-## alias law rides) — the writer's calls lower as composed calls
-## and RUN as the doors. THE STAGING LAW'S RETIREMENT rides the
-## same live-bind law the operator doors built.
-## -----------------------------------------------------------------
-
-def u64 mint_pool(u64 reg, u64 n) recursion none:
-    """THE STUB (the re-point target): the pool register's
-    draw door. The test's wiring re-points this Face at the C
-    door's Impl — the call answers the first drawn id."""
-    return 0
-
-def u64 band_write(u64 id, u64 w) recursion none:
-    """THE STUB (the re-point target): the band's write door.
-    The test's wiring re-points this Face at the C door's
-    Impl — the call lays the object."""
-    return 0
-
-def u64 n_put(u64 id, u64 lit) recursion none:
-    """THE STUB (the re-point target): the literal store. The
-    test's wiring re-points this Face at the door's Impl."""
-    return 0
-
-## -----------------------------------------------------------------
 ## THE ORDINAL -> ID MAP (the pool register's own law): the ids
 ## rise from the register's cursor one per draw — a def's
 ## ordinal o maps to the def's base + o (the base rides st.w14,
@@ -166,8 +152,9 @@ def u64 n_put(u64 id, u64 lit) recursion none:
 ## -----------------------------------------------------------------
 
 def u64 draw_id(Node st) recursion none:
-    """Draw one id from the pool register (mint_pool's Face):
-    the register's cursor answers and walks."""
+    """Draw one id from the pool register (mint_pool's Face —
+    the door's own Impl, no stub, no re-point): the register's
+    cursor answers and walks."""
     u64 reg = st.a
     u64 drew = mint_pool(reg, 1)
     st.c = st.c + 1
@@ -183,7 +170,7 @@ def u64 id_of(Node st, u64 ordn) recursion none:
 ## -----------------------------------------------------------------
 ## THE LAY: each object the writer lays is a PAYLOAD NODE (the
 ## record pool's own shape — the words ride the Node fields);
-## band_write(id, w) lays the object whose source Node carries
+## write(id, w) lays the object whose source Node carries
 ## the word in its kind field. THE FRAME OBJECTS draw their ids
 ## from the register; the stream words chain for the Impl's
 ## payload.
@@ -194,7 +181,7 @@ def u64 stream_word(Node st, u64 w) recursion none:
     it (the word rides the kind field), append to the chain
     (st.w7 the head, st.w8 the tail)."""
     u64 id = draw_id(st)
-    band_write(id, w)
+    write(id, w)
     if st.w7 == 0:
         st.w7 = id
     else:
@@ -205,12 +192,14 @@ def u64 stream_word(Node st, u64 w) recursion none:
 
 def u64 mint_emit(Node st, u64 r) recursion none:
     """Lay one frame value object: draw an id, lay the object
-    (the identity word IS the id — the object names itself),
-    the literal word (r.w2) rides the object's n field."""
+    (the identity word IS the id — the object names itself).
+    ROUND LX: the literal store (n_put) retired with the
+    bridge — the literal word rides the RECORD (r.w2, the
+    composed lower's own answer; the print twin reads the
+    mint's words from the records), the laid object carries
+    its identity word."""
     u64 id = draw_id(st)
-    band_write(id, id)
-    if r.w2 != 0:
-        n_put(id, r.w2)
+    write(id, id)
     return 0
 
 ## -----------------------------------------------------------------
@@ -267,7 +256,7 @@ def u64 def_close(Node st) recursion none:
     tail close lawful too."""
     if st.w10 == 0:
         return 0
-    band_write(st.w10, st.w7)
+    write(st.w10, st.w7)
     return 0
 
 def u64 record_emit(Node st, u64 r) recursion none:

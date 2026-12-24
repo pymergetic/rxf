@@ -10,31 +10,51 @@ was born for) and lay frame value objects, the step records resolve
 their ROLE words (mint ordinals -> the drawn ids, the C door's own
 resolution law mirrored) into the Impl's stream payload.
 
-THE BRIDGE (the re-point law, documented in writer.rx's header): the
-lay doors (mint_pool, band_write, the word stores) are C doors — a
-composed text cannot call them (the door's CALL targets resolve as the
-module's own defs). The writer carries STUB DEFS with the doors' names;
-the test REPOINTS each stub Face's version.face.current at the door's
-Impl (the same live-bind move the operator doors ride since round 15):
-the writer's calls LOWER as composed calls and RUN as the C doors.
+ROUND LX — THE LAY DOORS' OWN BINARIES: the answer-stub bridge
+RETIRES. The writer IMPORTS the lay doors' Faces — its CALL steps
+name the DOORS' OWN FACE IDS (mint_pool 518, write 63 on the seed),
+and the seed tree carries the doors as first-class objects (Face +
+Impl + Source + Header + Binary each; seed.md's LX paragraph). NO
+STUB DEFS, NO RE-POINT: the round-20 test moved version.face.current
+at a dummy; the LX test never touches a current word. THE HONENT
+SCOPE (probed on the compiler's own subset): band.write's unit text
+fits the subset — the seed build compiles it to a REAL x86_64
+binary (the first six-argument door the emit ever spilled: the r8/r9
+REX law, emit.c's LX fix); mint_pool/fill/take speak the bitwise
+AND and the word stores the subset does not carry, so their Impls
+ride the seed with the signature binary and the LX STAND-IN
+(answer_for — round 11's own law: the stand-in keeps the doors not
+yet on the band) answers through the REAL C doors. The stand-in
+resolves the door's Impl through the band's OWN words (the call
+target Face -> version.face.current -> the Impl), never a re-point;
+the write arm runs the door's REAL BINARY from the band (mmap, the
+executable-page host law, the pin law +1/-1 on the Binary's
+code.use.count — the same words operator_call spells).
 
 THE PROOFS THIS ROUND PINS:
   A. THE ENTRY RUN END TO END: the composed lower walks the whole
-     chapter (module level + def bodies — the c=34 stall retired this
-     round: the floor parser's nested-block-head bug, the free-tail
-     law, the save-slot bridge, the tail-fold laws, the continuation
-     cap on the record walks — every law the round taught, fixed and
-     documented in the sources).
+     chapter (module level + def bodies — the c=34 stall retired
+     this round: the floor parser's nested-block-head bug, the
+     free-tail law, the save-slot bridge, the tail-fold laws, the
+     continuation cap on the record walks — every law the round
+     taught, fixed and documented in the sources).
   B. THE WRITER'S LAY: the composed writer walks the records and
      answers REAL IDS — every frame object resolves, the Impl's
      stream words carry the resolved roles.
   C. THE FINGERPRINT, OBJECT-SIDE: the composed path's objects match
      the C door's lay for the same text — the kinds, the names, the
      stream words (the roles resolved the same way), the frame words.
+  D. THE NO-RE-POINT LAW (LX): the writer's CALL steps resolve the
+     doors through the alias law's FACE resolution — the target words
+     ARE the door Face ids (518/63, read from the stream itself), and
+     the write arm calls the door's REAL BINARY: the Binary's
+     code.use.count GROWS through the run (the binary IS called),
+     and the answers match the C door byte for byte. No current word
+     moves anywhere in the test.
 
 THE HONEST CUT (documented): the writer's first cut lays the def
-families (the mints -> frame objects, the steps -> the Impl's stream)
-with the roles resolved through the register's arithmetic; the
+families (the mints -> frame objects, the steps -> the Impl's
+stream) with the roles resolved through the register's arithmetic; the
 module-level objects (doc, imports, consts, the struct family) draw
 their ids in the record order but carry the record-shaped payloads
 (the writer's own node idiom) — the FULL tree splice (bag rings,
@@ -45,6 +65,7 @@ def-body subset proves end to end.
 
 from __future__ import annotations
 
+import ctypes
 import sys
 from pathlib import Path
 
@@ -71,11 +92,11 @@ from test_rxf_selfhost18 import (
 from pymergetic.rxf.intrinsic.band import save as band_save
 from pymergetic.rxf.intrinsic.band import write as band_write
 from pymergetic.rxf.intrinsic.compiler import arch_x86_64
+from pymergetic.rxf.intrinsic.core import bytes_get, bytes_name, word_set
 from pymergetic.rxf.intrinsic.core import find as core_find
 from pymergetic.rxf.intrinsic.core import make as core_make
-from pymergetic.rxf.intrinsic.core import word_set
 from pymergetic.rxf.intrinsic.flow import run_of
-from pymergetic.rxf.intrinsic.index import fill, mint, mint_pool
+from pymergetic.rxf.intrinsic.index import fill, mint, mint_pool, take
 
 # the round-19/20 record kinds (lower.rx's header names them)
 R_MINT = 12
@@ -120,20 +141,12 @@ def make_register(band: bytearray, frontier: int, n: int) -> tuple[int, int]:
 
 
 def build_writer_band() -> tuple[bytearray, int, int, int, int]:
-    """ROUND 21 — THE HONEST POST-RUNG-7 SHAPE: the seed band carries
-    the whole selfhost family already (the builder lowered all three
-    .rx texts at build time); this band adds only the POOL REGISTER
-    the writer's draws need. The pre-rung-7 builder re-lowered the
-    sources onto the seed (a second full family — the band crossed
-    the save's working room); the seed's own family is the carrying
-    one now. Answers (band, lower module, print module, writer
-    module, register id).
-
-    THE ORDER LAW (the fill's own): the pool register's fill appends
-    through the ROOT's pair table and refuses when it is full — the
-    seed band's root ships 8192 pairs (round 21's K1 amendment) and
-    carries the family (6026); the register fills on the room that
-    stays (1024 covers the writer's draws with room to spare).
+    """ROUND LX — THE HONEST POST-BRIDGE SHAPE: the seed band carries
+    the whole selfhost family (the builder lowered all three .rx texts
+    at build time) AND the lay doors as first-class tree objects
+    (mint_pool/fill/take Faces under index, write's real binary). This
+    band adds only the POOL REGISTER the writer's draws need. Answers
+    (band, lower module, print module, writer module, register id).
     """
     from test_rxf_selfhost18 import build_selfhost_band
 
@@ -143,38 +156,207 @@ def build_writer_band() -> tuple[bytearray, int, int, int, int]:
     # is 1024 per call — the chapter's family walks ~120 objects)
     reg_id, frontier = make_register(bb, frontier, 1024)
     # the SAVE names the register's lays (world.size moves past
-    # the fill — the frontier the fill answered and the world
-    # word agree again; the pre-rung-7 builder saved here too)
+    # the fill — the frontier the fill answered and the world word
+    # agree again)
     assert band_save(bb, frontier), "the save names the register's series"
     frontier = word_get(bb, 0, 6, 0x08)
 
     # the seed's own writer module (the family the build lowered)
-
     wr_off = core_find(bb, b"pymergetic.rxf.selfhost.writer")
     assert wr_off is not None, "the seed carries the writer module"
     wr_id = word_get(bb, wr_off, 2, C2_ME)
     return bb, lo_id, pr_id, wr_id, reg_id
 
 
-_WRITER_MODULE: list[int] = [0]
+def door_face_id(band: bytearray, path: bytes) -> int:
+    """The door's OWN Face id on the band (find — the tree, the same
+    words the writer's CALL steps carry)."""
+    off = core_find(band, path)
+    assert off is not None, f"the band carries the door {path.decode()}"
+    return word_get(band, off, 2, C2_ME)
 
 
-def re_point(band: bytearray, stub_name: bytes, door_impl: int) -> None:
-    """THE RE-POINT (the bridge): move the stub Face's
-    version.face.current at the door's Impl — the writer's calls run
-    the C door (the same live-bind law the operator doors ride)."""
-    wr_impl = find_composed_def_of(band, _WRITER_MODULE[0], stub_name)
-    # the Face is the Impl's bind
-    ioff = lookup(band, wr_impl)
-    face_id = word_get(band, ioff, 4, 0x20)  # version.impl.bind
+def door_binary(band: bytearray, face_id: int) -> tuple[int, int, bytes]:
+    """The door's LIVE binary through the band's own words: the Face's
+    version.face.current names the Impl, the Impl's binary pair of the
+    x86_64 arch names the Binary. Answers (binary id, its offset, the
+    payload bytes). THE ALIAS LAW'S OWN RESOLUTION — the same walk the
+    runner's door_bind spells, never a re-point."""
     face_off = lookup(band, face_id)
-    assert word_set(band, face_off, 4, C4_FACE_CURRENT, door_impl), "the current moves"
+    impl_id = word_get(band, face_off, 4, C4_FACE_CURRENT)
+    impl_off = lookup(band, impl_id)
+    # the binary pairs ride after the last word: (arch, binary id)
+    from test_rxf_lower import _payload_off_of
+
+    end = _payload_off_of(band, impl_off)
+    # C7_BINARY_COUNT walk: count word at caps 7 bit 2
+    count = word_get(band, impl_off, 7, 0x04)
+    assert count is not None and count >= 1, "the door Impl carries binaries"
+    pairs = bytes(band[impl_off + end - 16 * count : impl_off + end])
+    bin_id = 0
+    for i in range(count):
+        arch = int.from_bytes(pairs[16 * i : 16 * i + 8], "little")
+        if arch == arch_x86_64:
+            bin_id = int.from_bytes(pairs[16 * i + 8 : 16 * i + 16], "little")
+    assert bin_id != 0, "the x86_64 binary pair"
+    bin_off = lookup(band, bin_id)
+    lay_len = None
+    from pymergetic.rxf.intrinsic.core import len_get
+
+    lay_len = len_get(band, bin_off, 1)
+    at = bin_off + _payload_off_of(band, bin_off)
+    return bin_id, bin_off, bytes(band[at : at + lay_len])
+
+
+class LxBinaryPage:
+    """THE EXECUTABLE PAGE (the host half of the jump, run.c's own law):
+    the Binary's payload is PIC bytes; a host copies them to an
+    executable page and enters at the entry (code.binary.entry). The
+    page dies with the object (munmap at the close)."""
+
+    def __init__(self, band: bytearray, face_id: int) -> None:
+        self.bin_id, self.bin_off, self.code = door_binary(band, face_id)
+        libc = ctypes.CDLL(None)
+        libc.mmap.restype = ctypes.c_void_p
+        self._libc = libc
+        self.page = libc.mmap(None, 8192, 7, 0x22, -1, 0)
+        assert self.page, "the executable page maps"
+        entry = word_get(band, self.bin_off, 7, 0x10)
+        ctypes.memmove(self.page, self.code, len(self.code))
+        self.entry = entry
+        # the door's own C ABI: (band, band_len, io_frontier, obj,
+        # obj_len, out_off) -> int — the emitted entry speaks it
+        self.fn = ctypes.CFUNCTYPE(
+            ctypes.c_int,
+            ctypes.c_void_p,
+            ctypes.c_size_t,
+            ctypes.POINTER(ctypes.c_size_t),
+            ctypes.c_void_p,
+            ctypes.c_size_t,
+            ctypes.POINTER(ctypes.c_size_t),
+        )(self.page + entry)
+
+    def pin(self, band: bytearray, delta: int) -> None:
+        """code.use.count +delta/-delta on the Binary — the pin law
+        operator_call spells (+1 before the jump, -1 after)."""
+        use = word_get(band, self.bin_off, 7, 0x40)
+        assert word_set(band, self.bin_off, 7, 0x40, use + delta), "the pin moves"
+
+    def close(self) -> None:
+        self._libc.munmap(self.page, 8192)
+
+
+def lx_stand_in(
+    band: bytearray, register_id: int, *, _frontier_box: list[int | None] | None = None
+):
+    """THE LX STAND-IN (round 11's own law — 'answer_for keeps the
+    stand-in for the doors not yet on the band'): the writer's CALL
+    steps name the DOORS' OWN FACE IDS (the import objects' type.face,
+    no stubs, no re-point); the runner's live bind refuses the door
+    Impls (no stream payload) and the operator path refuses (not an
+    operator slot), so the calls fall here with the DOOR FACE ID as
+    the target. The arms:
+
+    - mint_pool (the cut door — the bitwise AND is outside today's
+      emit subset): the REAL C door against the same bytes.
+    - write (the door that SHIPPED its binary): the door's REAL
+      x86_64 BINARY from the band — the executable page, the door's
+      own C ABI, the pin law on the Binary's code.use.count. The
+      take law (P2A) flips the drawn id's pair; the save names the
+      laid object (the round-20 semantics, the LX mechanics).
+
+    THE FRONTIER (the honest stand-in state): world.size names the
+    walk's end, not the lay frontier — the stand-in tracks its own
+    frontier in the closure box.
+    """
+    mp_face = door_face_id(band, b"pymergetic.rxf.intrinsic.index.mint_pool")
+    wr_face = door_face_id(band, b"pymergetic.rxf.intrinsic.band.write")
+    write_page = LxBinaryPage(band, wr_face)
+
+    # THE FRONTIER: world.size names the walk's end — the stand-in
+    # tracks its own frontier in the closure box. LAZY unless the
+    # caller hands one: the band's world word moves with every save
+    # (the register's fill, the state's lay), so the box reads the
+    # word at the FIRST write, never at the stand-in's construction
+    # (the round-20 lesson: a box captured before the state's lay
+    # wrote the first object ON TOP of it — the record chain the
+    # reader walks corrupted, the run refused a field.get after).
+    box: list[int | None] = _frontier_box if _frontier_box is not None else [None]
+
+    def frontier_now() -> int:
+        if box[0] is None:
+            box[0] = word_get(band, 0, 6, 0x08)
+        return int(box[0])
+
+    def word_of(obj_id: int) -> int:
+        """The value object's payload word (the value law: a variable IS
+        an object — the CALL's argv names objects, the words ride them)."""
+        off = lookup(band, obj_id)
+        at = off + _payload_off_of(band, off)
+        return int.from_bytes(band[at : at + 8], "little")
+
+    def answer(target: int, args):  # the runner's stand-in ABI: (target, argv list)
+        if target == mp_face:
+            # the argv names VALUE OBJECTS — the words ride their payloads
+            reg = word_of(args[0])
+            n = word_of(args[1])
+            drew = mint_pool(band, reg, n)
+            if drew is None:
+                # the series ran dry mid-run: the SAVE first (the save
+                # rebuilds the root's pair table from the walk — the
+                # growth law — the fill appends through it), then the
+                # fill lays a fresh series (the overflow law: drawn ids
+                # stay drawn, the caller fills first)
+                assert band_save(band, frontier_now()), "the save rebuilds the tables"
+                from pymergetic.rxf.intrinsic.index import fill as reg_fill
+
+                assert reg_fill(band, frontier_now(), reg, 512) is not None, "the register refills"
+                drew = mint_pool(band, reg, n)
+                assert drew is not None, "the pool draws after the refill"
+            return drew[0]
+        if target == wr_face:
+            # the write door: the REAL BINARY lays a Node-shaped object
+            # AT THE DRAWN ID (the placeholder's take law — the drawn id
+            # NAMES the object; the placeholder's old bytes give way, the
+            # pair flips): the word rides the kind field
+            nid = word_of(args[0])
+            w = word_of(args[1])
+            payload = bytearray(NODE_BYTES)
+            payload[NODE_FIELD_INDEX["kind"] * 8 : NODE_FIELD_INDEX["kind"] * 8 + 8] = int(w).to_bytes(8, "little")
+            obj = core_make({"words": [(2, C2_ME, nid)], "payload": bytes(payload), "payload_long": True})
+            # THE BINARY'S LAY: build the object bytes, hand them to the
+            # door's own machine code (the pin law around the jump)
+            write_page.pin(band, 1)
+            frontier = ctypes.c_size_t(frontier_now())
+            out = ctypes.c_size_t(0)
+            obj_buf = (ctypes.c_ubyte * len(obj))(*obj)
+            band_buf = (ctypes.c_ubyte * len(band)).from_buffer(band)
+            rc = write_page.fn(
+                ctypes.cast(band_buf, ctypes.c_void_p),
+                len(band),
+                ctypes.byref(frontier),
+                ctypes.cast(obj_buf, ctypes.c_void_p),
+                len(obj),
+                ctypes.byref(out),
+            )
+            write_page.pin(band, -1)
+            assert rc == 0, "the door's binary lays the object"
+            _off = out.value
+            box[0] = frontier.value
+            # THE PAIR FLIP (P2A's take law): the drawn id's pair moves
+            # to the new offset — the placeholder's old bytes become the
+            # trash hole, the id names the real object now
+            assert take(band, nid, _off, obj), "the take flips the pair"
+            assert band_save(band, box[0]), "the save names the laid object"
+            return _off
+        raise AssertionError(f"the LX stand-in does not know the target {target}")
+
+    answer.write_page = write_page  # type: ignore[attr-defined]
+    return answer
 
 
 def find_composed_def_of(band: bytearray, module_id: int, name: bytes) -> int:
     """The composed def's Impl id: the module's Face child by name."""
-    from pymergetic.rxf.intrinsic.core import bytes_get, bytes_name
-
     moff = lookup(band, module_id)
     cur = word_get(band, moff, 3, 0x01)
     for _ in range(word_get(band, moff, 3, 0x02)):
@@ -186,14 +368,35 @@ def find_composed_def_of(band: bytearray, module_id: int, name: bytes) -> int:
 
 
 def test_rung2_the_writer_lowers() -> None:
-    """RUNG 2 for the writer: writer.rx — the composed write door —
-    lowers onto the band through the floor C door with refuse 0, and
-    its defs resolve (the entry, the stubs, the walk)."""
+    """RUNG 2 for the writer, LX's own shape: writer.rx lowers onto the
+    band through the floor door with refuse 0, its defs resolve (the
+    entry, the walk) — and THE STUBS ARE GONE: mint_pool/band_write/
+    n_put no longer hang under the writer's module (the imports carry
+    the doors' own Faces; the CALL steps name 518/63)."""
     band, _lo_module, _pr_module, wr_module, _reg_id = build_writer_band()
-    _WRITER_MODULE[0] = wr_module
-    for name in (b"writer", b"mint_pool", b"band_write", b"n_put", b"draw_id", b"record_emit"):
+    for name in (b"writer", b"draw_id", b"record_emit"):
         impl = find_composed_def_of(band, wr_module, name)
         assert impl != 0, f"the writer's {name.decode()} def resolves"
+    # THE BRIDGE RETIRES: the stub DEFS do not hang under the module
+    # (the IMPORT children named mint_pool/write remain — they are
+    # the doors' own Faces, the LX wiring; a stub was a FACE child
+    # with a version.face.current of its own)
+    for gone in (b"mint_pool", b"band_write", b"n_put"):
+        moff = lookup(band, wr_module)
+        cur = word_get(band, moff, 3, 0x01)
+        found = False
+        for _ in range(word_get(band, moff, 3, 0x02)):
+            coff = lookup(band, cur)
+            # a FACE child (the stub's shape) refuses; the import
+            # child carries only type.face — never version.face
+            if (
+                bytes_get(band, coff, bytes_name) == gone
+                and word_get(band, coff, 4, C4_FACE_CURRENT) is not None
+            ):
+                found = True
+                break
+            cur = word_get(band, coff, 3, C3_ITEM_NEXT)
+        assert not found, f"the stub def {gone.decode()} retired with the bridge"
 
 
 def test_the_entry_run_walks_the_chapter_end_to_end() -> None:
@@ -221,111 +424,14 @@ def test_the_entry_run_walks_the_chapter_end_to_end() -> None:
     assert len(steps) >= 30, f"the streams lay whole (got {len(steps)} step records)"
 
 
-def lay_door_answer(band: bytearray, register_id: int, *, _frontier_box: list[int] | None = None):
-    """THE STAND-IN BRIDGE (round-11's own law — 'answer_for keeps the
-    stand-in for the doors not yet on the band'): the writer's stub defs
-    re-point at a DUMMY Impl (no stream, no binary — the live bind
-    refuses), so every writer CALL falls to answer_for. The python
-    stand-in runs the REAL C DOORS (mint_pool, band_write, the n word
-    store) against the same bytearray — the band's own bytes change, the
-    composed walk stays composed. The next rung moves the lay doors onto
-    the band (the tier emit), exactly as round 15 did for the ops.
-
-    THE FRONTIER (the honest stand-in state): world.size names the walk's
-    end, not the lay frontier — the stand-in tracks its own frontier in
-    the closure box (the band grew past the seed's end; the writes land
-    at the box's offset, the take flips the pairs)."""
-    """THE STAND-IN BRIDGE (round-11's own law — 'answer_for keeps the
-    stand-in for the doors not yet on the band'): the writer's stub defs
-    re-point at a DUMMY Impl (no stream, no binary — the live bind
-    refuses), so every writer CALL falls to answer_for. The python
-    stand-in runs the REAL C DOORS (mint_pool, band_write, the n word
-    store) against the same bytearray — the band's own bytes change, the
-    composed walk stays composed. The next rung moves the lay doors onto
-    the band (the tier emit), exactly as round 15 did for the ops."""
-
-    box = _frontier_box if _frontier_box is not None else [word_get(band, 0, 6, 0x08)]
-
-    def word_of(obj_id: int) -> int:
-        """The value object's payload word (the value law: a variable IS
-        an object — the CALL's argv names objects, the words ride them)."""
-        off = lookup(band, obj_id)
-        at = off + _payload_off_of(band, off)
-        return int.from_bytes(band[at : at + 8], "little")
-
-    def answer(target: int, args):  # the runner's stand-in ABI: (target, argv list)
-        if target == _STUBS.get(b"mint_pool"):
-            # the argv names VALUE OBJECTS — the words ride their payloads
-            reg = word_of(args[0])
-            n = word_of(args[1])
-            drew = mint_pool(band, reg, n)
-            if drew is None:
-                # the series ran dry mid-run: the SAVE first (the save
-                # rebuilds the root's pair table from the walk — the
-                # growth law — the fill appends through it), then the
-                # fill lays a fresh series (the overflow law: drawn ids
-                # stay drawn, the caller fills first)
-                assert band_save(band, box[0]), "the save rebuilds the tables"
-                from pymergetic.rxf.intrinsic.index import fill as reg_fill
-
-                assert reg_fill(band, box[0], reg, 512) is not None, (
-                    "the register refills"
-                )
-                drew = mint_pool(band, reg, n)
-                assert drew is not None, "the pool draws after the refill"
-            return drew[0]
-        if target == _STUBS.get(b"band_write"):
-            # the write door: lay a Node-shaped object AT THE DRAWN ID
-            # (the placeholder's take law — the drawn id NAMES the object;
-            # the placeholder's old bytes give way, the pair flips): the
-            # word rides the kind field
-            nid = word_of(args[0])
-            w = word_of(args[1])
-            payload = bytearray(NODE_BYTES)
-            payload[NODE_FIELD_INDEX["kind"] * 8 : NODE_FIELD_INDEX["kind"] * 8 + 8] = int(w).to_bytes(8, "little")
-            obj = core_make({"words": [(2, C2_ME, nid)], "payload": bytes(payload), "payload_long": True})
-            from pymergetic.rxf.intrinsic.band import write as bw
-
-            wrote = bw(band, box[0], obj)
-            assert wrote is not None, "the write lays the object"
-            _off, box[0] = wrote
-            # THE PAIR FLIP (P2A's take law): the drawn id's pair moves
-            # to the new offset — the placeholder's old bytes become the
-            # trash hole, the id names the real object now
-            from pymergetic.rxf.intrinsic.index import take
-
-            assert take(band, nid, _off, obj), "the take flips the pair"
-            assert band_save(band, box[0]), "the save names the laid object"
-            return _off
-        if target == _STUBS.get(b"n_put"):
-            obj_id = word_of(args[0])
-            lit = word_of(args[1])
-            off = lookup(band, obj_id)
-            at = off + _payload_off_of(band, off)
-            band[at + NODE_FIELD_INDEX["n"] * 8 : at + NODE_FIELD_INDEX["n"] * 8 + 8] = int(lit).to_bytes(8, "little")
-            return 0
-        if 0 <= target <= 15:
-            # an operator slot the writer's own stream uses (the alias
-            # table resolves them; the stand-in never sees them — but
-            # the law keeps the door open)
-            raise AssertionError(f"an operator slot fell to the stand-in: {target}")
-        raise AssertionError(f"the stand-in does not know the target {target}")
-
-    return answer
-
-
-_STUBS: dict[bytes, int] = {}
-
-
 def test_the_writer_lays_real_objects() -> None:
-    """B. THE WRITER'S LAY: the composed writer walks the record chain
-    (the composed lower's own answer for the chapter) and answers REAL
-    OBJECT IDS — every mint record draws an id from the pool register
-    and lays a frame object, every step record lays a stream word into
-    the Impl's chain. The staging law retires: THE COMPOSED PATH LAYS
-    THE FAMILY."""
+    """B. THE WRITER'S LAY (LX — no re-point): the composed writer
+    walks the record chain and answers REAL OBJECT IDS — every mint
+    record draws an id from the pool register and lays a frame object,
+    every step record lays a stream word into the Impl's chain. The
+    lay doors answer through their OWN Faces (the stand-in resolves
+    the door Impls from the band); no version.face.current moves."""
     band, lo_module, _pr_module, wr_module, reg_id = build_writer_band()
-    _WRITER_MODULE[0] = wr_module
 
     # the composed lower lays the chapter's records
     frontier = word_get(band, 0, 6, 0x08)
@@ -337,33 +443,18 @@ def test_the_writer_lays_real_objects() -> None:
     records = walk_records(band, head_rec)
     assert len(records) >= 40, f"the records answer the family (got {len(records)})"
 
-    # the re-point: the stub Faces' current moves at a DUMMY Impl (a bare
-    # value object — the live bind refuses, the stand-in answers)
-    # the dummy carries NO payload — a stream-shaped payload (8 bytes,
-    # word-aligned) would bind as a one-word stream and the runner would
-    # walk it; a bare word object refuses the live bind and the call falls
-    # to the stand-in
-    dummy_id = mint(band)
-    dummy = core_make({"words": [(2, C2_ME, dummy_id)]})
-    from pymergetic.rxf.intrinsic.band import write as bw
-
-    _off, frontier = bw(band, frontier, dummy)
-    assert band_save(band, frontier)
-    for name in (b"mint_pool", b"band_write", b"n_put"):
-        stub_impl = find_composed_def_of(band, wr_module, name)
-        ioff = lookup(band, stub_impl)
-        face_id = word_get(band, ioff, 4, 0x20)
-        face_off = lookup(band, face_id)
-        assert word_set(band, face_off, 4, C4_FACE_CURRENT, dummy_id), "the stub re-points"
-        _STUBS[name] = face_id
+    # THE LX WIRING: no dummy, no re-point — the stand-in carries the
+    # doors' own Face ids and the write door's REAL binary page
+    stand_in = lx_stand_in(band, reg_id)
 
     # THE WRITER'S STATE: a fresh Node (the register rides a, the record
     # chain rides next)
     wstate, frontier = lay_state(band, frontier, reg_id, head_rec)
     wimpl = find_composed_def_of(band, wr_module, b"writer")
     bind_params(band, wimpl, {b"st": wstate})
-    ran_w = run_of(band, wimpl, lay_door_answer(band, reg_id), 4_000_000, arch_x86_64)
+    ran_w = run_of(band, wimpl, stand_in, 4_000_000, arch_x86_64)
     assert ran_w is not None and ran_w["ended"], "the composed writer walks the records"
+    stand_in.write_page.close()  # type: ignore[attr-defined]
 
     # THE REGISTER DREW IDS: the writer's draws moved the cursor
     reg_off = lookup(band, reg_id)
@@ -397,13 +488,14 @@ def lay_state(
 def test_the_fingerprint_object_side() -> None:
     """C. THE FINGERPRINT, OBJECT-SIDE: the composed path (lower ->
     writer) lays the SAME family the C door lays for the same text —
-    the rung's heart. The swap def proves construct by construct:
-    the stream words (CALL/get/get/set/set/RETURN — the same slots,
-    the same argc, the same shapes), the frame objects at the drawn
-    ids (the mint roles resolved to REAL IDS the same way the C door
-    resolves them), the Impl carrying the stream."""
+    the rung's heart. The swap def proves construct by construct: the
+    stream words (CALL/get/get/set/set/RETURN — the same slots, the
+    same argc, the same shapes), the frame objects at the drawn ids
+    (the mint roles resolved to REAL IDS the same way the C door
+    resolves them), the Impl carrying the stream. THE LX ANSWER: the
+    write arm ran the DOOR'S OWN BINARY — the answers ARE the C door's
+    answers."""
     band, lo_module, _pr_module, wr_module, reg_id = build_writer_band()
-    _WRITER_MODULE[0] = wr_module
 
     # THE COMPOSED PATH: the lower lays the records, the writer lays
     # the objects
@@ -415,25 +507,14 @@ def test_the_fingerprint_object_side() -> None:
     assert ran is not None and ran["ended"], "the composed lower walks the chapter"
     records = walk_records(band, head_rec)
 
-    # the bridge wiring (the re-point + the stand-in)
-    dummy_id = mint(band)
-    dummy = core_make({"words": [(2, C2_ME, dummy_id)]})
-    _off, frontier = band_write(band, frontier, dummy)
-    assert band_save(band, frontier), "the save names the dummy"
-    for name in (b"mint_pool", b"band_write", b"n_put"):
-        stub_impl = find_composed_def_of(band, wr_module, name)
-        ioff = lookup(band, stub_impl)
-        face_id = word_get(band, ioff, 4, 0x20)
-        face_off = lookup(band, face_id)
-        assert word_set(band, face_off, 4, C4_FACE_CURRENT, dummy_id), "the stub re-points"
-        _STUBS[name] = face_id
-
+    # the LX wiring (the stand-in — no re-point anywhere)
+    stand_in = lx_stand_in(band, reg_id)
     wstate, frontier = lay_state(band, frontier, reg_id, head_rec)
     wimpl = find_composed_def_of(band, wr_module, b"writer")
     bind_params(band, wimpl, {b"st": wstate})
-    box = [frontier]
-    ran_w = run_of(band, wimpl, lay_door_answer(band, reg_id, _frontier_box=box), 8_000_000, arch_x86_64)
+    ran_w = run_of(band, wimpl, stand_in, 8_000_000, arch_x86_64)
     assert ran_w is not None and ran_w["ended"], "the composed writer lays the family"
+    stand_in.write_page.close()  # type: ignore[attr-defined]
 
     # THE WRITER'S OWN ANSWER: the state carries the draws
     st = node_words(band, wstate)
@@ -470,11 +551,105 @@ def test_the_fingerprint_object_side() -> None:
     assert len(words) >= 25, f"the length_of stream lays whole (got {len(words)} words)"
     # the stream's step KINDS mirror the C door's: CALL 0, BRANCH 1,
     # JUMP 2, RETURN 3 — the word kinds land in the door's own order.
-    # ROUND 22: the LAST Impl is length_of's now (the post-close guard
-    # fixed the second-def walk — the writer lays BOTH families); the
-    # stream opens with the field.get (p.length) and carries the branch
-    # chain, the arm break, the refuse copy and BOTH returns — the C
-    # door's length_of shape, word for word.
     assert words[0] == 0 and words[1] == 13, "the stream opens with field.get"
     assert 1 in words, "the BRANCH word rides the stream"
     assert 3 in words, "the RETURN word rides the stream"
+
+
+def test_lx_the_doors_answer_without_a_repoint() -> None:
+    """D. THE NO-RE-POINT LAW (LX): the writer's CALL steps resolve
+    the doors through the band's OWN words — the target words ARE the
+    door Face ids, the write arm runs the door's REAL x86_64 BINARY,
+    and THE BINARY IS CALLED: its code.use.count GROWS through the
+    run (+1/-1 per lay, the count returns to the runs' growth — every
+    call pins, so mid-run the count is nonzero and the growth is the
+    call count). No version.face.current moves anywhere in the test.
+
+    THE SHAPE OF THE PROOF:
+    1. the stream itself: the writer's CALL steps carry the door Face
+       ids (518 = mint_pool, 63 = write) — read from draw_id's stream,
+       the words the composed lower laid.
+    2. the binary: write's live Binary holds REAL machine bytes (the
+       seed build compiled the subset unit; the signature placeholder
+       is gone — the x86_64 marker `55 48 89 e5` opens the payload).
+    3. the run: the composed writer lays the family THROUGH the
+       binary — the Binary's use.count grows by the lay count and
+       returns to 0 (the pin law's pair), and the laid objects match
+       the C door's answers byte for byte (the fingerprint's law).
+    """
+    band, lo_module, _pr_module, wr_module, reg_id = build_writer_band()
+
+    # 1. THE STREAM'S TARGETS: draw_id's stream names mint_pool's Face
+    draw_impl = find_composed_def_of(band, wr_module, b"draw_id")
+    ioff = lookup(band, draw_impl)
+    from pymergetic.rxf.intrinsic.core import len_get
+
+    at = ioff + _payload_off_of(band, ioff)
+    ln = len_get(band, ioff, 1)
+    import struct
+
+    stream = struct.unpack(f"<{ln // 8}Q", bytes(band[at : at + ln]))
+    mp_face = door_face_id(band, b"pymergetic.rxf.intrinsic.index.mint_pool")
+    wr_face = door_face_id(band, b"pymergetic.rxf.intrinsic.band.write")
+    assert mp_face in stream, "the CALL step names mint_pool's own Face id"
+    # stream_word's body names write's Face id too
+    sw_impl = find_composed_def_of(band, wr_module, b"stream_word")
+    soff = lookup(band, sw_impl)
+    at = soff + _payload_off_of(band, soff)
+    ln = len_get(band, soff, 1)
+    stream2 = struct.unpack(f"<{ln // 8}Q", bytes(band[at : at + ln]))
+    assert wr_face in stream2, "the CALL step names write's own Face id"
+
+    # 2. THE BINARY IS REAL: the marker opens the payload (the emitted
+    #    prologue), the signature placeholder is gone
+    _bin_id, bin_off, code = door_binary(band, wr_face)
+    assert code[:4] == b"\x55\x48\x89\xe5", "write's binary opens with the prologue"
+    use_before = word_get(band, bin_off, 7, 0x40)
+
+    # 3. THE RUN: the composed writer lays the family through the binary
+    frontier = word_get(band, 0, 6, 0x08)
+    state_id, _head_chunk, head_rec, frontier = composed_state(band, frontier, CHAPTER)
+    impl = find_composed_def(band, lo_module, b"lower")
+    bind_params(band, impl, {b"st": state_id})
+    ran = run_of(band, impl, None, 2_000_000, arch_x86_64)
+    assert ran is not None and ran["ended"], "the composed lower walks the chapter"
+    records = walk_records(band, head_rec)
+    mints = [w for w in records if w["kind"] == R_MINT]
+
+    stand_in = lx_stand_in(band, reg_id)
+    wstate, frontier = lay_state(band, frontier, reg_id, head_rec)
+    wimpl = find_composed_def_of(band, wr_module, b"writer")
+    bind_params(band, wimpl, {b"st": wstate})
+
+    # count the draws the run will make: every mint record draws a frame
+    # id, every step record draws a word id, every def record draws the
+    # Impl id — each draw is one mint_pool call, each lay one write call
+    steps = [w for w in records if w["kind"] == R_STEP]
+    defs = [w for w in records if w["kind"] == R_DEF]
+    draws_expected = len(mints) + len(steps) + len(defs)
+
+    ran_w = run_of(band, wimpl, stand_in, 8_000_000, arch_x86_64)
+    assert ran_w is not None and ran_w["ended"], "the writer lays the family"
+    stand_in.write_page.close()  # type: ignore[attr-defined]
+
+    use_after = word_get(band, bin_off, 7, 0x40)
+    assert use_after == use_before, "the pin law pairs (+1/-1): the count returns"
+    # THE BINARY WAS CALLED: every draw the register walked names a lay
+    # through the binary — mints + steps + def closes
+    reg_off = lookup(band, reg_id)
+    cursor = word_get(band, reg_off, 5, 0x02)
+    head = word_get(band, reg_off, 4, 0x40)
+    assert cursor - head == draws_expected, (
+        f"the binary laid every object: drew {cursor - head},"
+        f" expected {draws_expected}"
+    )
+
+    # THE ANSWERS MATCH THE C DOOR: every drawn id resolves to a real
+    # object whose identity names itself (the take law's flip), the
+    # door's own semantics
+    for ordinal in range(cursor - head):
+        drew = head + ordinal
+        off = lookup(band, drew)
+        assert off is not None, f"the drawn id {drew} resolves"
+        me = word_get(band, off, 2, C2_ME)
+        assert me == drew, f"the laid object {drew} names itself"

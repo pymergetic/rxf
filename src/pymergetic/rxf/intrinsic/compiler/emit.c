@@ -2573,10 +2573,39 @@ int pymergetic_rxf_intrinsic_compiler_emit(
     for (unsigned i = 0; i < fn->nparams && i < 6u; ++i) {
         /* mov [rbp - disp], reg — the slot i at -8*(nlocals+i+1);
          * the disp32 law when the frame is deep (round 8: the
-         * seat's 42 locals pushed the spill slots past disp8) */
+         * seat's 42 locals pushed the spill slots past disp8).
+         * ROUND LX — THE R8/R9 SPILL: the fifth and sixth
+         * argument registers (r8, r9 — ARG_REGS 8/9) are REX
+         * registers: their mov needs the B-bit prefix (49 89)
+         * and the low three modrm bits name the rbp base
+         * (45/4d), never the 45|reg<<3 shape the low registers
+         * ride. The doors before this round never took a fifth
+         * argument, so the spill never exercised its last two
+         * slots — band.write's six-argument ABI (the lay door)
+         * is the first unit past the seam. */
         unsigned slot = fn->nlocals + i;
         unsigned disp = 8u * (slot + 1u);
-        if (disp <= 127u) {
+        if (ARG_REGS[i] >= 8u) {
+            /* the REX.R form: the source register is the r8/r9
+             * half — REX 4C (W=1, R=1) plus the register's LOW
+             * bits in the modrm reg field (r8: 45, r9: 4d — the
+             * base bits stay 101, rbp; REX.B would turn the
+             * base into an r8..r15 base, the segfault the first
+             * cut laid) */
+            if (disp <= 127u) {
+                put(&e, 0x4cu);
+                put(&e, 0x89u);
+                put(&e, (uint8_t)(0x45u | ((ARG_REGS[i] - 8u) << 3u)));
+                put(&e, (uint8_t)(256u - disp));
+            } else {
+                put(&e, 0x4cu);
+                put(&e, 0x89u);
+                put(&e, (uint8_t)(0x85u | ((ARG_REGS[i] - 8u) << 3u)));
+                for (unsigned b = 0; b < 4u; ++b) {
+                    put(&e, (uint8_t)((0u - disp) >> (8u * b)));
+                }
+            }
+        } else if (disp <= 127u) {
             put(&e, 0x48u);
             put(&e, 0x89u);
             put(&e, (uint8_t)(0x45u | (ARG_REGS[i] << 3u)));

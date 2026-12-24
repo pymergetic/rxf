@@ -3374,6 +3374,15 @@ typedef struct {
     uint64_t member_objs[LOWER_MAX_SYMBOLS];  /* the member VALUE OBJECT id by the member's name idx */
     uint64_t fn_face_ids[LOWER_MAX_SYMBOLS]; /* the def Face id by the def's name idx (the live-bind target) */
     uint64_t fnbind_ids[LOWER_MAX_SYMBOLS];  /* the Fn<> binding object ids (the payload names the Face) */
+    /* ROUND LX — the imported CALLEE Faces: a call whose name the
+     * module does not define resolves through the IMPORT object
+     * of that name (the lay registered the band Face's id in
+     * type.face). The composed writer's lay doors are the first
+     * riders: mint_pool/band_write call steps whose targets are
+     * the DOORS' OWN Face ids — the staging bridge's stub defs
+     * retired with the round. */
+    uint64_t import_face[LOWER_MAX_SYMBOLS]; /* the imported Face id by the name idx */
+    int has_import[LOWER_MAX_SYMBOLS];
     int has_member[LOWER_MAX_SYMBOLS];
     int has_fnface[LOWER_MAX_SYMBOLS];
     int has_fnbind[LOWER_MAX_SYMBOLS];
@@ -3713,6 +3722,15 @@ static uint64_t expr_fold(dbuild_t *db, node_t *n) {
                 callee_face = mc->fn_face_ids[tok->name];
             } else if (db->p->nodes[db->def].name == tok->name) {
                 callee_face = db->def_face_id;
+            } else if (tok->name < LOWER_MAX_SYMBOLS && mc != 0
+                       && mc->has_import[tok->name]) {
+                /* ROUND LX — THE IMPORTED CALLEE: the name names a
+                 * Face the module IMPORTS (the lay doors' own
+                 * Faces — mint_pool, band_write): the CALL step's
+                 * target is the door's Face id on the band, the
+                 * live bind / the LX stand-in resolve it at run
+                 * time. No stub def, no re-point. */
+                callee_face = mc->import_face[tok->name];
             } else if (tok->name < LOWER_MAX_SYMBOLS && mc != 0
                        && (mc->has_class[tok->name]
                            || (mc->struct_impl != 0u && mc->struct_face != 0u))) {
@@ -6007,6 +6025,14 @@ int pymergetic_rxf_intrinsic_flow_lower(
                     return -1;
                 }
                 face_id = pymergetic_rxf_intrinsic_core_word_read(band + face_off + place, 8u);
+            }
+            /* ROUND LX — the imported CALLEE registration: the
+             * name now resolves as a call target too (the lay
+             * doors' own Faces — the writer's CALL steps name
+             * the doors, never a stub def of this module) */
+            if (n->name < LOWER_MAX_SYMBOLS) {
+                mc.import_face[n->name] = face_id;
+                mc.has_import[n->name] = 1;
             }
             uint64_t id = 0u;
             size_t off = 0u;

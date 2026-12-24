@@ -59,6 +59,9 @@ UNITS = [
     SRC / "intrinsic" / "band" / "save.c",
     SRC / "intrinsic" / "index" / "lookup.c",
     SRC / "intrinsic" / "index" / "next.c",
+    SRC / "intrinsic" / "index" / "mint_pool.c",
+    SRC / "intrinsic" / "index" / "fill.c",
+    SRC / "intrinsic" / "index" / "take.c",
     SRC / "intrinsic" / "index" / "build.c",
     SRC / "intrinsic" / "bootstrap" / "pack.c",
     SRC / "intrinsic" / "bootstrap" / "unpack.c",
@@ -95,6 +98,12 @@ def build_and_run(compiler_path: str, flags: list[str]) -> None:
     band, _offsets = build_seed()
     bb = bytearray(band)
     assert band_save(bb, len(bb)) is True
+    # ROUND LX: the seat's stand-in LAYS objects (the register, the
+    # record chain, the state, the writer's family through the write
+    # door's binary) — the band file ships the working room behind
+    # world.size (the trimmed seed plus the lay room, the shape
+    # build_selfhost_band spells on the python seat)
+    bb.extend(b"\x00" * (8 * 1024 * 1024))
     with tempfile.TemporaryDirectory() as build_dir:
         band_path = Path(build_dir) / "seed.band"
         band_path.write_bytes(bb)

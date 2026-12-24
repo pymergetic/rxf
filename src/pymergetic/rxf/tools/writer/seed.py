@@ -98,12 +98,14 @@ SELFHOST = ROOT / "src" / "pymergetic" / "rxf" / "selfhost"
 # the tree's selfhost objects take the mint's next fresh answers
 # past the P2A census (511 the module, 512-514 the submodules,
 # 515-517 the Sources); the family the floor door lays mints from
-# 518 (the door reads world.mint — the builder lays the tree's
-# objects first, saves, then lowers; the ids rise deterministically:
-# the same tree and the same texts lay the same band).
+# 539 (ROUND LX moved the start: the lay doors mint_pool/fill/
+# take joined the tree first, ids 518-538 — the door reads
+# world.mint — the builder lays the tree's objects first, saves,
+# then lowers; the ids rise deterministically: the same tree and
+# the same texts lay the same band).
 SELFHOST_MODULE_ID = 511
 SELFHOST_SOURCE_IDS = {"lower": 515, "print": 516, "writer": 517}
-SELFHOST_FIRST_FAMILY_ID = 518
+SELFHOST_FIRST_FAMILY_ID = 539
 
 # the section weights (seed.md — The band of the seed; the C face
 # mirrors them in intrinsic/alloc/__init__.h): the root opens the
@@ -197,8 +199,8 @@ def parse_seed() -> list[dict]:
         else:
             if stack:
                 stack.pop()
-    if len(entries) != 501:
-        raise ValueError(f"the seed holds 501 objects, parsed {len(entries)}")
+    if len(entries) != 522:
+        raise ValueError(f"the seed holds 522 objects, parsed {len(entries)}")
     return entries
 
 
@@ -290,7 +292,8 @@ def lower_selfhost_family(
     The caller extends the band behind the frontier (the door lays
     at the frontier); the save inside rebuilds the pair tables so
     the door's tree walks resolve, then the three lowerings mint
-    the family past world.mint (518 — the tree's 518 objects stand)
+    the family past world.mint (539 — the tree's 539 objects stand,
+    the LX lay doors' 21 among them)
     in the seed.md tree order (lower, print, writer). Answers (the
     new frontier, the family ids in mint order).
     """

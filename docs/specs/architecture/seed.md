@@ -71,12 +71,24 @@ last step) joins the **selfhost**: the module
 answers past the P2A census), their three Source objects
 (ids 515–517, the `.rx` texts riding as `code.source.text`,
 sealed deflate like every source) and THE FAMILY the floor
-door lowers from those texts at build time (ids 518…, the
+door lowers from those texts at build time (ids 539…, the
 mint's answers as the door lays: each def a Face + Impl whose
 payload IS the step stream, the frames value objects under the
 Impl, the doc and note children — the composed shape, flow.md).
-The census grows to **6026 objects** (511 + 7 tree + 5508
-family). The seed build lowers the selfhost texts through the
+ROUND LX joins the **lay doors** (the composed writer's
+own verbs — the operator-doors precedent): the index module gains
+mint_pool/fill/take (Faces + Impls + Sources + Headers + one
+binary per arch each — ids 518-538), and the family mints from
+539. The census: **6008 objects** (522 tree + 17 P2A + 539→5469
+family; the writer's stub defs retired with the bridge — three
+families fewer than round 22's 6026, the doors' 21 tree objects
+more). band.write's Impl rides a REAL x86_64 binary (the unit
+text stays inside the floor compiler's subset — the LX rewrite
+of band/write.c spells its C semantics in the subset's
+constructs; mint_pool/fill/take speak the bitwise AND and the
+word stores the subset does not carry, so their binaries keep
+the signature until the emit grows them). The seed build
+lowers the selfhost texts through the
 floor C door ONCE — the last external use of the door on .rx
 text; every later band (editions, upgrades) lowers through the
 composed path (rung 6's writer).
@@ -426,6 +438,39 @@ of an otherwise stackless band ({doc}`code`).
 <div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">349</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
 <div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">350</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
 <div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">351</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+</details>
+</details>
+<details data-kind="face">
+<summary><span class="seed-name">mint_pool</span><span class="seed-id">518</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 519</span></summary>
+<details data-kind="impl">
+<summary><span class="seed-name">Impl</span><span class="seed-id">519</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 518</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">520</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">521</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">522</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">523</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">524</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+</details>
+</details>
+<details data-kind="face">
+<summary><span class="seed-name">fill</span><span class="seed-id">525</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 526</span></summary>
+<details data-kind="impl">
+<summary><span class="seed-name">Impl</span><span class="seed-id">526</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 525</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">527</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">528</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">529</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">530</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">531</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
+</details>
+</details>
+<details data-kind="face">
+<summary><span class="seed-name">take</span><span class="seed-id">532</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 533</span></summary>
+<details data-kind="impl">
+<summary><span class="seed-name">Impl</span><span class="seed-id">533</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 532</span></summary>
+<div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">534</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
+<div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">535</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
+<div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">536</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
+<div class="seed-leaf"><span class="seed-name">aarch64</span><span class="seed-id">537</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 41</span></div>
+<div class="seed-leaf"><span class="seed-name">wasm32</span><span class="seed-id">538</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 42</span></div>
 </details>
 </details>
 </details>
@@ -1012,11 +1057,14 @@ words, every placeholder carrying the owner word back
 round 21: 511 objects — the tree's 494 plus 8 tables plus the
 register and its 8 placeholders. ROUND 21 grows the tree to 501
 (the selfhost module, its three submodules and their three
-Sources, ids 511-517) and the band to **6026 objects**: the
-501-object tree, the 17 P2A objects and the 5508-object family
-the floor door lowers from the selfhost texts at build time
-(the stdlib section's own content — *The anchor sections*
-below).
+Sources, ids 511-517); ROUND LX grows it to **522** (the three
+lay doors' 21 objects, ids 518-538) and the band to **6008
+objects**: the 522-object tree, the 17 P2A objects and the
+5469-object family the floor door lowers from the selfhost
+texts at build time (the stdlib section's own content — *The
+anchor sections* below; the family mints from 539 — the doors
+took 518-538 — and the writer's stub defs retired with the
+bridge, three families fewer than round 22's 6026).
 
 **The bootstrap section (round W1).** Between root and core stands one
 more border — bootstrap (240) — the weight boundary. The section holds
