@@ -26,6 +26,20 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 SRC = ROOT / "src" / "pymergetic" / "rxf"
 
+# the caps bits the M2 tests write (types/object.h)
+C2_ME = 0x01
+C2_INDEX_SIZE = 0x10
+C2_INDEX_COUNT = 0x20
+C2_INDEX_PREV = 0x40
+C2_INDEX_NEXT = 0x80
+C3_BAG_HEAD = 0x01
+C3_BAG_COUNT = 0x02
+C6_BORDER_WEIGHT = 0x01
+C6_WORLD_MINT = 0x10
+C6_WORLD_SIZE = 0x08
+C6_MAGIC = 0x80
+MAGIC = 0x216A6230667872
+
 C11_FLAGS = [
     "-std=c11",
     "-Wall",
@@ -251,3 +265,149 @@ def test_the_tables_carry_the_root_saturation_honestly() -> None:
     steps = band_walk(bb, word_get(bb, 0, 6, C6_WORLD_SIZE))
     assert steps is not None
     assert len(steps) == 602, f"601 objects + the table: {len(steps)}"
+
+
+# ---------------------------------------------------------------------------
+# round M2 — the frontier workroom: the fixed pair cap retires
+
+def _lay_root_and_leaves(
+    bb: bytearray, root_pairs: int, n_leaves: int, mint_next: int
+) -> int:
+    """Lay a root with a root_pairs-wide index table and n_leaves
+    plain identity leaves (ids 1..n_leaves); answers the frontier."""
+    import sys
+
+    for extra in (str(ROOT / "tests"), str(ROOT / "tools")):
+        if extra not in sys.path:
+            sys.path.insert(0, extra)
+
+    from pymergetic.rxf.intrinsic.band import write as band_write
+    from pymergetic.rxf.intrinsic.core import make
+
+    root = make(
+        {
+            "words": [
+                (2, C2_ME, 0),
+                (2, C2_INDEX_SIZE, root_pairs),
+                (2, C2_INDEX_COUNT, 0),
+                (2, C2_INDEX_PREV, 0),
+                (2, C2_INDEX_NEXT, 0),
+                (3, C3_BAG_HEAD, 0),
+                (3, C3_BAG_COUNT, 0),
+                (6, C6_BORDER_WEIGHT, 255),
+                (6, C6_WORLD_MINT, mint_next),
+                (6, C6_WORLD_SIZE, 0),
+                (6, C6_MAGIC, MAGIC),
+            ],
+            "payload": b"\x00" * (root_pairs * 16),
+            "payload_long": True,
+        }
+    )
+    ans = band_write(bb, 0, root)
+    assert ans is not None, "the root lays"
+    _off, frontier = ans
+    for oid in range(1, n_leaves + 1):
+        obj = make({"words": [(2, C2_ME, oid)]})
+        ans = band_write(bb, frontier, obj)
+        assert ans is not None, f"leaf {oid} lays"
+        _off, frontier = ans
+    return frontier
+
+
+def test_a_census_past_the_old_cap_saves() -> None:
+    """ROUND M2 — THE UNBOUNDED LAW: the old save's working room
+    was a fixed 8192-pair stack array (SAVE_MAX_PAIRS — the cap
+    the honest cut named); a band whose census passed it was
+    refused no matter how much room the band itself carried. The
+    workroom now rides the band's own room, so a census PAST the
+    old cap saves: this band lays 8300 leaves through the make
+    and write doors (the honest path — no doctored world), the
+    census 8301 rides the root's 1024-pair table and the growth
+    tables the save lays (2048 + 4096 + 8192 — the doubling law
+    carries it past the retired 8192 cap), every id resolves
+    through the ring, and the re-save over the frozen band is
+    idempotent."""
+    import sys
+
+    for extra in (str(ROOT / "tests"), str(ROOT / "tools")):
+        if extra not in sys.path:
+            sys.path.insert(0, extra)
+
+    from pymergetic.rxf.intrinsic.band import save as band_save
+    from pymergetic.rxf.intrinsic.band import walk as band_walk
+    from pymergetic.rxf.intrinsic.core import word_get
+    from pymergetic.rxf.intrinsic.index import lookup
+
+    # 8300 leaves: past the old SAVE_MAX_PAIRS cap (8192) with the
+    # root's own pair — a band the old code refused whole
+    n_leaves = 8300
+    bb = bytearray(8 * 1024 * 1024)
+    frontier = _lay_root_and_leaves(bb, 1024, n_leaves, n_leaves + 1)
+    assert band_save(bb, frontier) is True, "the 8301-census band saves"
+
+    # the root saturates at its own 1024; the ring grew
+    assert word_get(bb, 0, 2, C2_INDEX_COUNT) == 1024
+    root_next = word_get(bb, 0, 2, C2_INDEX_NEXT)
+    assert root_next is not None and root_next > 0
+
+    # the census: every id resolves through the ring (the ids at
+    # the seam — the root's last pair, the first overflow, the
+    # last leaf, the growth tables' own pairs; the mint word names
+    # the next fresh id, never a living one)
+    mint = word_get(bb, 0, 6, C6_WORLD_MINT)
+    world_size = word_get(bb, 0, 6, C6_WORLD_SIZE)
+    seam_ids = [1, 1024, 1025, n_leaves - 1, n_leaves, mint - 1]
+    for oid in seam_ids:
+        assert lookup(bb, oid) is not None, f"id {oid} resolves"
+    assert lookup(bb, mint) is None, "the mint names the next fresh id"
+    # the walk sees every object (the census + the growth tables)
+    steps = band_walk(bb, world_size)
+    assert steps is not None
+    # 1 root + 8300 leaves + the growth tables the doubling law
+    # lays past the 1024 root (2048 + 4096 + 8192: three tables —
+    # census 8303 under the 15360-pair ring)
+    assert len(steps) == 8301 + 3, f"the census and the ring: {len(steps)}"
+
+    # the re-save is idempotent: the ring is reused, no growth
+    assert band_save(bb, world_size) is True
+    assert word_get(bb, 0, 2, C2_INDEX_COUNT) == 1024
+    assert word_get(bb, 0, 2, C2_INDEX_NEXT) == root_next
+    assert word_get(bb, 0, 6, C6_WORLD_SIZE) == world_size
+
+
+def test_the_room_check_refuses_a_tight_band_whole() -> None:
+    """ROUND M2 — THE ROOM CHECK: a band whose frontier room
+    cannot carry the scratch (npairs*16) plus the planned tables'
+    bytes is refused WHOLE — never half-saved. The proof builds
+    the tight band (a root with an 8-pair table and 20 leaves:
+    the census 21 needs a 16-pair growth table, scratch 22*16 =
+    352 bytes, table 16*16 = 256 bytes of payload + the object's
+    own bytes — the frontier room names 400), holds the band's
+    bytes, saves (refuses), and proves the bytes unchanged: the
+    never-half-saved law. A room of the same shape WITH the width
+    saves — the refusal is the room's, not the shape's."""
+    import sys
+
+    for extra in (str(ROOT / "tests"), str(ROOT / "tools")):
+        if extra not in sys.path:
+            sys.path.insert(0, extra)
+
+    from pymergetic.rxf.intrinsic.band import save as band_save
+    from pymergetic.rxf.intrinsic.core import word_get
+
+    # the tight band: 20 leaves past an 8-pair root, 400 bytes of
+    # frontier room — short of the scratch (352) + the growth
+    # table (~272)
+    bb = bytearray(262144)
+    frontier = _lay_root_and_leaves(bb, 8, 20, 21)
+    tight_len = frontier + 400
+    tight = bytearray(bb[:tight_len])
+    before = bytes(tight)
+    assert band_save(tight, frontier) is False, "the short room refuses"
+    assert bytes(tight) == before, "the refusal moved no byte"
+
+    # the same shape with the room: the save freezes
+    wide = bytearray(bb)
+    assert band_save(wide, frontier) is True, "the wide room saves"
+    wide_size = word_get(wide, 0, 6, C6_WORLD_SIZE)
+    assert wide_size > frontier, "the growth tables moved the frontier"
