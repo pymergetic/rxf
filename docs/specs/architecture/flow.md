@@ -209,19 +209,20 @@ notices except the speed).
    threshold (`PROMOTE_HEAT`, 1000 runs — a policy word, not a
    format law), the tier word (1 refuses — the already-native
    mark; 2 proceeds as the auto consent; 0/absent proceeds) and
-   the arch (x86_64 and aarch64 — T3 grew the second back end;
-   wasm32 still refuses honestly — the cut below), then emits
-   the current Impl's step stream to the arch's machine code
-   (`compiler.tier` — the arch fork): the step chain as native
-   control flow, one C bridge call per CALL step, one C cond
-   call per BRANCH — the operator doors' own pin/page/call/unpin
-   run under the bridge, the emit's win is the DISPATCH LOOP and
-   the per-step resolution overhead, not a re-emit of the
-   operators. Round S6 — the emit reads the NAME: the promote's
-   arch word resolves to its object's `identity.name` first (the
-   law `code.md`'s compiler paragraph spells), the name decides
-   the back end; a band whose arch objects carry shifted ids
-   promotes the same.
+   the arch (x86_64, aarch64 and wasm32 — T3 grew the second
+   back end, W3 the third: the wasm arm's Binary payload is a
+   WASM module, the cuts the module arm carries are named
+   below), then emits the current Impl's step stream to the
+   arch's machine code (`compiler.tier` — the arch fork): the
+   step chain as native control flow, one C bridge call per CALL
+   step, one C cond call per BRANCH — the operator doors' own
+   pin/page/call/unpin run under the bridge, the emit's win is
+   the DISPATCH LOOP and the per-step resolution overhead, not
+   a re-emit of the operators. Round S6 — the emit reads the
+   NAME: the promote's arch word resolves to its object's
+   `identity.name` first (the law `code.md`'s compiler
+   paragraph spells), the name decides the back end; a band
+   whose arch objects carry shifted ids promotes the same.
 3. **EDITION**: the driver lays a Binary carrying the bytes
    (`code.edition.bind` names the origin Impl — the body
    addresses the origin's stream words and alias pairs through
@@ -325,7 +326,7 @@ callees promoted in their own turn (the whole chain native).
   resolution + dispatch; the native body takes the dispatch
   and the resolution off the path and keeps the operator calls
   the doors already own.
-- **x86_64 and aarch64, not wasm32**: the arches of this round.
+- **x86_64, aarch64 and wasm32 — the trilogy closed (W3)**:
    T1/T2 laid x86_64 (arch 40 — the band's own host arch); T3
    grew the AARCH64 back end (arch 41 — the AAPCS64 law: the
    callee-saved x19..x26 carry the pc, the stream base, the five
@@ -333,18 +334,38 @@ callees promoted in their own turn (the whole chain native).
    through the epilogue's `ldp x19, x30`; the bridge call lowers
    to `blr` through the same C signature; the branch fork is
    `cbnz` after the cond call; the result-id word is re-read from
-   the stream per call — the no-bake law both arches keep). The
-   promote door REFUSES any other arch BEFORE anything is laid
-   (T2's honest reading — the check is the driver's own word,
-   not a later refusal in the emit). WASM32 stays the honest
-   cut: wasm has no registers in the same sense — the emitted
-   body would be a WASM MODULE calling the bridge through its
-   imports (the module the Binary's payload would carry, the
-   seat's wasm runtime resolving the export — a different beast
-   from the register law the two native arches spell); the
-   stream-emit back end for it is a later round's honest work.
-   The arch objects are Faces (S5), the pair table already
-   carries any arch the emit grows.
+   the stream per call — the no-bake law both native arches
+   keep). W3 grew the WASM32 back end (arch 42 — the module
+   law: a promoted body on wasm32 is a WASM MODULE whose
+   exported function IS the entry — the same envelope the
+   door-body emit spells; the dispatch loop is a BLOCK nest
+   whose `br_table` lands on each step's start pad, the pc a
+   local; the bridge's band work — the argv/result/cond
+   value-word resolutions — is an IN-MODULE FUNCTION the module
+   spells (place_of: the root pair table walked linearly, then
+   the found object's own header walk within its reach), and
+   the operator doors are called through the module's IMPORT
+   TABLE — one import per DISTINCT slot the stream calls, the
+   SEAT binds each door module at instantiation (a re-point
+   re-instantiates, the bytes unchanged); the memory section
+   grows to hold the band bytes, the seat seeds them through the
+   `mem` export before the call). The promote door REFUSES any
+   other arch BEFORE anything is laid (T2's honest reading — the
+   check is the driver's own word, not a later refusal in the
+   emit). THE WASM ARM'S OWN CUTS (the module's honest
+   boundaries, W4's named work): a CALL step whose target is a
+   Face id (16..) refuses the wasm emit (the composed-callee
+   law — the live bind, the argv bind through the callee's
+   param frames, the callee's own shape — stays the
+   interpreter's work); the field doors (slots 13/14) refuse the
+   same way (the field-place walk); a slot whose call sites
+   carry two arities refuses (one slot, one word shape — the
+   door's law). The word-door half ships whole: place_of, the
+   import calls, the result writes, the branch loop — the
+   pow256 fold answers through the module byte-identically to
+   the stream (tests/test_rxf_tier_wasm.py under node). The
+   arch objects are Faces (S5), the pair table already carries
+   any arch the emit grows.
 - **The native body's steps are not the stream's steps**: a
   promoted `run_of` answers `steps_run 0` (the body's steps
   are machine code, not step records — the honest count).
@@ -360,7 +381,7 @@ callees promoted in their own turn (the whole chain native).
 | `flow.step` | execute exactly one step and answer the next pc | built (round 11) — the proof door: a step at a time, every kind checkable |
 | `flow.lower` | the read door of the rxf language: text to band objects (language.md — the translator) | built (round 17 — the full tour, no cuts): every construct of docs/samples/echo.rx — the while loop (the exit IS a branch back: BRANCH + JUMP, no new step kind), the elif chain (nested branch else indices), the enum, the Fn<> bare binding, the number literals, the double member paths, the tail-recursive calls through the live bind, the class (markers, defaults, the nested class, methods with self on the argv), the template instantiation (Option<Packet> — same arguments, same object), the constructor call (the instance-as-defaults + run-time field.sets), the copy builtin, the method call, the nested def, the none literal, the block note; the print door `flow.print` is its twin (the round trip) |
 | `flow.print` | the print door: the laid objects back to text, the canonical form (language.md — the round-trip law) | built (round 16 — the mirror): the same constructs, the same order — the while line, the elif chain, the enum block, the binding, the folds with their parens; the round trip proven on the objects (`lower(print(O)) == O`), the printer idempotent on its own output. ROUND 22 — THE COMPOSED TWIN: print.rx (the print door's own logic in the rxf language, `pymergetic.rxf.selfhost.print`) spells the def bodies back through the composed path — the round trip proven THROUGH THE COMPOSED DOOR on the statements (both laws: lower(print(O)) == O on the records, print(lower(print(O))) == print(O) byte-exact), the printed text matching this door's own canonical output byte for byte on the round-19 statement subset (tests/test_rxf_selfhost22.py) |
-| `flow.promote` | the tier's promotion driver: a hot composed Face emits to the arch's bytes, the native edition lands, current moves (T1 — The tier above) | built (rounds T1/T2/T3): the heat check, the AUTO policy (tier word 2 read, 1 refused), the arch law (x86_64 and aarch64 — T3 grew the second back end; wasm32 the honest cut), the arch-forked stream emit (`compiler.tier`, composed-callee CALL targets accepted), the Binary + the native Impl (`edition.make`), the `current` move — the rollback is the bind law's own both-directions |
+| `flow.promote` | the tier's promotion driver: a hot composed Face emits to the arch's bytes, the native edition lands, current moves (T1 — The tier above) | built (rounds T1/T2/T3/W3): the heat check, the AUTO policy (tier word 2 read, 1 refused), the arch law (x86_64, aarch64 and wasm32 — T3 grew the second back end, W3 the third: the wasm Binary's payload is a module, the cuts flow.md names), the arch-forked stream emit (`compiler.tier`, composed-callee CALL targets accepted on the native arms; the wasm arm's cuts documented), the Binary + the native Impl (`edition.make`), the `current` move — the rollback is the bind law's own both-directions |
 
 `flow.step` exists for the same reason every door exists: the band
 walks one object at a time. A whole program's flow is visible,

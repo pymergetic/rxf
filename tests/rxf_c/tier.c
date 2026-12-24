@@ -580,22 +580,15 @@ int main(void) {
             "the arch heat crosses"
         );
 
-        /* THE ARCH FORK (T3): wasm32 still refuses honestly (no
-         * stream-emit back end — a wasm body would be a module
-         * calling the bridge through its imports); aarch64, the
-         * second arch, fires. The ARM64 promote runs on the host
-         * seat only for its LAY (the Binary's bytes are aarch64
-         * — the C seat proves the pair lands with arch 41); the
-         * EXECUTION proof rides tests/rxf_c/tier_aarch64.c
-         * under qemu. */
+        /* THE ARCH FORK (T3/W3): aarch64, the second arch, and
+         * wasm32, the third (W3 — the module arm: the Binary's
+         * payload is a WASM module), both fire. The promotes run
+         * on the host seat only for their LAY (the Binary's
+         * bytes are aarch64/wasm module bytes — the C seat proves
+         * the pairs land with the arch words); the EXECUTION
+         * proofs ride tests/rxf_c/tier_aarch64.c under qemu and
+         * tests/rxf_c/tier_wasm.c under node. */
         pymergetic_rxf_intrinsic_flow_promoted_t got;
-        check(
-            pymergetic_rxf_intrinsic_flow_promote(
-                band3, sizeof(band3), &front3, caller.face_id, 42u, &got
-            )
-                != 0,
-            "the wasm32 promote refuses"
-        );
         check(
             pymergetic_rxf_intrinsic_flow_promote(
                 band3, sizeof(band3), &front3, caller.face_id, 41u, &got
@@ -639,7 +632,108 @@ int main(void) {
             "a second aarch64 promote refuses"
         );
 
-        /* the band did not move behind the wasm32 refusal: the
+        /* THE WASM32 ARM (W3 — the third arch): a fresh band, the
+         * same composed shape; the wasm32 promote LAYS a module —
+         * the Binary's payload IS a wasm module (the magic 00 61
+         * 73 6d leads the bytes), the arch word is 42. The
+         * module's EXECUTION proof rides tests/rxf_c/tier_wasm.c
+         * under node — the C seat pins the LAY. */
+        {
+            static uint8_t band4[64u * 1024u];
+            memset(band4, 0, sizeof(band4));
+            size_t front4 = build_root(band4, sizeof(band4));
+            check(front4 != 0u, "the fourth root lays");
+
+            /* the wasm caller: a call-free body (one RETURN) —
+             * the W3 cut refuses a Face-id CALL target (the
+             * composed-callee law stays the interpreter's work,
+             * flow.md — The honest cuts); the word-door half of
+             * the law rides the pow256 harness under node */
+            uint64_t wcaller_words[1] = {3u};
+            pymergetic_rxf_intrinsic_flow_composed_t wcaller;
+            check(
+                compose(band4, sizeof(band4), &front4, "wasm_caller", wcaller_words, 1u, &wcaller)
+                    == 0,
+                "the wasm caller lays"
+            );
+            uint8_t ws_stream[64];
+            size_t ws_stream_len = 0u;
+            check(
+                stream_bytes_of(
+                    band4, (size_t)wcaller.impl_off, ws_stream, sizeof(ws_stream), &ws_stream_len
+                )
+                    == 0,
+                "the wasm caller's stream reads"
+            );
+            uint64_t wextra[3] = {7u, C7_USE_COUNT, 0u};
+            pymergetic_rxf_intrinsic_edition_made_t whot;
+            check(
+                make_edition(
+                    band4, sizeof(band4), &front4, wcaller.face_id, wextra, 1u, ws_stream,
+                    ws_stream_len, &whot
+                )
+                    == 0,
+                "the wasm hot edition lays"
+            );
+            check(
+                pymergetic_rxf_intrinsic_edition_move(band4, sizeof(band4), wcaller.face_id, whot.impl_id)
+                    == 0,
+                "current names the wasm hot edition"
+            );
+            check(
+                pymergetic_rxf_intrinsic_core_word_set(
+                    band4 + (size_t)whot.impl_off, 7u, C7_USE_COUNT, 1000u
+                )
+                    == 0,
+                "the wasm heat crosses"
+            );
+            pymergetic_rxf_intrinsic_flow_promoted_t wgot;
+            check(
+                pymergetic_rxf_intrinsic_flow_promote(
+                    band4, sizeof(band4), &front4, wcaller.face_id, 42u, &wgot
+                )
+                    == 0,
+                "the wasm32 promote fires (the third arch)"
+            );
+            check(
+                pymergetic_rxf_intrinsic_band_save(band4, sizeof(band4), wgot.frontier) == 0,
+                "the save names the wasm32 promotion's objects"
+            );
+            {
+                pymergetic_rxf_intrinsic_core_layout_t wbin;
+                check(
+                    pymergetic_rxf_intrinsic_core_layout_read(band4 + wgot.binary_off, &wbin) == 0,
+                    "the wasm32 Binary reads"
+                );
+                const uint8_t *mod = band4 + wgot.binary_off + wbin.payload_off;
+                check(wbin.payload_bytes >= 8u, "the module carries bytes");
+                check(
+                    mod[0] == 0x00u && mod[1] == 0x61u && mod[2] == 0x73u
+                        && mod[3] == 0x6Du,
+                    "the Binary's payload is a wasm module (the magic)"
+                );
+                uint64_t arch = 0u;
+                check(
+                    pymergetic_rxf_intrinsic_core_word_get(
+                        band4 + wgot.binary_off, 7u,
+                        PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_ARCH, &arch
+                    )
+                        == 0,
+                    "the wasm arch word reads"
+                );
+                check_eq_u64(arch, 42u, "the Binary's arch is wasm32");
+            }
+            /* a second wasm32 promote refuses (the re-promote guard) */
+            check(
+                pymergetic_rxf_intrinsic_flow_promote(
+                    band4, sizeof(band4), &wgot.frontier, wcaller.face_id, 42u, &wgot
+                )
+                    != 0,
+                "a second wasm32 promote refuses"
+            );
+        }
+
+        /* the band did not move behind the refusals: the
          * stream answers (the aarch64 promote above already
          * moved current — the ROLLBACK answers through the hot
          * edition again, the bind law's both directions) */

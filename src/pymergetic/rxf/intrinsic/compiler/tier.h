@@ -1,19 +1,33 @@
 /* pymergetic.rxf.intrinsic.compiler.tier — the step stream to
- * PIC bytes: the tier's emit back end (T1; the arch fork T3).
+ * PIC bytes: the tier's emit back end (T1; the arch fork T3,
+ * the wasm arm W3).
  *
  * The compiler compiles C DOOR SOURCES (emit.h — the tree to
  * PIC bytes). This leaf is the MISSING BACK END the tier names:
  * a COMPOSED Impl's step stream (flow/__init__.h — the four step
  * kinds as u64 words) to machine code. ROUND T3 grew the second
- * arch: tier_emit_arch dispatches on the arch id — x86_64
- * (T1/T2's emitter, unchanged) and aarch64 (the AAPCS64 law,
- * x19..x26 the dispatch loop's own registers, cbnz the branch
- * fork, x30 the spilled link register); wasm32 refuses honestly
- * (no registers in the same sense — the emitted body would be a
- * wasm module calling the bridge through its imports; flow.md —
- * The honest cuts). The promoted body is laid beside the stream
- * as a new Impl edition's Binary (flow.md — The tier): the
- * Binary's payload, entry 0.
+ * arch: tier_emit_arch dispatches on the arch object's NAME
+ * (S6) — x86_64 (T1/T2's emitter, unchanged) and aarch64 (the
+ * AAPCS64 law, x19..x26 the dispatch loop's own registers, cbnz
+ * the branch fork, x30 the spilled link register). ROUND W3
+ * closes the trilogy: the third arm answers wasm32 — a promoted
+ * body on wasm32 is a WASM MODULE (the door-body emit's own law,
+ * emit.c — the module envelope: type/function/memory/export/
+ * code sections, the magic 00 61 73 6d), whose exported function
+ * IS the entry: THE DISPATCH LOOP AS WASM (br_table landing
+ * pads, the pc a local, RETURN the function end), THE VALUE-
+ * WORD WALK AS WASM (place_of: the argv/result/cond
+ * resolutions spelled as in-module bytecode — there is no host
+ * C on the wasm seat, so the module's own functions carry the
+ * band walk), and the operator doors reached through the
+ * module's IMPORT TABLE (one import per distinct slot the
+ * stream calls — the runtime binds the door module at
+ * instantiation, the LAWFUL shape; a Face-id CALL target and
+ * the field doors are the honest cuts this round, flow.md —
+ * The honest cuts). The promoted body is laid beside the
+ * stream as a new Impl edition's Binary (flow.md — The tier):
+ * the Binary's payload IS the module, entry 0 (the export names
+ * the entry, the seat's wasm runtime resolves it).
  *
  * WHAT RUNS NATIVE, WHAT CALLS BACK (the honest first cut,
  * flow.md — The tier): the DISPATCH LOOP is native — the step
@@ -56,6 +70,30 @@
  * reads the target word and forks. A branch/jump target that is
  * not a step start refuses the emit. More than TIER_MAX_STEPS
  * steps refuses.
+ *
+ * THE WASM ARM (W3) spells the same law in its own shapes: the
+ * dispatch loop is a BLOCK nest whose br_table lands on each
+ * step's start (the pc a local, JUMP a br to its pad, BRANCH a
+ * br_if, RETURN the function's end with the last word on the
+ * value stack), the step's own words are re-read from the stream
+ * through i64 loads on the module's linear memory (the seat
+ * seeds the band bytes into "mem" before the call, the W2 law;
+ * the memory's min pages grow with the band), and the value-
+ * word resolutions the x86/aarch64 arms hand to the host C —
+ * the argv words, the result word, the condition object's
+ * payload word — are an IN-MODULE FUNCTION the module spells
+ * itself (place_of: the root pair table walked linearly, then
+ * the found object's own header walk for the value shape the
+ * compose/value doors lay — the pinned-shape law the aarch64
+ * guest leaf keeps, refusing beyond its reach). The operator
+ * doors call through the module's IMPORT TABLE — one import
+ * per DISTINCT slot the stream calls (the seat binds the door
+ * module at instantiation; the module carries NO host address,
+ * the PIC law by construction). A Face-id CALL target and the
+ * field doors (slots 13/14) refuse the emit this round (the
+ * composed-callee and field-place cuts — the live bind and the
+ * callee's own run stay the interpreter's work; W4's honest
+ * work, flow.md — The honest cuts).
  *
  * Naming (docs/specs/architecture/module-layout.md): the file is
  * the path — every name below carries the prefix of this folder.
@@ -114,31 +152,42 @@ typedef struct {
 } pymergetic_rxf_intrinsic_compiler_tier_emitted_t;
 
 /* Emit the Impl's step stream as machine code for the arch
- * (T3 — the arch fork). The Impl (at impl_off, a band offset)
- * must carry an 8-aligned word payload — the stream. The body's
- * calling convention (run.h — the native entry) is arch-neutral
- * in shape: entry(band, band_len, impl_off, arch_id, ctx)
- * answers the run's last word (x86_64: rdi, rsi, rdx, rcx, r8,
- * the answer in rax; aarch64: x0..x4, the answer in x0). Every
- * CALL step becomes a bridge call (slot and Face targets alike —
- * the bridge forks at run time, T2), every BRANCH a cond call
- * plus a native conditional branch (x86_64: test/jne; aarch64:
- * cbnz), JUMP a native label jump, RETURN the epilogue; the
- * fall-off-the-end keeps the interpreter's implicit return (last
- * word, 0 when no call ran). ROUND S6 — THE EMIT READS THE NAME:
- * the arch id resolves to its object (the flat identity walk)
- * and the object's identity.name decides the branch (emit.c —
- * emit_target_of_arch); the seed's 40/41 are mint answers, never
- * the dispatch's truth. x86_64 and aarch64 lay; any other name
- * (wasm32 — no registers in the same sense, the emitted body
- * would be a wasm module calling the bridge through its imports)
- * refuses honestly; an unknown name refuses with the word.
+ * (T3 — the arch fork; W3 — the wasm arm). The Impl (at
+ * impl_off, a band offset) must carry an 8-aligned word
+ * payload — the stream. The body's calling convention (run.h —
+ * the native entry) is arch-neutral in shape: entry(band,
+ * band_len, impl_off, arch_id, ctx) answers the run's last
+ * word (x86_64: rdi, rsi, rdx, rcx, r8, the answer in rax;
+ * aarch64: x0..x4, the answer in x0; wasm32: the module's
+ * exported function f(i64 x5) — the SEAT seeds the band bytes
+ * into the module's linear memory before the call, the words
+ * ride as the call's arguments, the module answers the last
+ * word). Every CALL step becomes a bridge call on the native
+ * arms (slot and Face targets alike — the bridge forks at run
+ * time, T2), every BRANCH a cond call plus a native conditional
+ * branch (x86_64: test/jne; aarch64: cbnz), JUMP a native
+ * label jump, RETURN the epilogue; the fall-off-the-end keeps
+ * the interpreter's implicit return (last word, 0 when no call
+ * ran). On WASM32 the same loop is a module: the step chain a
+ * br_table of landing pads, the bridge's slot half an in-module
+ * alias walk plus an import-table call (one import per distinct
+ * slot), the cond an in-module flat band walk, RETURN the
+ * function end. ROUND S6 — THE EMIT READS THE NAME: the arch id
+ * resolves to its object (the flat identity walk) and the
+ * object's identity.name decides the branch (emit.c —
+ * emit_target_of_arch); the seed's 40/41 are mint answers,
+ * never the dispatch's truth. x86_64, aarch64 and wasm32 lay
+ * (W3 — the trilogy closed); an unknown name refuses with the
+ * word. WASM32'S OWN CUT: a CALL step whose target is a Face id
+ * (16..) refuses the wasm emit (the composed-callee law stays
+ * the interpreter's work — flow.md — The honest cuts).
  * Returns 0 on success; -1 when the arch has no stream-emit
  * back end, the Impl carries no stream, a step is malformed, a
  * CALL target is neither an operator slot nor a Face id (0 is
  * neither — the lowering never lays it), a branch/jump target
  * is not a step start, the steps pass TIER_MAX_STEPS, a needed
- * bridge/cond is NULL, or the body does not fit the buffer. */
+ * bridge/cond is NULL, the wasm arm meets a Face-id CALL
+ * target, or the body does not fit the buffer. */
 int pymergetic_rxf_intrinsic_compiler_tier_emit_arch(
     const uint8_t *band, size_t band_len, size_t impl_off, uint64_t arch_id,
     pymergetic_rxf_intrinsic_compiler_tier_bridge_t bridge,

@@ -511,13 +511,14 @@ Face: read the current Impl, refuse when it is not a hot composed body (code.use
 >= the threshold — AUTO NEVER BYPASSES HEAT — a step-stream payload, no binary yet,
 tier word not 1: the word names who may pull the trigger, 0/absent the stream, 2 AUTO —
 the driver's pass may fire without an explicit caller's intent, 1 the already-native
-mark the driver never re-promotes); refuse an arch the stream-emit does not lay (x86_64
-and aarch64 — T3 grew the second back end; wasm32 stays the honest cut, flow.md — The
-honest cuts); emit the stream to the arch's bytes (compiler/tier.h — the arch fork, the
-step chain as native dispatch); lay a Binary carrying the bytes; edition.make a new
-Impl (pair list: the binary pair, tier word 1, use.count 0 — the stream Impl keeps its
-bytes); move version.face.current. The NEXT run enters the promoted body; the answers
-stay byte-identical. Returns 0 on success; -1 on any refused hop (not hot, no stream,
+mark the driver never re-promotes); refuse an arch the stream-emit does not lay
+(x86_64, aarch64 and wasm32 — T3 grew the second back end, W3 the third: the wasm arm's
+Binary payload is a WASM module, the cuts the module arm carries are flow.md's own);
+emit the stream to the arch's bytes (compiler/tier.h — the arch fork, the step chain as
+native dispatch); lay a Binary carrying the bytes; edition.make a new Impl (pair list:
+the binary pair, tier word 1, use.count 0 — the stream Impl keeps its bytes); move
+version.face. current. The NEXT run enters the promoted body; the answers stay
+byte-identical. Returns 0 on success; -1 on any refused hop (not hot, no stream,
 already promoted, the arch has no stream-emit back end, the band lacks room).
 
 **Refusals.** Returns 0 on success; -1 on any refused hop (not hot, no stream, already

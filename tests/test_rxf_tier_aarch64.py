@@ -76,6 +76,7 @@ UNITS = [
     SRC / "intrinsic" / "index" / "lookup.c",
     SRC / "intrinsic" / "index" / "next.c",
     SRC / "intrinsic" / "index" / "build.c",
+    SRC / "intrinsic" / "index" / "chain.c",
     SRC / "intrinsic" / "bootstrap" / "pack.c",
     SRC / "intrinsic" / "bootstrap" / "unpack.c",
     SRC / "intrinsic" / "bootstrap" / "setup.c",
@@ -194,7 +195,7 @@ def test_the_promoted_body_disassembles_word_for_word(driver: Path) -> None:
             0xAA0403F9,  # mov x25, x4 (ctx)
             0xD280001A,  # mov x26, #0 (the last word)
             0x8B020014,  # add x20, x0, x2 (band + impl_off)
-            0x9102A294,  # add x20, x20, #0xa8 (+ payload_off)
+            0x9102E294,  # add x20, x20, #0xe8 (+ payload_off; the circle words moved the lowered Impl's payload start — re-pinned)
             0xD2800013,  # mov x19, #0 (the pc)
         ]
         assert words[: len(expected)] == expected, " ".join(

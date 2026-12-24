@@ -674,18 +674,12 @@ def test_the_promote_fires_for_the_second_arch() -> None:
     x86_64, so the run never enters the aarch64 bytes; the
     ROLLBACK moves current back and the stream answers again
     (the bind law's both directions, the honest host cut)."""
-    from pymergetic.rxf.intrinsic.compiler import arch_aarch64, arch_wasm32
+    from pymergetic.rxf.intrinsic.compiler import arch_aarch64
 
     band, hot_impl, face_id, frontier, stream_impl = _pow256_band()
     from pymergetic.rxf.intrinsic.core import word_set
 
     assert word_set(band, lookup(band, hot_impl), 7, C7_USE_COUNT, 1000) is True
-
-    # wasm32 still refuses honestly (no registers in the same
-    # sense — the body would be a wasm module calling the bridge
-    # through its imports; the honest cut, flow.md)
-    refused = promote(band, frontier, face_id, arch_wasm32)
-    assert refused is None, "the wasm32 promote refuses"
 
     # THE SECOND ARCH: the aarch64 promote lays
     got = promote(band, frontier, face_id, arch_aarch64)
@@ -706,6 +700,85 @@ def test_the_promote_fires_for_the_second_arch() -> None:
     # THE ROLLBACK: current moves BACK — the stream answers again
     # (this x86_64 host never enters the aarch64 bytes; the bind
     # law's both directions is the proof the seat can run)
+    assert edition_move(band, face_id, hot_impl) is True, "current moves back"
+    _bind_param(band, stream_impl, b"i", 3)
+    ran = run_of(band, hot_impl, None, 100_000, arch_x86_64)
+    assert ran is not None and ran["last_word"] == 256**3, (
+        "the rolled-back stream answers identically"
+    )
+    assert _tier_word(band, native_off) == 1, "the native edition's tier word stays 1"
+
+
+def test_the_promote_lays_the_wasm32_module() -> None:
+    """THE THIRD ARCH (W3 — the trilogy closed): a promote naming
+    wasm32 (arch 42) LAYS a module — the Binary's payload IS a
+    wasm module (the module envelope: the magic 00 61 73 6d, the
+    type/import/function/memory/export/code sections), tier word
+    1, current moved. The module's EXECUTION is the wasm seat's
+    own proof (tests/test_rxf_tier_wasm.py under node); this
+    host never enters the module's bytes — the LAY is the proof
+    here, plus the ROLLBACK moving current back so the stream
+    answers again (the bind law's both directions)."""
+    from pymergetic.rxf.intrinsic.compiler import arch_wasm32
+
+    band, hot_impl, face_id, frontier, stream_impl = _pow256_band()
+    from pymergetic.rxf.intrinsic.core import word_set
+
+    assert word_set(band, lookup(band, hot_impl), 7, C7_USE_COUNT, 1000) is True
+
+    # THE THIRD ARCH: the wasm32 promote lays the module
+    got = promote(band, frontier, face_id, arch_wasm32)
+    assert got is not None, "the wasm32 promote fires (the third arch)"
+    native_impl = got["impl_id"]
+    native_off = lookup(band, native_impl)
+    assert _tier_word(band, native_off) == 1, "tier.code.word = 1 (native)"
+    face_off = lookup(band, face_id)
+    assert word_get(band, face_off, 4, C4_FACE_CURRENT) == native_impl, "current moved"
+    binary_off = got["binary_off"]
+    assert word_get(band, binary_off, 7, 0x08) == arch_wasm32, (
+        "the Binary's arch word is wasm32"
+    )
+    assert band_save(band, got["frontier"]), (
+        "the save names the wasm32 promotion's objects"
+    )
+
+    # THE MODULE ENVELOPE: the Binary's payload is a wasm module
+    #   magic 00 61 73 6d 01 00 00 00; the sections in order:
+    #   type(1), import(2), function(3), memory(5), export(7),
+    #   code(10); the export "f" names the entry
+    from pymergetic.rxf.intrinsic.core import len_get
+
+    payload_len = len_get(band, binary_off, 1)
+    p_off = _payload_off_of(band, binary_off)
+    payload = bytes(band[binary_off + p_off : binary_off + p_off + 256])
+    assert payload_len is not None and payload_len >= 8
+    assert payload[:8] == b"\x00asm\x01\x00\x00\x00", "the module magic"
+    at = 8
+    sections = []
+    while at < len(payload) - 1:
+        section_id = payload[at]
+        size = 0
+        shift = 0
+        at += 1
+        for _ in range(5):
+            if at >= len(payload):
+                break
+            byte = payload[at]
+            at += 1
+            size |= (byte & 0x7F) << shift
+            shift += 7
+            if byte & 0x80 == 0:
+                break
+        sections.append(section_id)
+        at += size
+        if len(sections) > 8:
+            break
+    assert sections[0] == 1, "the type section leads"
+    assert 2 in sections, "the import section exists (the door imports)"
+    assert 5 in sections, "the memory section exists (the band rides it)"
+    assert 10 in sections, "the code section exists"
+
+    # THE ROLLBACK: current moves BACK — the stream answers again
     assert edition_move(band, face_id, hot_impl) is True, "current moves back"
     _bind_param(band, stream_impl, b"i", 3)
     ran = run_of(band, hot_impl, None, 100_000, arch_x86_64)

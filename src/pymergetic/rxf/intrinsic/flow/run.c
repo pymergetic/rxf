@@ -2468,11 +2468,12 @@ int pymergetic_rxf_intrinsic_flow_promote(
      * anything is laid (compiler/emit.h —
      * emit_target_of_arch: the flat identity walk, the name
      * decides; the seed's 40/41 are mint answers). The
-     * stream-emit owns two back ends — x86_64 (T1/T2) and
-     * aarch64 (T3); a name with no stream-emit back end (wasm32
-     * — no registers in the same sense, the honest cut, flow.md)
-     * refuses HERE, before anything is laid; an unknown name or
-     * a nameless arch object refuses with the word. */
+     * stream-emit owns three back ends — x86_64 (T1/T2),
+     * aarch64 (T3) and wasm32 (W3 — the module arm: the Binary's
+     * payload is a WASM module, the seat's runtime resolves the
+     * export); a name with no stream-emit back end refuses HERE,
+     * before anything is laid; an unknown name or a nameless
+     * arch object refuses with the word. */
     {
         uint8_t arch_name[64];
         size_t arch_name_len = 0u;
@@ -2480,8 +2481,9 @@ int pymergetic_rxf_intrinsic_flow_promote(
             band, band_len, arch_id, arch_name, sizeof(arch_name), &arch_name_len
         );
         if (target != (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64
-            && target != (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64) {
-            return -1; /* the arch has no stream-emit back end this round */
+            && target != (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64
+            && target != (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32) {
+            return -1; /* the arch has no stream-emit back end */
         }
     }
 

@@ -58,6 +58,7 @@ UNITS = [
     SRC / "intrinsic" / "index" / "lookup.c",
     SRC / "intrinsic" / "index" / "next.c",
     SRC / "intrinsic" / "index" / "build.c",
+    SRC / "intrinsic" / "index" / "chain.c",
     SRC / "intrinsic" / "bootstrap" / "pack.c",
     SRC / "intrinsic" / "bootstrap" / "unpack.c",
     SRC / "intrinsic" / "bootstrap" / "setup.c",
