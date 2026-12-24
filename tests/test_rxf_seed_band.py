@@ -1018,7 +1018,7 @@ def test_s5_the_arch_kind_moves_no_band_bytes() -> None:
     # fix (save.c drops its two dead umbrella includes) and the
     # working-room comment ride the same law: save.c is a seed
     # source, its text moves the digest.
-    assert h.hexdigest() == "8bf04036aa90e4760ade47af244ad63fddd62566bd60a7e218bbcf1bbf45ce6a"
+    assert h.hexdigest() == "fefcafeaf0f7322a2ed0484fe4c6b07d8381b55986f573a0c43df14c423352e6"
 
 
 def test_open_answers_the_world_words(seed: tuple[bytearray, dict]) -> None:
