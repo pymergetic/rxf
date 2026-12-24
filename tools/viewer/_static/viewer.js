@@ -30,6 +30,17 @@
  * walk order law: heaviest first, the 0-weight closes). The
  * reserve badge reads the round-S4 law: the room the border's
  * OWN section wants behind its content.
+ *
+ * Round V3 — THE ID ROUTE & THE PLACEHOLDER CHIPS: a child whose
+ * name is absent or collides within its parent routes by id —
+ * the graph wires its path '<parent>.#<id>' and the tree sidebar
+ * shows the id where the name would be (the hash route, never a
+ * name collision). The placeholder mint reads whole (P2A): a
+ * placeholder's deep view carries the chip 'placeholder — owned
+ * by register <id>' (clickable to the register), the register's
+ * deep view carries a chip row of its series (clickable), and
+ * the tile/row carries the 'placeholder' kind tag beside the
+ * band's own kind string (the tag rides the owner word's flag).
  */
 (function () {
   "use strict";
@@ -329,7 +340,17 @@
     var idb = el("span", "idb", o.id === null || o.id === undefined ? "–" : String(o.id));
     r.appendChild(idb);
     r.appendChild(el("span", "nm", o.display || o.name || o.kind));
-    r.appendChild(el("span", "fam", o.kind));
+    // V3 — the placeholder kind tag rides the owner word's flag
+    // beside the band's own kind string (the detection, never a
+    // second kind); both ride the kind's own cell
+    var fam = el("span", "fam");
+    fam.appendChild(document.createTextNode(o.kind));
+    if (o.placeholder) {
+      var pt = el("span", "placeholder-tag", "placeholder");
+      pt.title = "alloc.placeholder.owner flags this series member — the pool mint's placeholder (id-index.md)";
+      fam.appendChild(pt);
+    }
+    r.appendChild(fam);
     r.appendChild(el("span", "pth", o.path || ""));
     r.appendChild(el("span", "num", fmt(o.len) + " B"));
     r.appendChild(el("span", "num", "@" + fmt(o.off)));
@@ -556,6 +577,16 @@
       at.style.setProperty("--fam", ARCH_COLOR);
       at.title = "type.face → the arch Face (pymergetic.rxf.types.arch) — the S5 law: the arch objects are Faces; their type names the architecture";
       sub.appendChild(at);
+    }
+    // V3 — THE PLACEHOLDER TAG: the kind string stays the band's own
+    // ('module' or whatever the tree says); the tag rides the owner
+    // word's flag (alloc.placeholder.owner, caps 8 bit 3 — the pool
+    // mint's series member), the same chip shape as the arch tag.
+    if (o.placeholder) {
+      var pt = el("span", "klabel placeholder-label", "placeholder");
+      pt.style.setProperty("--fam", "var(--caps-fam-placeholder)");
+      pt.title = "alloc.placeholder.owner — the pool mint's series member (id-index.md): the owner word flags this placeholder";
+      sub.appendChild(pt);
     }
     sub.appendChild(document.createTextNode((o.path || "") + " "));
     // the binary status chip: real machine bytes vs the placeholder
@@ -939,6 +970,55 @@
         memb.appendChild(chip);
       });
       detail.appendChild(memb);
+    }
+
+    // THE PLACEHOLDER BLOCK (round V3 — the placeholder mint, P2A):
+    // the owner word (alloc.placeholder.owner) flags the series
+    // member — the chip 'placeholder — owned by register <id>'
+    // names the owner, clickable; the register's own deep view
+    // answers its series as a chip row (hold.inst.head/count read
+    // whole, every member clickable — the bilateral law, the
+    // placeholder names the register back).
+    if (d.placeholder) {
+      var pWrap = el("div", "dcredits placeholder-chips");
+      var pChip = el("button", "placeholder-owner-chip");
+      var ownerLabel = "placeholder — owned by register " +
+        (d.placeholder_owner === null || d.placeholder_owner === undefined ? "—" : "#" + d.placeholder_owner);
+      pChip.appendChild(document.createTextNode(ownerLabel));
+      if (d.placeholder_owner_target) {
+        pChip.title = (d.placeholder_owner_target.path || "#" + d.placeholder_owner) +
+          " · alloc.placeholder.owner — the register that owns this series member (click for the register)";
+        (function (t) {
+          pChip.addEventListener("click", function () { jumpTo(t.off); });
+        })(d.placeholder_owner_target);
+      } else {
+        pChip.title = "#" + d.placeholder_owner + " — the owner does not resolve (a quirk: the owner word is band truth)";
+        pChip.disabled = true;
+      }
+      pWrap.appendChild(pChip);
+      detail.appendChild(el("h3", null, "placeholder"));
+      detail.appendChild(pWrap);
+    }
+    if (d.series && d.series.length) {
+      detail.appendChild(el("h3", null, "series — " + fmt(d.series.length)));
+      var sWrap = el("div", "dcredits series-chips");
+      d.series.forEach(function (s) {
+        var chip = el("button", "series-chip");
+        var label = (s.target && (s.target.name || s.target.path)) || "#" + s.id;
+        chip.appendChild(document.createTextNode(label));
+        if (s.off !== null && s.off !== undefined) {
+          chip.title = (s.path || "#" + s.id) +
+            " · the register's placeholder series (hold.inst.head/count — click for the member)";
+          (function (offv) {
+            chip.addEventListener("click", function () { jumpTo(offv); });
+          })(s.off);
+        } else {
+          chip.title = "#" + s.id + " — the member does not resolve (a quirk: the words are band truth)";
+          chip.disabled = true;
+        }
+        sWrap.appendChild(chip);
+      });
+      detail.appendChild(sWrap);
     }
 
     // THE CREDITS BLOCK (credit.md — the list seat of
@@ -1370,7 +1450,18 @@
     // everything else renders collapsed unless explicitly opened
     var toggle = el("span", "tree-toggle", kids.length ? (open ? "▾" : "▸") : "·");
     row.appendChild(toggle);
-    var label = el("span", "tree-label", o.display || o.kind);
+    // V3 — THE ID ROUTE: an id-routed child shows the id where the
+    // name would be (the hash route, never a name collision); the
+    // label the route replaced rides the tooltip
+    var labelText = o.display || o.kind;
+    if (o.id_routed) {
+      labelText = "#" + o.id;
+      // the route label names what the child is (the kind or the
+      // colliding name): keep it readable after the id
+      if (o.route_label) labelText = "#" + o.id + " · " + o.route_label;
+    }
+    var label = el("span", "tree-label", labelText);
+    if (o.id_routed) label.classList.add("id-routed");
     label.style.setProperty("--fam", famColor(o.family));
     if (o.arch) label.style.setProperty("--arch", ARCH_COLOR);
     if (state.sel && state.sel.id === o.id) row.classList.add("sel");

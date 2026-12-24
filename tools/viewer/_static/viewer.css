@@ -8,6 +8,11 @@
  * closing 0 (round S4 — the band's end border, reserve 0)
  * (seed.md — The band of the seed; the round-S3 anchors ship
  * empty, the borders reserve the room).
+ *
+ * Round V3 — THE ID ROUTE & THE PLACEHOLDER CHIPS: the id-routed
+ * tree label ('#id · label', a touch lighter than a named leaf),
+ * the placeholder tag chips and the owner/series chips (the
+ * placeholder family's own hue — the canonical palette).
  */
 
 :root {
@@ -516,6 +521,9 @@ html, body {
   user-select: none;
 }
 .tree-label { color: var(--fam, var(--ink-1)); font-weight: 600; }
+/* V3 — the id-routed label: the hash route marks itself (the id
+   where the name would be), a touch lighter than a named leaf */
+.tree-label.id-routed { color: var(--ink-2, #475569); font-weight: 500; }
 /* S5 — the tree's arch tint: the label keeps its family color, the
    dot rides the architecture detection */
 .tree-label[style*="--arch"]::before {
@@ -778,6 +786,38 @@ html, body {
   cursor: pointer;
 }
 .member-chip:hover { background: rgba(168,85,247,.18); }
+
+/* ---- the placeholder chips (round V3 — the pool mint, P2A) ---------- */
+/* the owner chip and the series row: the placeholder family's own hue
+   (--caps-fam-placeholder, the canonical palette) — the bilateral law
+   the words spell, clickable both ways */
+.placeholder-owner-chip, .series-chip {
+  font-family: var(--mono);
+  font-size: 10px;
+  border-radius: 4px;
+  padding: 2px 8px;
+  border: 1px solid rgba(251,113,133,.45);
+  background: rgba(251,113,133,.08);
+  color: #fb7185;
+  cursor: pointer;
+}
+.placeholder-owner-chip:hover, .series-chip:hover { background: rgba(251,113,133,.18); }
+.placeholder-owner-chip:disabled, .series-chip:disabled { opacity: .5; cursor: default; }
+
+/* the placeholder tag chips: the detection flag beside the kind
+   (the detail pane's sub line and the row's kind cell — the kind
+   string stays the band's own) */
+.klabel.placeholder-label { margin-right: 6px; }
+.placeholder-tag {
+  margin-left: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  border: 1px solid rgba(251,113,133,.45);
+  border-radius: 3px;
+  padding: 0 4px;
+  color: #fb7185;
+  background: rgba(251,113,133,.08);
+}
 
 /* ---- the docs browse (round V2) -------------------------------------- */
 

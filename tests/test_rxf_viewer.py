@@ -21,6 +21,18 @@ anchors), serve.py grows ``/api/band/<i>/docs``, the page grows
 the docs pane and the object detail's docs block — both
 directions navigate: doc → anchor object, object → its docs.
 
+Round V3 — THE ID ROUTE & THE PLACEHOLDER CHIPS: the display path
+of a child whose name is absent or collides within its parent
+routes by id ('<parent-path>.#<id>', the hash marks the route);
+``BandFile.find_path`` answers the display paths (the name walk,
+the '@' face route, the '#id' route). The placeholder mint reads
+whole (P2A): the owner word flags the series member, the
+register's deep view answers its series as a chip row. The pins:
+every object on the seed band (4258) resolves to EXACTLY ONE
+display path; the colliding fold-frame names (rv1v/rv1l) route
+by id; the docs anchors resolve on the routed tree; the chips
+answer (graph decode + deep view + the page's own wiring).
+
 The sample band here is the writer path of
 ``tests/test_rxf_bootstrap.py`` (build_init_band): root, border,
 the module tree, a Face with its Impl and a Binary — laid with
@@ -400,28 +412,21 @@ def test_the_sample_builder_names_the_serve_command() -> None:
 
 
 def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
-    """The seed band the owner opens: 4258 objects (rounds
-    W1/S4/P2A/21: the bootstrap border, the closing border, the
-    per-section index tables, the placeholder mint's register +
-    series and the round-21 selfhost family join the seed — the
-    count follows
-    seed.md's own census, never a position), every one wired
-    with a display path. The NAMED tree stays collision-free —
-    the seed hangs 72 unnamed Impls under the root, so the viewer
-    routes each Impl through its bound Face
-    (version.impl.bind) instead of colliding on ``root.Impl``,
-    and the P2A objects (the tables, the register, the
-    placeholders) wire as the loose objects they are (one
-    root.<kind> path each — distinct, never colliding). ROUND 21
-    joins the family's UNNAMED members (the translator temps and
-    notes — the lowering's own law, language.md: a temp is
-    unnamed, a note is unnamed): the viewer's current path law
-    derives their label from the kind, so they share a display
-    path per parent — the DEEP VIEW addresses them by id (the
-    honest route today); routing unnamed children by id is the
-    viewer's next round, exactly as it routes loose objects.
-    The pin: the dupes are EXACTLY the family's unnamed members —
-    no named object, no loose object collides."""
+    """Round V3 — THE ID ROUTE: the seed band the owner opens
+    (4258 objects, seed.md's own census), every one wired with a
+    display path that names EXACTLY ONE object. The named tree
+    keeps its name routes (the C find face resolves them — one
+    face, many readers), the Impls keep their '@' face routes
+    (version.impl.bind — the edition label under the Face), the
+    loose objects keep their own '@id' law (the P2A tables, the
+    register, the placeholders), and the children whose name is
+    absent or collides within their parent route by id —
+    '<parent-path>.#<id>', the hash marks the route (never a
+    name collision). ROUND 21's honest find dissolves: the
+    family's ~2490 unnamed doc/note/temp children and the door's
+    repeated fold-frame names (rv1v/rv1l, one pair per fold block
+    of one Impl — lower.rx's own frame law) each carry their own
+    id-routed path today."""
     import collections
 
     from tests.test_rxf_seed_band import build_seed
@@ -431,35 +436,243 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     assert band_save(bb, len(bb)) is True
     out = tmp_path / "seed.band"
     out.write_bytes(bb)
-    graph = BandFile(out).graph()
+    bandfile = BandFile(out)
+    graph = bandfile.graph()
     assert graph["world"]["world_mint"] == 4258
     assert len(graph["objects"]) == 4258
     paths = [o["path"] for o in graph["objects"]]
     assert None not in paths
+    # THE UNIQUENESS PIN: every object resolves to exactly one
+    # display path — the round's own law
     dupes = [p for p, c in collections.Counter(paths).items() if c > 1]
-    # ROUND 21: every dupe lives INSIDE the family — the kind
-    # label under a selfhost parent (the unnamed temps, the
-    # unnamed notes) and the door's repeated fold-frame names
-    # (rv1v/rv1l, one pair per fold block — the door's own frame
-    # law, lower.c); no object OUTSIDE the family, no loose
-    # object shares a path
-    family_ids = set(range(518, 4258))
-    for p in dupes:
-        members = [o for o in graph["objects"] if o["path"] == p]
-        assert len(members) > 1
-        for o in members:
-            assert o["id"] in family_ids, f"the path {p!r} collides outside the family"
-            assert o["path"].startswith("pymergetic.rxf.selfhost."), (
-                f"the path {p!r} collides outside the selfhost tree"
-            )
-    # and the tree OUTSIDE the family stays unique: strip the
-    # family's members — nothing collides
-    outside = [
-        o["path"] for o in graph["objects"] if o["id"] not in family_ids
-    ]
-    assert [p for p, c in collections.Counter(outside).items() if c > 1] == []
+    assert dupes == []
+    # the id route: the unnamed family members and the colliding
+    # fold-frame names carry the '#id' route under their parent
+    routed = [o for o in graph["objects"] if o.get("id_routed")]
+    assert routed, "the id route wires the family's unnamed children"
+    for o in routed:
+        assert o["path"].endswith(f".#{o['id']}"), o["path"]
+        parent_path = o["path"].rsplit(f".#{o['id']}", 1)[0]
+        assert parent_path.startswith("pymergetic.rxf.selfhost."), o["path"]
+    # the fold frames: rv1v/rv1l repeat within the fold Impls —
+    # every one of the eight names routes by id
+    frames = [o for o in routed if o["name"] in ("rv1v", "rv1l")]
+    assert sorted(o["id"] for o in frames) == [2824, 2826, 2856, 2858, 2906, 2908, 2922, 2924]
+    for o in frames:
+        assert o["route_label"] == o["name"]
+        assert o["path"] in (
+            f"pymergetic.rxf.selfhost.lower.{p}@Impl.#{o['id']}"
+            for p in ("field_write_tail", "decl_tail")
+        )
+    # the unnamed temps/notes: the kind label rides the tooltip
+    # (route_label), the path routes by id — the family's own
+    # census (2338 unnamed items + the fold Impls' 5 unnamed
+    # named-less children the door lays, probe-honest)
+    unnamed_routed = [o for o in routed if not o["name"]]
+    assert len(unnamed_routed) > 2300
+    # the Impls keep the face route: no Impl is id-routed
+    assert all(not o.get("id_routed") for o in graph["objects"] if o["kind"] == "impl")
     impl = next(o for o in graph["objects"] if o["kind"] == "impl")
     assert impl["path"].endswith("@Impl")  # the face route: <face path>@Impl
+    # the named tree outside the family keeps its name routes —
+    # the C find face resolves every path whose segments are all
+    # plain names (the '@' face route and the '#id' route are the
+    # viewer's display space; the find door walks names only)
+    buf = bytearray(bandfile.band)
+    checked = 0
+    for obj in graph["objects"]:
+        if obj.get("id_routed") or not obj["name"] or obj["kind"] in ("root", "impl"):
+            continue  # the root has no name; the Impls ride the face route
+        if "@" in obj["path"] or "#" in obj["path"]:
+            continue  # under an Impl: the face route, beyond the name walk
+        hit = find(buf, obj["path"].encode())
+        assert hit == obj["off"], f"find refuses {obj['path']}"
+        checked += 1
+    assert checked == 365  # the name tree the find face answers whole
+    # (the census: the seed's named modules/Faces/values outside
+    # the Impl routes — the V1 pin answered 4 on the init band,
+    # the seed's own tree names 365)
+    # THE '#id' ROUTE RESOLVES: find_path answers every display
+    # path — the whole band self-resolves
+    for obj in graph["objects"]:
+        hit = bandfile.find_path(obj["path"])
+        assert hit is not None, f"find_path refuses {obj['path']}"
+        assert hit["off"] == obj["off"], f"find_path misroutes {obj['path']}"
+
+
+def test_the_id_route_resolves_through_find_path(tmp_path: Path) -> None:
+    """Round V3 — THE '#id' ROUTE RESOLVES: the viewer's find/lookup
+    law answers the display paths the graph wires — a name segment
+    walks the parent's children by name (the C find door's own
+    walk), a '#id' segment resolves by id under its parent, an '@'
+    edition segment lands on the Face's bound Impl. The refusals
+    stay honest: a path the band does not spell answers None."""
+    from tests.test_rxf_seed_band import build_seed
+
+    band, _offsets = build_seed()
+    bb = bytearray(band)
+    assert band_save(bb, len(bb)) is True
+    out = tmp_path / "seed.band"
+    out.write_bytes(bb)
+    bandfile = BandFile(out)
+    graph = bandfile.graph()
+    by_id = {o["id"]: o for o in graph["objects"] if o["id"] is not None}
+
+    # the name route: a module path resolves
+    hit = bandfile.find_path("pymergetic.rxf.intrinsic.core")
+    assert hit is not None and hit["kind"] == "module"
+    # the '@' face route: the make Face's bound Impl
+    hit = bandfile.find_path("pymergetic.rxf.intrinsic.core.make@Impl")
+    assert hit is not None and hit["kind"] == "impl"
+    assert hit["path"] == "pymergetic.rxf.intrinsic.core.make@Impl"
+    # the '#id' route: an unnamed child under its Impl parent
+    routed = next(o for o in graph["objects"] if o.get("id_routed") and not o["name"])
+    hit = bandfile.find_path(routed["path"])
+    assert hit is not None and hit["off"] == routed["off"]
+    # the fold frames: both rv1v members resolve to their own objects
+    for oid in (2824, 2856):
+        o = by_id[oid]
+        hit = bandfile.find_path(o["path"])
+        assert hit is not None and hit["id"] == oid
+    # the refusals: a missing name, a foreign id (the routed child
+    # hangs under its own parent — an id under the wrong parent
+    # refuses), a dangling hash
+    assert bandfile.find_path("pymergetic.rxf.nope") is None
+    foreign = bandfile.find_path("pymergetic.rxf.intrinsic.core.make.#2824")
+    assert foreign is None  # 2824 hangs under the fold Impl, not under make
+    assert bandfile.find_path("pymergetic.rxf.intrinsic.core.make.#99999") is None
+    # the root's own route: 'root' names the walk's start
+    hit = bandfile.find_path("root")
+    assert hit is not None and hit["kind"] == "root"
+
+
+def test_the_docs_anchors_resolve_on_the_routed_tree(tmp_path: Path) -> None:
+    """Round V3 — THE ANCHOR LAW RE-CHECKED: the docs pane names its
+    entries' anchors by path; with the id route live every parent
+    path is unique, so every anchor path resolves to exactly one
+    object — find_path answers every anchor, every chapter, every
+    import target the entries carry. The selfhost family's doc
+    entries anchor at the family's Impls (2306 of them): their
+    '@Impl' paths resolve whole."""
+    from tests.test_rxf_seed_band import build_seed
+
+    band, _offsets = build_seed()
+    bb = bytearray(band)
+    assert band_save(bb, len(bb)) is True
+    out = tmp_path / "seed.band"
+    out.write_bytes(bb)
+    bandfile = BandFile(out)
+    graph = bandfile.graph()
+    docs = graph["docs"]
+    assert len(docs) > 2400  # the seed carries the selfhost's own docs
+    # every anchor resolves — through the display path the entry names
+    for d in docs:
+        anchor = d["anchor"]
+        assert anchor is not None, f"doc {d['id']} carries no anchor"
+        hit = bandfile.find_path(anchor["path"])
+        assert hit is not None, f"the anchor path {anchor['path']!r} does not resolve"
+        assert hit["off"] == anchor["off"]
+        if d["chapter"] is not None:
+            ch = bandfile.find_path(d["chapter"]["path"])
+            assert ch is not None, f"the chapter path {d['chapter']['path']!r} does not resolve"
+        for imp in d["imports"]:
+            if imp["target"] is not None:
+                t = bandfile.find_path(imp["target"]["path"])
+                assert t is not None, f"the import target {imp['target']['path']!r} does not resolve"
+    # the deep view's reverse block agrees: the docs bound to an
+    # anchor answer the same entries (the two-way law, re-pinned)
+    impl_anchor = next(d for d in docs if d["kind"] == "docstring" and d["anchor"]["path"].endswith("@Impl"))
+    deep = bandfile.deep(impl_anchor["anchor"]["off"])
+    assert any(dd["id"] == impl_anchor["id"] for dd in deep["docs"])
+
+
+def test_the_placeholder_chips_answer(tmp_path: Path) -> None:
+    """Round V3 — THE PLACEHOLDER MINT READS WHOLE (P2A's decode,
+    now with a face): the band carries a CPU register (temp, id
+    502 — the proof register) and its 8-placeholder series (ids
+    503-510). The graph decode flags every series member
+    (placeholder: true, placeholder_owner: the register's id)
+    from the owner word (alloc.placeholder.owner, caps 8 bit 3),
+    and the register's series reads whole from its hold words
+    (hold.inst.head/count — fill.c's own law, the ids' order IS
+    the series' order). The deep view answers the chips: a
+    placeholder's 'owned by register' target, the register's
+    series row. The page carries the chip plumbing (the JS wires
+    the chip rows; the CSS carries the placeholder family's own
+    hue)."""
+    from tests.test_rxf_seed_band import build_seed
+
+    band, _offsets = build_seed()
+    bb = bytearray(band)
+    assert band_save(bb, len(bb)) is True
+    out = tmp_path / "seed.band"
+    out.write_bytes(bb)
+    bandfile = BandFile(out)
+    graph = bandfile.graph()
+    by_id = {o["id"]: o for o in graph["objects"] if o["id"] is not None}
+
+    # the register: hold.inst.head 503, count 8 — the series reads whole
+    register = by_id[502]
+    assert register["kind"] == "register"
+    assert register["section"] == "temp"  # the proof register rides temp
+    assert [s["id"] for s in register["series"]] == list(range(503, 511))
+    for s in register["series"]:
+        assert s["off"] is not None, f"series member {s['id']} does not resolve"
+
+    # every placeholder: flagged by the owner word, the bilateral law
+    placeholders = [by_id[i] for i in range(503, 511)]
+    for ph in placeholders:
+        assert ph["placeholder"] is True
+        assert ph["placeholder_owner"] == 502
+        # the mini object's own words: self-closed on the ring, the
+        # owner word names the register (the deep view's raw truth)
+        words = {f"{w['family']}.{w['field']}": w["value"] for w in ph["words"]}
+        assert words["placeholder.owner"] == 502
+        assert words["ring.inst.prev"] == ph["id"]
+        assert words["ring.inst.next"] == ph["id"]
+        assert not ph["placeholder"] or ph["kind"] == "placeholder"
+    # nothing outside the series carries the flag
+    flagged = [o for o in graph["objects"] if o.get("placeholder")]
+    assert [o["id"] for o in flagged] == list(range(503, 511))
+
+    # the deep view: the placeholder's chip answers the owner
+    ph = by_id[503]
+    deep = bandfile.deep(ph["off"])
+    assert deep["placeholder"] is True
+    assert deep["placeholder_owner"] == 502
+    assert deep["placeholder_owner_target"]["off"] == register["off"]
+    assert deep["placeholder_owner_target"]["path"] == register["path"]
+    # the register's deep view: the series chip row
+    deep_reg = bandfile.deep(register["off"])
+    assert [s["id"] for s in deep_reg["series"]] == list(range(503, 511))
+    assert all(s["off"] == by_id[s["id"]]["off"] for s in deep_reg["series"])
+
+    # the page plumbing: the chips wire in the JS, the CSS carries
+    # the placeholder family's hue (the canonical palette)
+    js = (STATIC / "viewer.js").read_text()
+    assert "placeholder — owned by register " in js  # the chip's own words
+    assert "placeholder-owner-chip" in js and "series-chip" in js
+    assert "d.placeholder" in js and "d.series" in js  # the deep view drives the chips
+    assert "o.placeholder" in js  # the tag rides the graph's flag
+    assert '"placeholder-tag"' in js  # the row's kind tag
+    css = (STATIC / "viewer.css").read_text()
+    assert ".placeholder-owner-chip, .series-chip" in css
+    assert ".placeholder-tag" in css
+    assert "rgba(251,113,133" in css  # the placeholder family's hue (--caps-fam-placeholder #fb7185)
+
+
+def test_the_tree_sidebar_shows_the_id_route() -> None:
+    """Round V3 — THE TREE SIDEBAR: an id-routed child shows the id
+    where the name would be (the '#id · label' spelling), the page
+    wiring pinned — the tree label reads the route flag, the CSS
+    carries the route's own class."""
+    js = (STATIC / "viewer.js").read_text()
+    assert "o.id_routed" in js  # the flag drives the label
+    assert '"#" + o.id' in js  # the id where the name would be
+    assert "route_label" in js  # the label the route replaced rides the tooltip
+    assert '"tree-label"' in js
+    css = (STATIC / "viewer.css").read_text()
+    assert ".tree-label.id-routed" in css
 
 
 def test_the_tree_adopts_not_a_membership_reference(tmp_path: Path) -> None:

@@ -24,6 +24,24 @@ its doors; the member hangs under its own link.parent). The tree
 adopts only its own: the reference rides ``members`` and the
 deep view renders it as the clickable chip row.
 
+Round V3 — THE ID ROUTE & THE PLACEHOLDER CHIPS: the display path
+of a child whose name is absent or collides within its parent
+routes by id — ``<parent-path>.#<id>`` (the hash marks the
+id-route, never a name collision). The language law lays the
+selfhost family's temps and notes with no name, and the door's
+fold-frame names (rv1v/rv1l) repeat across the fold blocks of one
+Impl — the name route collides, the id route resolves: every
+object on the band carries exactly ONE display path. The Impls
+keep their ``@`` face route (version.impl.bind — the edition
+label under the Face is unique); ``find_path`` answers the object
+a display path names (the C find door keeps the NAME walk; the
+display space adds what the name walk cannot spell). The
+placeholder mint reads whole (id-index.md): the owner word
+(alloc.placeholder.owner, caps 8 bit 3) flags the series member
+(``placeholder`` + ``placeholder_owner``), the reverse read wires
+the owner's ``series`` — the bilateral law, every placeholder
+names its register back.
+
 The caps bit names are the grammar of ``types/object.h`` — the
 one bit map of the floor, never spelled twice.
 """
@@ -32,6 +50,7 @@ from __future__ import annotations
 
 import os
 import struct
+from collections import Counter
 from pathlib import Path
 from typing import ClassVar
 
@@ -774,6 +793,7 @@ class BandFile:
         self._wire_arch_faces(objects)
         self._wire_sections(objects)
         self._wire_rings(objects)
+        self._wire_placeholders(objects, by_id)
         reach = sum(o["len"] for o in objects)
         if reach < len(self.band):
             quirks.append(
@@ -1056,6 +1076,11 @@ class BandFile:
             "children": [],
             "members": [],  # the membership references (the deep view's chip row)
             "ring": {},
+            "id_routed": False,  # round V3: the display path routes by id
+            "route_label": None,  # the label the route replaced (the kind or the colliding name)
+            "placeholder": False,  # round V3: the owner word flags the series member
+            "placeholder_owner": None,  # the register's id (the bilateral law)
+            "series": [],  # the register's placeholder series (the reverse read)
         }
 
     def _wire_tree(self, objects: list[dict], by_id: dict[int, dict]) -> None:
@@ -1164,7 +1189,9 @@ class BandFile:
         # its own label (the find face reads these paths back).
         # Two phases: everything but Impls first (their bound
         # Faces live anywhere in the tree), then the Impls —
-        # impl_display_path reads the Face's wired path.
+        # impl_display_path reads the Face's wired path. Round V3
+        # adds the LAST phase: the id route (a child whose name is
+        # absent or collides within its parent routes by id).
         for obj in objects:
             if obj["kind"] == "root":
                 obj["path"] = "root"
@@ -1207,6 +1234,132 @@ class BandFile:
                     node["path"] = f"{base}.{label}" if base else label
                     if above is not None and above["kind"] == "root" and node["kind"] != "impl":
                         node["path"] = label  # the root's own children drop the stem
+        self._wire_id_routes(objects, by_id)
+
+    # THE ID ROUTE (round V3). The language law lays whole families
+    # with no name (language.md: a temp is unnamed, a note is
+    # unnamed) and the door's fold-frame names (rv1v/rv1l, lower.rx)
+    # repeat across the fold blocks of ONE Impl — the name route
+    # collides inside a parent, and a display path is a reader's
+    # address: it must name exactly ONE object. The lawful fix is
+    # the one the loose objects already ride: route by the id, the
+    # mint's own answer:
+    #
+    #   the label a parent cannot name uniquely → '<parent-path>.#<id>'
+    #
+    # The hash marks the id-route (the '@' names the Impl's face
+    # route, the '#' the id route); the route applies when the name
+    # is absent or shared within the parent. The Impls keep their
+    # face route (the edition label is unique) and the loose
+    # objects keep their own '@id' law; the named tree outside
+    # these children keeps the name route (the find face's paths —
+    # one face, many readers, pinned in tests/test_rxf_viewer.py).
+
+    @staticmethod
+    def _wants_id_route(obj: dict, sibling_names: Counter[str]) -> bool:
+        """The id-route law: the name is absent, or shared within
+        the parent (two siblings answer one name — the fold frames).
+        The Impls keep their '@' face route (version.impl.bind — an
+        edition label under its Face is unique); the loose objects
+        keep their own '@id' law."""
+        if obj["kind"] == "impl" or obj["parent"] is None or obj["id"] is None:
+            return False
+        if not obj["name"]:
+            return True  # the unnamed child: the language's own law
+        return sibling_names[obj["name"]] > 1
+
+    def _wire_id_routes(self, objects: list[dict], by_id: dict[int, dict]) -> None:
+        """The display paths of the colliding children become
+        id-routed — the last phase of the tree wiring, after the
+        name routes stand (the decision needs the siblings' names,
+        and the parent paths must already be final)."""
+        # the names that repeat within one parent
+        per_parent: dict[int, Counter[str]] = {}
+        for obj in objects:
+            if obj["parent"] is None or not obj["name"]:
+                continue
+            per_parent.setdefault(obj["parent"], Counter())[obj["name"]] += 1
+        for obj in objects:
+            if not self._wants_id_route(obj, per_parent.get(obj["parent"], Counter[str]())):
+                continue
+            parent = by_id.get(obj["parent"]) if obj["parent"] is not None else None
+            if parent is None or not parent.get("path"):
+                continue  # an orphan chain: the loose fallback keeps its own path
+            obj["path"] = f"{parent['path']}.#{obj['id']}"
+            obj["id_routed"] = True
+            obj["route_label"] = obj["name"] or obj["display"]
+
+    def find_path(self, path: str) -> dict | None:
+        """The object a display path names — the find/lookup law of
+        the viewer's display space.
+
+        The C find door walks NAMES (bag.head/item.next, one level
+        per name) — the law of the band, unchanged. The display
+        space adds what the name walk cannot spell: the Impl's
+        ``@`` face route (an Impl is reached through its Face,
+        version.impl.bind — the segment ``<name>@<edition>``
+        resolves the named child, then its Impl child by the
+        edition label) and round V3's ``#id`` route (a child the
+        parent cannot name uniquely). A ``#id`` segment resolves
+        by id under its parent, an ``@`` segment lands on the
+        Face's bound Impl, a plain name walks the children.
+        """
+        graph = self.graph()
+        objects = graph["objects"]
+        if not path:
+            return None
+        # the whole-path hit first: a graph-wired display path
+        hit = next((o for o in objects if o["path"] == path), None)
+        if hit is not None:
+            return hit
+        # the walk: segment by segment from the root (a leading
+        # 'root' names the walk's start, the way the root's own
+        # children drop the stem in their paths)
+        root = next((o for o in objects if o["kind"] == "root"), None)
+        if root is None:
+            return None
+        segs = path.split(".")
+        if segs and segs[0] == "root":
+            segs = segs[1:]
+        cur: dict | None = root
+        for seg in segs:
+            if cur is None:
+                return None
+            cur = self._resolve_segment(cur, seg)
+        return cur
+
+    def _resolve_segment(self, parent: dict, seg: str) -> dict | None:
+        """One path segment against a parent: a '#id' route by id
+        (the routed child hangs under this parent), an '@' edition
+        tail (the named child, then its bound Impl by label), a
+        plain name by the parent's own children."""
+        graph = self.graph()
+        by_id = {o["id"]: o for o in graph["objects"] if o["id"] is not None}
+        if seg.startswith("#") and seg[1:].isdigit():
+            hit = by_id.get(int(seg[1:]))
+            if hit is not None and hit["parent"] == parent["id"]:
+                return hit
+            return None
+        if "@" in seg:
+            name, label = seg.rsplit("@", 1)
+            face = None
+            for cid in parent.get("children") or []:
+                kid = by_id.get(cid)
+                if kid is not None and kid.get("name") == name:
+                    face = kid
+                    break
+            if face is None:
+                return None
+            for cid in face.get("children") or []:
+                kid = by_id.get(cid)
+                if kid is not None and kid["kind"] == "impl" and impl_label(kid, by_id) == label:
+                    return kid
+            return None
+        for cid in parent.get("children") or []:
+            kid = by_id.get(cid)
+            if kid is not None and kid.get("name") == seg:
+                return kid
+        return None
 
     def _wire_kinds(self, objects: list[dict], by_id: dict[int, dict]) -> None:
         """The code-member kinds: source.text and include.count ride the
@@ -1337,6 +1490,59 @@ class BandFile:
                 "inst_next": ring.get("inst.next"),
             }
 
+    def _wire_placeholders(self, objects: list[dict], by_id: dict[int, dict]) -> None:
+        """Round V3 — THE PLACEHOLDER MINT READS WHOLE (id-index.md —
+        *The placeholder mint*): the owner word
+        (alloc.placeholder.owner, caps 8 bit 3) flags the series
+        member — ``placeholder`` True, ``placeholder_owner`` the
+        register's id — and the reverse read wires the owner's
+        ``series``: the register's hold.inst.head/count name it
+        (fill.c — the ids' order IS the series' order, the batch
+        lays the members gate to gate), and the bilateral law
+        cross-checks (every placeholder names its register back;
+        a member whose owner word names another register stays
+        out — the words are the truth, never the section)."""
+        for obj in objects:
+            owner = next(
+                (
+                    w["value"]
+                    for w in obj["words"]
+                    if w["family"] == "placeholder" and w["field"] == "owner"
+                ),
+                None,
+            )
+            if owner is None:
+                continue
+            obj["placeholder"] = True
+            obj["placeholder_owner"] = owner
+            register = by_id.get(owner)
+            if register is None:
+                continue  # a dangling owner: the chip shows the id, the truth
+            head = next(
+                (
+                    w["value"]
+                    for w in register["words"]
+                    if w["family"] == "hold" and w["field"] == "inst.head"
+                ),
+                None,
+            )
+            count = next(
+                (
+                    w["value"]
+                    for w in register["words"]
+                    if w["family"] == "hold" and w["field"] == "inst.count"
+                ),
+                None,
+            )
+            if head is None or count is None:
+                continue  # the holder does not spell a series: no wiring
+            series_ids = [head + i for i in range(int(count))]
+            register["series"] = [
+                self._target(by_id, sid) if sid in by_id else
+                {"id": sid, "off": None, "name": None, "path": None}
+                for sid in series_ids
+            ]
+
     # ---- the deep view of one object ----
 
     def deep(self, key: int) -> dict:
@@ -1455,6 +1661,20 @@ class BandFile:
             }
             for mid in obj.get("members") or []
         ]
+        # THE PLACEHOLDER BLOCK (round V3 — the placeholder mint): the
+        # owner word flags the series member — the chip answers
+        # 'owned by register <id>' (clickable to the register); the
+        # register's own deep view answers its series as a chip row
+        # (hold.inst.head/count read whole, every member clickable).
+        # Read-only: the words are the truth, the chips only name them.
+        out["placeholder"] = obj.get("placeholder", False)
+        out["placeholder_owner"] = obj.get("placeholder_owner")
+        out["placeholder_owner_target"] = (
+            self._target(by_id, obj["placeholder_owner"])
+            if obj.get("placeholder_owner") is not None
+            else None
+        )
+        out["series"] = obj.get("series") or []
         # THE DOCS BLOCK (round V2 — the reverse direction): every
         # docs entry whose anchor_id names THIS object — the
         # docstring bound to it, the notes of its block in bag
