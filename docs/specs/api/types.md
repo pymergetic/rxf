@@ -70,30 +70,30 @@ long, both set is refused
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ACL` | `0x20u` | bit 5: a word |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT` | `0x40u` | bit 6: a word; N Face+Impl pairs after the last word |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_REVERSE_COUNT` | `0x80u` | bit 7: a word |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_HEAD` | `0x01u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_COUNT` | `0x02u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT` | `0x04u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_PREV` | `0x08u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_NEXT` | `0x10u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_BIND` | `0x20u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_HEAD` | `0x40u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_COUNT` | `0x80u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_PREV` | `0x01u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_NEXT` | `0x02u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_WIDTH` | `0x04u` | — |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_HEAD` | `0x01u` | a word: the Face ring's first Impl id |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_COUNT` | `0x02u` | a word: how many editions the Face holds |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT` | `0x04u` | a word: the Impl id the Face resolves to today (the live bind reads it) |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_PREV` | `0x08u` | a word (Impl): the previous edition in the Face ring |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_NEXT` | `0x10u` | a word (Impl): the next edition in the ring |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_BIND` | `0x20u` | a word (Impl): the way back to the owning Face |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_HEAD` | `0x40u` | a word: the instances ring's first held object |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_COUNT` | `0x80u` | a word: how many instances the Impl holds |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_PREV` | `0x01u` | a word: the instance ring's previous member |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_NEXT` | `0x02u` | a word: the instance ring's next member |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_WIDTH` | `0x04u` | a word (type Impl): the width the type's instances ride |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT` | `0x08u` | bit 3: a word; N field-id+offset pairs after the last word |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_OFFSET` | `0x10u` | bit 4: a word (field object) |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_REF_FACE` | `0x20u` | bit 5: a word (field object) |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_REF_IMPL` | `0x40u` | bit 6: a word (field object) |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_MARKER` | `0x80u` | bit 7: a word — the bitmask (1=const 2=static 4=weak) |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_BORDER_WEIGHT` | `0x01u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_BORDER_RESERVE` | `0x02u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_OFFSET` | `0x04u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_SIZE` | `0x08u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_MINT` | `0x10u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_DENSITY` | `0x20u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_END` | `0x40u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_MAGIC_VALUE` | `0x80u` | — |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_BORDER_WEIGHT` | `0x01u` | a word (border): the section's weight |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_BORDER_RESERVE` | `0x02u` | a word (border): the room the section reserves |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_OFFSET` | `0x04u` | a word (root): where the band's content starts |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_SIZE` | `0x08u` | a word (root): the band's whole size in bytes |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_MINT` | `0x10u` | a word (root): the next id the mint answers |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_DENSITY` | `0x20u` | a word (root): the layout density hint |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_END` | `0x40u` | a word (root): the frontier the writer grows toward |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_MAGIC_VALUE` | `0x80u` | a word (root): the stamp `rxf0bj!` a valid band answers |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_SOURCE_TEXT` | `0x01u` | bit 0: a word |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT` | `0x02u` | bit 1: a word; N header ids after the last word |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT` | `0x04u` | bit 2: a word; N arch+binary pairs after the last word |
@@ -102,25 +102,25 @@ long, both set is refused
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_ALIAS_COUNT` | `0x20u` | bit 5: a word; N slot+Impl pairs after the last word |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT` | `0x40u` | bit 6: a word — the run count |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_EDITION_BIND` | `0x80u` | bit 7: a word — the way back to the Impl |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_NAMED` | `0xFFu` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_NAMED` | `0xFFu` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_NAMED` | `0xFFu` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_NAMED` | `0xFFu` | — |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_NAMED` | `0xFFu` | header/body: every bit of byte 1 is named |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_NAMED` | `0xFFu` | alloc: every bit of byte 2 is named |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_NAMED` | `0xFFu` | tree/access/inherit: every bit of byte 3 is named |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_NAMED` | `0xFFu` | version/hold: every bit of byte 4 is named |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_NAMED` | `0xFFu` | ring + the type layout family; no free bit left |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_NAMED` | `0xFFu` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_NAMED` | `0xFFu` | — |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_NAMED` | `0xFFu` | border/world/magic: every bit of byte 6 is named |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_NAMED` | `0xFFu` | code: every bit of byte 7 is named |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_NAMED` | `0x0Fu` | index.range.low/high, tier.code.word, placeholder.owner; bits 4–7 free |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_LOW` | `0x01u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_HIGH` | `0x02u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD` | `0x04u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_PLACEHOLDER_OWNER` | `0x08u` | — |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_LOW` | `0x01u` | a word (index table): the lowest id the table serves |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_HIGH` | `0x02u` | a word (index table): the highest id the table serves |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD` | `0x04u` | a word (Impl): the tier mark — 0 stream, 1 native, 2 auto |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_PLACEHOLDER_OWNER` | `0x08u` | a word (placeholder): the CPU register that owns it |
 | `PYMERGETIC_RXF_TYPES_OBJECT_GATE_ANCHOR` | `0x01u` | always 1 |
 | `PYMERGETIC_RXF_TYPES_OBJECT_GATE_LOCK` | `0x02u` | the writer spinlock |
 | `PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS1` | `0x04u` | bit 2: caps byte 1 exists |
-| `PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS2` | `0x08u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS3` | `0x10u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS4` | `0x20u` | — |
-| `PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS5` | `0x40u` | — |
+| `PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS2` | `0x08u` | bit 3: caps byte 2 exists |
+| `PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS3` | `0x10u` | bit 4: caps byte 3 exists |
+| `PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS4` | `0x20u` | bit 5: caps byte 4 exists |
+| `PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS5` | `0x40u` | bit 6: caps byte 5 exists |
 | `PYMERGETIC_RXF_TYPES_OBJECT_GATE_EXT` | `0x80u` | an extension byte follows the gate |
 | `PYMERGETIC_RXF_TYPES_OBJECT_EXT_BASE` | `0x04u` | bit 2: caps byte 6 |
 
@@ -161,8 +161,8 @@ The law: {doc}`../architecture/code`, {doc}`../architecture/module-layout`,
 
 | constant | value | says |
 |---|---|---|
-| `PYMERGETIC_RXF_TYPES_RUN_CONTINUATION_OFF` | `0u` | — |
-| `PYMERGETIC_RXF_TYPES_RUN_WEIGHT` | `80u` | — |
+| `PYMERGETIC_RXF_TYPES_RUN_CONTINUATION_OFF` | `0u` | the payload offset of the continuation word (code.md — Parking) |
+| `PYMERGETIC_RXF_TYPES_RUN_WEIGHT` | `80u` | the run lands in the temp section: a run is per-call, the lightest |
 
 **C++** — the constants `pymergetic::rxf::types::run::continuation_off`,
 `pymergetic::rxf::types::run::weight`.

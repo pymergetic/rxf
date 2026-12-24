@@ -49,11 +49,11 @@ extern "C" {
  *     through the `sp` register, set at entry; what survives a park
  *     is stored as a payload offset, never as an address.
  */
-#define PYMERGETIC_RXF_TYPES_RUN_CONTINUATION_OFF 0u
+#define PYMERGETIC_RXF_TYPES_RUN_CONTINUATION_OFF 0u  /* the payload offset of the continuation word (code.md — Parking) */
 
 /* The weight of a run: temp, the lightest section (docs/specs/
  * architecture/seed.md — the band of the seed). */
-#define PYMERGETIC_RXF_TYPES_RUN_WEIGHT 80u
+#define PYMERGETIC_RXF_TYPES_RUN_WEIGHT 80u /* the run lands in the temp section: a run is per-call, the lightest */
 
 #ifdef __cplusplus
 } /* extern "C" */

@@ -185,6 +185,104 @@ int main(void) {
     check_eq_u64(one.pc, 5u, "step: the call walks 4 words + the argument");
     check_eq_u64(one.result, 777u, "step: the answer rides the result word");
 
+    /* ROUND D6 — the step cache (the find_cached precedent): the
+     * cached door answers the plain door's own verdicts, the cache
+     * rides this frame (the thread law). */
+    pymergetic_rxf_intrinsic_flow_step_cache_t scache;
+    pymergetic_rxf_intrinsic_flow_step_cache_init(&scache);
+    pymergetic_rxf_intrinsic_flow_stepped_t cached;
+    check(
+        pymergetic_rxf_intrinsic_flow_step_cached(
+            band, sizeof(band), steps, 15u, 0u, 555u, &scache, &cached
+        )
+            == 0,
+        "step_cached: the call executes"
+    );
+    check_eq_u64(cached.pc, 5u, "step_cached: the same pc");
+    check_eq_u64(cached.result, 555u, "step_cached: the same result word");
+    /* the second pass: the id is a cache hit — the answer repeats */
+    check(
+        pymergetic_rxf_intrinsic_flow_step_cached(
+            band, sizeof(band), steps, 15u, 0u, 556u, &scache, &cached
+        )
+            == 0,
+        "step_cached: the hit pass"
+    );
+    check_eq_u64(cached.result, 556u, "step_cached: the hit answers the fresh word");
+    /* the branch through the cache: the cond object (tmp) reads
+     * fresh at the remembered place — the CALL above wrote 556
+     * into tmp, the branch takes the THEN path through the cache */
+    check(
+        pymergetic_rxf_intrinsic_flow_step_cached(
+            band, sizeof(band), steps, 15u, 5u, 0u, &scache, &cached
+        )
+            == 0,
+        "step_cached: the branch consults"
+    );
+    check_eq_u64(cached.pc, 9u, "step_cached: the branch sees the CALL's stored word (then)");
+    /* THE FRESH-WORD LAW: write 0 into tmp through the band — the
+     * cached place must see the new word and take the else path */
+    {
+        pymergetic_rxf_intrinsic_core_layout_t lay;
+        size_t tmp_off = 0u;
+        int found = 0;
+        size_t at = 0u;
+        while (at < 1024u * 8u) {
+            if (pymergetic_rxf_intrinsic_core_layout_read(band + at, &lay) != 0) {
+                break;
+            }
+            if (lay.total_len == 0u) {
+                break;
+            }
+            uint8_t c2 = pymergetic_rxf_intrinsic_core_caps_get(&lay.header, 2u);
+            if ((c2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME) != 0u) {
+                size_t place = 0u;
+                if (pymergetic_rxf_intrinsic_core_word_place(
+                        &lay, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, &place
+                    )
+                    == 0) {
+                    uint64_t id = pymergetic_rxf_intrinsic_core_word_read(band + at + place, 8u);
+                    if (id == tmp.id) {
+                        tmp_off = at + lay.payload_off;
+                        found = 1;
+                        break;
+                    }
+                }
+            }
+            at += lay.total_len;
+        }
+        check(found, "step_cached: the tmp object resolves");
+        if (found) {
+            pymergetic_rxf_intrinsic_core_word_write(band + tmp_off, 8u, 0u);
+            check(
+                pymergetic_rxf_intrinsic_flow_step_cached(
+                    band, sizeof(band), steps, 15u, 5u, 0u, &scache, &cached
+                )
+                    == 0,
+                "step_cached: the branch consults again"
+            );
+            check_eq_u64(
+                cached.pc, 14u, "step_cached: the cached place reads the fresh word (else path)"
+            );
+        }
+    }
+    /* the refusals agree: an unknown kind refuses both doors */
+    uint64_t bad[] = {9u, 0u};
+    check(
+        pymergetic_rxf_intrinsic_flow_step_cached(
+            band, sizeof(band), bad, 2u, 0u, 0u, &scache, &cached
+        )
+            == -1,
+        "step_cached: an unknown kind refuses"
+    );
+    check(
+        pymergetic_rxf_intrinsic_flow_step(
+            band, sizeof(band), bad, 2u, 0u, 0u, &cached
+        )
+            == -1,
+        "step: the plain door agrees"
+    );
+
     /* the runner: the whole program, positive n */
     pymergetic_rxf_intrinsic_flow_ran_t ran;
     check(

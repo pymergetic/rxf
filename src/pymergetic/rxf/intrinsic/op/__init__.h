@@ -38,26 +38,26 @@ extern "C" {
 /* the operator slots (lower.h carries the same order — this
  * package's doors are the slot targets; the slot list is the
  * language's, the door set is the cluster's) */
-#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_ADD 0u
-#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_SUB 1u
-#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_MUL 2u
-#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_DIV 3u
-#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_MOD 4u
-#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_LT 5u
-#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_GT 6u
-#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_LE 7u
-#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_GE 8u
-#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_EQ 9u
-#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_NE 10u
-#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_NOT 11u
-#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_NEG 12u
-#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_FIELD_GET 13u
-#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_FIELD_SET 14u
-#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_VALUE_COPY 15u
+#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_ADD 0u    /* the word.add door: a + b */
+#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_SUB 1u    /* the word.sub door: a - b */
+#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_MUL 2u    /* the word.mul door: a * b */
+#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_DIV 3u    /* the word.div door: a / b */
+#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_MOD 4u    /* the word.mod door: a % b */
+#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_LT 5u     /* the word.lt door: a < b */
+#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_GT 6u     /* the word.gt door: a > b */
+#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_LE 7u     /* the word.le door: a <= b */
+#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_GE 8u     /* the word.ge door: a >= b */
+#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_EQ 9u     /* the word.eq door: a == b */
+#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_NE 10u    /* the word.ne door: a != b */
+#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_NOT 11u   /* the word.not door: not a */
+#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_NEG 12u   /* the word.neg door: -a */
+#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_FIELD_GET 13u  /* the field.get door: the field word at a place */
+#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_FIELD_SET 14u  /* the field.set door: the word into a place */
+#define PYMERGETIC_RXF_INTRINSIC_OP_SLOT_VALUE_COPY 15u /* the value.copy door: the shallow copy */
 
 /* the door count and the slot's spelling, for the callers that
  * walk the cluster (lower's alias wiring, the seed, the tests) */
-#define PYMERGETIC_RXF_INTRINSIC_OP_COUNT 16u
+#define PYMERGETIC_RXF_INTRINSIC_OP_COUNT 16u /* how many operator doors the cluster holds */
 
 /* the name of the door a slot names: "word_add", "field_set",
  * "value_copy", … — the leaf spelling after the cluster path.

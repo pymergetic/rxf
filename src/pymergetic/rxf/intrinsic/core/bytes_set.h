@@ -26,8 +26,8 @@ extern "C" {
 
 /* Which byte range the write fills (the same ends as bytes_get) */
 typedef enum {
-    pymergetic_rxf_intrinsic_core_bytes_set_payload = 0,
-    pymergetic_rxf_intrinsic_core_bytes_set_name = 1
+    pymergetic_rxf_intrinsic_core_bytes_set_payload = 0, /* the payload range */
+    pymergetic_rxf_intrinsic_core_bytes_set_name = 1     /* the name range */
 } pymergetic_rxf_intrinsic_core_bytes_set_which_t;
 
 /* Copy src (src_len bytes) into the range. The range must already

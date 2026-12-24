@@ -67,7 +67,7 @@ typedef struct {
  * find_cached call of one reading pass). */
 typedef struct {
     pymergetic_rxf_intrinsic_core_find_entry_t
-        entries[PYMERGETIC_RXF_INTRINSIC_CORE_FIND_CACHE];
+        entries[PYMERGETIC_RXF_INTRINSIC_CORE_FIND_CACHE]; /* the remembered paths, oldest first */
     size_t cursor; /* the round-robin hand (the oldest parts first) */
 } pymergetic_rxf_intrinsic_core_find_cache_t;
 

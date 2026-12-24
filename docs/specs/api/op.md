@@ -21,23 +21,23 @@ word_get, the offset/width reads — in the runner, where it already lives.
 
 | constant | value | says |
 |---|---|---|
-| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_ADD` | `0u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_SUB` | `1u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_MUL` | `2u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_DIV` | `3u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_MOD` | `4u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_LT` | `5u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_GT` | `6u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_LE` | `7u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_GE` | `8u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_EQ` | `9u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_NE` | `10u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_NOT` | `11u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_NEG` | `12u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_FIELD_GET` | `13u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_FIELD_SET` | `14u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_VALUE_COPY` | `15u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_OP_COUNT` | `16u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_ADD` | `0u` | the word.add door: a + b |
+| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_SUB` | `1u` | the word.sub door: a - b |
+| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_MUL` | `2u` | the word.mul door: a * b |
+| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_DIV` | `3u` | the word.div door: a / b |
+| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_MOD` | `4u` | the word.mod door: a % b |
+| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_LT` | `5u` | the word.lt door: a < b |
+| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_GT` | `6u` | the word.gt door: a > b |
+| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_LE` | `7u` | the word.le door: a <= b |
+| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_GE` | `8u` | the word.ge door: a >= b |
+| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_EQ` | `9u` | the word.eq door: a == b |
+| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_NE` | `10u` | the word.ne door: a != b |
+| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_NOT` | `11u` | the word.not door: not a |
+| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_WORD_NEG` | `12u` | the word.neg door: -a |
+| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_FIELD_GET` | `13u` | the field.get door: the field word at a place |
+| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_FIELD_SET` | `14u` | the field.set door: the word into a place |
+| `PYMERGETIC_RXF_INTRINSIC_OP_SLOT_VALUE_COPY` | `15u` | the value.copy door: the shallow copy |
+| `PYMERGETIC_RXF_INTRINSIC_OP_COUNT` | `16u` | how many operator doors the cluster holds |
 
 ## `pymergetic.rxf.intrinsic.op.field_get`
 
@@ -357,12 +357,12 @@ static inline uint64_t word_mod(uint64_t a, uint64_t b)
 ## `pymergetic.rxf.intrinsic.op.word_mul`
 
 pymergetic.rxf.intrinsic.op.word_mul — the word.mul operator door (language.md — the
-operator doors): a __init__.c __init__.h. THE CANONICAL SIGNATURE (the op cluster's
-law): every word door takes its operand words as u64s and answers the word. The runner
-resolves the operand OBJECTS through the index pairs and hands their words to the
-binary this door's Impl carries — the door's body is one expression, no band walk, no
-libc. Naming (docs/specs/architecture/module-layout.md): the file is the path — every
-name below carries the prefix of this folder.
+operator doors): a * b. THE CANONICAL SIGNATURE (the op cluster's law): every word door
+takes its operand words as u64s and answers the word. The runner resolves the operand
+OBJECTS through the index pairs and hands their words to the binary this door's Impl
+carries — the door's body is one expression, no band walk, no libc. Naming
+(docs/specs/architecture/module-layout.md): the file is the path — every name below
+carries the prefix of this folder.
 
 The law: {doc}`../architecture/module-layout`.
 

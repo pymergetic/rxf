@@ -55,10 +55,10 @@ extern "C" {
 
 /* the token kinds of the lexer */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_END 0u    /* the text is over */
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_IDENT 1u
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_NUMBER 2u
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_PUNCT 3u
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_KEYWORD 4u
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_IDENT 1u  /* a name: [A-Za-z_][A-Za-z0-9_]* */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_NUMBER 2u /* a decimal literal, the value in `value` */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_PUNCT 3u  /* an operator or a bracket: + - * ( ) [ ] ; , etc. */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_KEYWORD 4u /* a word of the language: while if return uint64_t ... */
 
 /* the token: one lex step answers one of these */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX 64u
@@ -86,16 +86,16 @@ typedef struct {
 /* round 10: the distinct field names a unit reads — the core
  * layout alone carries 20+ (total_len, header, payload_off, ...)
  * and a door reads a few types, never many at once */
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_MEMBERS 32u
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE 0xFFFFu
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_NONE 0xFFFFu
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_MEMBERS 32u  /* the member-name table's room: distinct field spellings a tree may record */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE 0xFFFFu /* the no-node mark: a leaf's children point here */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_NONE 0xFFFFu /* the no-statement mark: an empty else arm's end */
 
 /* the expression node kinds */
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NUMBER 0u
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_PARAM 1u
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADD 2u
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_SUB 3u
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MUL 4u
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NUMBER 0u /* a literal: the value in `number` */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_PARAM 1u  /* a parameter read: the slot index in `param` */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADD 2u    /* a + b */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_SUB 3u    /* a - b */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MUL 4u    /* a * b */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LT 5u       /* a < b */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_GT 6u       /* a > b */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LE 7u       /* a <= b */
@@ -170,30 +170,30 @@ typedef struct {
     uint8_t base_local;   /* STORE/INDEX: the base slot (a param or a local) */
     uint8_t base_is_param; /* STORE: 1 when the base names a parameter */
     uint16_t body_start;  /* WHILE: the body; IF: the then branch */
-    uint16_t body_end;
+    uint16_t body_end;    /* WHILE/IF: the block's end (exclusive): [start, end) */
     uint16_t else_start;  /* IF: the else branch (== else_end when none) */
-    uint16_t else_end;
+    uint16_t else_end;    /* IF: the else block's end (exclusive); == else_start when the arm is empty */
 } pymergetic_rxf_intrinsic_compiler_stmt_t;
 
 typedef struct {
     char name[PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];  /* the function name */
     unsigned nparams;                                        /* how many parameters */
-    char params[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS][PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
+    char params[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS][PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX]; /* the parameter spellings, slot order */
     unsigned nlocals;                                        /* how many local slots */
-    char locals[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_LOCALS][PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
+    char locals[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_LOCALS][PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX]; /* the local spellings, slot order */
     /* round 12c (the room round): each local's ROOM in bytes — a
      * plain value local holds 8 (one u64); a struct local holds the
      * registered size (the emit ABI's type table names it). The
      * frame reserves the sum; the member offsets read inside the
      * local's own room. */
-    uint32_t local_rooms[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_LOCALS];
+    uint32_t local_rooms[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_LOCALS]; /* each local's frame room in bytes (a plain local: 8) */
     /* each local's TYPE spelling ("" for a plain value local): the
      * emit matches it against the registered type sizes */
-    char local_types[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_LOCALS][PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
+    char local_types[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_LOCALS][PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX]; /* each local's type spelling ("" for a plain u64 local) */
     unsigned nstmts;                                         /* how many statements */
-    pymergetic_rxf_intrinsic_compiler_stmt_t stmts[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_STMTS];
+    pymergetic_rxf_intrinsic_compiler_stmt_t stmts[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_STMTS]; /* the statement array */
     unsigned nnodes;                                         /* how many tree nodes */
-    pymergetic_rxf_intrinsic_compiler_node_t nodes[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_NODES];
+    pymergetic_rxf_intrinsic_compiler_node_t nodes[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_NODES]; /* the expression tree, post-order */
     /* the call table (code.md — the alias table): the unit calls
      * slots, never ids. Every distinct callee name gets one
      * slot; the CALL node carries the slot index (its `param`),
@@ -202,12 +202,12 @@ typedef struct {
      * id) name the targets — the binary holds only the slot
      * numbers. */
     unsigned ncalls;                                         /* how many slots the unit calls */
-    char calls[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_CALLS][PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
+    char calls[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_CALLS][PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX]; /* the callee spelling of each slot */
     /* the flat argument roots of every CALL node: the CALL's
      * `number` field names its first index here; `right` the
      * count. The arguments are complete subtrees. */
     unsigned nargs_all;                    /* how many arg roots the table holds */
-    uint16_t call_args[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS * PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_CALLS];
+    uint16_t call_args[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS * PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_CALLS]; /* the CALL nodes' argument roots, flat */
     /* the member-name table (round 10 — the struct round): the
      * door bodies read slot.field of struct types the headers
      * define; the compiler never reads the headers (code.md), so
@@ -217,7 +217,7 @@ typedef struct {
      * registered); a later layout-aware round reads this table
      * beside the alias pairs. */
     unsigned nmembers;                     /* how many distinct field names the tree read */
-    char members[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_MEMBERS][PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];
+    char members[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_MEMBERS][PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX]; /* the distinct field spellings, index order */
 } pymergetic_rxf_intrinsic_compiler_function_t;
 
 #ifdef __cplusplus

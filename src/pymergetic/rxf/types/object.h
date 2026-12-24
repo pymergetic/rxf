@@ -59,14 +59,14 @@ extern "C" {
 
 /* ---- caps byte 4: version.face, version.impl, hold ---- */
 
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_HEAD 0x01u
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_COUNT 0x02u
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT 0x04u
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_PREV 0x08u
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_NEXT 0x10u
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_BIND 0x20u
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_HEAD 0x40u
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_COUNT 0x80u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_HEAD 0x01u /* a word: the Face ring's first Impl id */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_COUNT 0x02u /* a word: how many editions the Face holds */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT 0x04u /* a word: the Impl id the Face resolves to today (the live bind reads it) */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_PREV 0x08u /* a word (Impl): the previous edition in the Face ring */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_NEXT 0x10u /* a word (Impl): the next edition in the ring */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_BIND 0x20u /* a word (Impl): the way back to the owning Face */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_HEAD 0x40u /* a word: the instances ring's first held object */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_COUNT 0x80u /* a word: how many instances the Impl holds */
 
 /* ---- caps byte 5: ring, and the layout family ---- */
 /* The layout words carry the member registry of a type: width and the
@@ -78,9 +78,9 @@ extern "C" {
  * three parts like every field path; the free-bit promise is lifted
  * for this one byte (bit-map.md — Known grammar). */
 
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_PREV 0x01u
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_NEXT 0x02u
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_WIDTH 0x04u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_PREV 0x01u /* a word: the instance ring's previous member */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_RING_INST_NEXT 0x02u /* a word: the instance ring's next member */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_WIDTH 0x04u  /* a word (type Impl): the width the type's instances ride */
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT 0x08u  /* bit 3: a word; N field-id+offset pairs after the last word */
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_OFFSET 0x10u      /* bit 4: a word (field object) */
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_REF_FACE 0x20u    /* bit 5: a word (field object) */
@@ -92,14 +92,14 @@ extern "C" {
  * ext byte bit 2 → caps 6 (band: border, world; magic), bit 3 → caps 7
  * (the whole group `code`), bits 4–6 → caps 8..10 (free). */
 
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_BORDER_WEIGHT 0x01u
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_BORDER_RESERVE 0x02u
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_OFFSET 0x04u
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_SIZE 0x08u
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_MINT 0x10u
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_DENSITY 0x20u
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_END 0x40u
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_MAGIC_VALUE 0x80u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_BORDER_WEIGHT 0x01u /* a word (border): the section's weight */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_BORDER_RESERVE 0x02u /* a word (border): the room the section reserves */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_OFFSET 0x04u /* a word (root): where the band's content starts */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_SIZE 0x08u   /* a word (root): the band's whole size in bytes */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_MINT 0x10u  /* a word (root): the next id the mint answers */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_DENSITY 0x20u /* a word (root): the layout density hint */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_END 0x40u   /* a word (root): the frontier the writer grows toward */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_MAGIC_VALUE 0x80u /* a word (root): the stamp `rxf0bj!` a valid band answers */
 
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_SOURCE_TEXT 0x01u      /* bit 0: a word */
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT 0x02u    /* bit 1: a word; N header ids after the last word */
@@ -118,13 +118,13 @@ extern "C" {
  * families go into new extension bytes: a later floor names caps
  * 8, 9, … and grows these masks; the free bits of known bytes stay
  * 0 forever. */
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_NAMED 0xFFu
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_NAMED 0xFFu
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_NAMED 0xFFu
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_NAMED 0xFFu
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS1_NAMED 0xFFu /* header/body: every bit of byte 1 is named */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_NAMED 0xFFu /* alloc: every bit of byte 2 is named */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_NAMED 0xFFu /* tree/access/inherit: every bit of byte 3 is named */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_NAMED 0xFFu /* version/hold: every bit of byte 4 is named */
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_NAMED 0xFFu /* ring + the type layout family; no free bit left */
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_NAMED 0xFFu
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_NAMED 0xFFu
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_NAMED 0xFFu /* border/world/magic: every bit of byte 6 is named */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_NAMED 0xFFu /* code: every bit of byte 7 is named */
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_NAMED 0x0Fu /* index.range.low/high, tier.code.word, placeholder.owner; bits 4–7 free */
 /* ---- caps byte 8: the index ranges, the tier mark, the placeholder ---- */
 /* The words the fast readers weigh: an index table names the id range
@@ -134,10 +134,10 @@ extern "C" {
  * CPU register that owns it (the pool mint's series — id-index.md,
  * *The placeholder mint*). */
 
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_LOW 0x01u
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_HIGH 0x02u
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD 0x04u
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_PLACEHOLDER_OWNER 0x08u
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_LOW 0x01u /* a word (index table): the lowest id the table serves */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_HIGH 0x02u /* a word (index table): the highest id the table serves */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD 0x04u /* a word (Impl): the tier mark — 0 stream, 1 native, 2 auto */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_PLACEHOLDER_OWNER 0x08u /* a word (placeholder): the CPU register that owns it */
 
 
 /* The named mask of caps byte k (1..): which bits the grammar of
@@ -162,10 +162,10 @@ static inline uint8_t pymergetic_rxf_types_object_named_mask(unsigned caps_k) {
 #define PYMERGETIC_RXF_TYPES_OBJECT_GATE_ANCHOR 0x01u           /* always 1 */
 #define PYMERGETIC_RXF_TYPES_OBJECT_GATE_LOCK 0x02u             /* the writer spinlock */
 #define PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS1 0x04u            /* bit 2: caps byte 1 exists */
-#define PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS2 0x08u
-#define PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS3 0x10u
-#define PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS4 0x20u
-#define PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS5 0x40u
+#define PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS2 0x08u            /* bit 3: caps byte 2 exists */
+#define PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS3 0x10u            /* bit 4: caps byte 3 exists */
+#define PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS4 0x20u            /* bit 5: caps byte 4 exists */
+#define PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS5 0x40u            /* bit 6: caps byte 5 exists */
 #define PYMERGETIC_RXF_TYPES_OBJECT_GATE_EXT 0x80u              /* an extension byte follows the gate */
 
 /* the extension byte: bits 0/1 always 0; bits 2–6 name caps 6..10;

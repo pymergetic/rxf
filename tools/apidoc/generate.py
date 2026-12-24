@@ -109,10 +109,23 @@ def refusals_of(comment: str) -> str:
 
     The floor's refusal law: a door's header comment names the -1
     (or the refusal word) with its cases. The page carries the
-    sentence verbatim — no invented semantics.
+    sentence verbatim — no invented semantics. The sentence ends
+    at a SENTENCE end, not any dot: a file name inside the prose
+    (``(magic.md)``) must not cut the sentence (the D6 fix — the
+    old ``[^.]*?`` stopped at the first ``.`` and printed
+    ``(magic.``). The sentence runs to the first ``.`` followed
+    by a capital, or to the comment's end.
     """
-    match = re.search(r"(Returns[^.]*?\.)", comment)
-    return match.group(1) if match else ""
+    match = re.search(r"(Returns.*?)(?=\.\s+[A-Z]|$)", comment)
+    if not match:
+        return ""
+    sentence = match.group(1).strip()
+    # keep the closing punctuation when the sentence ended at a
+    # real period; the lookahead ate it, so re-attach the dot
+    rest = comment[match.end():]
+    if rest.startswith("."):
+        sentence += "."
+    return sentence
 
 
 def members_table(fields: tuple[tuple[str, str], ...]) -> str:

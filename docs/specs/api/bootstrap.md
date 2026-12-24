@@ -65,7 +65,8 @@ the caller wrote the seat bytes there first). The image buffer must hold seat_le
 band_len. Returns 0 on success; -1 when the room is missing. out_band_off answers where
 the band landed.
 
-**Refusals.** Returns 0 on success; -1 when the room is missing.
+**Refusals.** Returns 0 on success; -1 when the room is missing. out_band_off answers
+where the band landed.
 
 ### `pymergetic_rxf_intrinsic_bootstrap_pack_seated`
 
@@ -89,7 +90,8 @@ out_band_off answers where the band landed (behind the padded seat — the offse
 seat's own scan must name).
 
 **Refusals.** Returns 0 on success; -1 when the text does not parse, the arch is not
-one the emitter knows, or the room is missing.
+one the emitter knows, or the room is missing. out_band_off answers where the band
+landed (behind the padded seat — the offset the seat's own scan must name).
 
 **C++** — `pymergetic::rxf::intrinsic::bootstrap::pack`:
 

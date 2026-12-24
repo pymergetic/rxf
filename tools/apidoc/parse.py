@@ -117,7 +117,10 @@ def clean_comment(comment: str) -> str:
 
     A path broken across lines (``docs/specs/architecture/`` at one
     line's end, the file name at the next's start) joins without a
-    space — the header comment's own wrapping style.
+    space — the header comment's own wrapping style. A word broken
+    at a HYPHEN or an UNDERSCORE (``canon-`` + ``ical``, ``tier_`` +
+    ``bridge``) joins the same way: the break is the column wrap,
+    the word is one word.
     """
     lines = []
     for raw in comment.splitlines():
@@ -133,7 +136,7 @@ def clean_comment(comment: str) -> str:
     for line in lines:
         if not line:
             continue
-        if out and out[-1] in "/":
+        if out and out[-1] in "/-_":
             out += line
         else:
             out += (" " if out else "") + line
@@ -296,6 +299,13 @@ def read_defines(text: str, prefixes: list[str]) -> list[Define]:
     ``PYMERGETIC_RXF_TYPES_OBJECT_INHERIT_BASES_COUNT``. The C
     macros are upper case (module-layout.md) — the prefixes match
     case-insensitively through their upper-case spelling.
+
+    A constant's semantics ride its trailing comment — or the
+    comment block standing immediately above the ``#define``
+    when the line carries none (the D6 pad: a header whose
+    constant is explained by the prose right above it answers
+    that prose; the same law the declarations follow, no second
+    truth).
     """
     defines: list[Define] = []
     upper = [p.upper() for p in prefixes]
@@ -311,6 +321,9 @@ def read_defines(text: str, prefixes: list[str]) -> list[Define]:
             continue  # the include guard, not a constant
         line = match.group(2).strip()
         comment = trailing_comment(line)
+        if not comment:
+            code, spans = blank_comments(text)
+            comment = comment_before(code, spans, match.start())
         value = re.sub(r"/\*.*?\*/", "", line).strip()
         defines.append(Define(name=name, value=value, comment=comment))
     return defines
@@ -329,15 +342,38 @@ def _typedef_name(body: str) -> str | None:
 
 
 def _typedef_members(body: str, kind: str) -> tuple[tuple[str, str], ...]:
-    """The member lines of a struct/enum body: (name, comment)."""
+    """The member lines of a struct/enum body: (name, comment).
+
+    A comment-only line never declares (the D6 fix): the block
+    comments inside a struct body — the prose between members —
+    once mistook a word of their own text for a member name
+    (``words[]`` in ``* the count words in words[]`` answered as
+    a member ``words``). A line whose comment-free remainder is
+    empty, or whose text is still open comment prose (a
+    continuation line of a block comment: no ``/*`` on it, its
+    comment-free remainder is prose, not a declaration), is not
+    a member line. The honest shape: a member line DECLARES —
+    its comment-free remainder ends in ``;`` (a struct) or names
+    the enum's ``=``/``,``, and it does not start a comment.
+    """
     inner = re.search(r"\{(.*)\}", body, flags=re.DOTALL)
     if not inner:
         return ()
     members: list[tuple[str, str]] = []
+    open_comment = False
     for raw in inner.group(1).splitlines():
+        stripped = raw.strip()
+        # the block-comment state: a line inside a /* ... */ block
+        if open_comment:
+            if "*/" in stripped:
+                open_comment = False
+            continue
+        if "/*" in stripped and "*/" not in stripped:
+            open_comment = True
+            continue
         line = trailing_comment(raw)
         bare = re.sub(r"/\*.*?\*/", "", raw).strip()
-        if not bare or bare.startswith(("/*", "typedef", "struct", "enum", "}")):
+        if not bare or bare.startswith(("/*", "*", "typedef", "struct", "enum", "}")):
             continue
         look = r"[:;\[]" if kind == "struct" else r"[=,;]"
         member = re.search(r"\b([A-Za-z_]\w*)\s*(?=\s*" + look + r")", bare)

@@ -1,5 +1,5 @@
 /* pymergetic.rxf.intrinsic.op.word_mul — the word.mul operator
- * door (language.md — the operator doors): a __init__.c __init__.h.
+ * door (language.md — the operator doors): a * b.
  *
  * THE CANONICAL SIGNATURE (the op cluster's law): every word
  * door takes its operand words as u64s and answers the word.

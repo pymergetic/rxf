@@ -25,7 +25,7 @@ extern "C" {
  * step answers one token and moves on. */
 typedef struct {
     const uint8_t *text; /* the source text */
-    size_t text_len;
+    size_t text_len;     /* the source text's length in bytes */
     size_t pos;          /* the read cursor */
 } pymergetic_rxf_intrinsic_compiler_lex_t;
 

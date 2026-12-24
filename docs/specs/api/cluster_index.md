@@ -12,7 +12,7 @@ file is the path — every name below carries the prefix of this folder.
 
 | constant | value | says |
 |---|---|---|
-| `PYMERGETIC_RXF_INTRINSIC_INDEX_PAIR_BYTES` | `16u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_INDEX_PAIR_BYTES` | `16u` | the id word then the offset word: 8 + 8 |
 
 ## `pymergetic.rxf.intrinsic.index.build`
 
@@ -86,7 +86,8 @@ drops — the first table stays (id-index.md: the root is the first alloc object
 Returns 0 on success; -1 when the table is the root or malformed. out_len answers the
 dropped object's length (the room it held).
 
-**Refusals.** Returns 0 on success; -1 when the table is the root or malformed.
+**Refusals.** Returns 0 on success; -1 when the table is the root or malformed. out_len
+answers the dropped object's length (the room it held).
 
 **C++** — `pymergetic::rxf::intrinsic::index::drop`:
 
@@ -248,7 +249,8 @@ int pymergetic_rxf_intrinsic_index_next(const uint8_t *band, size_t band_len, ui
 The next fresh id of the band. Returns 0 on success; -1 when the root is malformed or
 carries no world.mint word.
 
-**Refusals.** Returns 0 on success; -1 when the root is malformed or carries no world.
+**Refusals.** Returns 0 on success; -1 when the root is malformed or carries no
+world.mint word.
 
 ### `pymergetic_rxf_intrinsic_index_mint`
 

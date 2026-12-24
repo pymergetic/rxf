@@ -29,9 +29,9 @@ extern "C" {
 
 /* the arch ids of the seed (code.md — Compiler: id 40 is
  * x86_64, 41 aarch64, 42 wasm32) */
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64 40u
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64 41u
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32 42u
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64 40u   /* the SysV floor: rdi rsi rdx rcx r8 r9, the answer in rax */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64 41u  /* the arm floor: the cross-emit round's target */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32 42u  /* the wasm floor: a module payload, the export names the entry */
 
 /* the wasm32 emission: a WASM MODULE is the Binary's payload —
  * the PIC law of the wasm arch (code.md — Binary: "the bytes
@@ -50,7 +50,7 @@ extern "C" {
  * whose wasm meaning is an i32 offset), the memory rides the
  * export "mem" so the seat seeds and reads it. The node runtime
  * executes the proof. */
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_WASM_NAME 'f'
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_WASM_NAME 'f'  /* the wasm export the module names its single function */
 
 
 /* the emit buffer: the PIC bytes and where the entry sits. The
@@ -65,7 +65,7 @@ typedef struct {
      * whole header. 8192 holds the seat and the door bodies with
      * room; the binary's payload length field carries whatever
      * the unit needs. */
-    uint8_t code[8192];
+    uint8_t code[8192]; /* the emitted PIC bytes */
     size_t code_len;   /* how many bytes were emitted */
     size_t entry;      /* the entry offset into the payload (code.binary.entry) */
     unsigned nslots;   /* how many slots the unit calls */

@@ -122,8 +122,8 @@ static inline int pymergetic_rxf_intrinsic_core_is_word_bit(unsigned caps_k, uin
  * bytes: `84 80 80 40`). The walk holds that whole chain; what it
  * does with each caps byte is the grammar's business, not the
  * structure's. MAX follows the demonstrated reach of the docs. */
-#define PYMERGETIC_RXF_INTRINSIC_CORE_MAX_EXT 4
-#define PYMERGETIC_RXF_INTRINSIC_CORE_MAX_CAPS 25
+#define PYMERGETIC_RXF_INTRINSIC_CORE_MAX_EXT 4   /* the extension chain's demonstrated reach: four extension bytes */
+#define PYMERGETIC_RXF_INTRINSIC_CORE_MAX_CAPS 25 /* the highest caps byte the walk holds (the reach of `84 80 80 40`) */
 
 /* The header of an object as the walk sees it: the caps bytes at
  * their number — caps[k-1] is caps byte k, 0 when the header does

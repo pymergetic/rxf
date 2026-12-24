@@ -160,6 +160,60 @@ void __bind__(nb::module_ &flow_m) {
         " None when the step is malformed."
     );
 
+    /* step_cached: round D6 — the step cache rides the CALLER's
+     * frame (the find_cached precedent — the door keeps no
+     * state, the thread law); the binding holds the cache object,
+     * one per stepping pass. */
+    nb::class_<pymergetic_rxf_intrinsic_flow_step_cache_t>(
+        flow_m, "StepCache"
+    )
+        .def(
+            nb::init<>(),
+            "A fresh empty step cache (round D6 — hold one per stepping pass,"
+            " drop it when the pass ends; a writer between steps empties it."
+        );
+    flow_m.def(
+        "step_cached",
+        [](nb::bytearray &band, nb::list &steps, nb::handle pc, nb::handle answer,
+           pymergetic_rxf_intrinsic_flow_step_cache_t &cache) -> nb::object {
+            size_t n = static_cast<size_t>(len(steps));
+            if (n == 0) {
+                return nb::none();
+            }
+            uint64_t *words = static_cast<uint64_t *>(malloc(n * sizeof(uint64_t)));
+            if (words == nullptr) {
+                return nb::none();
+            }
+            for (size_t i = 0; i < n; ++i) {
+                words[i] = nb::cast<uint64_t>(steps[i]);
+            }
+            pymergetic_rxf_intrinsic_flow_stepped_t out;
+            int rc = pymergetic_rxf_intrinsic_flow_step_cached(
+                static_cast<uint8_t *>(band.data()), band.size(), words, n,
+                static_cast<size_t>(nb::cast<uint64_t>(pc)), nb::cast<uint64_t>(answer),
+                &cache, &out
+            );
+            free(words);
+            if (rc != 0) {
+                return nb::none();
+            }
+            nb::dict d;
+            d["pc"] = nb::int_(out.pc);
+            d["ended"] = nb::bool_(out.ended != 0);
+            d["result"] = nb::int_(out.result);
+            return d;
+        },
+        nb::arg("band"),
+        nb::arg("steps"),
+        nb::arg("pc"),
+        nb::arg("answer") = nb::int_(0),
+        nb::arg("cache"),
+        "Execute one step of the stream at pc through the caller's step cache"
+        " (round D6): the id resolutions consult the cache first, the payload"
+        " words stay fresh. Answers {'pc', 'ended', 'result'}. None when the"
+        " step is malformed."
+    );
+
     /* run: the runner loop over a stream */
     flow_m.def(
         "run",

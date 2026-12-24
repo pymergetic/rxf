@@ -23,7 +23,7 @@ extern "C" {
 
 /* The id→offset pair as it stands in an alloc object's payload
  * (id-index.md): 16 bytes, the id then the absolute offset. */
-#define PYMERGETIC_RXF_INTRINSIC_INDEX_PAIR_BYTES 16u
+#define PYMERGETIC_RXF_INTRINSIC_INDEX_PAIR_BYTES 16u  /* the id word then the offset word: 8 + 8 */
 
 #ifdef __cplusplus
 } /* extern "C" */

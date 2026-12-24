@@ -45,7 +45,7 @@ extern "C" {
  * argc+4 words; the stream is a flat word array and the runner
  * walks it with the pc) */
 typedef struct {
-    uint64_t kind;
+    uint64_t kind;        /* STEP_*: which of the four kinds this is */
     uint64_t target;      /* CALL: the Face id or slot */
     uint64_t cond;        /* BRANCH: the condition object id */
     uint64_t then_idx;    /* BRANCH */

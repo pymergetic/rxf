@@ -49,7 +49,7 @@ space. Returns 0 on success; -1 when the run does not resolve or the band lacks 
 out answers where the grown run landed.
 
 **Refusals.** Returns 0 on success; -1 when the run does not resolve or the band lacks
-room.
+room. out answers where the grown run landed.
 
 **C++** — `pymergetic::rxf::intrinsic::run::grow`:
 
@@ -122,7 +122,8 @@ not resolve, the continuation sits outside the payload, or the Binary carries no
 out_count answers the Binary's use count after the drop.
 
 **Refusals.** Returns 0 on success; -1 when the run does not resolve, the continuation
-sits outside the payload, or the Binary carries no pin.
+sits outside the payload, or the Binary carries no pin. out_count answers the Binary's
+use count after the drop.
 
 **C++** — `pymergetic::rxf::intrinsic::run::park`:
 
@@ -156,7 +157,8 @@ allocation's law). Round 1 does not unlink a ring (the runs of round 1 are
 self-closed); the answer is the place. Returns 0 on success; -1 when the run does not
 resolve. out_off answers where the run sits.
 
-**Refusals.** Returns 0 on success; -1 when the run does not resolve.
+**Refusals.** Returns 0 on success; -1 when the run does not resolve. out_off answers
+where the run sits.
 
 **C++** — `pymergetic::rxf::intrinsic::run::release`:
 

@@ -6,7 +6,10 @@ in the payload of its Impl. This package carries the doors:
 
 - value: box a u64 as an object (a variable IS an object)
 - compose: lay a Face + Impl whose payload is a step stream
-- step: execute one step, answer the next pc (the proof door)
+- step: execute one step, answer the next pc (the proof door);
+  step_cached (round D6) rides the caller's cache — the same
+  answers, the id resolutions consult-first (the find_cached
+  precedent, the door keeps no state)
 - run: the runner loop — one intrinsic, the steps are stackless;
   the live bind (round 12) resolves composed callees through the
   band (version.face.current), the continuation chain parks the
@@ -42,10 +45,13 @@ promote = _flow.promote
 run = _flow.run
 run_of = _flow.run_of
 step = _flow.step
+step_cached = _flow.step_cached
+StepCache = _flow.StepCache
 value_make = _flow.value_make
 lower = _flow.lower
 
 __all__ = [
+    "StepCache",
     "compose_make",
     "lower",
     "print",
@@ -53,5 +59,6 @@ __all__ = [
     "run",
     "run_of",
     "step",
+    "step_cached",
     "value_make",
 ]

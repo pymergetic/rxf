@@ -71,7 +71,7 @@ the world words. Returns 0 on success; -1 when the root is malformed or the stam
 not the word of a band (magic.md: different is refused).
 
 **Refusals.** Returns 0 on success; -1 when the root is malformed or the stamp is not
-the word of a band (magic.
+the word of a band (magic.md: different is refused).
 
 **C++** — `pymergetic::rxf::intrinsic::band::open`:
 
@@ -211,7 +211,7 @@ moves. Returns 0 on success; -1 when the room is missing or the object is not 8-
 in length. out_off answers where the object landed.
 
 **Refusals.** Returns 0 on success; -1 when the room is missing or the object is not
-8-aligned in length.
+8-aligned in length. out_off answers where the object landed.
 
 **C++** — `pymergetic::rxf::intrinsic::band::write`:
 

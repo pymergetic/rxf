@@ -150,7 +150,7 @@ a length that no longer fits — refused; size.md).
 
 **Refusals.** Returns 0 on success; -1 on a malformed header, a refused length pair
 (both bits set), or a size field that names a payload start before the walk end (the
-writer wrote a length that no longer fits — refused; size.
+writer wrote a length that no longer fits — refused; size.md).
 
 ## `pymergetic_rxf_intrinsic_core_word_place`
 
@@ -164,7 +164,7 @@ clear or not a word bit of caps 2..7. The place is derived, never cached (size.m
 What size guarantees).
 
 **Refusals.** Returns 0 on success; -1 when the bit is clear or not a word bit of caps
-2.
+2..7.
 
 ## `pymergetic_rxf_intrinsic_core_header_t`
 
@@ -224,8 +224,8 @@ pairs — in bit order payload, name, trash follow, each from its length field
 
 | constant | value | says |
 |---|---|---|
-| `PYMERGETIC_RXF_INTRINSIC_CORE_MAX_EXT` | `4` | — |
-| `PYMERGETIC_RXF_INTRINSIC_CORE_MAX_CAPS` | `25` | — |
+| `PYMERGETIC_RXF_INTRINSIC_CORE_MAX_EXT` | `4` | the extension chain's demonstrated reach: four extension bytes |
+| `PYMERGETIC_RXF_INTRINSIC_CORE_MAX_CAPS` | `25` | the highest caps byte the walk holds (the reach of `84 80 80 40`) |
 
 ## `pymergetic.rxf.intrinsic.core.bytes_get`
 
@@ -303,8 +303,8 @@ Which byte range the write fills (the same ends as bytes_get)
 
 | member | says |
 |---|---|
-| `pymergetic_rxf_intrinsic_core_bytes_set_payload` | — |
-| `pymergetic_rxf_intrinsic_core_bytes_set_name` | — |
+| `pymergetic_rxf_intrinsic_core_bytes_set_payload` | the payload range |
+| `pymergetic_rxf_intrinsic_core_bytes_set_name` | the name range |
 
 **C++** — `pymergetic::rxf::intrinsic::core::bytes_set`:
 
@@ -429,7 +429,8 @@ object on the way is malformed, or the band is too small for the words it names.
 out_offset answers the band offset of the found object.
 
 **Refusals.** Returns 0 on success; -1 when a name has no match, an object on the way
-is malformed, or the band is too small for the words it names.
+is malformed, or the band is too small for the words it names. out_offset answers the
+band offset of the found object.
 
 ### `pymergetic_rxf_intrinsic_core_find_cache_init`
 
@@ -466,14 +467,14 @@ hand the same struct to every find_cached call of one reading pass).
 
 | member | says |
 |---|---|
-| `entries` | — |
+| `entries` | the remembered paths, oldest first |
 | `cursor` | the round-robin hand (the oldest parts first) |
 
 ### The constants of `pymergetic.rxf.intrinsic.core.find`
 
 | constant | value | says |
 |---|---|---|
-| `PYMERGETIC_RXF_INTRINSIC_CORE_FIND_CACHE` | `16u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_CORE_FIND_CACHE` | `16u` | ROUND P1 — THE PATH CACHE (the reader path's own remember-room, in the DOOR'S RAM — the caller's stack, never the band): a reader that resolves the same paths again and again (the docs chapters, the viewer's graph, a lowering that binds imports by name) walks the whole tree per path today. The cache remembers the last N resolved paths -> the objects' band offsets, a plain array in the CALLER'S frame (the same law the flow runner's caches keep: STACK, never static — the seats run their tests in parallel threads). PREMISE the cache stands on: the tree words and the objects' places are stable while the reader holds no writer lock — a path that resolved once answers the same offset until a writer moves objects (band.write, the saves); a caller that writes between finds empties the cache (find_cache_clear) or drops it — the door never trusts a stale entry across a write. Consulted BEFORE the walk; a hit answers without a single tree step. |
 
 **C++** — `pymergetic::rxf::intrinsic::core::find`:
 
@@ -630,19 +631,19 @@ The length fields: exactly one of short/long, or off.
 |---|---|
 | `type_face` | the id, when face_is_set |
 | `type_impl` | the id, when impl_is_set |
-| `face_is_set` | — |
-| `impl_is_set` | — |
+| `face_is_set` | type.face rides the prefix |
+| `impl_is_set` | type.impl rides the prefix |
 | `size_short` | size.short: 1 byte in the prefix |
 | `size_long` | size.long: 8 bytes in the prefix |
-| `payload_short` | — |
-| `payload_long` | — |
-| `trash_short` | — |
-| `trash_long` | — |
+| `payload_short` | payload.short: 1-byte count |
+| `payload_long` | payload.long: 8-byte count |
+| `trash_short` | trash.short: 1-byte count |
+| `trash_long` | trash.long: 8-byte count |
 | `name_len_is_set` | name_len: 1 byte in the prefix |
 | `payload` | payload bytes, when a payload field is set |
-| `payload_bytes` | — |
+| `payload_bytes` | how many payload bytes |
 | `name` | name bytes, when name_len_is_set |
-| `name_bytes` | — |
+| `name_bytes` | how many name bytes |
 | `trash_bytes` | trash is zero bytes make writes |
 
 ### `pymergetic_rxf_intrinsic_core_make_word_t`
@@ -651,9 +652,9 @@ The words: caps byte k (1..7), bit mask, value.
 
 | member | says |
 |---|---|
-| `caps_k` | — |
-| `bit` | — |
-| `value` | — |
+| `caps_k` | the caps byte's number, 1..7 |
+| `bit` | the bit mask inside that byte |
+| `value` | the word's value |
 
 ### `pymergetic_rxf_intrinsic_core_make_t`
 
@@ -661,19 +662,17 @@ The object spec.
 
 | member | says |
 |---|---|
-| `len` | — |
-| `words` | — |
-| `nwords` | — |
-| `words` | — |
-| `here` | — |
-| `pairs` | — |
-| `pairs_bytes` | — |
+| `len` | the length fields |
+| `words` | the caps words, bit order |
+| `nwords` | how many words the spec carries |
+| `pairs` | the raw pair-list bytes, laid after the last word |
+| `pairs_bytes` | how many pair-list bytes |
 
 ### The constants of `pymergetic.rxf.intrinsic.core.make`
 
 | constant | value | says |
 |---|---|---|
-| `PYMERGETIC_RXF_INTRINSIC_CORE_MAKE_MAX_WORDS` | `32` | — |
+| `PYMERGETIC_RXF_INTRINSIC_CORE_MAKE_MAX_WORDS` | `32` | What one word of the object says: the caps bit that switches it on (caps byte k, bit mask) and its value. Up to MAKE_MAX_WORDS entries, in bit order. |
 
 **C++** — `pymergetic::rxf::intrinsic::core::make_measure`:
 

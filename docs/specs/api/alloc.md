@@ -20,16 +20,16 @@ every name below carries the prefix of this folder.
 
 | constant | value | says |
 |---|---|---|
-| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ROOT` | `255u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_BOOTSTRAP` | `240u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CORE` | `224u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STDLIB` | `208u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_DRIVER` | `192u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_OS` | `184u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ORIGINAL` | `176u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STATE` | `144u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_TEMP` | `80u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CLOSING` | `0u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ROOT` | `255u` | the root's section: the heaviest, the band's own metadata |
+| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_BOOTSTRAP` | `240u` | the boot chain's minimal closure (round W1's boundary) |
+| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CORE` | `224u` | the floor's own doors and headers |
+| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STDLIB` | `208u` | the standard library objects (round S3: ships empty, the border reserves the room) |
+| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_DRIVER` | `192u` | the driver objects (round S3: empty, reserved) |
+| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_OS` | `184u` | the os objects (round S3: empty, reserved) |
+| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ORIGINAL` | `176u` | the user program's original objects |
+| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STATE` | `144u` | the long-lived state objects |
+| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_TEMP` | `80u` | the temp section: elastic, stretches toward the frontier |
+| `PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CLOSING` | `0u` | the closing border (round S4): the band's last object, reserve 0, the floor behind the lightest content |
 
 ## `pymergetic.rxf.intrinsic.alloc.compact`
 
@@ -58,7 +58,8 @@ names the new frontier (the free room behind). Objects with use.count set (caps 
 6) stay in place. Returns 0 on success; -1 when the range is malformed. out_frontier
 answers where the compacted objects end.
 
-**Refusals.** Returns 0 on success; -1 when the range is malformed.
+**Refusals.** Returns 0 on success; -1 when the range is malformed. out_frontier
+answers where the compacted objects end.
 
 **C++** — `pymergetic::rxf::intrinsic::alloc::compact`:
 
@@ -127,7 +128,8 @@ Find the place for an object of obj_len bytes (a multiple of 8) in the range [fr
 to): the first hole that fits, or the range's end when none does (the caller extends).
 Returns 0 on success; -1 when the range is malformed. out_off answers the place.
 
-**Refusals.** Returns 0 on success; -1 when the range is malformed.
+**Refusals.** Returns 0 on success; -1 when the range is malformed. out_off answers the
+place.
 
 **C++** — `pymergetic::rxf::intrinsic::alloc::make`:
 

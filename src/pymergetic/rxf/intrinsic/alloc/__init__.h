@@ -49,16 +49,16 @@ extern "C" {
  * object, reserve 0, behind the lightest section's content.
  * The weights of the seed, heaviest first; a border OPENS its
  * section; the closing border opens none — it is the floor. */
-#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ROOT 255u
-#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_BOOTSTRAP 240u
-#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CORE 224u
-#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STDLIB 208u
-#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_DRIVER 192u
-#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_OS 184u
-#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ORIGINAL 176u
-#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STATE 144u
-#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_TEMP 80u
-#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CLOSING 0u
+#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ROOT 255u        /* the root's section: the heaviest, the band's own metadata */
+#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_BOOTSTRAP 240u  /* the boot chain's minimal closure (round W1's boundary) */
+#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CORE 224u       /* the floor's own doors and headers */
+#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STDLIB 208u      /* the standard library objects (round S3: ships empty, the border reserves the room) */
+#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_DRIVER 192u      /* the driver objects (round S3: empty, reserved) */
+#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_OS 184u         /* the os objects (round S3: empty, reserved) */
+#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_ORIGINAL 176u    /* the user program's original objects */
+#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_STATE 144u       /* the long-lived state objects */
+#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_TEMP 80u         /* the temp section: elastic, stretches toward the frontier */
+#define PYMERGETIC_RXF_INTRINSIC_ALLOC_WEIGHT_CLOSING 0u       /* the closing border (round S4): the band's last object, reserve 0, the floor behind the lightest content */
 
 #ifdef __cplusplus
 } /* extern "C" */

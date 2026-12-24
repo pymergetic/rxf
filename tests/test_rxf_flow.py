@@ -167,6 +167,148 @@ def test_the_step_door_executes_each_kind() -> None:
     assert out["pc"] == 4, "a false condition takes the else path"
 
 
+def test_the_step_cache_answers_the_plain_door() -> None:
+    """ROUND D6 — the step cache: step_cached answers byte-identically
+    to step over every kind — CALL stores through the remembered
+    place, BRANCH reads the condition word FRESH (a store another
+    step wrote is visible through the cache), JUMP/RETURN share the
+    plain door's arithmetic. The cache rides the CALLER's frame
+    (the find_cached precedent — the door keeps no state)."""
+    from pymergetic.rxf.intrinsic.flow import StepCache, step_cached
+
+    band, frontier = _flow_band()
+    cond, frontier = _make_value(band, frontier, 1)  # a true condition
+    result, frontier = _make_value(band, frontier, 0)  # the answer box
+
+    steps = [
+        0, 99, 0, result["id"],    # 0..3: the call
+        1, cond["id"], 10, 12,     # 4..7: the branch
+        2, 13,                     # 8..9: (unused pad)
+        2, 13,                     # 10..11: the then jump
+        2, 13,                     # 12..13: the else jump
+        3,                         # 14: the return
+    ]
+    cache = StepCache()
+
+    # the CALL at pc 0: the answer lands through the cache's first miss
+    out = step_cached(band, steps, 0, 777, cache)
+    assert out is not None
+    assert out["pc"] == 4 and not out["ended"] and out["result"] == 777
+    assert _word_of(band, result["id"]) == 777, "the answer landed in the result object"
+
+    # the BRANCH at pc 4: the cond id resolves from the cache (the CALL
+    # never touched it — this is a miss that fills), the WORD reads fresh
+    out = step_cached(band, steps, 4, 0, cache)
+    assert out is not None
+    assert out["pc"] == 10, "a true condition takes the then path"
+
+    # the second pass: both ids are now cache hits — the answers repeat
+    out = step_cached(band, steps, 0, 555, cache)
+    assert out is not None and out["result"] == 555
+    assert _word_of(band, result["id"]) == 555
+    out = step_cached(band, steps, 4, 0, cache)
+    assert out is not None and out["pc"] == 10
+
+    # THE FRESH-WORD LAW: a store between steps is VISIBLE through the
+    # cache — the branch reads the word at the remembered place, never a
+    # remembered word. Write 0 into the cond object; the branch must
+    # now take the else path.
+    from pymergetic.rxf.intrinsic.index import lookup
+
+    off = lookup(band, cond["id"])
+    assert off is not None
+    band[off + 24 : off + 32] = (0).to_bytes(8, "little")
+    out = step_cached(band, steps, 4, 0, cache)
+    assert out is not None and out["pc"] == 12, "a cached place, a fresh word: else path"
+
+    # JUMP and RETURN name no object: the plain door's own arithmetic
+    out = step_cached(band, steps, 10, 0, cache)
+    assert out is not None and out["pc"] == 13
+    out = step_cached(band, steps, 14, 0, cache)
+    assert out is not None and out["ended"] and out["pc"] == len(steps)
+
+    # the refusals agree: a malformed stream and a missing id refuse both
+    assert step_cached(band, [9, 0], 0, 0, cache) is None, "an unknown kind refuses"
+    missing = [0, 99, 0, 12345]  # no such id
+    assert step_cached(band, missing, 0, 0, cache) is None, "a missing result object refuses"
+    assert step(band, missing, 0, 0) is None, "the plain door agrees"
+
+
+def test_the_step_cache_evicts_and_survives() -> None:
+    """The eviction sweep: a stepping pass over more distinct ids than
+    the N=16 room wraps the round-robin hand many times — every answer
+    stays the plain door's own. A reused cache (the second pass over the
+    same stream) keeps its verdicts; a fresh cache answers identically."""
+    from pymergetic.rxf.intrinsic.flow import StepCache, step_cached
+
+    band, frontier = _flow_band()
+    # 40 result objects: 2.5x the cache's room, the hand wraps
+    boxes = []
+    for i in range(40):
+        made, frontier = _make_value(band, frontier, 0)
+        boxes.append(made)
+
+    cache = StepCache()
+    for i, made in enumerate(boxes):
+        steps = [0, 99, 0, made["id"]]
+        out = step_cached(band, steps, 0, 1000 + i, cache)
+        assert out is not None and out["result"] == 1000 + i
+        assert _word_of(band, made["id"]) == 1000 + i, f"box {i} took its answer"
+
+    # the second pass: every id is a wrapped-hand hit or miss again —
+    # the answers stay the plain door's (the write goes to the same place)
+    for i, made in enumerate(boxes):
+        steps = [0, 99, 0, made["id"]]
+        out = step_cached(band, steps, 0, 7, cache)
+        assert out is not None and out["result"] == 7
+        assert _word_of(band, made["id"]) == 7, f"box {i} answers through the wrapped cache"
+
+    # a fresh cache: the same stream answers the same
+    fresh = StepCache()
+    steps = [0, 99, 0, boxes[0]["id"]]
+    out = step_cached(band, steps, 0, 42, fresh)
+    assert out is not None and _word_of(band, boxes[0]["id"]) == 42
+
+
+def test_the_step_cache_pays_on_the_step_loop() -> None:
+    """THE RECORD PIN (the perf docstring's D6 row): a stepping loop
+    over the same stream consults the cache on every id resolution —
+    the soft bound keeps the cached pass under the plain door's per-
+    step cost on the same band (the record: ~0.87 us plain, ~0.48 us
+    cached on the fold band); the assertion catches a cache that
+    stopped hitting while staying honest on slow machines."""
+    import time
+
+    from pymergetic.rxf.intrinsic.flow import StepCache, step_cached
+
+    # the fold's own band: the frame objects (cond, result) sit mid-band
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from test_rxf_perf import _pow256_band
+
+    band, _impl = _pow256_band()
+    # the fold's frame objects: 88 is a temp — a one-word value
+    # object the step can name
+    steps_call = [0, 999, 0, 88]
+
+    reps = 2000
+    t0 = time.perf_counter()
+    for _ in range(reps):
+        step(band, steps_call, 0, 1)
+    per_plain = (time.perf_counter() - t0) / reps
+
+    cache = StepCache()
+    # warm the cache once (the first call fills), then measure the hits
+    step_cached(band, steps_call, 0, 1, cache)
+    t0 = time.perf_counter()
+    for _ in range(reps):
+        step_cached(band, steps_call, 0, 1, cache)
+    per_cached = (time.perf_counter() - t0) / reps
+    assert per_cached < per_plain, (
+        f"the step cache regressed: cached {per_cached * 1e6:.2f} us,"
+        f" plain {per_plain * 1e6:.2f} us"
+    )
+
+
 def test_the_runner_runs_a_program() -> None:
     """run: the loop over a real program. The absolute value:
     if n < 0 then -n else n, expressed as steps — the branch takes
