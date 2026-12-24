@@ -1,22 +1,39 @@
 # Plan — the tree of the new floor
 
-```{admonition} Status: Stage 0–6 implemented
+```{admonition} Status: the floor stands whole — the selfhost rides the band
 The whole floor: the doors, the reader, the writer, the bootstrap,
-the compiler (three rounds — the expression subset, the door-body
-subset with loops and byte paths, the call through slots with the
-alias-table law), and the living band (edition make/move/release,
-run make/park/resume/grow/release, alloc make/free/compact/of,
-compress pack/unpack — the LZ4 block pair with the seal). Every
-cluster is real units, proved on all five seats: C11, C++20,
-nanobind, python, rust (bindgen over the C faces — the crate at
-the package root, its proof `cargo test`, held by the suite's
-bridge `tests/test_rxf_rust.py`). The next rounds grow the
-compiler toward the self-host (multi-function units, the
-band-side compile) and the cross-emit (aarch64, wasm32).
+the compiler, and the living band (edition make/move/release, run
+make/park/resume/grow/release, alloc make/free/compact/of,
+compress pack/unpack/deflate/inflate — the LZ4 and DEFLATE pairs
+behind the seal). The compiler emits for three arches: x86_64,
+aarch64 (proven by the word-for-word llvm-mc check and the qemu
+execution) and wasm32 (real WASM modules — locals, while, if/else,
+the comparisons, the memory section; all sixteen operator doors
+emit and execute like they do on x86_64). The selfhost axis is
+complete: the translator's own sources ride the band as `.rx`
+texts (`selfhost` lower/print/writer), the composed translator
+lays real objects with no C door in the loop, and the seed
+carries the family — 4258 objects; the seed build lowers the
+texts through the floor door once (the last external use), every
+later band translates `.rx` text from within. The reader keeps
+its caches (the halving probe on a saved table's sorted pairs,
+the run context's caches, the executable page cache, the path
+cache), the per-section index tables and the placeholder mint
+stand, and the tier promotes a hot composed body to native x86_64
+(2.8x on the hot path — the fold's loop rides native control
+flow). The bootstrap border and the closing border bound the
+weight ladder, the authorship axis (authors and teams, the
+membership law) is live, and the docs chapters ride the band as
+objects. Every cluster is real units, proved on all five seats:
+C11, C++20, nanobind, python, rust (bindgen over the C faces —
+the crate at the package root, its proof `cargo test`, held by
+the suite's bridge `tests/test_rxf_rust.py`). The honest tail:
+the composed print's full round trip and the lay doors' own band
+wiring.
 ```
 
-The old tree (arena/, object/, ids/, core.cpython-*.so …) belongs to an
-earlier architecture. What survives is the folder law of
+The old tree (arena/, object/, ids/ …) belongs to an
+earlier architecture and is gone. What survives is the folder law of
 {doc}`module-layout` and the leaf law of {doc}`code`
 (*Filesystem and module path*): **the package is a folder, the leaf is
 a file** — as in python. `__init__.c` / `__init__.h` are the texts of
@@ -59,12 +76,12 @@ src/pymergetic/rxf/
     run.h                       # types.run — the stack exception
     # (each type a leaf: __init__.h + <name>.h, never a folder)
 
-  intrinsic/core/__init__.h            # the package's C face: the snippet: the 5 snippet primitives
+  intrinsic/core/__init__.h    # the package's C face: the snippet primitives
                                 # (byte_get/byte_set, word_read/word_write,
                                 #  bit_count, align_up, ptr_add) — static
                                 # helpers, header law of *Intrinsic and function*
 
-  intrinsic/                    # the floor package (9 cluster subpackages)
+  intrinsic/                    # the floor package (10 cluster subpackages)
     __init__.h                  # the C face of intrinsic itself
     __init__.c                  # the unit of the package: cluster registry,
                                 #   slot ids, shared door glue
@@ -87,12 +104,15 @@ src/pymergetic/rxf/
       bytes_set.c bytes_set.h
       make.c    make.h
 
-    index/                       # id & index machinery (4)
+    index/                       # id & index machinery (7)
       __init__.h  __init__.c  __init__.py
       next.c    next.h         # mint ids (band.world.mint)
       build.c   build.h
       lookup.c  lookup.h
       drop.c    drop.h
+      fill.c    fill.h          # the placeholder series (pool_fill)
+      mint_pool.c mint_pool.h   # draw ids from a CPU register's pool
+      take.c    take.h          # the consume path: a placeholder's id
 
     band/                        # band reader & writer (4)
       __init__.h  __init__.c  __init__.py
@@ -114,12 +134,16 @@ src/pymergetic/rxf/
       move.c    move.h          # current_move
       release.c release.h
 
-    compiler/                    # the compiler (4)
+    compiler/                    # the compiler (6)
       __init__.h  __init__.c  __init__.py
       compile.c compile.h
       lex.c    lex.h
       parse.c  parse.h
-      emit.c   emit.h
+      emit.c   emit.h           # x86_64, aarch64, wasm32 — the cross-emit
+      link.c   link.h           # write the code Impl: Source, alias table,
+                                #   binary pairs (the band-side wiring)
+      tier.c   tier.h           # the step stream to PIC bytes (the tier's
+                                #   emit back end)
 
     bootstrap/                   # seat & band build (4)
       __init__.h  __init__.c  __init__.py
@@ -128,10 +152,12 @@ src/pymergetic/rxf/
       pack.c   pack.h
       unpack.c unpack.h
 
-    compress/                    # LZ4 sealed bytes (2)
+    compress/                    # sealed bytes (4)
       __init__.h  __init__.c  __init__.py
-      pack.c   pack.h
-      unpack.c unpack.h
+      pack.c    pack.h          # LZ4
+      unpack.c  unpack.h        # LZ4
+      deflate.c deflate.h       # raw DEFLATE (RFC 1951, fixed-Huffman)
+      inflate.c inflate.h      # raw DEFLATE (RFC 1951, full decoder)
 
     run/                         # the async runner (5)
       __init__.h  __init__.c  __init__.py
@@ -140,6 +166,17 @@ src/pymergetic/rxf/
       park.c    park.h
       resume.c  resume.h
       release.c release.h
+
+    flow/                        # the composed-function floor (6)
+      __init__.h  __init__.c  __init__.py
+      compose.c compose.h       # lay a composed function: Face + Impl,
+                                #   the step stream as payload
+      lower.c   lower.h         # the read door: .rx text to band objects
+      print.c   print.h        # the mirror: band objects back to text
+      run.c     run.h          # the runner loop (the bind law, the tier
+                                #   recognition, the caches)
+      step.c    step.h         # the proof door: one step at a time
+      value.c   value.h        # box a u64 as a value object
 
     op/                          # the operator doors (16 — round 15)
       __init__.h  __init__.c  __init__.py  __bind__.cpp
@@ -174,10 +211,10 @@ src/pymergetic/rxf/
 
   tools/                         # host tools (not on the band)
     __init__.py
-    reader/                      # band_dump, band_verify
-      __init__.py
-    writer/                      # image_pack, image_check
-      __init__.py
+    apidoc/                      # the API pages generator: headers are
+      __init__.py                #   the truth, the pages are generated
+    viewer/                      # the band viewer: an off-band,
+      __init__.py                #   reader-only window onto a band file
 ```
 
 ## Reuse: small intrinsic units, 100 % reusable outside
@@ -192,6 +229,7 @@ each door reusable in **every** world without touching its source:
 | **C program** | the build compiles `init.c` + its headers into a host binary — the compiler-as-a-program *is* this, plus the tools |
 | **C++ / nanobind** | each package's `__bind__.cpp` includes the leaf headers directly (`#include "pymergetic/rxf/intrinsic/core/find.h"`), no C wrapper needed — the headers are plain C |
 | **python** | `__bind__.cpp` fills `pymergetic.rxf.intrinsic.core.<leaf>`, the `__init__.py` exports the names |
+| **rust** | bindgen reads the same leaf headers and generates the FFI; the thin safe wrappers (`src/pymergetic/rxf/rs/`) ride over the C faces — the crate at the package root, its proof `cargo test` ({doc}`rust-seat`) |
 
 The door sources never know which world includes them, because:
 
@@ -251,7 +289,7 @@ Stage 4: bootstrap                    init, setup, pack, unpack, seat
                                     re-roots the image self-sufficiently;
                                     init is the hand-off the chain ends in) ✓
 
-Stage 5: compiler                     lex, parse, emit, compile
+Stage 5: compiler                     lex, parse, emit, compile, link, tier
                                     (compiled EXTERNALLY first — cross-emit
                                     for x86_64/aarch64/wasm32 — then the
                                     same sources run from the band as
@@ -330,18 +368,25 @@ Stage 5: compiler                     lex, parse, emit, compile
                                     within; the lay doors' band
                                     wiring and the composed
                                     print's full round trip
-                                    remain the honest tail
+                                    remain the honest tail. The tier
+                                    (T1) joins here: a hot composed
+                                    body promotes to native x86_64
+                                    (compiler.tier — the step stream
+                                    to PIC bytes), 2.8x on the hot
+                                    path
 
 Stage 6: the living band              edition, alloc (make, free, compact,
-                                    of), compress, run — the machinery a
-                                    band needs once it lives
+                                    of), compress, run, flow (compose,
+                                    lower, print, run, step, value — the
+                                    composed-function floor) — the machinery
+                                    a band needs once it lives
 ```
 
 **Why this order works:**
 
-- **Stages 0–3 are the boot-strapping minimum**: with them a host tool
-  (`tools/writer`) builds a band from scratch — the seed tree, the
-  objects, the index — and a reader (`tools/reader`) walks it back.
+- **Stages 0–3 are the boot-strapping minimum**: with them a host writer
+  builds a band from scratch — the seed tree, the
+  objects, the index — and a reader walks it back.
   No compiler needed. This is where the first tests run: the docs
   describe the band, the writer produces it, the reader walks it.
 - **Stage 4 packages**: with the reader/writer done, `pack` and
@@ -369,10 +414,12 @@ Stage 6: the living band              edition, alloc (make, free, compact,
 
 ```
 1. write intrinsic/core/__init__.h + types/__init__.h + the core door sources
-2. write tools/writer (host program: uses the doors as C functions)
-3. tools/writer builds the seed band: module tree, Faces, Impls,
+2. write the host writer (a host program: uses the doors as C functions —
+   the seed build lives in tests/test_rxf_seed_band.py, the
+   python seat's writer face)
+3. the writer builds the seed band: module tree, Faces, Impls,
    Sources, Headers, Binaries (cross-compiled with the host toolchain)
-4. write tools/reader (host program: walks the band, verifies)
+4. write the reader (a host program: walks the band, verifies)
 5. reader + writer pass against the docs (the seed is the test case)
 6. compiler sources written; compiled externally; binaries injected
 7. pack produces the image; seat cross-compiled; unpack opens it
@@ -384,7 +431,8 @@ Stage 6: the living band              edition, alloc (make, free, compact,
 ```
 
 Each step is verifiable against the spec: the seed tree is the
-expected object count, `band_save` produces the image, `band_open`
+expected object count (4258 after the selfhost family joins),
+`band_save` produces the image, `band_open`
 finds it back, and the bootstrap chain proves the whole floor.
 
 ## Rules of placement
@@ -398,9 +446,9 @@ finds it back, and the bootstrap chain proves the whole floor.
    `run.h`) that declares the layout face — no `.c`, no binary, ever.
 4. **`intrinsic/core/__init__.h` is the package C face.** No band object, no
    binding; included by every unit that touches bytes.
-5. **The old tree dies.** `arena/`, `object/`, `ids/`, `bootstrap/`,
-   `core.*.so`, `schema/` predate the architecture; they stay only
-   until the new reader passes the tests, then go.
+5. **The old tree dies.** `arena/`, `object/`, `ids/`, `bootstrap/`
+   and `schema/` are gone; the built `core.*.so` beside the sources
+   is the nanobind extension of the new tree, not old code.
 6. **`tools/` is off-band.** Python-only host utilities; they read and
    write images from outside and are not part of the band's world.
 7. **`arch/` has no code.** The arch objects are named leaves of the

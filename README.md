@@ -5,74 +5,68 @@ architecture docs: the seed tree, the code story, the intrinsics list
 and the build plan live under
 [`docs/specs/architecture/`](docs/specs/architecture/index.md).
 
-**The whole floor is implemented (Stage 0–6)**: the doors, the
-reader, the writer, the bootstrap, the compiler (three rounds:
-expressions, the door-body subset, the call through slots), and
-the living band — `edition.make/move/release` (the ring law: the
-newest is head → prev, current is independent, release walks the
-reverse count), `run.make/park/resume/grow/release` (the stack
-exception: the continuation is a payload offset, park drops the
-pin, the grow is an alloc that keeps the id), `alloc.make/free/
-compact/of` (the hole search, the pull-together with the pinned
-law, the weight arithmetic), `compress.pack/unpack` (the LZ4 block
-pair behind the seal, a full round trip).
-Round 2 grew the subset to what a real door body needs: local
-variables, while, if/else, comparisons, byte loads/stores — the
-copy loop of `band.write` and the scan shape of `find` compile
-and run as proof. Round 3 added **the call** (the alias-table law, the re-point
-proof), round 4 the **band-side link** (`compiler.link`: Source,
-Impl with the alias pairs and the binary pair, Binary — the call
-resolves THROUGH THE BAND), round 5 the **wasm32 cross-emit**:
-the door bodies compile to real WASM modules (locals, while,
-if/else, the comparisons — the PIC law by construction) and node
-executes them. Round W2 grew the module its **memory section**:
-one memory, min 1 page, the pointer doors' `at[i]` lowers to
-`i32.load8_u`/`i32.store8` on linear memory (a pointer's wasm
-meaning is an i32 offset), and all 16 operator doors — the
-field doors included — emit and execute on wasm32 like they do
-on x86_64 and aarch64. The seed band lands too: 4258 objects from the
-docs' tree (round 21 — the seed carries the selfhost: the
-translator's own .rx sources and the family the floor door
-lowers at build time ride the stdlib section, and pow256 runs
-composed straight from the seed band; the round-17 op
-cluster's module and 16 door Faces
-with their Impls, Sources, Headers and three binaries per arch
-join the 370 of round S2, round S3 anchors stdlib, driver, os
-between core and original — empty sections, reserved room; round
-W1 joins the bootstrap border at weight 240 — the weight boundary:
-the boot chain's own section between root and core, the tree/call/
-type laws proven on every band the writer answers; round S4 joins
-the closing border at weight 0 — the band's end object, reserve 0,
-and the reserve words point inward: every border names the room
-its OWN section wants; round P2A joins the per-section index
-tables — one alloc object per section border carrying its
-section's ids and the caps-8 range words — and the placeholder
-mint's proof objects: a CPU register and its 8-placeholder series
-in temp, the pool doors `index.mint_pool`/`fill`/`take` drawing
-ids without touching `world.mint`), every
-Source ships the floor's own unit
-text —
-`find` walks `pymergetic.rxf.intrinsic.core.measure` on the real
-band, the sources read back as the real `.c` bytes. Round C1 adds
-the **authorship axis**
-(`docs/specs/architecture/object/addressing/credit.md`): authors
-and teams as band objects
-(`pymergetic.rxf.actors.{authors,teams}.<name>` — round C2's
-plural law: a module that holds many is plural), a work's credits
+**The floor stands whole and self-hosting.** The doors, the reader,
+the writer, the bootstrap, the compiler and the living band are real
+units — `edition.make/move/release` (the ring law: the newest is head
+→ prev, current is independent, release walks the reverse count),
+`run.make/park/resume/grow/release` (the stack exception: the
+continuation is a payload offset, park drops the pin, the grow is an
+alloc that keeps the id), `alloc.make/free/compact/of` (the hole
+search, the pull-together with the pinned law, the weight
+arithmetic), `compress.pack/unpack` (the LZ4 block pair behind the
+seal) and `compress.deflate/inflate` (raw DEFLATE — write simple,
+read standard). The compiler emits for three arches: x86_64, aarch64
+(the word-for-word llvm-mc check and the qemu execution) and wasm32
+(the door bodies compile to real WASM modules with a memory section —
+locals, while, if/else, the comparisons, the pointer doors' `at[i]`
+on linear memory; all sixteen operator doors emit and execute like
+they do on x86_64). Calls resolve through the band: `compiler.link`
+lays the Source, the alias pairs and the binary pairs, the call
+binds slot → Impl → binary with no address in the bytes.
+
+**The selfhost axis is closed.** The translator's own sources ride
+the band as `.rx` texts (`src/pymergetic/rxf/selfhost/` — lower,
+print, writer), the composed translator lays real objects with no C
+door in the loop, and the seed carries the family: **4258 objects**
+(the 511-object tree, the 17 P2A tables and register, and the
+3740-object family the floor door lowers once at build time — the
+stdlib section's own content). Every band the seed answers
+translates `.rx` text from within; `pow256` runs composed straight
+from the seed band. The band carries its own weight ladder (the
+bootstrap border at 240, the closing border at 0 — every border
+names the room its own section wants), the per-section index tables,
+the placeholder mint (the pool doors `index.mint_pool`/`fill`/`take`
+draw ids without touching `world.mint`), and the authorship axis:
+authors and teams as band objects
+(`pymergetic.rxf.actors.{authors,teams}.<name>`), a work's credits
 riding the `access.control.list` seat — attribution, never
-authorization. The prologue spills the
-SysV argument registers into frame slots. aarch64 and wasm32 are
-the cross-emit rounds to come. Proved on four seats: C11, C++20,
-nanobind and python.
+authorization.
+
+**The hot path is paid for.** The reader keeps its caches: the
+halving probe on a saved table's sorted pairs, the run context's
+caches, the executable page cache (~2.9x per op) and the path cache
+(23.9x on the docs chapters' deep paths). The tier promotes a hot
+composed body to native x86_64 — the step stream emitted as machine
+control flow, the operator doors still native calls: **2.8x on the
+hot path**, the answers byte-identical, the rollback the bind law's
+own both-directions. The docs chapters ride the band as objects:
+the API narratives are `.rx` sources lowered onto the seed band,
+their pages render what the band says.
+
+Proved on five seats: C11, C++20, nanobind, python and rust
+(bindgen over the C faces — the crate at the package root, its
+proof `cargo test`, held by the suite's bridge
+`tests/test_rxf_rust.py`). The suite holds 326 tests.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `docs/specs/architecture/` | Live Sphinx specs (object, caps, seed, code, intrinsics, plan) |
-| `src/pymergetic/rxf/` | The new floor: `types`, `intrinsic` (9 clusters), `arch`, `tools` |
+| `docs/specs/architecture/` | Live Sphinx specs (object, caps, seed, code, intrinsics, flow, plan) |
+| `src/pymergetic/rxf/` | The floor: `types`, `intrinsic` (10 clusters), `arch`, `selfhost`, `rs`, `tools` |
 | `bind/` + `tools/build_ext.py` | Nanobind extension `pymergetic.rxf.core` |
-| `tests/` | The scheme law, the python seat, the C seats |
+| `tools/apidoc/`, `tools/viewer/` | Off-band host tools: the API pages generator, the band viewer |
+| `tests/` | The scheme law, the python seat, the C seats, the rust bridge |
 
 ## Docs
 
@@ -89,6 +83,6 @@ make -C docs/specs serve
 .venv/bin/python -m pytest tests
 ```
 
-The C seats build on the fly from the same doc samples
-(`tests/rxf_c/core_doors.{c,cpp}`, `band_reader.{c,cpp}`,
-`band_writer.{c,cpp}`).
+The C seats build on the fly with the compiler the suite finds
+(`tests/rxf_c/*.c` compiled as C11 and C++20, `tests/seat.rs`
+through cargo), from the same headers every seat reads.
