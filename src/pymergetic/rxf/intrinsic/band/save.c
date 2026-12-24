@@ -24,10 +24,8 @@
  */
 #include "pymergetic/rxf/intrinsic/band/save.h"
 
-#include "pymergetic/rxf/intrinsic/band/__init__.h"
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
 #include "pymergetic/rxf/intrinsic/core/make.h"
-#include "pymergetic/rxf/intrinsic/index/__init__.h"
 #include "pymergetic/rxf/intrinsic/index/build.h"
 #include "pymergetic/rxf/intrinsic/index/next.h"
 #include "pymergetic/rxf/types/object.h"
@@ -35,13 +33,17 @@
 #include <stdint.h>
 
 /* The save's working room: the pairs must sort as one set, so
- * the unit holds them while it does. The room spans three tiers
- * of the growth law (a 512 root, then 1024, then 2048 — 3584
- * pairs), which covers every band of this round with room to
- * spare; a band past the bound is refused and names itself
- * (save.h), never half-saved. The law itself (id-index.md)
- * doubles on to 2^20 pairs; a later round streams the sort and
- * lifts the bound. */
+ * the call holds them while it does. STACK, never static — the
+ * reentrant law (two saves in two threads share nothing). The
+ * bound is the WORKING ROOM'S OWN LAW, not the band's: the seed
+ * carries the selfhost family (round 21, 4258 ids), so the room
+ * holds the family's census with headroom; a band past the
+ * bound is refused and names itself (save.h), never half-saved.
+ * THE HONEST CUT: the cap is the last fixed room — the lawful
+ * successor is the FRONTIER WORK (the scratch pairs ride the
+ * band's own room between frontier and band_len, the caller
+ * names the room, the bound retires with the constant); until
+ * that round the cap grows by the tables' own doubling law. */
 #define SAVE_MAX_PAIRS 8192u
 
 /* the table cap of the growth law (id-index.md: up to 2^20 pairs) */

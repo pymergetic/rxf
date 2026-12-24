@@ -122,3 +122,14 @@ If:
   PathMatch: .*wrapper\.h$
 Diagnostics:
   UnusedIncludes: None
+---
+# The C++ seats (tests/rxf_c/*.cpp) speak the NAMESPACED face: they
+# include a package umbrella and reach its doors through
+# `namespace pkg = pymergetic::rxf::intrinsic::pkg` + `pkg::open`
+# — the include-cleaner's C-symbol spellings do not see namespace
+# aliases, so the umbrella finding does not apply to them (their
+# .c twins carry the strict check). The same keep as wrapper.h.
+If:
+  PathMatch: .*/tests/rxf_c/.*\.cpp$
+Diagnostics:
+  UnusedIncludes: None

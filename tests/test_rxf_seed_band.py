@@ -1014,8 +1014,11 @@ def test_s5_the_arch_kind_moves_no_band_bytes() -> None:
     # the tree it names. ROUND 21 moves it again: the selfhost
     # tree and the family join the band (the root's index room
     # grows 2048 → 8192, the stdlib section fills), the family's
-    # own objects carry their door-laid words.
-    assert h.hexdigest() == "1c605eba9fd604fa5a7570678e103a0f38b735a2b6b7710ff52c4e2e93af8c00"
+    # own objects carry their door-laid words. The include-law
+    # fix (save.c drops its two dead umbrella includes) and the
+    # working-room comment ride the same law: save.c is a seed
+    # source, its text moves the digest.
+    assert h.hexdigest() == "8bf04036aa90e4760ade47af244ad63fddd62566bd60a7e218bbcf1bbf45ce6a"
 
 
 def test_open_answers_the_world_words(seed: tuple[bytearray, dict]) -> None:
