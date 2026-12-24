@@ -1,7 +1,7 @@
 # The `flow` cluster
 
 The C face of the package pymergetic.rxf.intrinsic.flow
-(docs/specs/architecture/module-layout.md): the composed- function runner of
+(docs/specs/architecture/module-layout.md): the composed-function runner of
 docs/specs/architecture/flow.md. One door per file; this header holds the shared step
 law. THE STEP STREAM (flow.md): a composed function's body is the payload of its Impl —
 an array of fixed-width step records. Four kinds: call, branch, jump, return.
@@ -48,7 +48,7 @@ is a flat word array and the runner walks it with the pc)
 
 | member | says |
 |---|---|
-| `kind` | — |
+| `kind` | STEP_*: which of the four kinds this is |
 | `target` | CALL: the Face id or slot |
 | `cond` | BRANCH: the condition object id |
 | `then_idx` | BRANCH |
@@ -61,10 +61,10 @@ is a flat word array and the runner walks it with the pc)
 
 | constant | value | says |
 |---|---|---|
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_STEP_CALL` | `0u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_STEP_BRANCH` | `1u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_STEP_JUMP` | `2u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_STEP_RETURN` | `3u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_STEP_CALL` | `0u` | the step kinds (flow.md — the step stream) |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_STEP_BRANCH` | `1u` | call: bind a function, run it, store the answer. word 0: kind; word 1: the target (a Face id for a live bind or a slot index when the runner's alias table resolves it — the two binds of code.md's Run table at the step level); word 2: argc; words 3..3+argc-1: the argument object ids; word 3+argc: the result object id (the callee's answer lands there). |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_STEP_JUMP` | `2u` | branch: word 0: kind; word 1: the condition object id; word 2: then_idx; word 3: else_idx. The condition object's payload word answers 0 or non-0; the pc becomes then_idx or else_idx. |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_STEP_RETURN` | `3u` | jump: word 0: kind; word 1: idx. The pc becomes idx. |
 
 ## `pymergetic.rxf.intrinsic.flow.compose`
 
@@ -282,38 +282,38 @@ the answer of a lowering
 
 | constant | value | says |
 |---|---|---|
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_ADD` | `0u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_SUB` | `1u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_MUL` | `2u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_DIV` | `3u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_MOD` | `4u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_LT` | `5u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_GT` | `6u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_LE` | `7u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_GE` | `8u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_EQ` | `9u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_NE` | `10u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_NOT` | `11u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_NEG` | `12u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_FIELD_GET` | `13u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_FIELD_SET` | `14u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_VALUE_COPY` | `15u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_NONE` | `0u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TEMPLATE` | `1u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_CLASS` | `2u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_WHILE` | `3u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_ELIF` | `4u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_ENUM` | `5u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT` | `6u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TYPE` | `7u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_NAME` | `8u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX` | `9u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_OVERFLOW` | `10u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_MODULE` | `11u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_ROOM` | `12u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_RECURSION_NONE` | `0u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_RECURSION_TAIL` | `1u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_RECURSION_UNBOUNDED` | `0xFFFFFFFFFFFFFFFFu` | — |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_ADD` | `0u` | a + b |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_SUB` | `1u` | a - b |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_MUL` | `2u` | a * b |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_DIV` | `3u` | a / b |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_MOD` | `4u` | a % b |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_LT` | `5u` | a < b |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_GT` | `6u` | a > b |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_LE` | `7u` | a <= b |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_GE` | `8u` | a >= b |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_EQ` | `9u` | a == b |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_NE` | `10u` | a != b |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_NOT` | `11u` | not a |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_WORD_NEG` | `12u` | -a |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_FIELD_GET` | `13u` | the field word at a place |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_FIELD_SET` | `14u` | the word into a field's place |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_SLOT_VALUE_COPY` | `15u` | the shallow copy of a value object's word |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_NONE` | `0u` | no refusal: the text lowered |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TEMPLATE` | `1u` | a template construct the subset carries not |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_CLASS` | `2u` | a class shape the subset carries not |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_WHILE` | `3u` | a loop shape the subset carries not |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_ELIF` | `4u` | an elif shape the subset carries not |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_ENUM` | `5u` | an enum shape the subset carries not |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_STMT` | `6u` | an unknown statement |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TYPE` | `7u` | an unknown type |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_NAME` | `8u` | an unresolvable name (an import the tree does not hold) |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX` | `9u` | a syntax error |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_OVERFLOW` | `10u` | a fixed cap overflown |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_MODULE` | `11u` | a module without its bag words |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_ROOM` | `12u` | the band lacks room |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_RECURSION_NONE` | `0u` | `recursion none`: the graph never calls itself |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_RECURSION_TAIL` | `1u` | `recursion tail`: the self-call rides the continuation |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_RECURSION_UNBOUNDED` | `0xFFFFFFFFFFFFFFFFu` | `recursion unbounded`: the declared bound is the word max |
 
 **C++** — `pymergetic::rxf::intrinsic::flow::lower`:
 
@@ -352,7 +352,7 @@ never byte-identical to a hand-written sample. The object mirror asserts it:
 lower(print(lower(T))) == lower(T). 3. THE PRINTER'S IDEMPOTENCE —
 print(lower(print(O))) == print(O) AS TEXT, byte for byte: the printer versus itself.
 THE REFUSED CONSTRUCTS: everything lower refuses, print refuses too — an object shape
-outside the subset (a binary- carrying Impl, an unknown statement kind in a stream)
+outside the subset (a binary-carrying Impl, an unknown statement kind in a stream)
 refuses with the word that names it. Naming (docs/specs/architecture/module-layout.md):
 the file is the path — every name below carries the prefix of this folder.
 
@@ -364,14 +364,13 @@ The law: {doc}`../architecture/module-layout`.
 int pymergetic_rxf_intrinsic_flow_print(const uint8_t *band, size_t band_len, uint64_t module_id, uint8_t *out_text, size_t out_len, pymergetic_rxf_intrinsic_flow_printed_t *out)
 ```
 
-Print the module's laid objects back to .rx text (the canon- ical form above).
-module_id names the module node whose bag the lowering filled; the text lands in
-out_text (room for out_len bytes; the caller owns the buffer — the streaming law: the
-printer never slurps, it writes what fits and refuses with REFUSE_ROOM when it does
-not). The recursion clause prints when the def's recursion frame object carries a non-0
-word; `recursion none` prints when the word is the NONE constant. Returns 0 with
-out->refuse naming the construct on a refusal (nothing is written); -1 on malformed
-arguments.
+Print the module's laid objects back to .rx text (the canon-ical form above). module_id
+names the module node whose bag the lowering filled; the text lands in out_text (room
+for out_len bytes; the caller owns the buffer — the streaming law: the printer never
+slurps, it writes what fits and refuses with REFUSE_ROOM when it does not). The
+recursion clause prints when the def's recursion frame object carries a non-0 word;
+`recursion none` prints when the word is the NONE constant. Returns 0 with out->refuse
+naming the construct on a refusal (nothing is written); -1 on malformed arguments.
 
 **Refusals.** Returns 0 with out->refuse naming the construct on a refusal (nothing is
 written); -1 on malformed arguments.
@@ -389,7 +388,7 @@ the answer of a print
 
 | constant | value | says |
 |---|---|---|
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_NONE` | `0u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_NONE` | `0u` | the refusal words of the door (mirroring lower's) |
 | `PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_SHAPE` | `1u` | an object the subset does not carry |
 | `PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_STREAM` | `2u` | an unknown step kind |
 | `PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_ROOM` | `3u` | the text does not fit |
@@ -487,7 +486,7 @@ the target and forks: a slot 0..15 resolves through the CURRENT Impl's alias tab
 (T1's law), a Face id resolves through the LIVE BIND (version.face.current read EVERY
 call — the re-point law holds through the promotion), binds the argv words through the
 callee's param frames and runs the callee's own shape — a stream edition through the
-runner's own loop, a promoted edition through the native entry. THE BRIDGE-PER- CALL
+runner's own loop, a promoted edition through the native entry. THE BRIDGE-PER-CALL
 COST IS THE HONEST FLOOR (the perf record's T2 row): a composed callee pays one C hop
 more than a slot callee; the answers stay byte-identical through any re-point of the
 callee, in both directions. ROUND T1 — THE HEAT: every run_of of a COMPOSED body counts
@@ -513,13 +512,13 @@ Face: read the current Impl, refuse when it is not a hot composed body (code.use
 tier word not 1: the word names who may pull the trigger, 0/absent the stream, 2 AUTO —
 the driver's pass may fire without an explicit caller's intent, 1 the already-native
 mark the driver never re-promotes); refuse an arch the stream-emit does not lay (x86_64
-only this round — the honest cut, flow.md — The honest cuts); emit the stream to x86_64
-bytes (compiler/tier.h — the step chain as native dispatch); lay a Binary carrying the
-bytes; edition.make a new Impl (pair list: the binary pair, tier word 1, use.count 0 —
-the stream Impl keeps its bytes); move version.face.current. The NEXT run enters the
-promoted body; the answers stay byte-identical. Returns 0 on success; -1 on any refused
-hop (not hot, no stream, already promoted, the arch has no stream-emit back end, the
-band lacks room).
+and aarch64 — T3 grew the second back end; wasm32 stays the honest cut, flow.md — The
+honest cuts); emit the stream to the arch's bytes (compiler/tier.h — the arch fork, the
+step chain as native dispatch); lay a Binary carrying the bytes; edition.make a new
+Impl (pair list: the binary pair, tier word 1, use.count 0 — the stream Impl keeps its
+bytes); move version.face.current. The NEXT run enters the promoted body; the answers
+stay byte-identical. Returns 0 on success; -1 on any refused hop (not hot, no stream,
+already promoted, the arch has no stream-emit back end, the band lacks room).
 
 **Refusals.** Returns 0 on success; -1 on any refused hop (not hot, no stream, already
 promoted, the arch has no stream-emit back end, the band lacks room).
@@ -595,8 +594,8 @@ the answer of a run
 
 | constant | value | says |
 |---|---|---|
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_MAX_CONTINUATIONS` | `32u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_FLOW_PROMOTE_HEAT` | `1000u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_MAX_CONTINUATIONS` | `32u` | the depth cap of the continuation chain: a composed function declaring `recursion none` (language.md) never grows past a few frames; the cap refuses a malformed or runaway graph — the same law as max_steps. |
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_PROMOTE_HEAT` | `1000u` | ROUND T1 — the promotion's heat threshold: the use.count a composed Impl must show before the promote door emits. The tour's fold runs ~1500 steps per call — a thousand runs is the honest "hot" (the same magnitude a JIT tier picks for its first tier; the number is a policy word, not a format law — the driver is the only reader). |
 
 **C++** — `pymergetic::rxf::intrinsic::flow::promote`:
 
@@ -635,11 +634,31 @@ time. flow.run is this door in a loop; proving the step is proving the loop's bo
 call step's target resolution is round 12's business (the live bind through
 version.face.current needs the tree walk); THIS round's step door carries the resolved
 pieces: the callee answer arrives as a word (the test's stand-in for a run intrinsic),
-so the four kinds are provable without the whole bind machinery underneath. Naming
+so the four kinds are provable without the whole bind machinery underneath. ROUND D6 —
+THE STEP CACHE (the find_cached precedent): the door's CALL and BRANCH kinds resolve an
+object id per step — index_lookup then the header walk, the same per-step cost the
+runner's own context caches already took off ITS hot path (P1). A caller that steps a
+stream in a loop (a debugger, a tracer, a proof harness — the door's own tests) pays
+the walk again on every step; step_cached rides the CALLER'S cache the same law
+find_cached rides: id -> offset -> layout, a plain array in the CALLER'S frame, no
+statics (the thread law), the same answers, the same refusals. THE PREMISE the cache
+stands on: the objects' places and headers are immutable while the caller holds no
+writer lock (the format's own law — the writer lays fresh objects, never edits a
+standing header); the PAYLOAD WORDS stay uncached (the CALL writes the result word, the
+BRANCH reads the condition word — both read fresh through the remembered place). The
+old door stays, ABI unchanged (the runner may switch when it proves safe). Naming
 (docs/specs/architecture/module-layout.md): the file is the path — every name below
 carries the prefix of this folder.
 
 The law: {doc}`../architecture/module-layout`.
+
+### `pymergetic_rxf_intrinsic_flow_step_cache_init`
+
+```c
+void pymergetic_rxf_intrinsic_flow_step_cache_init(pymergetic_rxf_intrinsic_flow_step_cache_t *cache)
+```
+
+Zero the cache (a fresh stepping pass).
 
 ### `pymergetic_rxf_intrinsic_flow_step`
 
@@ -657,6 +676,19 @@ the band walk. Returns 0 on success; -1 on a malformed step or a missing object.
 
 **Refusals.** Returns 0 on success; -1 on a malformed step or a missing object.
 
+### `pymergetic_rxf_intrinsic_flow_step_cached`
+
+```c
+int pymergetic_rxf_intrinsic_flow_step_cached(uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words, size_t pc, uint64_t answer, pymergetic_rxf_intrinsic_flow_step_cache_t *cache, pymergetic_rxf_intrinsic_flow_stepped_t *out)
+```
+
+ROUND D6 — the cache-aware step: the same law, the same answers, the same refusals as
+pymergetic_rxf_intrinsic_flow_step — the id resolutions (the CALL's result object, the
+BRANCH's condition object) consult the CALLER'S cache first; a miss walks the band and
+fills a slot. A cache NULL names the plain door (the honest fallback). The payload
+words stay fresh: the write and the read run through the remembered place, never a
+remembered word.
+
 ### `pymergetic_rxf_intrinsic_flow_stepped_t`
 
 the answer of one step
@@ -667,13 +699,47 @@ the answer of one step
 | `ended` | 1 when the step was a return (the stream ended) |
 | `result` | CALL: the answer that landed in the result object |
 
+### `pymergetic_rxf_intrinsic_flow_step_entry_t`
+
+| member | says |
+|---|---|
+| `id` | the remembered object id (UINT64_MAX: unused) |
+| `off` | its band offset |
+| `payload_off` | its payload word's place: off + the layout's own answer |
+| `has_payload` | 0 when the object carries no 8-byte payload (never a hit) |
+
+### `pymergetic_rxf_intrinsic_flow_step_cache_t`
+
+| member | says |
+|---|---|
+| `entries` | — |
+| `cursor` | the round-robin hand (the oldest parts first) |
+
+### The constants of `pymergetic.rxf.intrinsic.flow.step`
+
+| constant | value | says |
+|---|---|---|
+| `PYMERGETIC_RXF_INTRINSIC_FLOW_STEP_CACHE` | `16u` | ROUND D6 — THE STEP CACHE'S ROOM (the caller holds it, one per stepping pass; zero it — step_cache_init does it — then hand the same struct to every step_cached call of the pass). |
+
 **C++** — `pymergetic::rxf::intrinsic::flow::step`:
 
 ```cpp
 static inline int step(uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words, size_t pc, uint64_t answer, stepped_t &out)
 ```
 
-**Python** — `from pymergetic.rxf.intrinsic.flow import step`.
+**C++** — `pymergetic::rxf::intrinsic::flow::step_cache_init`:
+
+```cpp
+static inline void step_cache_init(step_cache_t &cache)
+```
+
+**C++** — `pymergetic::rxf::intrinsic::flow::step_cached`:
+
+```cpp
+static inline int step_cached(uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words, size_t pc, uint64_t answer, step_cache_t &cache, stepped_t &out)
+```
+
+**Python** — `from pymergetic.rxf.intrinsic.flow import step, step_cached`.
 
 ## `pymergetic.rxf.intrinsic.flow.value`
 

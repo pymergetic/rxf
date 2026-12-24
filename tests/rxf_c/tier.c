@@ -17,8 +17,15 @@
  *    promotes on the driver's pass; tier word 1 refuses (the
  *    already-native mark); a cold tier-2 Impl refuses (auto
  *    never bypasses heat).
- * 3. THE ARCH LAW: a promote for a non-x86_64 arch refuses
- *    before anything is laid.
+ * 3. THE ARCH LAW (T3): the promote's arch word reaches the
+ *    stream-emit's own fork — x86_64 (T1/T2) and aarch64 (the
+ *    second arch) both lay; wasm32 refuses honestly before
+ *    anything is laid (no registers in the same sense — the
+ *    body would be a wasm module calling the bridge through its
+ *    imports). The aarch64 promote lays a Binary whose arch
+ *    word is 41 and whose bytes are 4-byte words; the EXECUTION
+ *    proof of the aarch64 body rides tests/rxf_c/tier_aarch64.c
+ *    under qemu.
  *
  * Built and run by tests/test_rxf_tier_c.py in C11 and C++20
  * (the same seat law as flow_live.c).
@@ -535,15 +542,15 @@ int main(void) {
             "the arch heat crosses"
         );
 
-        /* the foreign arches refuse (41 aarch64, 42 wasm32) */
+        /* THE ARCH FORK (T3): wasm32 still refuses honestly (no
+         * stream-emit back end — a wasm body would be a module
+         * calling the bridge through its imports); aarch64, the
+         * second arch, fires. The ARM64 promote runs on the host
+         * seat only for its LAY (the Binary's bytes are aarch64
+         * — the C seat proves the pair lands with arch 41); the
+         * EXECUTION proof rides tests/rxf_c/tier_aarch64.c
+         * under qemu. */
         pymergetic_rxf_intrinsic_flow_promoted_t got;
-        check(
-            pymergetic_rxf_intrinsic_flow_promote(
-                band3, sizeof(band3), &front3, caller.face_id, 41u, &got
-            )
-                != 0,
-            "the aarch64 promote refuses"
-        );
         check(
             pymergetic_rxf_intrinsic_flow_promote(
                 band3, sizeof(band3), &front3, caller.face_id, 42u, &got
@@ -551,28 +558,53 @@ int main(void) {
                 != 0,
             "the wasm32 promote refuses"
         );
-
-        /* the band did not move: current still names the hot
-         * edition, the stream answers */
+        check(
+            pymergetic_rxf_intrinsic_flow_promote(
+                band3, sizeof(band3), &front3, caller.face_id, 41u, &got
+            )
+                == 0,
+            "the aarch64 promote fires (the second arch)"
+        );
+        check(
+            pymergetic_rxf_intrinsic_band_save(band3, sizeof(band3), got.frontier) == 0,
+            "the save names the aarch64 promotion's objects"
+        );
+        /* the binary pair carries arch 41 (run.c's native_run
+         * recognizes the pair by the arch word) */
         {
-            size_t face_off = 0u;
+            pymergetic_rxf_intrinsic_core_layout_t bin;
             check(
-                pymergetic_rxf_intrinsic_index_lookup(
-                    band3, sizeof(band3), caller.face_id, &face_off
-                )
-                    == 0,
-                "the caller's Face resolves after the refusals"
+                pymergetic_rxf_intrinsic_core_layout_read(band3 + got.binary_off, &bin) == 0,
+                "the aarch64 Binary reads"
             );
-            uint64_t current = 0u;
+            uint64_t arch = 0u;
             check(
                 pymergetic_rxf_intrinsic_core_word_get(
-                    band3 + face_off, 4u, C4_FACE_CURRENT, &current
+                    band3 + got.binary_off, 7u,
+                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_ARCH, &arch
                 )
                     == 0,
-                "the current word reads"
+                "the arch word reads"
             );
-            check_eq_u64(current, hot.impl_id, "current still names the hot edition");
+            check_eq_u64(arch, 41u, "the Binary's arch is aarch64");
+            /* the ARM64 body's own shape: 4-byte words, a
+             * multiple of four the whole payload long */
+            check((bin.payload_bytes & 3u) == 0u, "the aarch64 bytes are word-aligned");
         }
+        /* the next aarch64 promote refuses (the current names the
+         * promoted Impl — the re-promote guard) */
+        check(
+            pymergetic_rxf_intrinsic_flow_promote(
+                band3, sizeof(band3), &got.frontier, caller.face_id, 41u, &got
+            )
+                != 0,
+            "a second aarch64 promote refuses"
+        );
+
+        /* the band did not move behind the wasm32 refusal: the
+         * stream answers (the aarch64 promote above already
+         * moved current — the ROLLBACK answers through the hot
+         * edition again, the bind law's both directions) */
         pymergetic_rxf_intrinsic_flow_ran_t ran;
         check(
             pymergetic_rxf_intrinsic_flow_run_of(
@@ -582,15 +614,6 @@ int main(void) {
             "the stream answers after the refusals"
         );
         check_eq_u64(ran.last_word, 0u, "the answers keep");
-
-        /* the x86_64 arch still promotes */
-        check(
-            pymergetic_rxf_intrinsic_flow_promote(
-                band3, sizeof(band3), &front3, caller.face_id, 40u, &got
-            )
-                == 0,
-            "the x86_64 promote still fires"
-        );
     }
 
     if (failures != 0) {

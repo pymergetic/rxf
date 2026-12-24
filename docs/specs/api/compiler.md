@@ -62,9 +62,9 @@ range [start, end) names statements of the same function array; an empty else is
 | `base_local` | STORE/INDEX: the base slot (a param or a local) |
 | `base_is_param` | STORE: 1 when the base names a parameter |
 | `body_start` | WHILE: the body; IF: the then branch |
-| `body_end` | — |
+| `body_end` | WHILE/IF: the block's end (exclusive): [start, end) |
 | `else_start` | IF: the else branch (== else_end when none) |
-| `else_end` | — |
+| `else_end` | IF: the else block's end (exclusive); == else_start when the arm is empty |
 
 ## `pymergetic_rxf_intrinsic_compiler_function_t`
 
@@ -72,50 +72,45 @@ range [start, end) names statements of the same function array; an empty else is
 |---|---|
 | `name` | the function name |
 | `nparams` | how many parameters |
-| `params` | — |
+| `params` | the parameter spellings, slot order |
 | `nlocals` | how many local slots |
-| `locals` | — |
-| `sum` | — |
-| `local_rooms` | — |
-| `local_types` | — |
+| `locals` | the local spellings, slot order |
+| `local_rooms` | each local's frame room in bytes (a plain local: 8) |
+| `local_types` | each local's type spelling ("" for a plain u64 local) |
 | `nstmts` | how many statements |
-| `stmts` | — |
+| `stmts` | the statement array |
 | `nnodes` | how many tree nodes |
-| `nodes` | — |
-| `slot` | — |
+| `nodes` | the expression tree, post-order |
 | `ncalls` | how many slots the unit calls |
-| `calls` | — |
-| `here` | — |
+| `calls` | the callee spelling of each slot |
 | `nargs_all` | how many arg roots the table holds |
-| `call_args` | — |
-| `define` | — |
-| `index` | — |
+| `call_args` | the CALL nodes' argument roots, flat |
 | `nmembers` | how many distinct field names the tree read |
-| `members` | — |
+| `members` | the distinct field spellings, index order |
 
 ## The constants of `pymergetic.rxf.intrinsic.compiler`
 
 | constant | value | says |
 |---|---|---|
 | `PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_END` | `0u` | the text is over |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_IDENT` | `1u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_NUMBER` | `2u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_PUNCT` | `3u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_KEYWORD` | `4u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX` | `64u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_IDENT` | `1u` | a name: [A-Za-z_][A-Za-z0-9_]* |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_NUMBER` | `2u` | a decimal literal, the value in `value` |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_PUNCT` | `3u` | an operator or a bracket: + - * ( ) [ ] ; , etc. |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_KEYWORD` | `4u` | a word of the language: while if return uint64_t ... |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX` | `64u` | the token: one lex step answers one of these |
 | `PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS` | `6u` | the SysV argument registers |
 | `PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_LOCALS` | `64u` | round 8: the seat's validation walk |
 | `PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_NODES` | `512u` | round 8: the seat's validation walk |
 | `PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_STMTS` | `128u` | round 8: the seat carries 50+ statements |
 | `PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_CALLS` | `8u` | the unit calls at most this many slots |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_MEMBERS` | `32u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE` | `0xFFFFu` | — |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_NONE` | `0xFFFFu` | — |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NUMBER` | `0u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_PARAM` | `1u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADD` | `2u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_SUB` | `3u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MUL` | `4u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_MEMBERS` | `32u` | the member-name table's room: distinct field spellings a tree may record |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE` | `0xFFFFu` | the no-node mark: a leaf's children point here |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_NONE` | `0xFFFFu` | the no-statement mark: an empty else arm's end |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NUMBER` | `0u` | a literal: the value in `number` |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_PARAM` | `1u` | a parameter read: the slot index in `param` |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADD` | `2u` | a + b |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_SUB` | `3u` | a - b |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MUL` | `4u` | a * b |
 | `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LT` | `5u` | a < b |
 | `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_GT` | `6u` | a > b |
 | `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LE` | `7u` | a <= b |
@@ -229,7 +224,8 @@ answers the bytes and the slot count (the alias table the caller writes on the I
 
 **Refusals.** Returns 0 on success; -1 when the arch is not one the emitter knows, a
 call has no bridge, a member has no registered offset, or the tree does not fit the
-buffer.
+buffer. out answers the bytes and the slot count (the alias table the caller writes on
+the Impl).
 
 ### `pymergetic_rxf_intrinsic_compiler_emitted_t`
 
@@ -240,8 +236,7 @@ pairs of slot number and Impl id) on the Impl; the binary holds only the slot nu
 
 | member | says |
 |---|---|
-| `room` | — |
-| `code` | — |
+| `code` | the emitted PIC bytes |
 | `code_len` | how many bytes were emitted |
 | `entry` | the entry offset into the payload (code.binary.entry) |
 | `nslots` | how many slots the unit calls |
@@ -288,10 +283,10 @@ relative to the local's room start.
 
 | constant | value | says |
 |---|---|---|
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64` | `40u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64` | `41u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32` | `42u` | — |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_WASM_NAME` | `'f'` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64` | `40u` | the SysV floor: rdi rsi rdx rcx r8 r9, the answer in rax |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64` | `41u` | the arm floor: the cross-emit round's target |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32` | `42u` | the wasm floor: a module payload, the export names the entry |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_WASM_NAME` | `'f'` | the wasm export the module names its single function |
 
 **C++** — `pymergetic::rxf::intrinsic::compiler::emit`:
 
@@ -333,7 +328,7 @@ moves on.
 | member | says |
 |---|---|
 | `text` | the source text |
-| `text_len` | — |
+| `text_len` | the source text's length in bytes |
 | `pos` | the read cursor |
 
 **C++** — `pymergetic::rxf::intrinsic::compiler::lex`:
@@ -435,6 +430,7 @@ Parse one function of the subset out of the text: uint64_t name(uint64_t a, uint
 not fit. out answers the function: name, parameters, the expression tree.
 
 **Refusals.** Returns 0 on success; -1 on a syntax error or when the tree does not fit.
+out answers the function: name, parameters, the expression tree.
 
 **C++** — `pymergetic::rxf::intrinsic::compiler::parse`:
 
@@ -447,28 +443,33 @@ static inline int parse(const uint8_t *text, size_t text_len, function_t &out)
 ## `pymergetic.rxf.intrinsic.compiler.tier`
 
 pymergetic.rxf.intrinsic.compiler.tier — the step stream to PIC bytes: the tier's emit
-back end (T1). The compiler compiles C DOOR SOURCES (emit.h — the tree to PIC bytes).
-This leaf is the MISSING BACK END the tier names: a COMPOSED Impl's step stream
-(flow/__init__.h — the four step kinds as u64 words) to x86_64 machine code. The
-promoted body is laid beside the stream as a new Impl edition's Binary (flow.md — The
-tier): the Binary's payload, entry 0. WHAT RUNS NATIVE, WHAT CALLS BACK (the honest
-first cut, flow.md — The tier): the DISPATCH LOOP is native — the step walk, the pc
-arithmetic, the kind switch, the continuation pool for the body's own control all
-become machine control flow (call/branch/jump/return -> call/jcc/jmp/ret). Every
-band-touching operation calls BACK into the floor: each CALL step emits one native call
-to the BRIDGE (run.h — tier_bridge: the same law operator_call spells — alias pair,
-live door bind, pin, page, call, unpin, result write), each BRANCH emits one native
-call to the COND helper (run.h — tier_cond: the condition object's payload word) and a
-native jcc. The operator doors are already native — the emit's win is the dispatch loop
-and the per-step resolution overhead that sits AROUND them, not a re-emit of the
-operators. THE LAW THE BYTES KEEP (code.md — Binary): no absolute band address rides
-the payload. The step's own words (target, argc, argv ids, result id) are re-read from
-the stream at run time through the step offset the body computes from the Impl base
-(impl_off + payload_off + 8*pc — payload_off and pc bake as RELATIVE parts, the Impl
-base comes in a register); the condition ids bake as immediates (an id is move-stable —
-the pair names the offset, never the bytes). The one external word the seat patches is
-the bridge/cond ADDRESS, the same law emit.h spells for the C-door bridge: the slot is
-in the bytes, the target is not. THE CALL TARGETS (T2 — the T1 cut closed): a CALL step
+back end (T1; the arch fork T3). The compiler compiles C DOOR SOURCES (emit.h — the
+tree to PIC bytes). This leaf is the MISSING BACK END the tier names: a COMPOSED Impl's
+step stream (flow/__init__.h — the four step kinds as u64 words) to machine code. ROUND
+T3 grew the second arch: tier_emit_arch dispatches on the arch id — x86_64 (T1/T2's
+emitter, unchanged) and aarch64 (the AAPCS64 law, x19..x26 the dispatch loop's own
+registers, cbnz the branch fork, x30 the spilled link register); wasm32 refuses
+honestly (no registers in the same sense — the emitted body would be a wasm module
+calling the bridge through its imports; flow.md — The honest cuts). The promoted body
+is laid beside the stream as a new Impl edition's Binary (flow.md — The tier): the
+Binary's payload, entry 0. WHAT RUNS NATIVE, WHAT CALLS BACK (the honest first cut,
+flow.md — The tier): the DISPATCH LOOP is native — the step walk, the pc arithmetic,
+the kind switch, the continuation pool for the body's own control all become machine
+control flow (call/branch/jump/return -> call/jcc/jmp/ret). Every band-touching
+operation calls BACK into the floor: each CALL step emits one native call to the BRIDGE
+(run.h — tier_bridge: the same law operator_call spells — alias pair, live door bind,
+pin, page, call, unpin, result write), each BRANCH emits one native call to the COND
+helper (run.h — tier_cond: the condition object's payload word) and a native jcc. The
+operator doors are already native — the emit's win is the dispatch loop and the
+per-step resolution overhead that sits AROUND them, not a re-emit of the operators. THE
+LAW THE BYTES KEEP (code.md — Binary): no absolute band address rides the payload. The
+step's own words (target, argc, argv ids, result id) are re-read from the stream at run
+time through the step offset the body computes from the Impl base (impl_off +
+payload_off + 8*pc — payload_off and pc bake as RELATIVE parts, the Impl base comes in
+a register); the condition ids bake as immediates (an id is move-stable — the pair
+names the offset, never the bytes). The one external word the seat patches is the
+bridge/cond ADDRESS, the same law emit.h spells for the C-door bridge: the slot is in
+the bytes, the target is not. THE CALL TARGETS (T2 — the T1 cut closed): a CALL step
 whose target is an operator slot (0..15) resolves through the CURRENT Impl's alias
 table exactly as T1 spelled; a CALL step whose target is a FACE id (16.., the
 composed-callee law) emits the SAME bridge call — the BRIDGE decides at run time (run.h
@@ -483,33 +484,49 @@ carries the prefix of this folder.
 
 The law: {doc}`../architecture/module-layout`.
 
+### `pymergetic_rxf_intrinsic_compiler_tier_emit_arch`
+
+```c
+int pymergetic_rxf_intrinsic_compiler_tier_emit_arch(const uint8_t *band, size_t band_len, size_t impl_off, uint64_t arch_id, pymergetic_rxf_intrinsic_compiler_tier_bridge_t bridge, pymergetic_rxf_intrinsic_compiler_tier_cond_t cond, pymergetic_rxf_intrinsic_compiler_tier_emitted_t *out)
+```
+
+Emit the Impl's step stream as machine code for the arch (T3 — the arch fork). The Impl
+(at impl_off, a band offset) must carry an 8-aligned word payload — the stream. The
+body's calling convention (run.h — the native entry) is arch-neutral in shape:
+entry(band, band_len, impl_off, arch_id, ctx) answers the run's last word (x86_64: rdi,
+rsi, rdx, rcx, r8, the answer in rax; aarch64: x0..x4, the answer in x0). Every CALL
+step becomes a bridge call (slot and Face targets alike — the bridge forks at run time,
+T2), every BRANCH a cond call plus a native conditional branch (x86_64: test/jne;
+aarch64: cbnz), JUMP a native label jump, RETURN the epilogue; the fall-off-the-end
+keeps the interpreter's implicit return (last word, 0 when no call ran). The arch ids
+are emit.h's: 40 x86_64, 41 aarch64; any other arch (wasm32 — no registers in the same
+sense, the emitted body would be a wasm module calling the bridge through its imports)
+refuses honestly. Returns 0 on success; -1 when the arch has no stream-emit back end,
+the Impl carries no stream, a step is malformed, a CALL target is neither an operator
+slot nor a Face id (0 is neither — the lowering never lays it), a branch/jump target is
+not a step start, the steps pass TIER_MAX_STEPS, a needed bridge/cond is NULL, or the
+body does not fit the buffer.
+
+**Refusals.** Returns 0 on success; -1 when the arch has no stream-emit back end, the
+Impl carries no stream, a step is malformed, a CALL target is neither an operator slot
+nor a Face id (0 is neither — the lowering never lays it), a branch/jump target is not
+a step start, the steps pass TIER_MAX_STEPS, a needed bridge/cond is NULL, or the body
+does not fit the buffer.
+
 ### `pymergetic_rxf_intrinsic_compiler_tier_emit`
 
 ```c
 int pymergetic_rxf_intrinsic_compiler_tier_emit(const uint8_t *band, size_t band_len, size_t impl_off, pymergetic_rxf_intrinsic_compiler_tier_bridge_t bridge, pymergetic_rxf_intrinsic_compiler_tier_cond_t cond, pymergetic_rxf_intrinsic_compiler_tier_emitted_t *out)
 ```
 
-Emit the Impl's step stream as x86_64 machine code. The Impl (at impl_off, a band
-offset) must carry an 8-aligned word payload — the stream. The body's calling
-convention (run.h — the native entry): entry(band, band_len, impl_off, arch_id, ctx)
-answers the run's last word in rax. Every CALL step becomes a bridge call (slot and
-Face targets alike — the bridge forks at run time, T2), every BRANCH a cond call plus a
-native jcc, JUMP a native jmp, RETURN the epilogue; the fall-off-the-end keeps the
-interpreter's implicit return (last word, 0 when no call ran). Returns 0 on success; -1
-when the Impl carries no stream, a step is malformed, a CALL target is neither an
-operator slot nor a Face id (0 is neither — the lowering never lays it), a branch/jump
-target is not a step start, the steps pass TIER_MAX_STEPS, a needed bridge/cond is
-NULL, or the body does not fit the buffer.
-
-**Refusals.** Returns 0 on success; -1 when the Impl carries no stream, a step is
-malformed, a CALL target is neither an operator slot nor a Face id (0 is neither — the
-lowering never lays it), a branch/jump target is not a step start, the steps pass
-TIER_MAX_STEPS, a needed bridge/cond is NULL, or the body does not fit the buffer.
+Emit the Impl's step stream as x86_64 machine code — the arch-40 sugar over
+tier_emit_arch (T1/T2's own signature; the callers that name no arch emit for the host
+arch). Same law, same refusals as tier_emit_arch with arch_id 40.
 
 ### `pymergetic_rxf_intrinsic_compiler_tier_bridge_t`
 
 the bridge the emitted body calls per CALL step: the same machine registers run.h's
-pymergetic_rxf_intrinsic_flow_tier_ bridge spells — (band, band_len, impl_off, arch_id,
+pymergetic_rxf_intrinsic_flow_tier_bridge spells — (band, band_len, impl_off, arch_id,
 step_off, ctx) in rdi, rsi, rdx, rcx, r8, r9, the answer word in rax. step_off is the
 ABSOLUTE MEMORY PLACE of the step's kind word (the body computed band + impl_off +
 payload_off + 8*pc) — the bridge re-reads the step's own words (target, argc, argv ids,
@@ -543,13 +560,19 @@ the emitted body: PIC bytes, the entry at the payload start
 |---|---|
 | `code` | the body's bytes (the step chain as native code) |
 | `code_len` | how many bytes were emitted |
-| `entry` | the entry offset into the payload: 0 |
+| `entry` | the entry offset into the payload: 0 — the body IS the entry |
 
 ### The constants of `pymergetic.rxf.intrinsic.compiler.tier`
 
 | constant | value | says |
 |---|---|---|
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_TIER_MAX_STEPS` | `512u` | — |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_TIER_MAX_STEPS` | `512u` | the step-start room of one emit: a composed body of more steps than this refuses the emit (the honest cap — the lowering's tour defs fit; the label table is the emitter's own room) |
+
+**C++** — `pymergetic::rxf::intrinsic::compiler::tier_emit_arch`:
+
+```cpp
+static inline int tier_emit_arch(const uint8_t *band, size_t band_len, size_t impl_off, uint64_t arch_id, tier_bridge_t bridge, tier_cond_t cond, tier_emitted_t &out)
+```
 
 **C++** — `pymergetic::rxf::intrinsic::compiler::tier_emit`:
 

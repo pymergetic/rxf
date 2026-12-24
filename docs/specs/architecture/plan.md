@@ -19,9 +19,9 @@ later band translates `.rx` text from within. The reader keeps
 its caches (the halving probe on a saved table's sorted pairs,
 the run context's caches, the executable page cache, the path
 cache), the per-section index tables and the placeholder mint
-stand, and the tier promotes a hot composed body to native x86_64
-(2.8x on the hot path — the fold's loop rides native control
-flow). The bootstrap border and the closing border bound the
+stand, and the tier promotes a hot composed body to native
+machine code (x86_64 and aarch64 — the arch fork; 2.8x on the
+hot path, the fold's loop riding native control flow). The bootstrap border and the closing border bound the
 weight ladder, the authorship axis (authors and teams, the
 membership law) is live, and the docs chapters ride the band as
 objects. Every cluster is real units, proved on all five seats:
@@ -370,10 +370,11 @@ Stage 5: compiler                     lex, parse, emit, compile, link, tier
                                     print's full round trip
                                     remain the honest tail. The tier
                                     (T1) joins here: a hot composed
-                                    body promotes to native x86_64
-                                    (compiler.tier — the step stream
-                                    to PIC bytes), 2.8x on the hot
-                                    path
+                                    body promotes to native machine
+                                    code (compiler.tier — the step
+                                    stream to PIC bytes; T3 grew the
+                                    aarch64 back end), 2.8x on the
+                                    hot path
 
 Stage 6: the living band              edition, alloc (make, free, compact,
                                     of), compress, run, flow (compose,

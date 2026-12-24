@@ -138,6 +138,20 @@ CORRECTNESS sweeps beside them are the hard pins):
     back callee answers at the stream cost again, the caller's
     bytes unchanged).
 
+  ROUND T3 — THE SECOND ARCH (the aarch64 back end, the
+  execution proof under qemu — tests/rxf_c/tier_aarch64.c): the
+  same pow256 fold, emitted through tier_emit_arch(41), answers
+  byte-identically to the stream under qemu-aarch64 for every
+  probed i (the guest's exit code is pow256(i) & 0xFF; the
+  bridge answers the doors' law by hand — the same C-hop shape
+  the x86_64 body rides). The aarch64 numbers are the EMIT's
+  honesty proof, not a host-perf row: the guest runs under
+  translation, the answers match the arithmetic and the
+  interpreter's own words. The register law the aarch64 bytes
+  keep: x19 the pc, x20 the stream base, x21..x25 the five
+  entry words, x26 the last word, x30 spilled at [sp, #48] —
+  the AAPCS64 frame the prologue's four stp pairs open.
+
   the path cache — find vs find_cached:
     the seed band's shallow paths (3-5 segments, narrow bags):
       find ~1.0 us, find_cached ~1.0 us (the consult costs the
@@ -147,6 +161,26 @@ CORRECTNESS sweeps beside them are the hard pins):
       wide bags): find ~12.2 us, find_cached ~0.5 us  (23.9x)
       — the cache pays exactly where the reader loops over deep
       paths (the docs chapters, the lowering's imports).
+
+  ROUND D6 — THE STEP CACHE (flow/step.c): the step door's own
+  id resolutions (the CALL's result object, the BRANCH's
+  condition object) walked the index pairs + the header per step;
+  step_cached rides the CALLER'S cache (the find_cached
+  precedent — id -> place, N=16, no statics, the thread law).
+  THE MEASURE, same tree, same binding, the fold band's frame
+  objects (the python seat's step door, the binding overhead
+  included — the honest per-call cost a stepping caller pays):
+    step door, CALL  (the result write):  plain ~0.87 us / cached ~0.48 us  (1.8x)
+    step door, BRANCH (the cond read):     plain ~0.86 us / cached ~0.49 us  (1.8x)
+    step door, JUMP (the no-id floor):     ~0.43 us — the binding + dispatch
+      overhead the cache cannot touch; the walk the cache saves is
+      the difference (~0.4 us per resolving step).
+  THE HONEST CUT the numbers spell: the RUNNER never pays this
+  cost — run.c's own context caches (P1) already resolve the ids
+  of ITS loop; the step cache pays only the door's own callers
+  (the debugger, the tracer, the proof harness that steps a
+  stream one door call at a time). The runner keeps the old
+  door (the ABI law; a switch is a later round's proof).
 
 The next perf round's baseline is this file's numbers.
 """

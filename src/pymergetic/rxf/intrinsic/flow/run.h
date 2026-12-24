@@ -194,9 +194,10 @@ typedef struct {
  * the trigger, 0/absent the stream, 2 AUTO — the driver's pass
  * may fire without an explicit caller's intent, 1 the
  * already-native mark the driver never re-promotes); refuse an
- * arch the stream-emit does not lay (x86_64 only this round —
- * the honest cut, flow.md — The honest cuts); emit the stream to
- * x86_64 bytes (compiler/tier.h — the step chain as native
+ * arch the stream-emit does not lay (x86_64 and aarch64 — T3
+ * grew the second back end; wasm32 stays the honest cut, flow.md
+ * — The honest cuts); emit the stream to the arch's bytes
+ * (compiler/tier.h — the arch fork, the step chain as native
  * dispatch); lay a Binary carrying the bytes; edition.make a new
  * Impl (pair list: the binary pair, tier word 1, use.count 0 —
  * the stream Impl keeps its bytes); move version.face.current.

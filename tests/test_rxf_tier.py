@@ -608,12 +608,16 @@ def test_the_tier_one_mark_never_re_promotes() -> None:
     assert ran is not None and ran["last_word"] == 256**3
 
 
-def test_the_promote_refuses_a_foreign_arch() -> None:
-    """THE ARCH LAW (T2 — cut (c), the honest reading): the
-    stream-emit lays x86_64 bytes only — a promote naming any
-    other arch (aarch64, wasm32) REFUSES before anything is laid
-    (no Binary, no edition, no current move; the band keeps its
-    answers). The ARM64 stream-emit back end is T3's round."""
+def test_the_promote_fires_for_the_second_arch() -> None:
+    """THE ARCH FORK (T3 — the second back end): a promote naming
+    aarch64 (arch 41) fires on the python seat too — the driver
+    LAYS the native edition (the Binary's arch word is 41, tier
+    word 1, current moved) exactly the x86_64 law spells. The
+    body's EXECUTION is the aarch64 seat's own proof
+    (tests/test_rxf_tier_aarch64.py under qemu) — this host is
+    x86_64, so the run never enters the aarch64 bytes; the
+    ROLLBACK moves current back and the stream answers again
+    (the bind law's both directions, the honest host cut)."""
     from pymergetic.rxf.intrinsic.compiler import arch_aarch64, arch_wasm32
 
     band, hot_impl, face_id, frontier, stream_impl = _pow256_band()
@@ -621,18 +625,33 @@ def test_the_promote_refuses_a_foreign_arch() -> None:
 
     assert word_set(band, lookup(band, hot_impl), 7, C7_USE_COUNT, 1000) is True
 
-    for arch in (arch_aarch64, arch_wasm32):
-        refused = promote(band, frontier, face_id, arch)
-        assert refused is None, f"the promote refuses the arch {arch}"
+    # wasm32 still refuses honestly (no registers in the same
+    # sense — the body would be a wasm module calling the bridge
+    # through its imports; the honest cut, flow.md)
+    refused = promote(band, frontier, face_id, arch_wasm32)
+    assert refused is None, "the wasm32 promote refuses"
 
-    # the band did not move: current still names the stream
-    # edition, the answers keep
+    # THE SECOND ARCH: the aarch64 promote lays
+    got = promote(band, frontier, face_id, arch_aarch64)
+    assert got is not None, "the aarch64 promote fires (the second arch)"
+    native_impl = got["impl_id"]
+    native_off = lookup(band, native_impl)
+    assert _tier_word(band, native_off) == 1, "tier.code.word = 1 (native)"
     face_off = lookup(band, face_id)
-    assert word_get(band, face_off, 4, C4_FACE_CURRENT) == hot_impl
+    assert word_get(band, face_off, 4, C4_FACE_CURRENT) == native_impl, "current moved"
+    binary_off = got["binary_off"]
+    assert word_get(band, binary_off, 7, 0x08) == arch_aarch64, (
+        "the Binary's arch word is aarch64"
+    )
+    assert band_save(band, got["frontier"]), "the save names the aarch64 promotion's objects"
+
+    # THE ROLLBACK: current moves BACK — the stream answers again
+    # (this x86_64 host never enters the aarch64 bytes; the bind
+    # law's both directions is the proof the seat can run)
+    assert edition_move(band, face_id, hot_impl) is True, "current moves back"
     _bind_param(band, stream_impl, b"i", 3)
     ran = run_of(band, hot_impl, None, 100_000, arch_x86_64)
-    assert ran is not None and ran["last_word"] == 256**3
-
-    # the x86_64 arch still promotes after the refusals
-    got = promote(band, frontier, face_id, arch_x86_64)
-    assert got is not None, "the x86_64 promote still fires"
+    assert ran is not None and ran["last_word"] == 256**3, (
+        "the rolled-back stream answers identically"
+    )
+    assert _tier_word(band, native_off) == 1, "the native edition's tier word stays 1"

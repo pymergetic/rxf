@@ -2463,20 +2463,23 @@ int pymergetic_rxf_intrinsic_flow_promote(
             }
         }
     }
-    /* THE ARCH LAW (T2 — the honest cut, flow.md): the stream
-     * emit lays x86_64 bytes; the aarch64/wasm32 back ends are
-     * the tier's later round (the cross-emit compiler/emit.c
-     * already owns — the tier's stream-emit is a different
-     * beast: the dispatch loop, not a door body). A promote for
-     * any other arch REFUSES here, before anything is laid. */
-    if (arch_id != (uint64_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64) {
+    /* THE ARCH LAW (T3 — the second arch): the stream-emit owns
+     * two back ends — x86_64 (T1/T2) and aarch64 (this round);
+     * the fork is the emit's own door (compiler/tier.h —
+     * tier_emit_arch), so the promote's arch word reaches the
+     * back end that knows it. wasm32 still refuses here, before
+     * anything is laid (no registers in the same sense — the
+     * honest cut, flow.md). */
+    if (arch_id != (uint64_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64
+        && arch_id != (uint64_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64) {
         return -1; /* the arch has no stream-emit back end this round */
     }
 
-    /* THE EMIT: the stream -> x86_64 bytes (compiler/tier.h) */
+    /* THE EMIT: the stream -> the arch's bytes (compiler/tier.h —
+     * the arch fork) */
     pymergetic_rxf_intrinsic_compiler_tier_emitted_t em;
-    if (pymergetic_rxf_intrinsic_compiler_tier_emit(
-            band, band_len, impl_off, tier_bridge, tier_cond, &em
+    if (pymergetic_rxf_intrinsic_compiler_tier_emit_arch(
+            band, band_len, impl_off, arch_id, tier_bridge, tier_cond, &em
         )
         != 0) {
         return -1;
