@@ -86,3 +86,31 @@ make -C docs/specs serve
 The C seats build on the fly with the compiler the suite finds
 (`tests/rxf_c/*.c` compiled as C11 and C++20, `tests/seat.rs`
 through cargo), from the same headers every seat reads.
+
+## The rxf tool
+
+```sh
+make -C tools/rxf          # builds tools/rxf/rxf (units as C11, driver as C++20)
+```
+
+One driver, four groups — one per cluster, the same split the
+seats prove:
+
+```sh
+rxf cc    emit door.c [--arch x86_64|aarch64|wasm32] [-o out.bin]
+rxf cc    call door.c a=6 b=7                    # named (or positional) args -> 49
+rxf band  genesis -o g.band                     # the minimal band (uint tree + 16 op doors)
+rxf band  info g.band [--find pymergetic.rxf....]
+rxf rx    compile mod.rx -b g.band -o t.band     # .rx text onto the band
+rxf rx    print t.band main                     # the objects back as canonical .rx
+rxf rx    run t.band main twice x=21            # -> 42
+rxf image pack t.band --seat src/.../seat.c -o t.img
+rxf image unpack t.img
+```
+
+Proved by the suite (`tests/test_rxf_cli.py` builds it and pins
+every answer). The honest cuts: `cc call` runs slot-free units
+(the host carries no alias table) and binds args by name or
+position — the parser knows the spellings, the binary does not;
+`rx run` binds params by name, `image pack` takes the seat text
+(pack never reads the filesystem).
