@@ -106,6 +106,38 @@ CORRECTNESS sweeps beside them are the hard pins):
               loop rides native control flow; the operator calls
               stay the doors' own, exactly the honest cut)
 
+  ROUND T2 — THE COMPOSED FORK (the bridge-per-call cost, the new
+  floor): a promoted body may CALL composed callees (run.c —
+  tier_bridge's composed arm); every such CALL steps back through
+  the C bridge, which performs the LIVE BIND itself (the Face's
+  current read EVERY call — the re-point law), binds the argv
+  words through the callee's param frames and runs the callee's
+  own shape. THE HONEST FLOOR: the callee rides a FRESH run room
+  per call (its own run context and executable pages — the thread
+  law; the interpreter's own composed call parks a POOL frame
+  instead, the cheaper hop), so the fork's cost sits AROUND the
+  callee:
+    the trivial one-step callee (the pure fork cost):
+      interpreter composed call:          ~3.0 us per call
+      bridge fork, stream callee:         ~12.3 us per call
+      bridge fork, promoted callee:       ~21.8 us per call
+      (the fork's own overhead: ~9.3 us per call over the
+       interpreter's composed hop — the C bridge walk, the fresh
+       run room, the callee's own page fills)
+    the pow256(8) fold through a composed call:
+      interpreter caller -> stream callee:  ~139 us per call
+      promoted caller  -> stream callee:   ~139 us (the callee's
+              own cost dominates; the fork adds nothing the
+              interpreter's hop does not)
+      promoted caller  -> promoted callee:  ~101 us
+      the fold's own native body run directly: ~33.5 us
+    THE LAW the numbers spell: promote a caller whose callees are
+    SMALL and cold-ish and the bridge-per-call floor is the honest
+    cost; promote the CALLEES too and the whole chain rides native
+    bodies. The re-point law holds through every hop (the rolled-
+    back callee answers at the stream cost again, the caller's
+    bytes unchanged).
+
   the path cache — find vs find_cached:
     the seed band's shallow paths (3-5 segments, narrow bags):
       find ~1.0 us, find_cached ~1.0 us (the consult costs the

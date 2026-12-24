@@ -188,7 +188,7 @@ the runner grows an alias slot pointing at a `flow.branch` intrinsic
 and the step format does not change — the slot law
 ({doc}`object/caps/code` — the alias table) is the upgrade path.
 
-## The tier: the promotion (T1)
+## The tier: the promotion (T1, the composed call and auto in T2)
 
 A composed body that runs hot stops paying the interpreter. The
 tier is the promotion pipeline: the heat counts the runs, the
@@ -207,7 +207,10 @@ notices except the speed).
    counts nothing; the driver refuses it).
 2. **EMIT**: `flow.promote(face_id)` checks the heat against the
    threshold (`PROMOTE_HEAT`, 1000 runs — a policy word, not a
-   format law) and emits the current Impl's step stream to x86_64
+   format law), the tier word (1 refuses — the already-native
+   mark; 2 proceeds as the auto consent; 0/absent proceeds) and
+   the arch (x86_64 only this round — the honest cut below), then
+   emits the current Impl's step stream to x86_64
    machine code (`compiler.tier`): the step chain as native
    control flow, one C bridge call per CALL step, one C cond
    call per BRANCH — the operator doors' own pin/page/call/unpin
@@ -235,7 +238,27 @@ notices except the speed).
 |---|---|---|
 | `0` | stream — the body is the step stream | the lowering's Impls (absent word reads the same) |
 | `1` | native — the body is the emitted binary | the promote driver's edition |
-| `2` | auto — the driver may decide | a later round (the word is named, nothing reads it yet) |
+| `2` | auto — the driver's pass may fire | the promote driver READS it (T2): a hot tier-2 body promotes on the driver's own pass, no explicit caller's intent needed |
+
+THE AUTO POLICY'S EXACT LAW (T2): the word names WHO MAY PULL THE
+TRIGGER, never a shorter fuse. `flow.promote` (the driver's own
+pass — the lawful reading of "a periodic door" this round; a
+timer-driven door can call it later without any change to the
+word's semantics) checks, in order: the heat first (a tier-2 body
+below `PROMOTE_HEAT` refuses exactly like a tier-0 one — auto never
+bypasses heat), the binary pair (already-promoted or intrinsic
+refuses), the stream payload, and then the word itself: `1` refuses
+(the ALREADY-NATIVE mark — the driver never re-promotes), `0`/
+absent and `2` both proceed. The observable difference between 0
+and 2 is the CONTRACT, not the mechanism: a tier-2 body is the
+operator's standing consent to the driver's pass.
+
+THE LANGUAGE BOUNDARY (the honest scope): this round is the OBJECT
+side — the word's semantics and the driver's read. The `.rx`
+language side (a `tier auto` clause in def heads that LAYS the word
+at lowering time) is a later round; today the word rides an
+edition's extra words (`edition.make`), which is exactly how the
+tests lay it.
 
 ### The rollback
 
@@ -244,8 +267,45 @@ stream Impl makes the very next call walk the stream again —
 the answers stay identical, the native Impl's tier word stays 1
 (the BODY is native; the move only picks which Impl a call
 binds). The stream Impl's bytes never change through any of it.
+T2 extends the law to the CALLEE side: a promoted caller whose
+CALL names a composed Face follows the callee's `current` on
+every call (the bridge reads `version.face.current` per call,
+never caches it) — promote the callee and the next call enters
+its native body; move it back and the next call walks its stream
+again; the caller's bytes never change through any of it.
 
-### The honest cuts (T1, documented)
+### The composed callee (T2 — the T1 cut closed)
+
+A promoted body may CALL composed callees. The emit accepts a
+CALL step whose target is a Face id and lays the SAME bridge call
+a slot target lays — the BRIDGE forks at run time on the target
+word:
+
+- **A slot 0..15**: the CURRENT Impl's alias pair resolves the
+  door, the operator mechanics run exactly as T1 spelled.
+- **A Face id**: the bridge performs the LIVE BIND itself — the
+  Face's `current` read EVERY call (the re-point law holds
+  through the promotion), the argv words bound through the
+  callee's param frames (`composed_argv_bind` resolves the
+  frames' OWNER: the callee ring's member without a binary pair
+  — the frames hang under the lowering's own Impl, never under
+  a frame-less hot edition), then the callee runs ITS OWN SHAPE:
+  a stream edition through the runner's own loop (a fresh run
+  room per call — the thread law), a promoted edition through
+  the native entry. The answer lands in the caller's result
+  object by the same law the interpreter's composed call writes
+  it.
+
+THE BRIDGE-PER-CALL COST is the honest floor (the perf record's
+T2 row): the fork's own overhead over the interpreter's composed
+hop is ~9.3 µs per call (the C bridge walk, the fresh run room,
+the callee's own page fills) — the callee's own cost dominates
+every real body. A promoted caller calling a COLD callee can be
+slower than the interpreter's pool-frame hop; the promotion pays
+where the caller's own dispatch dominates (T1's win) and on
+callees promoted in their own turn (the whole chain native).
+
+### The honest cuts (T2, documented)
 
 - **What runs native**: the pc arithmetic, the step dispatch,
   the control flow (branch/jump as `jne`/`jmp`, return as the
@@ -253,21 +313,22 @@ binds). The stream Impl's bytes never change through any of it.
   calls back: every CALL step (one C bridge call — the slot
   resolves through the CURRENT Impl's alias table, the operator
   door's binary pins/pages/enters/unpins exactly as
-  `operator_call` spells), every BRANCH condition read (one C
-  cond call — the payload word). The win: P1's benchmark named
-  the per-step floor at ~6.4 µs of resolution + dispatch; the
-  native body takes the dispatch and the resolution off the
-  path and keeps the operator calls the doors already own.
-- **A promoted body has no composed callees**: the emit refuses
-  a CALL step whose target is a Face id (not an operator slot
-  0..15) — `refuse`. Composed callers still call the promoted
-  Face natively (the live bind enters the body; the argv words
-  cross through the stream edition's frames — the promote's
-  own ring holds the stream Impl beside the native one).
+  `operator_call` spells; the Face target resolves through the
+  live bind and the callee's own shape runs), every BRANCH
+  condition read (one C cond call — the payload word). The win:
+  P1's benchmark named the per-step floor at ~6.4 µs of
+  resolution + dispatch; the native body takes the dispatch
+  and the resolution off the path and keeps the operator calls
+  the doors already own.
 - **x86_64 only**: the arch of this round (40 — the band's own
-  host arch). aarch64/wasm32 promotion is the cross-emit's
-  later round; the arch objects are Faces (S5), the pair
-  table already carries any arch the emit grows.
+  host arch). The promote door REFUSES any other arch BEFORE
+  anything is laid (T2's honest reading — the check is the
+  driver's own word, not a later refusal in the emit); the
+  aarch64/wasm32 stream-emit back ends (ARM64 prologue/branch/
+  call sequences — a real back end, the dispatch loop not a
+  door body) are the tier's T3 round. The arch objects are
+  Faces (S5), the pair table already carries any arch the emit
+  grows.
 - **The native body's steps are not the stream's steps**: a
   promoted `run_of` answers `steps_run 0` (the body's steps
   are machine code, not step records — the honest count).
@@ -283,7 +344,7 @@ binds). The stream Impl's bytes never change through any of it.
 | `flow.step` | execute exactly one step and answer the next pc | built (round 11) — the proof door: a step at a time, every kind checkable |
 | `flow.lower` | the read door of the rxf language: text to band objects (language.md — the translator) | built (round 17 — the full tour, no cuts): every construct of docs/samples/echo.rx — the while loop (the exit IS a branch back: BRANCH + JUMP, no new step kind), the elif chain (nested branch else indices), the enum, the Fn<> bare binding, the number literals, the double member paths, the tail-recursive calls through the live bind, the class (markers, defaults, the nested class, methods with self on the argv), the template instantiation (Option<Packet> — same arguments, same object), the constructor call (the instance-as-defaults + run-time field.sets), the copy builtin, the method call, the nested def, the none literal, the block note; the print door `flow.print` is its twin (the round trip) |
 | `flow.print` | the print door: the laid objects back to text, the canonical form (language.md — the round-trip law) | built (round 16 — the mirror): the same constructs, the same order — the while line, the elif chain, the enum block, the binding, the folds with their parens; the round trip proven on the objects (`lower(print(O)) == O`), the printer idempotent on its own output |
-| `flow.promote` | the tier's promotion driver: a hot composed Face emits to x86_64, the native edition lands, current moves (T1 — The tier above) | built (round T1): the heat check, the stream emit (`compiler.tier`), the Binary + the native Impl (`edition.make`), the `current` move — the rollback is the bind law's own both-directions |
+| `flow.promote` | the tier's promotion driver: a hot composed Face emits to x86_64, the native edition lands, current moves (T1 — The tier above) | built (rounds T1/T2): the heat check, the AUTO policy (tier word 2 read, 1 refused), the arch law (x86_64 only — the honest cut), the stream emit (`compiler.tier`, composed-callee CALL targets accepted), the Binary + the native Impl (`edition.make`), the `current` move — the rollback is the bind law's own both-directions |
 
 `flow.step` exists for the same reason every door exists: the band
 walks one object at a time. A whole program's flow is visible,

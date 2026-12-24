@@ -468,14 +468,18 @@ the stream at run time through the step offset the body computes from the Impl b
 base comes in a register); the condition ids bake as immediates (an id is move-stable —
 the pair names the offset, never the bytes). The one external word the seat patches is
 the bridge/cond ADDRESS, the same law emit.h spells for the C-door bridge: the slot is
-in the bytes, the target is not. THE T1 CUTS (documented, refused — flow.md): a CALL
-step whose target is a composed Face id (not an operator slot 0..15) refuses the emit —
-the promoted body has no composed-callee path this round (the runner's stream walk
-still runs composed callees, and the runner's live bind RECOGNIZES a promoted callee
-and enters it natively — the seamless switch holds from the stream side). A branch/jump
-target that is not a step start refuses the emit. More than TIER_MAX_STEPS steps
-refuses. Naming (docs/specs/architecture/module-layout.md): the file is the path —
-every name below carries the prefix of this folder.
+in the bytes, the target is not. THE CALL TARGETS (T2 — the T1 cut closed): a CALL step
+whose target is an operator slot (0..15) resolves through the CURRENT Impl's alias
+table exactly as T1 spelled; a CALL step whose target is a FACE id (16.., the
+composed-callee law) emits the SAME bridge call — the BRIDGE decides at run time (run.h
+— tier_bridge: the live bind resolves the Face EVERY call, a stream callee runs through
+the runner's own composed-call path, a promoted callee enters its binary directly — the
+re-point law holds in both directions, the answer follows version.face.current with the
+bytes unchanged). The emit stays simple: every CALL steps back through the bridge, the
+bridge reads the target word and forks. A branch/jump target that is not a step start
+refuses the emit. More than TIER_MAX_STEPS steps refuses. Naming
+(docs/specs/architecture/module-layout.md): the file is the path — every name below
+carries the prefix of this folder.
 
 The law: {doc}`../architecture/module-layout`.
 
@@ -488,18 +492,19 @@ int pymergetic_rxf_intrinsic_compiler_tier_emit(const uint8_t *band, size_t band
 Emit the Impl's step stream as x86_64 machine code. The Impl (at impl_off, a band
 offset) must carry an 8-aligned word payload — the stream. The body's calling
 convention (run.h — the native entry): entry(band, band_len, impl_off, arch_id, ctx)
-answers the run's last word in rax. Every CALL step becomes a bridge call, every BRANCH
-a cond call plus a native jcc, JUMP a native jmp, RETURN the epilogue; the
-fall-off-the- end keeps the interpreter's implicit return (last word, 0 when no call
-ran). Returns 0 on success; -1 when the Impl carries no stream, a step is malformed, a
-CALL target is not an operator slot (the T1 composed cut), a branch/jump target is not
-a step start, the steps pass TIER_MAX_STEPS, a needed bridge/cond is NULL, or the body
-does not fit the buffer.
-
-**Refusals.** Returns 0 on success; -1 when the Impl carries no stream, a step is
-malformed, a CALL target is not an operator slot (the T1 composed cut), a branch/jump
+answers the run's last word in rax. Every CALL step becomes a bridge call (slot and
+Face targets alike — the bridge forks at run time, T2), every BRANCH a cond call plus a
+native jcc, JUMP a native jmp, RETURN the epilogue; the fall-off-the-end keeps the
+interpreter's implicit return (last word, 0 when no call ran). Returns 0 on success; -1
+when the Impl carries no stream, a step is malformed, a CALL target is neither an
+operator slot nor a Face id (0 is neither — the lowering never lays it), a branch/jump
 target is not a step start, the steps pass TIER_MAX_STEPS, a needed bridge/cond is
 NULL, or the body does not fit the buffer.
+
+**Refusals.** Returns 0 on success; -1 when the Impl carries no stream, a step is
+malformed, a CALL target is neither an operator slot nor a Face id (0 is neither — the
+lowering never lays it), a branch/jump target is not a step start, the steps pass
+TIER_MAX_STEPS, a needed bridge/cond is NULL, or the body does not fit the buffer.
 
 ### `pymergetic_rxf_intrinsic_compiler_tier_bridge_t`
 
@@ -508,9 +513,13 @@ pymergetic_rxf_intrinsic_flow_tier_ bridge spells — (band, band_len, impl_off,
 step_off, ctx) in rdi, rsi, rdx, rcx, r8, r9, the answer word in rax. step_off is the
 ABSOLUTE MEMORY PLACE of the step's kind word (the body computed band + impl_off +
 payload_off + 8*pc) — the bridge re-reads the step's own words (target, argc, argv ids,
-result id) there, resolves the slot through the CURRENT Impl's alias table, pins, calls
-the door binary, unpins and writes the result object. A NULL bridge refuses a stream
-that carries a CALL step.
+result id) there and forks on the target (T2): a slot 0..15 resolves through the
+CURRENT Impl's alias table, pins, calls the door binary, unpins and writes the result
+object; a Face id resolves through the LIVE BIND (version.face.current read every call
+— the re-point law), binds the argv words through the callee's param frames, runs the
+callee (the runner's own composed-call path for a stream Impl, the native entry for a
+promoted one) and writes the answer. A NULL bridge refuses a stream that carries a CALL
+step.
 
 ```c
 typedef uint64_t(*pymergetic_rxf_intrinsic_compiler_tier_bridge_t)(const uint8_t *band, size_t band_len, size_t impl_off, uint64_t arch_id, size_t step_off, void *ctx)

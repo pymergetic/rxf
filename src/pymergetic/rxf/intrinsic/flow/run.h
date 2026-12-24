@@ -123,9 +123,23 @@
  * back to the stream Impl (tier 0) walks the stream again on
  * the very next call; the bytes of neither Impl change. The
  * body runs OUTSIDE the continuation pool (its own machine
- * frame — the promotion's cut: a promoted body has no composed
- * callees, the emit refuses them), so the argv bind crosses
- * first and the last word comes back in rax.
+ * frame), so the argv bind crosses first and the last word
+ * comes back in rax.
+ *
+ * ROUND T2 — THE PROMOTED BODY CALLS COMPOSED CALLEES (flow.md —
+ * The tier): the emit's CALL steps no longer refuse a Face-id
+ * target — every CALL steps back through the BRIDGE, the bridge
+ * reads the target and forks: a slot 0..15 resolves through the
+ * CURRENT Impl's alias table (T1's law), a Face id resolves
+ * through the LIVE BIND (version.face.current read EVERY call —
+ * the re-point law holds through the promotion), binds the argv
+ * words through the callee's param frames and runs the callee's
+ * own shape — a stream edition through the runner's own loop, a
+ * promoted edition through the native entry. THE BRIDGE-PER-
+ * CALL COST IS THE HONEST FLOOR (the perf record's T2 row): a
+ * composed callee pays one C hop more than a slot callee; the
+ * answers stay byte-identical through any re-point of the
+ * callee, in both directions.
  *
  * ROUND T1 — THE HEAT: every run_of of a COMPOSED body counts
  * — code.use.count +1 on the stream Impl at the run's start,
@@ -172,21 +186,24 @@ typedef struct {
     size_t frontier;    /* the band's frontier after the lay */
 } pymergetic_rxf_intrinsic_flow_promoted_t;
 
-/* ROUND T1 — THE PROMOTION DRIVER (flow.md — The tier): run the
+/* ROUND T2 — THE PROMOTION DRIVER (flow.md — The tier): run the
  * tier's whole law for one Face: read the current Impl, refuse
  * when it is not a hot composed body (code.use.count >= the
- * threshold, a step-stream payload, no binary yet, tier 0);
- * emit the stream to x86_64 bytes (compiler/tier.h — the step
- * chain as native dispatch); lay a Binary carrying the bytes;
- * edition.make a new Impl (pair list: the binary pair, tier word
- * 1, use.count 0 — the stream Impl keeps its bytes); set the
- * stream Impl's tier word to 0 (the honest mark: the stream is
- * the stream) and the new Impl's tier word is 1 (native — laid
- * by the edition's own words); move version.face.current. The
- * NEXT run enters the promoted body; the answers stay
+ * threshold — AUTO NEVER BYPASSES HEAT — a step-stream payload,
+ * no binary yet, tier word not 1: the word names who may pull
+ * the trigger, 0/absent the stream, 2 AUTO — the driver's pass
+ * may fire without an explicit caller's intent, 1 the
+ * already-native mark the driver never re-promotes); refuse an
+ * arch the stream-emit does not lay (x86_64 only this round —
+ * the honest cut, flow.md — The honest cuts); emit the stream to
+ * x86_64 bytes (compiler/tier.h — the step chain as native
+ * dispatch); lay a Binary carrying the bytes; edition.make a new
+ * Impl (pair list: the binary pair, tier word 1, use.count 0 —
+ * the stream Impl keeps its bytes); move version.face.current.
+ * The NEXT run enters the promoted body; the answers stay
  * byte-identical. Returns 0 on success; -1 on any refused hop
- * (not hot, no stream, already promoted, the emit refuses a
- * composed-callee CALL step, the band lacks room). */
+ * (not hot, no stream, already promoted, the arch has no
+ * stream-emit back end, the band lacks room). */
 int pymergetic_rxf_intrinsic_flow_promote(
     uint8_t *band, size_t band_len, size_t *io_frontier, uint64_t face_id, uint64_t arch_id,
     pymergetic_rxf_intrinsic_flow_promoted_t *out

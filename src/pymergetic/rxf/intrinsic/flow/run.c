@@ -105,6 +105,7 @@
 #include "pymergetic/rxf/intrinsic/flow/__init__.h"
 
 #include "pymergetic/rxf/intrinsic/band/write.h"
+#include "pymergetic/rxf/intrinsic/compiler/emit.h"
 #include "pymergetic/rxf/intrinsic/compiler/tier.h"
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
 #include "pymergetic/rxf/intrinsic/core/bytes_get.h"
@@ -1208,35 +1209,24 @@ typedef uint64_t (*pymergetic_rxf_intrinsic_flow_native_t)(
     const uint8_t *band, size_t band_len, size_t impl_off, uint64_t arch_id, void *ctx
 );
 
-/* ROUND T1 — THE NATIVE CALLEE: a promoted composed Impl runs
- * from another stream's CALL. The argv words cross through the
- * band (the callee's param frames — the same walk the stream
- * callee takes, spelled once here), then the body enters through
- * the operator doors' own mechanics: bind the binary pair, pin,
- * page, call, unpin. The answer lands in the CALL's result
- * object by the caller (the step walk writes it — the promoted
- * body keeps the interpreter's last-word law). */
-static int native_run(
-    uint8_t *band, size_t band_len, size_t impl_off, uint64_t arch_id, uint64_t *out_last
-);
-static int native_enter(
-    uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *nctx, size_t impl_off,
-    uint64_t arch_id, uint64_t *out_last
-);
-static int native_call(
+/* ROUND T2 — THE ARGV BIND, LIFTED: the words a caller hands a
+ * composed callee cross through the CALLEE'S param frames — the
+ * frames hang under the callee Face's STREAM edition (the ring
+ * member without a binary pair: a promoted Impl carries none,
+ * its body is the binary). The walk resolves the stream edition
+ * (head, then prev — the newest is head->prev; 32 hops' cap) and
+ * writes min(hold.inst.count, argc) words, skipping the reserved
+ * recursion/status pair and the unnamed translator temps —
+ * native_call's own law, spelled once for the two callers T2
+ * names: the stream->native call (run_walk) and the promoted
+ * body's bridge (tier_bridge). */
+static int composed_argv_bind(
     uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *runctx,
-    uint64_t arch_id, uint64_t face_id, size_t impl_off, const uint64_t *cur, size_t pc,
-    uint64_t argc, uint64_t *out_answer
+    uint64_t face_id, const uint64_t *argv, uint64_t argc
 ) {
-    (void)runctx;
-    /* THE ARGV BIND (the T1 cut — flow.md): the promoted Impl
-     * carries no frames (its body is the binary); the param
-     * frames hang under the STREAM edition — the Face's ring
-     * member without a binary pair. The walk below resolves it
-     * (head, then prev — the newest is head->prev; two hops at
-     * most in the promote's own ring) and binds the words the
-     * interpreter's own argv law spells. */
-    size_t frames_impl_off = impl_off;
+    /* the frames' owner: the stream edition of the Face's ring */
+    size_t frames_impl_off = 0u;
+    int have_frames = 0;
     {
         size_t face_off = 0u;
         if (ctx_lookup(band, band_len, runctx, face_id, &face_off) == 0) {
@@ -1274,12 +1264,14 @@ static int native_call(
                             if ((cc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT) == 0u
                                 && clay.payload_bytes >= 8u && (clay.payload_bytes & 7u) == 0u) {
                                 frames_impl_off = cur_off; /* the stream edition */
+                                have_frames = 1;
                                 break;
                             }
                             size_t pplace = 0u;
                             if (pymergetic_rxf_intrinsic_core_word_place(
                                     &clay, 4u,
-                                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_PREV, &pplace
+                                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_PREV,
+                                    &pplace
                                 )
                                 != 0) {
                                 break;
@@ -1294,112 +1286,151 @@ static int native_call(
             }
         }
     }
-    {
-        pymergetic_rxf_intrinsic_core_layout_t cimpl;
-        if (ctx_layout(band, frames_impl_off, runctx, &cimpl) != 0) {
+    if (have_frames == 0) {
+        return 0; /* no stream edition: no frames to bind — the honest shape */
+    }
+    pymergetic_rxf_intrinsic_core_layout_t cimpl;
+    if (ctx_layout(band, frames_impl_off, runctx, &cimpl) != 0) {
+        return -1;
+    }
+    uint64_t pcount = 0u;
+    size_t cplace = 0u;
+    if (pymergetic_rxf_intrinsic_core_word_place(
+            &cimpl, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_COUNT, &cplace
+        )
+        == 0) {
+        pcount = pymergetic_rxf_intrinsic_core_word_read(
+            pymergetic_rxf_intrinsic_core_ptr_add(band, frames_impl_off + cplace), 8u
+        );
+    }
+    if (pcount > argc) {
+        pcount = argc;
+    }
+    if (pcount == 0u) {
+        return 0;
+    }
+    uint64_t fhead = 0u;
+    uint64_t fcount = 0u;
+    if (pymergetic_rxf_intrinsic_core_word_place(
+            &cimpl, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD, &cplace
+        )
+        == 0) {
+        fhead = pymergetic_rxf_intrinsic_core_word_read(
+            pymergetic_rxf_intrinsic_core_ptr_add(band, frames_impl_off + cplace), 8u
+        );
+    }
+    if (pymergetic_rxf_intrinsic_core_word_place(
+            &cimpl, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, &cplace
+        )
+        == 0) {
+        fcount = pymergetic_rxf_intrinsic_core_word_read(
+            pymergetic_rxf_intrinsic_core_ptr_add(band, frames_impl_off + cplace), 8u
+        );
+    }
+    uint64_t fcur = fhead;
+    uint64_t bound = 0u;
+    for (uint64_t fi = 0u; fi < fcount && fcur != 0u && bound < pcount; ++fi) {
+        size_t foff = 0u;
+        if (ctx_lookup(band, band_len, runctx, fcur, &foff) != 0) {
+            break;
+        }
+        pymergetic_rxf_intrinsic_core_layout_t flay;
+        if (ctx_layout(band, foff, runctx, &flay) != 0) {
+            break;
+        }
+        uint8_t nbuf[16];
+        int is_reserved = 0;
+        if (flay.name_bytes == 9u || flay.name_bytes == 6u) {
+            int64_t got = pymergetic_rxf_intrinsic_core_bytes_get(
+                pymergetic_rxf_intrinsic_core_ptr_add(band, foff),
+                pymergetic_rxf_intrinsic_core_bytes_name, nbuf, sizeof(nbuf)
+            );
+            if (got == 9 && nbuf[0] == (uint8_t)'r' && nbuf[1] == (uint8_t)'e'
+                && nbuf[2] == (uint8_t)'c' && nbuf[3] == (uint8_t)'u'
+                && nbuf[4] == (uint8_t)'r' && nbuf[5] == (uint8_t)'s'
+                && nbuf[6] == (uint8_t)'i' && nbuf[7] == (uint8_t)'o'
+                && nbuf[8] == (uint8_t)'n') {
+                is_reserved = 1;
+            }
+            if (got == 6 && nbuf[0] == (uint8_t)'s' && nbuf[1] == (uint8_t)'t'
+                && nbuf[2] == (uint8_t)'a' && nbuf[3] == (uint8_t)'t'
+                && nbuf[4] == (uint8_t)'u' && nbuf[5] == (uint8_t)'s') {
+                is_reserved = 1;
+            }
+        }
+        if (flay.name_bytes == 0u) {
+            is_reserved = 1; /* a translator temp */
+        }
+        if (is_reserved) {
+            uint64_t nx = 0u;
+            if (pymergetic_rxf_intrinsic_core_word_get(
+                    pymergetic_rxf_intrinsic_core_ptr_add(band, foff), 3u,
+                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, &nx
+                )
+                != 0) {
+                break;
+            }
+            fcur = nx;
+            continue;
+        }
+        uint64_t word = 0u;
+        if (pymergetic_rxf_intrinsic_flow_value_word(band, band_len, argv[bound], &word) != 0) {
             return -1;
         }
-        uint64_t pcount = 0u;
-        size_t cplace = 0u;
-        if (pymergetic_rxf_intrinsic_core_word_place(
-                &cimpl, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_COUNT, &cplace
+        if (pymergetic_rxf_intrinsic_flow_value_word_write(band, band_len, fcur, word) != 0) {
+            return -1;
+        }
+        ++bound;
+        uint64_t nx = 0u;
+        if (pymergetic_rxf_intrinsic_core_word_get(
+                pymergetic_rxf_intrinsic_core_ptr_add(band, foff), 3u,
+                PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, &nx
             )
-            == 0) {
-            pcount = pymergetic_rxf_intrinsic_core_word_read(
-                pymergetic_rxf_intrinsic_core_ptr_add(band, frames_impl_off + cplace), 8u
-            );
+            != 0) {
+            break;
         }
-        if (pcount > argc) {
-            pcount = argc;
-        }
-        if (pcount != 0u) {
-            uint64_t fhead = 0u;
-            uint64_t fcount = 0u;
-            if (pymergetic_rxf_intrinsic_core_word_place(
-                    &cimpl, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD, &cplace
-                )
-                == 0) {
-                fhead = pymergetic_rxf_intrinsic_core_word_read(
-                    pymergetic_rxf_intrinsic_core_ptr_add(band, frames_impl_off + cplace), 8u
-                );
-            }
-            if (pymergetic_rxf_intrinsic_core_word_place(
-                    &cimpl, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, &cplace
-                )
-                == 0) {
-                fcount = pymergetic_rxf_intrinsic_core_word_read(
-                    pymergetic_rxf_intrinsic_core_ptr_add(band, frames_impl_off + cplace), 8u
-                );
-            }
-            uint64_t fcur = fhead;
-            uint64_t bound = 0u;
-            for (uint64_t fi = 0u; fi < fcount && fcur != 0u && bound < pcount; ++fi) {
-                size_t foff = 0u;
-                if (ctx_lookup(band, band_len, runctx, fcur, &foff) != 0) {
-                    break;
-                }
-                pymergetic_rxf_intrinsic_core_layout_t flay;
-                if (ctx_layout(band, foff, runctx, &flay) != 0) {
-                    break;
-                }
-                uint8_t nbuf[16];
-                int is_reserved = 0;
-                if (flay.name_bytes == 9u || flay.name_bytes == 6u) {
-                    int64_t got = pymergetic_rxf_intrinsic_core_bytes_get(
-                        pymergetic_rxf_intrinsic_core_ptr_add(band, foff),
-                        pymergetic_rxf_intrinsic_core_bytes_name, nbuf, sizeof(nbuf)
-                    );
-                    if (got == 9 && nbuf[0] == (uint8_t)'r' && nbuf[1] == (uint8_t)'e'
-                        && nbuf[2] == (uint8_t)'c' && nbuf[3] == (uint8_t)'u'
-                        && nbuf[4] == (uint8_t)'r' && nbuf[5] == (uint8_t)'s'
-                        && nbuf[6] == (uint8_t)'i' && nbuf[7] == (uint8_t)'o'
-                        && nbuf[8] == (uint8_t)'n') {
-                        is_reserved = 1;
-                    }
-                    if (got == 6 && nbuf[0] == (uint8_t)'s' && nbuf[1] == (uint8_t)'t'
-                        && nbuf[2] == (uint8_t)'a' && nbuf[3] == (uint8_t)'t'
-                        && nbuf[4] == (uint8_t)'u' && nbuf[5] == (uint8_t)'s') {
-                        is_reserved = 1;
-                    }
-                }
-                if (flay.name_bytes == 0u) {
-                    is_reserved = 1; /* a translator temp */
-                }
-                if (is_reserved) {
-                    uint64_t nx = 0u;
-                    if (pymergetic_rxf_intrinsic_core_word_get(
-                            pymergetic_rxf_intrinsic_core_ptr_add(band, foff), 3u,
-                            PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, &nx
-                        )
-                        != 0) {
-                        break;
-                    }
-                    fcur = nx;
-                    continue;
-                }
-                uint64_t word = 0u;
-                if (pymergetic_rxf_intrinsic_flow_value_word(
-                        band, band_len, cur[pc + 3u + bound], &word
-                    )
-                    != 0) {
-                    return -1;
-                }
-                if (pymergetic_rxf_intrinsic_flow_value_word_write(band, band_len, fcur, word)
-                    != 0) {
-                    return -1;
-                }
-                ++bound;
-                uint64_t nx = 0u;
-                if (pymergetic_rxf_intrinsic_core_word_get(
-                        pymergetic_rxf_intrinsic_core_ptr_add(band, foff), 3u,
-                        PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, &nx
-                    )
-                    != 0) {
-                    break;
-                }
-                fcur = nx;
-            }
-        }
+        fcur = nx;
+    }
+    return 0;
+}
+
+/* ROUND T1 — THE NATIVE CALLEE: a promoted composed Impl runs
+ * from another stream's CALL. The argv words cross through the
+ * band (the callee's param frames — the same walk the stream
+ * callee takes, spelled once here), then the body enters through
+ * the operator doors' own mechanics: bind the binary pair, pin,
+ * page, call, unpin. The answer lands in the CALL's result
+ * object by the caller (the step walk writes it — the promoted
+ * body keeps the interpreter's last-word law). */
+static int native_run(
+    uint8_t *band, size_t band_len, size_t impl_off, uint64_t arch_id, uint64_t *out_last
+);
+static int native_enter(
+    uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *nctx, size_t impl_off,
+    uint64_t arch_id, uint64_t *out_last
+);
+/* T2 — the bridge's composed fork runs a stream callee through
+ * the runner's own loop; run_loop is defined below the bridge,
+ * so the declaration rides here (the C one-pass law) */
+static int run_loop(
+    uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words,
+    const pymergetic_rxf_intrinsic_core_layout_t *impl, size_t impl_off,
+    uint64_t (*answer_for)(uint64_t target, const uint64_t *args, unsigned argc, void *ctx),
+    void *ctx, size_t max_steps, uint64_t arch_id, pymergetic_rxf_intrinsic_flow_ran_t *out
+);
+static int native_call(
+    uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *runctx,
+    uint64_t arch_id, uint64_t face_id, size_t impl_off, const uint64_t *cur, size_t pc,
+    uint64_t argc, uint64_t *out_answer
+) {
+    /* THE ARGV BIND (T2 — the lifted walk): the promoted Impl
+     * carries no frames (its body is the binary); the param
+     * frames hang under the STREAM edition — composed_argv_bind
+     * resolves it and writes the words the interpreter's own
+     * argv law spells (the same helper the bridge's composed
+     * fork rides). */
+    if (composed_argv_bind(band, band_len, runctx, face_id, &cur[pc + 3u], argc) != 0) {
+        return -1;
     }
     /* the body's own run: its ctx, its pages, its answer */
     uint64_t last = 0u;
@@ -1656,11 +1687,126 @@ static uint64_t tier_bridge(
      * the caller's memory (the body computed band + impl +
      * payload_off + 8*pc): read the words straight from it */
     const uint64_t *step = (const uint64_t *)(uintptr_t)step_off;
-    uint64_t slot = step[1u];
+    uint64_t target = step[1u];
     uint64_t argc = step[2u];
-    if (slot > 15u || argc > 6u) {
+    if (target == 0u || argc > 6u) {
         return 0u; /* the emit's own caps: a malformed step answers 0 */
     }
+    /* THE T2 FORK — THE COMPOSED CALLEE: a target past the
+     * operator slots names a FACE; the bridge performs the LIVE
+     * BIND itself (the law the emit left to the C side): the
+     * Face's current is read from the band EVERY call — the
+     * re-point law — the argv words cross through the callee's
+     * param frames, and the callee runs its own shape (a stream
+     * edition through the runner's own loop; a promoted edition
+     * through the native entry). The caller's bytes stay the
+     * same through any re-point: only the bind moves. */
+    if (target > 15u) {
+        /* the Face by id (the live bind's own hop, through the
+         * promoted call's caches) */
+        size_t face_off = 0u;
+        if (ctx_lookup(band, band_len, ctx, target, &face_off) != 0) {
+            return 0u;
+        }
+        pymergetic_rxf_intrinsic_core_layout_t face;
+        if (ctx_layout(band, face_off, ctx, &face) != 0) {
+            return 0u;
+        }
+        /* version.face.current — READ EVERY CALL (the live bind's
+         * law: a re-point between calls changes the callee) */
+        uint8_t fc4 = pymergetic_rxf_intrinsic_core_caps_get(&face.header, 4u);
+        if ((fc4 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT) == 0u) {
+            return 0u;
+        }
+        size_t fplace = 0u;
+        if (pymergetic_rxf_intrinsic_core_word_place(
+                &face, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT, &fplace
+            )
+            != 0) {
+            return 0u;
+        }
+        uint64_t impl_id = pymergetic_rxf_intrinsic_core_word_read(
+            pymergetic_rxf_intrinsic_core_ptr_add(band, face_off + fplace), 8u
+        );
+        size_t callee_off = 0u;
+        if (ctx_lookup(band, band_len, ctx, impl_id, &callee_off) != 0) {
+            return 0u;
+        }
+        pymergetic_rxf_intrinsic_core_layout_t callee;
+        if (ctx_layout(band, callee_off, ctx, &callee) != 0) {
+            return 0u;
+        }
+        /* the argv bind: the callee's param frames take the
+         * caller's argument words (composed_argv_bind resolves
+         * the stream edition of the ring — the frames hang under
+         * it, never under the promoted body) */
+        if (composed_argv_bind(band, band_len, ctx, target, step + 3u, argc) != 0) {
+            return 0u;
+        }
+        /* THE CALLEE'S OWN SHAPE: the tier recognition — a binary
+         * pair + tier.code.word 1 is the native edition (enter
+         * the body); anything else with a word-aligned payload is
+         * the stream (the runner's own loop); neither refuses */
+        uint64_t answer = 0u;
+        {
+            uint8_t cc7 = pymergetic_rxf_intrinsic_core_caps_get(&callee.header, 7u);
+            uint8_t cc8 = pymergetic_rxf_intrinsic_core_caps_get(&callee.header, 8u);
+            int is_native = 0;
+            if ((cc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT) != 0u
+                && (cc8 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD) != 0u) {
+                size_t tplace = 0u;
+                if (pymergetic_rxf_intrinsic_core_word_place(
+                        &callee, 8u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD, &tplace
+                    )
+                    == 0) {
+                    is_native = pymergetic_rxf_intrinsic_core_word_read(
+                                   pymergetic_rxf_intrinsic_core_ptr_add(band, callee_off + tplace),
+                                   8u
+                               )
+                        == 1u;
+                }
+            }
+            if (is_native) {
+                /* the promoted callee: its own room, its own
+                 * pages, its own answer (native_run's law) */
+                if (native_run(band, band_len, callee_off, arch_id, &answer) != 0) {
+                    return 0u;
+                }
+            } else {
+                /* the stream callee: the runner's own loop — a
+                 * FRESH run (its own continuation pool and run
+                 * context, the thread law), max_steps the door's
+                 * own cap, answer_for NULL (a pure composition:
+                 * an unresolved target refuses) */
+                if (callee.payload_bytes < 8u || (callee.payload_bytes & 7u) != 0u) {
+                    return 0u; /* no stream: refused */
+                }
+                pymergetic_rxf_intrinsic_flow_ran_t ran;
+                if (run_loop(
+                        band, band_len,
+                        (const uint64_t *)pymergetic_rxf_intrinsic_core_ptr_add(
+                            band, callee_off + callee.payload_off
+                        ),
+                        callee.payload_bytes / 8u, &callee, callee_off, 0, 0, 100000u, arch_id,
+                        &ran
+                    )
+                    != 0) {
+                    return 0u;
+                }
+                answer = ran.last_word;
+            }
+        }
+        /* the result word lands in the CALL's result object (the
+         * same law the slot path writes) */
+        {
+            uint64_t result_id = step[3u + argc];
+            (void)pymergetic_rxf_intrinsic_flow_value_word_write(
+                band, band_len, result_id, answer
+            );
+        }
+        return answer;
+    }
+    uint64_t slot = target;
     /* the promoted Impl's own header walk: the alias table
      * resolves through the Impl the body names (impl_off) */
     pymergetic_rxf_intrinsic_core_layout_t impl;
@@ -1950,207 +2096,24 @@ static int run_walk(
                 if (pool->depth > pool->hwm) {
                     pool->hwm = pool->depth; /* the fresh-frame mark */
                 }
-                /* THE ARGV BIND (run.h — round 16): the callee's
+                /* THE ARGV BIND (T2 — the lifted walk): the callee's
                  * param frames take the caller's argument words.
-                 * The callee's Impl walks the same hops the alias
-                 * table resolution below walks — resolve it here
-                 * once, read its frame bag, and write the words. */
-                {
-                    size_t cface_off = 0u;
-                    if (ctx_lookup(band, band_len, runctx, target, &cface_off) == 0) {
-                        pymergetic_rxf_intrinsic_core_layout_t cface;
-                        if (ctx_layout(band, cface_off, runctx, &cface) == 0) {
-                            uint8_t cc4 = pymergetic_rxf_intrinsic_core_caps_get(&cface.header, 4u);
-                            if ((cc4 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT)
-                                != 0u) {
-                                size_t cplace = 0u;
-                                if (pymergetic_rxf_intrinsic_core_word_place(
-                                        &cface, 4u,
-                                        PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT,
-                                        &cplace
-                                    )
-                                    == 0) {
-                                    uint64_t cimpl_id =
-                                        pymergetic_rxf_intrinsic_core_word_read(
-                                            pymergetic_rxf_intrinsic_core_ptr_add(
-                                                band, cface_off + cplace
-                                            ),
-                                            8u
-                                        );
-                                    size_t cimpl_off = 0u;
-                                    if (ctx_lookup(
-                                            band, band_len, runctx, cimpl_id, &cimpl_off
-                                        )
-                                        == 0) {
-                                        pymergetic_rxf_intrinsic_core_layout_t cimpl;
-                                        if (ctx_layout(band, cimpl_off, runctx, &cimpl) == 0) {
-                                            /* the param frames: the callee
-                                             * Impl's named children after
-                                             * recursion/status, in bag order;
-                                             * hold.inst.count names how many */
-                                            uint64_t pcount = 0u;
-                                            if (pymergetic_rxf_intrinsic_core_word_place(
-                                                    &cimpl, 4u,
-                                                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_COUNT,
-                                                    &cplace
-                                                )
-                                                == 0) {
-                                                pcount =
-                                                    pymergetic_rxf_intrinsic_core_word_read(
-                                                        pymergetic_rxf_intrinsic_core_ptr_add(
-                                                            band, cimpl_off + cplace
-                                                        ),
-                                                        8u
-                                                    );
-                                            }
-                                            if (pcount > argc) {
-                                                pcount = argc; /* the honest shape: min */
-                                            }
-                                            if (pcount != 0u) {
-                                                uint64_t fhead = 0u;
-                                                uint64_t fcount = 0u;
-                                                if (pymergetic_rxf_intrinsic_core_word_place(
-                                                        &cimpl, 3u,
-                                                        PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD,
-                                                        &cplace
-                                                    )
-                                                    == 0) {
-                                                    fhead =
-                                                        pymergetic_rxf_intrinsic_core_word_read(
-                                                            pymergetic_rxf_intrinsic_core_ptr_add(
-                                                                band, cimpl_off + cplace
-                                                            ),
-                                                            8u
-                                                        );
-                                                }
-                                                if (pymergetic_rxf_intrinsic_core_word_place(
-                                                        &cimpl, 3u,
-                                                        PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT,
-                                                        &cplace
-                                                    )
-                                                    == 0) {
-                                                    fcount =
-                                                        pymergetic_rxf_intrinsic_core_word_read(
-                                                            pymergetic_rxf_intrinsic_core_ptr_add(
-                                                                band, cimpl_off + cplace
-                                                            ),
-                                                            8u
-                                                        );
-                                                }
-                                                /* walk the bag: skip the reserved
-                                                 * pair by name (recursion, status),
-                                                 * bind the next pcount named frames */
-                                                uint64_t fcur = fhead;
-                                                uint64_t bound = 0u;
-                                                uint64_t skip_named = 0u;
-                                                for (uint64_t fi = 0u;
-                                                     fi < fcount && fcur != 0u && bound < pcount;
-                                                     ++fi) {
-                                                    size_t foff = 0u;
-                                                    if (ctx_lookup(
-                                                            band, band_len, runctx, fcur, &foff
-                                                        )
-                                                        != 0) {
-                                                        break;
-                                                    }
-                                                    pymergetic_rxf_intrinsic_core_layout_t
-                                                        flay;
-                                                    if (ctx_layout(band, foff, runctx, &flay)
-                                                        != 0) {
-                                                        break;
-                                                    }
-                                                    uint8_t nbuf[16];
-                                                    int is_reserved = 0;
-                                                    if (flay.name_bytes == 9u
-                                                        || flay.name_bytes == 6u) {
-                                                        int64_t got =
-                                                            pymergetic_rxf_intrinsic_core_bytes_get(
-                                                                pymergetic_rxf_intrinsic_core_ptr_add(
-                                                                    band, foff
-                                                                ),
-                                                                pymergetic_rxf_intrinsic_core_bytes_name,
-                                                                nbuf, sizeof(nbuf)
-                                                            );
-                                                        if (got == 9
-                                                            && nbuf[0] == (uint8_t)'r'
-                                                            && nbuf[1] == (uint8_t)'e'
-                                                            && nbuf[2] == (uint8_t)'c'
-                                                            && nbuf[3] == (uint8_t)'u'
-                                                            && nbuf[4] == (uint8_t)'r'
-                                                            && nbuf[5] == (uint8_t)'s'
-                                                            && nbuf[6] == (uint8_t)'i'
-                                                            && nbuf[7] == (uint8_t)'o'
-                                                            && nbuf[8] == (uint8_t)'n') {
-                                                            is_reserved = 1; /* the recursion frame */
-                                                        }
-                                                        if (got == 6 && nbuf[0] == (uint8_t)'s'
-                                                            && nbuf[1] == (uint8_t)'t'
-                                                            && nbuf[2] == (uint8_t)'a'
-                                                            && nbuf[3] == (uint8_t)'t'
-                                                            && nbuf[4] == (uint8_t)'u'
-                                                            && nbuf[5] == (uint8_t)'s') {
-                                                            is_reserved = 1; /* the status frame */
-                                                        }
-                                                    }
-                                                    if (flay.name_bytes == 0u) {
-                                                        is_reserved = 1; /* a translator temp: not a param */
-                                                    }
-                                                    if (is_reserved) {
-                                                        ++skip_named;
-                                                        uint64_t nx = 0u;
-                                                        if (pymergetic_rxf_intrinsic_core_word_get(
-                                                                pymergetic_rxf_intrinsic_core_ptr_add(
-                                                                    band, foff
-                                                                ),
-                                                                3u,
-                                                                PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT,
-                                                                &nx
-                                                            )
-                                                            != 0) {
-                                                            break;
-                                                        }
-                                                        fcur = nx;
-                                                        continue;
-                                                    }
-                                                    /* a param frame: the argument's word
-                                                     * crosses the call */
-                                                    uint64_t word = 0u;
-                                                    if (pymergetic_rxf_intrinsic_flow_value_word(
-                                                            band, band_len,
-                                                            cur[pc + 3u + bound], &word
-                                                        )
-                                                        != 0) {
-                                                        return -1;
-                                                    }
-                                                    if (pymergetic_rxf_intrinsic_flow_value_word_write(
-                                                            band, band_len, fcur, word
-                                                        )
-                                                        != 0) {
-                                                        return -1;
-                                                    }
-                                                    ++bound;
-                                                    uint64_t nx = 0u;
-                                                    if (pymergetic_rxf_intrinsic_core_word_get(
-                                                            pymergetic_rxf_intrinsic_core_ptr_add(
-                                                                band, foff
-                                                            ),
-                                                            3u,
-                                                            PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT,
-                                                            &nx
-                                                        )
-                                                        != 0) {
-                                                        break;
-                                                    }
-                                                    fcur = nx;
-                                                }
-                                                (void)skip_named;
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                 * composed_argv_bind resolves the frames' OWNER —
+                 * the callee ring's member WITHOUT a binary pair
+                 * (the stream edition; a promoted Impl carries
+                 * none, its body is the binary — and an edition
+                 * laid by edition.make carries no frames at all:
+                 * the frames hang under the ring's oldest member,
+                 * the lowering's own Impl) — and writes min(
+                 * hold.inst.count, argc) words, skipping the
+                 * reserved pair. The SAME helper the bridge's
+                 * composed fork rides (T1's inline walk had a
+                 * latent flaw: it bound the CURRENT Impl's frames,
+                 * which a frame-less hot edition makes a no-op —
+                 * the round-16 tests masked it by hand-binding). */
+                if (composed_argv_bind(band, band_len, runctx, target, &cur[pc + 3u], argc)
+                    != 0) {
+                    return -1;
                 }
                 cur = callee;
                 cur_words = callee_words;
@@ -2448,12 +2411,19 @@ int pymergetic_rxf_intrinsic_flow_promote(
         return -1;
     }
 
-    /* THE HEST CHECKS: a hot composed body —
+    /* THE HEAT CHECKS (T2 — the auto policy): a hot composed
+     * body —
      *   - code.use.count >= PROMOTE_HEAT (the runner's pin counted
-     *     the runs)
+     *     the runs; AUTO NEVER BYPASSES HEAT — tier word 2 names
+     *     who may pull the trigger, not a shorter fuse)
      *   - a word-aligned payload (the stream)
-     *   - no binary pair yet (tier 0: the stream Impl)
-     *   - the tier word absent or 0
+     *   - no binary pair yet (the re-promote guard: a promoted
+     *     or intrinsic Impl refuses)
+     *   - the tier word: 1 refuses (the ALREADY-NATIVE mark —
+     *     the driver never re-promotes); 0/absent or 2 proceeds
+     *     (0/absent: the stream; 2: AUTO — the driver's pass may
+     *     fire without an explicit caller's intent, flow.md —
+     *     The tier.code.word values)
      */
     uint8_t c7 = pymergetic_rxf_intrinsic_core_caps_get(&impl.header, 7u);
     uint8_t c8 = pymergetic_rxf_intrinsic_core_caps_get(&impl.header, 8u);
@@ -2488,10 +2458,19 @@ int pymergetic_rxf_intrinsic_flow_promote(
             if (pymergetic_rxf_intrinsic_core_word_read(
                     pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + tplace), 8u
                 )
-                != 0u) {
-                return -1; /* the stream Impl already names a tier */
+                == 1u) {
+                return -1; /* tier word 1: the ALREADY-NATIVE mark — the driver refuses */
             }
         }
+    }
+    /* THE ARCH LAW (T2 — the honest cut, flow.md): the stream
+     * emit lays x86_64 bytes; the aarch64/wasm32 back ends are
+     * the tier's later round (the cross-emit compiler/emit.c
+     * already owns — the tier's stream-emit is a different
+     * beast: the dispatch loop, not a door body). A promote for
+     * any other arch REFUSES here, before anything is laid. */
+    if (arch_id != (uint64_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64) {
+        return -1; /* the arch has no stream-emit back end this round */
     }
 
     /* THE EMIT: the stream -> x86_64 bytes (compiler/tier.h) */

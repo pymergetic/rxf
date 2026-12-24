@@ -174,7 +174,7 @@ stage at a time:
 | `lex` | text to tokens |
 | `parse` | tokens to the tree of the unit |
 | `emit` | the tree to PIC bytes for one arch |
-| `tier` | the step stream of a composed Impl to PIC bytes for one arch — the promotion's emit back end (T1; flow.md — *The tier*) |
+| `tier` | the step stream of a composed Impl to PIC bytes for one arch — the promotion's emit back end (T1; composed-callee CALL targets accepted in T2; flow.md — *The tier*) |
 
 The compiler honors the version fit ({doc}`code` — *Version fit*):
 what it compiles against is what the alias table pins.

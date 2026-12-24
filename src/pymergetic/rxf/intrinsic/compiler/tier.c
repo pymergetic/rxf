@@ -59,10 +59,13 @@
  *                updates it — the bridge leaves rax as the
  *                run's last word; a RETURN keeps it)
  *
- * THE T1 CUTS (tier.h — the honest refusals): a CALL step whose
- * target is not a slot 0..15 refuses the emit (composed
- * callees ride the runner's own walk; a promoted body has none
- * this round); a branch/jump target that is not a step start
+ * THE CALL TARGETS (T2 — tier.h): a CALL step whose target is
+ * an operator slot 0..15 OR a composed Face id (16..) emits the
+ * same bridge call — the bridge reads the target word at run
+ * time and forks (slot: the alias pair; Face: the live bind,
+ * the argv bind, the callee's own run). A target of 0 refuses
+ * the emit (neither a slot nor a Face id — the lowering never
+ * lays it); a branch/jump target that is not a step start
  * refuses; more steps than TIER_MAX_STEPS refuse.
  */
 #include "pymergetic/rxf/intrinsic/compiler/tier.h"
@@ -251,8 +254,8 @@ int pymergetic_rxf_intrinsic_compiler_tier_emit(
 
     /* THE WALK: pre-scan the stream — every step start gets a
      * label; every branch/jump target must BE one; every CALL
-     * target must be an operator slot (the T1 cut); the argc
-     * words name each step's stride */
+     * target must be a slot or a Face id (0 refuses — neither
+     * shape names it); the argc words name each step's stride */
     size_t pc = 0u;
     size_t nsteps = 0u;
     tier_step_t steps[PYMERGETIC_RXF_INTRINSIC_COMPILER_TIER_MAX_STEPS];
@@ -277,8 +280,8 @@ int pymergetic_rxf_intrinsic_compiler_tier_emit(
             }
             st->target = stream[pc + 1u];
             st->argc = stream[pc + 2u];
-            if (st->target > 15u) {
-                return -1; /* THE T1 CUT: a composed callee refuses the emit */
+            if (st->target == 0u) {
+                return -1; /* neither a slot nor a Face id: the honest refusal */
             }
             if (st->argc > 6u || pc + 3u + st->argc >= steps_words) {
                 return -1; /* the honest cap: the tour's calls */
