@@ -41,7 +41,7 @@ int main(int argc, char **argv) {
     }
     pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
     if (pymergetic_rxf_intrinsic_compiler_emit(
-            PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32, &fn, 0, 0, 0, 0, 0, &emitted
+            PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32, &fn, 0, 0, 0, 0, 0, &emitted
         )
         != 0) {
         fprintf(stderr, "emit failed\n");

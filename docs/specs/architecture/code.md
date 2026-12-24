@@ -309,6 +309,18 @@ the arch Face (`pymergetic.rxf.types.arch`) is the type every arch leaf
 carries, the same law every Face instance follows (round S5: no separate
 tree kind).
 
+Round S6 spells the law the emit already owed: the NAME is the identity,
+the id a seed-build detail. The emit's dispatch branches on the arch
+object's `identity.name` (`x86_64`, `aarch64`, `wasm32`) through ONE
+name-to-branch mapping (`compiler.emit`'s `emit_target_of_name`); the
+seed's 40/41/42 are the mint's answers, never the dispatch's truth — a
+band whose arch objects carry shifted ids compiles the same. The Binary
+is still BUILT for the name: `code.binary.arch` keeps the caller's id
+(the band word the pair tables and the runner read), the emit branch is
+the name — the two laws do not collide. An arch object without a name
+refuses; a name the emit does not know refuses ("the arch is not known:
+\<name\>").
+
 ```
 compile(function, arch id)
   arch id 39

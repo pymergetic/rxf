@@ -150,9 +150,10 @@ static int write_binary_pair(
 int pymergetic_rxf_intrinsic_bootstrap_setup(
     uint8_t *band, size_t band_len, size_t frontier, uint64_t world_offset
 ) {
+    /* the host-arch sugar: the seed's x86_64 word names the
+     * object — setup_arch still reads its NAME (S6) */
     return pymergetic_rxf_intrinsic_bootstrap_setup_arch(
-        band, band_len, frontier, world_offset,
-        PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64, 0
+        band, band_len, frontier, world_offset, 40u, 0
     );
 }
 
@@ -162,6 +163,24 @@ int pymergetic_rxf_intrinsic_bootstrap_setup_arch(
 ) {
     if (frontier > band_len) {
         return -1;
+    }
+
+    /* ROUND S6 — THE EMIT READS THE NAME: the arch id resolves
+     * to its object's identity.name and the name decides the
+     * emit branch (compiler/emit.h — emit_target_of_arch). A
+     * band whose arch objects carry shifted ids still compiles
+     * (the name decides); a nameless arch object or an unknown
+     * name refuses the whole setup — the honest refusal names
+     * the word. The pair the walk writes below keeps the
+     * CALLER'S id (code.binary.arch's band word is the id, the
+     * emit branch is the name). */
+    uint8_t arch_name[64];
+    size_t arch_name_len = 0u;
+    if (pymergetic_rxf_intrinsic_compiler_emit_target_of_arch(
+            band, frontier, arch_id, arch_name, sizeof(arch_name), &arch_name_len
+        )
+        < 0) {
+        return -1; /* the arch is not known: <name> — no source compiles */
     }
 
     /* ---- the self-build half: compile the floor's sources ---- */

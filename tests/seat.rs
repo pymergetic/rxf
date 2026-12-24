@@ -199,7 +199,7 @@ mod reader {
 /// cluster), then lower + print round trip + the pure-band swap run.
 mod flow_tour {
     use super::*;
-    use band_builder::{face_spec, impl_spec, module_spec, root_spec};
+    use band_builder::{arch_spec, face_spec, impl_spec, module_spec, root_spec};
 
     /// The door unit texts (the op cluster's own bodies — the C
     /// test's DOORS table).
@@ -262,7 +262,8 @@ mod flow_tour {
         };
         let rc = unsafe {
             pymergetic_rxf::rxf::ffi::pymergetic_rxf_intrinsic_compiler_emit(
-                flow::ARCH_X86_64,
+                pymergetic_rxf::rxf::ffi::PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64
+                    as u64,
                 &fn_,
                 None,
                 std::ptr::null(),
@@ -282,8 +283,13 @@ mod flow_tour {
     fn build_lower_band() -> (Vec<u8>, usize, u64) {
         let mut b = Builder::new(32768);
 
-        // the root
-        b.lay(&root_spec(256, 23));
+        // the root (mint 100: the op families mint from there —
+        // above the laid ids, the arch object's 40 included, so
+        // the save's uniqueness law holds)
+        b.lay(&root_spec(256, 100));
+        // S6: the named arch object — the setup resolves the id to
+        // this object's NAME
+        b.lay(&arch_spec(40, b"x86_64"));
 
         // the module chain + the uint Faces and Impls
         b.lay(&module_spec(1, b"pymergetic", 0, 2, 1));
@@ -525,7 +531,7 @@ mod flow_tour {
 /// stream bytes never change).
 mod live_bind {
     use super::*;
-    use band_builder::root_spec;
+    use band_builder::{arch_spec, root_spec};
 
     /// The wide-index root the flow tests lay.
     fn flow_band() -> (Vec<u8>, usize) {
@@ -533,6 +539,9 @@ mod live_bind {
         let mut root = root_spec(64, 7);
         root.type_face = Some(12);
         b.lay(&root);
+        // S6: the named arch object — the save's setup resolves
+        // the id to this object's NAME
+        b.lay(&arch_spec(40, b"x86_64"));
         (b.band, b.frontier)
     }
 
@@ -679,7 +688,7 @@ mod live_bind {
 /// crate's TODO named, each proven by a couple of real calls.
 mod housekeeping {
     use super::*;
-    use band_builder::root_spec;
+    use band_builder::{arch_spec, root_spec};
     use pymergetic_rxf::rxf::intrinsic::{alloc, bootstrap, compiler, compress, edition, op, run};
 
     /// A plain root band: the reader sample's shape, saved.
@@ -687,6 +696,9 @@ mod housekeeping {
         let mut b = Builder::new(8192);
         let root = root_spec(16, 7);
         b.lay(&root);
+        // S6: the named arch object — the setup/compile resolve the
+        // id to this object's NAME
+        b.lay(&arch_spec(40, b"x86_64"));
         bootstrap::setup(&mut b.band, b.frontier, WORLD_OFFSET).expect("the save holds");
         (b.band, b.frontier)
     }
@@ -742,15 +754,15 @@ mod housekeeping {
         // PARSE + EMIT: the door shape for x86_64 (a real binary)
         let fn_ = compiler::parse(b"uint64_t f(uint64_t a, uint64_t b) { return a + b; }")
             .expect("the unit parses");
-        let emitted =
-            compiler::emit(compiler::ARCH_X86_64, &fn_, None, None, None).expect("the unit emits");
+        let emitted = compiler::emit(compiler::EMIT_TARGET_X86_64, &fn_, None, None, None)
+            .expect("the unit emits");
         assert!(!emitted.code.is_empty());
         // the canonical a+b prologue: push rbp; mov rbp, rsp
         assert_eq!(&emitted.code[..3], &[0x55, 0x48, 0x89]);
         // a calling unit refuses without a bridge
         let calling = compiler::parse(b"uint64_t f(uint64_t a) { return g(a); }")
             .expect("the calling unit parses");
-        assert!(compiler::emit(compiler::ARCH_X86_64, &calling, None, None, None).is_err());
+        assert!(compiler::emit(compiler::EMIT_TARGET_X86_64, &calling, None, None, None).is_err());
     }
 
     #[test]
@@ -759,7 +771,7 @@ mod housekeeping {
         let (frontier, compiled) = compiler::compile(
             &mut band,
             frontier,
-            compiler::ARCH_X86_64,
+            40, // the seed's x86_64 word — the door resolves the NAME (S6)
             b"uint64_t f(uint64_t a) { return a + 1; }",
         )
         .expect("compile lays the Binary");
@@ -900,6 +912,9 @@ mod housekeeping {
         let mut root = root_spec(64, 7);
         root.type_face = Some(12);
         b.lay(&root);
+        // S6: the named arch object — the save's setup resolves
+        // the id to this object's NAME
+        b.lay(&arch_spec(40, b"x86_64"));
         let mut band = b.band;
         let mut frontier = b.frontier;
         let n = flow::value_make(&mut band, frontier, 7).expect("the value lays");
@@ -987,6 +1002,9 @@ mod housekeeping {
         let mut root = root_spec(64, 7);
         root.type_face = Some(12);
         b.lay(&root);
+        // S6: the named arch object — the save's setup resolves
+        // the id to this object's NAME
+        b.lay(&arch_spec(40, b"x86_64"));
         let mut band = b.band;
         let mut frontier = b.frontier;
         let n = flow::value_make(&mut band, frontier, 7).expect("the value lays");
@@ -1060,7 +1078,12 @@ mod housekeeping {
     fn the_core_bind_doors_pin_and_unpin() {
         // call_live/pin/unpin over the lower band's operator door
         let mut b = Builder::new(32768);
-        b.lay(&root_spec(256, 23));
+        // mint 100: the door family mints above the laid ids (the
+        // arch object's 40 included — the save's uniqueness law)
+        b.lay(&root_spec(256, 100));
+        // S6: the named arch object — the save's setup resolves
+        // the id to this object's NAME
+        b.lay(&arch_spec(40, b"x86_64"));
         b.lay(&band_builder::module_spec(1, b"pymergetic", 0, 2, 1));
         b.lay(&band_builder::module_spec(2, b"rxf", 1, 3, 1));
         b.lay(&band_builder::module_spec(3, b"intrinsic", 2, 9, 1));
@@ -1129,16 +1152,18 @@ mod housekeeping {
         assert_eq!(after, next_id + 1, "the mint moved the frontier");
 
         // BUILD_COLLECT: the walk's pairs in rising id order. The
-        // plain band holds ONE object (the root, identity.me 0);
-        // mint above took an id but laid no object — the walk
-        // finds the root's pair alone. The save law: pairs name
-        // what stands, not what minted.
+        // plain band holds TWO objects (the root, identity.me 0,
+        // and the named arch object id 40 — S6: the band carries
+        // it for the emit's name resolution); mint above took an
+        // id but laid no object. The save law: pairs name what
+        // stands, not what minted.
         let (pairs, built) =
             index::build_collect(&band[..frontier], 16).expect("the walk collects");
         assert!(built.consistent, "the minted ids rise strictly");
         assert_eq!(built.count as usize, pairs.len());
-        assert_eq!(built.count, 1, "only the root stands");
+        assert_eq!(built.count, 2, "the root and the named arch stand");
         assert_eq!(pairs[0].0, 0, "the root's pair");
+        assert_eq!(pairs[1].0, 40, "the arch object's pair (S6)");
 
         // DROP: the root (the first table) never drops; a place
         // outside the band refuses too

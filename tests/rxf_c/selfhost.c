@@ -83,6 +83,29 @@ static size_t build_root(uint8_t *band, size_t cap) {
     pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len);
     pymergetic_rxf_intrinsic_core_make_write(&spec, obj, sizeof(obj));
     pymergetic_rxf_intrinsic_band_write(band, cap, &frontier, obj, obj_len, &off);
+    /* ROUND S6 — THE EMIT READS THE NAME: the band carries the
+     * named arch object (id 40, the seed's x86_64 word) — the
+     * link door resolves the id to this object's NAME */
+    {
+        pymergetic_rxf_intrinsic_core_make_t as;
+        memset(&as, 0, sizeof(as));
+        as.len.name_len_is_set = 1u;
+        as.len.name = (const uint8_t *)"x86_64";
+        as.len.name_bytes = 6u;
+        as.words[0] = (pymergetic_rxf_intrinsic_core_make_word_t){
+            2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, 40u};
+        as.nwords = 1u;
+        size_t alen = 0u;
+        if (pymergetic_rxf_intrinsic_core_make_measure(&as, &alen) != 0 || alen > sizeof(obj)) {
+            return 0u;
+        }
+        if (pymergetic_rxf_intrinsic_core_make_write(&as, obj, sizeof(obj)) != 0) {
+            return 0u;
+        }
+        if (pymergetic_rxf_intrinsic_band_write(band, cap, &frontier, obj, alen, &off) != 0) {
+            return 0u;
+        }
+    }
     return frontier;
 }
 

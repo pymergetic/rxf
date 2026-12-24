@@ -2463,16 +2463,26 @@ int pymergetic_rxf_intrinsic_flow_promote(
             }
         }
     }
-    /* THE ARCH LAW (T3 — the second arch): the stream-emit owns
-     * two back ends — x86_64 (T1/T2) and aarch64 (this round);
-     * the fork is the emit's own door (compiler/tier.h —
-     * tier_emit_arch), so the promote's arch word reaches the
-     * back end that knows it. wasm32 still refuses here, before
-     * anything is laid (no registers in the same sense — the
-     * honest cut, flow.md). */
-    if (arch_id != (uint64_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64
-        && arch_id != (uint64_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64) {
-        return -1; /* the arch has no stream-emit back end this round */
+    /* THE ARCH LAW (ROUND S6 — the emit reads the name): the
+     * promote resolves the arch id to its object's NAME before
+     * anything is laid (compiler/emit.h —
+     * emit_target_of_arch: the flat identity walk, the name
+     * decides; the seed's 40/41 are mint answers). The
+     * stream-emit owns two back ends — x86_64 (T1/T2) and
+     * aarch64 (T3); a name with no stream-emit back end (wasm32
+     * — no registers in the same sense, the honest cut, flow.md)
+     * refuses HERE, before anything is laid; an unknown name or
+     * a nameless arch object refuses with the word. */
+    {
+        uint8_t arch_name[64];
+        size_t arch_name_len = 0u;
+        int target = pymergetic_rxf_intrinsic_compiler_emit_target_of_arch(
+            band, band_len, arch_id, arch_name, sizeof(arch_name), &arch_name_len
+        );
+        if (target != (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64
+            && target != (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64) {
+            return -1; /* the arch has no stream-emit back end this round */
+        }
     }
 
     /* THE EMIT: the stream -> the arch's bytes (compiler/tier.h —

@@ -28,21 +28,26 @@
 
 #include <sys/mman.h>
 
-using pymergetic::rxf::intrinsic::compiler::arch_aarch64;
-using pymergetic::rxf::intrinsic::compiler::arch_wasm32;
-using pymergetic::rxf::intrinsic::compiler::arch_x86_64;
+/* ROUND S6 — THE EMIT READS THE NAME: the emit's dispatch branches
+ * on the abstract EMIT TARGET (emit.h); the CLI's --arch names the
+ * arch NAME, the mapping below is the ONE door's caller (the
+ * emit_target_of_name C door could serve too — the tool spells its
+ * own table so the usage line owns the spellings it accepts). */
 using pymergetic::rxf::intrinsic::compiler::emitted_t;
+using pymergetic::rxf::intrinsic::compiler::emit_target_aarch64;
+using pymergetic::rxf::intrinsic::compiler::emit_target_wasm32;
+using pymergetic::rxf::intrinsic::compiler::emit_target_x86_64;
 using pymergetic::rxf::intrinsic::compiler::function_t;
 
 static uint64_t arch_of(const std::string &name) {
     if (name == "x86_64") {
-        return arch_x86_64;
+        return emit_target_x86_64;
     }
     if (name == "aarch64") {
-        return arch_aarch64;
+        return emit_target_aarch64;
     }
     if (name == "wasm32") {
-        return arch_wasm32;
+        return emit_target_wasm32;
     }
     return 0u; /* unknown */
 }
@@ -59,7 +64,7 @@ int cmd_cc(int argc, char **argv) {
         return 1;
     }
 
-    uint64_t arch = arch_x86_64;
+    uint64_t arch = emit_target_x86_64;
     const char *out_path = nullptr;
     bool dry = false;
     std::vector<std::string> call_args;
@@ -124,7 +129,7 @@ int cmd_cc(int argc, char **argv) {
                      em.nslots);
         return 1;
     }
-    if (arch != arch_x86_64) {
+    if (arch != emit_target_x86_64) {
         std::fprintf(stderr, "rxf cc call: the host runs x86_64 bytes (use --arch x86_64)\n");
         return 1;
     }

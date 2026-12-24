@@ -81,7 +81,7 @@ static uint64_t run2(const char *text, uint64_t a, uint64_t b) {
     }
     pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
     if (pymergetic_rxf_intrinsic_compiler_emit(
-            PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64, &fn, bridge, 0, 0, 0, 0, &emitted
+            PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64, &fn, bridge, 0, 0, 0, 0, &emitted
         )
         != 0) {
         return 0xDEAD;
@@ -218,7 +218,7 @@ int main(void) {
         pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
         check(
             pymergetic_rxf_intrinsic_compiler_emit(
-                PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64, &fn, 0, 0, 0, 0, 0, &emitted
+                PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64, &fn, 0, 0, 0, 0, 0, &emitted
             )
                 == -1,
             "refused: a call without a bridge"

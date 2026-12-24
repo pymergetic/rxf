@@ -26,12 +26,29 @@ int pymergetic_rxf_intrinsic_compiler_compile(
     if (pymergetic_rxf_intrinsic_compiler_parse(text, text_len, &fn) != 0) {
         return -1; /* the text does not parse */
     }
+    /* ROUND S6 — THE EMIT READS THE NAME: the arch id resolves to
+     * its object, the object's identity.name decides the emit
+     * branch (code.md — Compiler). The seed's 40/41/42 are
+     * mint answers, never the dispatch's truth; a band whose
+     * arch objects carry shifted ids compiles the same. */
+    uint8_t arch_name[64];
+    size_t arch_name_len = 0u;
+    int target = pymergetic_rxf_intrinsic_compiler_emit_target_of_arch(
+        band, band_len, arch_id, arch_name, sizeof(arch_name), &arch_name_len
+    );
+    if (target < 0) {
+        return -1; /* the arch id has no named object, or the arch
+                      is not known: <name> (the resolver named it) */
+    }
     pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
-    if (pymergetic_rxf_intrinsic_compiler_emit(arch_id, &fn, 0, 0, 0, 0, 0, &emitted) != 0) {
-        return -1; /* the arch is not known (round 3: x86_64), or
-                      the unit calls and the band-side compile
-                      has no bridge yet (the alias table resolves
-                      in a later round) */
+    if (pymergetic_rxf_intrinsic_compiler_emit(
+            (uint64_t)target, &fn, 0, 0, 0, 0, 0, &emitted
+        )
+        != 0) {
+        return -1; /* the arch is not known (the name spelled a
+                      target the emit has none), or the unit calls
+                      and the band-side compile has no bridge yet
+                      (the alias table resolves in a later round) */
     }
 
     /* the Binary object (code.md — Binary): identity.me (mint),

@@ -37,17 +37,22 @@ typedef struct {
 
 /* Compile the unit text for an arch and lay the Binary onto the
  * band: lex + parse + emit + make (the Binary object: identity,
- * code words, the PIC payload) + write. The arch id resolves to
- * its name through the alloc pairs (the arch object's name, as
- * code.md shows: id 40 → x86_64). The band must carry the arch
- * tree under pymergetic.rxf.arch for the resolution; the
- * mint/bag/index upkeep is the caller's (the test wires it the
- * writer's way).
+ * code words, the PIC payload) + write.
  *
- * Round 1: the arch id must be one the emitter knows (x86_64)
- * and the arch name is not yet required — the Binary stores the
- * id in code.binary.arch (code.md: "The Binary stores the same
- * id in code.binary.arch").
+ * ROUND S6 — THE EMIT READS THE NAME (code.md — Compiler: "It
+ * resolves that id to the arch object, reads the name of that
+ * object, and builds the Binary for that name"): the arch id
+ * resolves to its object (the flat identity walk), the object's
+ * identity.name decides the emit branch (emit.c —
+ * emit_target_of_arch, the ONE name mapping through
+ * emit_target_of_name). A band whose arch objects carry SHIFTED
+ * ids compiles the same — the name decides; an arch object with
+ * no name refuses; an unknown name refuses ("the arch is not
+ * known: <name>"). The Binary still stores the CALLER'S id in
+ * code.binary.arch (code.md: "The Binary stores the same id in
+ * code.binary.arch" — the band word is the id, the emit branch
+ * is the name; the two laws do not collide). The mint/bag/index
+ * upkeep is the caller's (the test wires it the writer's way).
  *
  * Returns 0 on success; -1 when the text does not parse, the
  * arch is not known, or the band lacks the room. */

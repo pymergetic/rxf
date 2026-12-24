@@ -81,10 +81,38 @@ static uint64_t pymergetic_rxf_intrinsic_compiler_bridge_trampoline(
 void __bind__(nb::module_ &cmp_m) {
     cmp_m.doc() = "The compiler of pymergetic.rxf: lex, parse, emit, compile.";
 
-    /* the arch ids of the seed */
-    cmp_m.attr("arch_x86_64") = (uint64_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64;
-    cmp_m.attr("arch_aarch64") = (uint64_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64;
-    cmp_m.attr("arch_wasm32") = (uint64_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32;
+    /* ROUND S6 — THE EMIT READS THE NAME: the arch ids stay the
+     * SEED band's own words (40/41/42 name the seed's arch
+     * objects — the band-side doors compile/promote/run resolve
+     * them to the objects' names); the emit targets are the
+     * abstract branches (0/1/2/3 — emit.h). Both ride the face:
+     * the ids for the band words, the targets for the emit. */
+    cmp_m.attr("arch_x86_64") = (uint64_t)40;
+    cmp_m.attr("arch_aarch64") = (uint64_t)41;
+    cmp_m.attr("arch_wasm32") = (uint64_t)42;
+    cmp_m.attr("emit_target_none") = (uint64_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_NONE;
+    cmp_m.attr("emit_target_x86_64") =
+        (uint64_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64;
+    cmp_m.attr("emit_target_aarch64") =
+        (uint64_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64;
+    cmp_m.attr("emit_target_wasm32") =
+        (uint64_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32;
+
+    /* THE ONE NAME->BRANCH MAPPING (S6): the door the dispatch
+     * reads. Answers the emit target for an arch name — the
+     * spellings the arch objects carry as identity.name; every
+     * other name answers emit_target_none. */
+    cmp_m.def(
+        "emit_target_of_name",
+        [](nb::bytes &name) -> int {
+            return pymergetic_rxf_intrinsic_compiler_emit_target_of_name(
+                reinterpret_cast<const uint8_t *>(name.data()), name.size()
+            );
+        },
+        nb::arg("name"),
+        "The emit target an arch name spells (S6: the NAME decides): x86_64, aarch64,"
+        " wasm32 answer their targets; every other name answers emit_target_none."
+    );
 
     /* parse: the tree of one function of the subset */
     cmp_m.def(
@@ -142,14 +170,32 @@ void __bind__(nb::module_ &cmp_m) {
         " None on a syntax error."
     );
 
-    /* emit: the tree to PIC bytes for an arch. The bridge carries
-     * the calls (round 7): a python Callable resolves every slot —
-     * bridge(slot, a1..a5) answers the callee's u64. Without one a
-     * unit that calls refuses (code.md — the binary holds only the
-     * slot number, the bridge resolves it). */
+    /* emit: the tree to PIC bytes for an arch (S6 — the emit reads
+     * the name). The bridge carries the calls (round 7): a python
+     * Callable resolves every slot — bridge(slot, a1..a5) answers
+     * the callee's u64. Without one a unit that calls refuses
+     * (code.md — the binary holds only the slot number, the bridge
+     * resolves it).
+     *
+     * The arch argument answers THREE spellings, one law: an arch
+     * NAME (str/bytes — "x86_64", the identity.name the arch
+     * objects carry), a SEED ARCH ID (int — 40/41/42, the seed
+     * band's own words, resolved to their names through the seed
+     * table below), or an EMIT TARGET (int — emit_target_*, the
+     * abstract branch). Every spelling resolves to the ONE
+     * name->target mapping (emit.c — emit_target_of_name); an
+     * unknown name or id refuses with None. */
+    static const struct {
+        uint64_t id;
+        const char *name;
+    } seed_archs[3] = {
+        {40u, "x86_64"},
+        {41u, "aarch64"},
+        {42u, "wasm32"},
+    };
     cmp_m.def(
         "emit",
-        [](nb::bytes &text, nb::handle arch_id, nb::handle bridge,
+        [](nb::bytes &text, nb::handle arch, nb::handle bridge,
            nb::object members, nb::object types) -> nb::object {
             pymergetic_rxf_intrinsic_compiler_function_t fn;
             if (pymergetic_rxf_intrinsic_compiler_parse(
@@ -157,6 +203,61 @@ void __bind__(nb::module_ &cmp_m) {
                 )
                 != 0) {
                 return nb::none();
+            }
+            /* S6: resolve the spelling to the emit target — the
+             * NAME decides, the id is a seed word, the target is
+             * the branch. One mapping: emit_target_of_name. */
+            uint64_t emit_target = PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_NONE;
+            if (PyUnicode_Check(arch.ptr())) {
+                const char *name = PyUnicode_AsUTF8(arch.ptr());
+                if (name == nullptr) {
+                    return nb::none();
+                }
+                size_t len = strlen(name);
+                emit_target = (uint64_t)pymergetic_rxf_intrinsic_compiler_emit_target_of_name(
+                    reinterpret_cast<const uint8_t *>(name), len
+                );
+            } else if (PyBytes_Check(arch.ptr())) {
+                const char *raw = PyBytes_AsString(arch.ptr());
+                if (raw == nullptr) {
+                    return nb::none();
+                }
+                Py_ssize_t len = PyBytes_Size(arch.ptr());
+                emit_target = (uint64_t)pymergetic_rxf_intrinsic_compiler_emit_target_of_name(
+                    reinterpret_cast<const uint8_t *>(raw), (size_t)len
+                );
+            } else if (PyLong_Check(arch.ptr())) {
+                uint64_t word = PyLong_AsUnsignedLongLong(arch.ptr());
+                if (PyErr_Occurred() != nullptr) {
+                    PyErr_Clear();
+                    return nb::none();
+                }
+                if (word == PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64
+                    || word == PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64
+                    || word == PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32) {
+                    emit_target = word; /* an abstract target handed as the branch */
+                } else {
+                    int found = 0;
+                    for (unsigned i = 0u; i < 3u; ++i) { /* the seed's arch words */
+                        if (word == seed_archs[i].id) {
+                            size_t len = strlen(seed_archs[i].name);
+                            emit_target =
+                                (uint64_t)pymergetic_rxf_intrinsic_compiler_emit_target_of_name(
+                                    reinterpret_cast<const uint8_t *>(seed_archs[i].name), len
+                                );
+                            found = 1;
+                            break;
+                        }
+                    }
+                    if (found == 0) {
+                        return nb::none(); /* the arch is not known (no such id) */
+                    }
+                }
+            } else {
+                return nb::none(); /* the arch spelling is neither name nor word */
+            }
+            if (emit_target == PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_NONE) {
+                return nb::none(); /* the arch is not known: <name> */
             }
             pymergetic_rxf_intrinsic_compiler_bridge_t cb = 0;
             if (!bridge.is_none()) {
@@ -230,7 +331,7 @@ void __bind__(nb::module_ &cmp_m) {
             }
             pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
             int rc = pymergetic_rxf_intrinsic_compiler_emit(
-                nb::cast<uint64_t>(arch_id), &fn, cb,
+                emit_target, &fn, cb,
                 (members_len != 0u) ? members_table : nullptr, members_len,
                 (types_len != 0u) ? types_table : nullptr, types_len, &emitted
             );
@@ -246,14 +347,16 @@ void __bind__(nb::module_ &cmp_m) {
             return nb::bytes(emitted.code, emitted.code_len);
         },
         nb::arg("text"),
-        nb::arg("arch_id"),
+        nb::arg("arch"),
         nb::arg("bridge") = nb::none(),
         nb::arg("members") = nb::none(),
         nb::arg("types") = nb::none(),
-        "The PIC bytes of one function for an arch. The bridge (a Callable) resolves"
-        " the slots of a calling unit: bridge(slot, a1..a5) answers the callee's u64."
-        " None when the arch is not known, the text does not parse or a calling unit"
-        " has no bridge."
+        "The PIC bytes of one function for an arch (S6: the NAME decides). The arch"
+        " answers an arch name (str/bytes: x86_64, aarch64, wasm32), a seed arch id"
+        " (40/41/42) or an emit target (emit_target_*); unknown spellings refuse"
+        " with None. The bridge (a Callable) resolves the slots of a calling unit:"
+        " bridge(slot, a1..a5) answers the callee's u64. None when the arch is not"
+        " known, the text does not parse or a calling unit has no bridge."
     );
 
     /* compile: the one-shot — lay the Binary onto the band */

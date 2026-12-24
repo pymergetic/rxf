@@ -36,7 +36,6 @@ def _word_of(band: bytearray, oid: int) -> int:
     return int.from_bytes(band[off + 24 : off + 32], "little")
 
 
-
 def _flow_band() -> tuple[bytearray, int]:
     """The init band with a WIDE index table: composition mints many
     objects (values, functions) and the root's pair table must hold
@@ -50,15 +49,15 @@ def _flow_band() -> tuple[bytearray, int]:
         {
             "face": 12,
             "words": [
-                (2, 0x01, 0),          # identity.me
-                (2, 0x10, 64),         # index.size: 64 pairs
-                (2, 0x20, 0),          # index.count
-                (3, 0x01, 1),          # bag.head
-                (3, 0x02, 1),          # bag.count
-                (6, 0x01, 255),        # border.weight
-                (6, 0x04, 0),          # world.offset
-                (6, 0x10, 7),          # world.mint
-                (6, 0x08, 0),          # world.size
+                (2, 0x01, 0),  # identity.me
+                (2, 0x10, 64),  # index.size: 64 pairs
+                (2, 0x20, 0),  # index.count
+                (3, 0x01, 1),  # bag.head
+                (3, 0x02, 1),  # bag.count
+                (6, 0x01, 255),  # border.weight
+                (6, 0x04, 0),  # world.offset
+                (6, 0x10, 7),  # world.mint
+                (6, 0x08, 0),  # world.size
                 (6, 0x80, 0x216A6230667872),  # magic
             ],
             "payload": b"\x00" * (64 * 16),  # the pair table
@@ -66,6 +65,11 @@ def _flow_band() -> tuple[bytearray, int]:
         }
     )
     _, frontier = band_write(band, frontier, root)
+    # ROUND S6 — THE EMIT READS THE NAME: the band carries the
+    # named arch object (id 40, the seed's x86_64 word) — the
+    # setup resolves the id to this object's NAME
+    arch = make({"name": b"x86_64", "words": [(2, 0x01, 40)]})
+    _, frontier = band_write(band, frontier, arch)
     return band, frontier
 
 
@@ -129,12 +133,21 @@ def test_the_step_door_executes_each_kind() -> None:
     # 13: RETURN
     # 12: JUMP(13)  (the else path)
     steps = [
-        0, 99, 0, cond["id"],       # 0..3: the call
-        1, cond["id"], 10, 12,      # 4..7: the branch
-        2, 13,                      # 8..9: (unused pad)
-        2, 13,                      # 10..11: the then jump
-        2, 13,                      # 12..13: the else jump
-        3,                          # 14: the return
+        0,
+        99,
+        0,
+        cond["id"],  # 0..3: the call
+        1,
+        cond["id"],
+        10,
+        12,  # 4..7: the branch
+        2,
+        13,  # 8..9: (unused pad)
+        2,
+        13,  # 10..11: the then jump
+        2,
+        13,  # 12..13: the else jump
+        3,  # 14: the return
     ]
 
     # the CALL at pc 0: the answer 777 lands in the result object
@@ -181,12 +194,21 @@ def test_the_step_cache_answers_the_plain_door() -> None:
     result, frontier = _make_value(band, frontier, 0)  # the answer box
 
     steps = [
-        0, 99, 0, result["id"],    # 0..3: the call
-        1, cond["id"], 10, 12,     # 4..7: the branch
-        2, 13,                     # 8..9: (unused pad)
-        2, 13,                     # 10..11: the then jump
-        2, 13,                     # 12..13: the else jump
-        3,                         # 14: the return
+        0,
+        99,
+        0,
+        result["id"],  # 0..3: the call
+        1,
+        cond["id"],
+        10,
+        12,  # 4..7: the branch
+        2,
+        13,  # 8..9: (unused pad)
+        2,
+        13,  # 10..11: the then jump
+        2,
+        13,  # 12..13: the else jump
+        3,  # 14: the return
     ]
     cache = StepCache()
 
@@ -219,7 +241,9 @@ def test_the_step_cache_answers_the_plain_door() -> None:
     assert off is not None
     band[off + 24 : off + 32] = (0).to_bytes(8, "little")
     out = step_cached(band, steps, 4, 0, cache)
-    assert out is not None and out["pc"] == 12, "a cached place, a fresh word: else path"
+    assert out is not None and out["pc"] == 12, (
+        "a cached place, a fresh word: else path"
+    )
 
     # JUMP and RETURN name no object: the plain door's own arithmetic
     out = step_cached(band, steps, 10, 0, cache)
@@ -230,7 +254,9 @@ def test_the_step_cache_answers_the_plain_door() -> None:
     # the refusals agree: a malformed stream and a missing id refuse both
     assert step_cached(band, [9, 0], 0, 0, cache) is None, "an unknown kind refuses"
     missing = [0, 99, 0, 12345]  # no such id
-    assert step_cached(band, missing, 0, 0, cache) is None, "a missing result object refuses"
+    assert step_cached(band, missing, 0, 0, cache) is None, (
+        "a missing result object refuses"
+    )
     assert step(band, missing, 0, 0) is None, "the plain door agrees"
 
 
@@ -261,7 +287,9 @@ def test_the_step_cache_evicts_and_survives() -> None:
         steps = [0, 99, 0, made["id"]]
         out = step_cached(band, steps, 0, 7, cache)
         assert out is not None and out["result"] == 7
-        assert _word_of(band, made["id"]) == 7, f"box {i} answers through the wrapped cache"
+        assert _word_of(band, made["id"]) == 7, (
+            f"box {i} answers through the wrapped cache"
+        )
 
     # a fresh cache: the same stream answers the same
     fresh = StepCache()
@@ -324,10 +352,21 @@ def test_the_runner_runs_a_program() -> None:
     # 9..13:  CALL neg(n) -> tmp
     # 14:     RETURN (both paths end here)
     steps = [
-        0, 100, 1, n["id"], tmp["id"],  # 0: CALL isneg(n) -> tmp
-        1, tmp["id"], 9, 14,            # 5: BRANCH tmp, then 9, else 14
-        0, 101, 1, n["id"], tmp["id"],  # 9: CALL neg(n) -> tmp
-        3,                              # 14: RETURN
+        0,
+        100,
+        1,
+        n["id"],
+        tmp["id"],  # 0: CALL isneg(n) -> tmp
+        1,
+        tmp["id"],
+        9,
+        14,  # 5: BRANCH tmp, then 9, else 14
+        0,
+        101,
+        1,
+        n["id"],
+        tmp["id"],  # 9: CALL neg(n) -> tmp
+        3,  # 14: RETURN
     ]
 
     # the stand-in for the resolved callee (flow.md — the bind is
@@ -353,11 +392,23 @@ def test_the_runner_runs_a_program() -> None:
     n2, neg_front = _make_value(neg_band, neg_front, (2**64 - 5) % 2**64)  # -5
     t2, neg_front = _make_value(neg_band, neg_front, 0)
     steps_neg = [
-        0, 100, 1, n2["id"], t2["id"],  # 0: CALL isneg(n) -> tmp
-        1, t2["id"], 9, 14,             # 5: BRANCH tmp, then 9, else 14
-        0, 101, 1, n2["id"], t2["id"],  # 9: CALL neg(n) -> tmp
-        3,                              # 14: RETURN
+        0,
+        100,
+        1,
+        n2["id"],
+        t2["id"],  # 0: CALL isneg(n) -> tmp
+        1,
+        t2["id"],
+        9,
+        14,  # 5: BRANCH tmp, then 9, else 14
+        0,
+        101,
+        1,
+        n2["id"],
+        t2["id"],  # 9: CALL neg(n) -> tmp
+        3,  # 14: RETURN
     ]
+
     def answer_for_neg(target, args):
         v = _word_of(neg_band, args[0])
         if target == 100:
@@ -393,7 +444,9 @@ def test_the_runner_refuses_a_spin() -> None:
 # ---------------------------------------------------------------------------
 
 
-def _compose(band: bytearray, frontier: int, name: bytes, steps: list[int]) -> tuple[dict, int]:
+def _compose(
+    band: bytearray, frontier: int, name: bytes, steps: list[int]
+) -> tuple[dict, int]:
     """Lay a composed function AND re-run the save (the index pairs
     must name its Face and Impl — the live bind walks them)."""
     made = compose_make(band, frontier, name, steps)
@@ -417,16 +470,24 @@ def test_the_live_bind_runs_a_composed_callee() -> None:
     # RETURN: the callee's answer word is the call's stored answer
     n, frontier = _make_value(band, frontier, 7)
     callee_steps = [
-        0, 101, 1, n["id"], tmp["id"],  # 0: CALL neg(n) -> tmp (slot)
-        3,                               # 5: RETURN — the answer is the word
+        0,
+        101,
+        1,
+        n["id"],
+        tmp["id"],  # 0: CALL neg(n) -> tmp (slot)
+        3,  # 5: RETURN — the answer is the word
     ]
     callee, frontier = _compose(band, frontier, b"neg_of_seven", callee_steps)
 
     # THE CALLER: one call step naming the CALLEE'S FACE id
     result, frontier = _make_value(band, frontier, 0)
     caller_steps = [
-        0, callee["face_id"], 1, n["id"], result["id"],  # 0: CALL the Face
-        3,                                                   # 5: RETURN
+        0,
+        callee["face_id"],
+        1,
+        n["id"],
+        result["id"],  # 0: CALL the Face
+        3,  # 5: RETURN
     ]
     _caller, frontier = _compose(band, frontier, b"caller", caller_steps)
 
@@ -442,9 +503,13 @@ def test_the_live_bind_runs_a_composed_callee() -> None:
     assert ran["ended"], "the caller's stream returns"
     # caller CALL (switch) + callee slot CALL + callee RETURN + caller
     # RETURN = 4 steps through TWO streams
-    assert ran["steps_run"] == 4, f"4 steps through two streams — got {ran['steps_run']}"
+    assert ran["steps_run"] == 4, (
+        f"4 steps through two streams — got {ran['steps_run']}"
+    )
     # the callee answered -7 through the caller's result object
-    assert _word_of(band, result["id"]) == (2**64 - 7) % 2**64, "the callee's answer lands"
+    assert _word_of(band, result["id"]) == (2**64 - 7) % 2**64, (
+        "the callee's answer lands"
+    )
 
 
 def test_the_live_bind_follows_the_edition() -> None:
@@ -462,15 +527,23 @@ def test_the_live_bind_follows_the_edition() -> None:
 
     # EDITION A of the callee: calls slot 100 (answers +1)
     edition_a_steps = [
-        0, 100, 1, n["id"], result["id"],  # 0: CALL inc(n) -> result
-        3,                                    # 5: RETURN
+        0,
+        100,
+        1,
+        n["id"],
+        result["id"],  # 0: CALL inc(n) -> result
+        3,  # 5: RETURN
     ]
     callee, frontier = _compose(band, frontier, b"bump", edition_a_steps)
 
     # THE CALLER: names the callee's FACE — never an Impl
     caller_steps = [
-        0, callee["face_id"], 1, n["id"], result["id"],  # 0: CALL the Face
-        3,                                                   # 5: RETURN
+        0,
+        callee["face_id"],
+        1,
+        n["id"],
+        result["id"],  # 0: CALL the Face
+        3,  # 5: RETURN
     ]
     _caller, frontier = _compose(band, frontier, b"caller", caller_steps)
 
@@ -494,8 +567,12 @@ def test_the_live_bind_follows_the_edition() -> None:
     import struct
 
     edition_b_steps = [
-        0, 200, 1, n["id"], result["id"],  # 0: CALL big(n) -> result
-        3,                                    # 5: RETURN
+        0,
+        200,
+        1,
+        n["id"],
+        result["id"],  # 0: CALL big(n) -> result
+        3,  # 5: RETURN
     ]
     body = struct.pack(f"<{len(edition_b_steps)}Q", *edition_b_steps)
     made2 = edition_make(band, frontier, callee["face_id"], payload=body)
@@ -503,7 +580,9 @@ def test_the_live_bind_follows_the_edition() -> None:
     frontier = made2["frontier"]
     assert setup(band, frontier, 0x40000000), "the save names the new Impl"
 
-    assert edition_move(band, callee["face_id"], made2["impl_id"]) is True, "current moves"
+    assert edition_move(band, callee["face_id"], made2["impl_id"]) is True, (
+        "current moves"
+    )
 
     # RUN 2: the SAME caller bytes answer through the new edition
     ran2 = run(band, caller_steps, answer_for, 100)
@@ -523,7 +602,10 @@ def test_the_live_bind_refuses_a_dangling_face() -> None:
     band, frontier = _flow_band()
     result, frontier = _make_value(band, frontier, 0)
     steps = [
-        0, 9999, 0, result["id"],  # CALL a Face that does not exist
+        0,
+        9999,
+        0,
+        result["id"],  # CALL a Face that does not exist
         3,
     ]
     ran = run(band, steps, None, 10)  # answer_for None: pure composition

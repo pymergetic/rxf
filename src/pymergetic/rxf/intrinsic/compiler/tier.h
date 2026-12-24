@@ -125,10 +125,14 @@ typedef struct {
  * plus a native conditional branch (x86_64: test/jne; aarch64:
  * cbnz), JUMP a native label jump, RETURN the epilogue; the
  * fall-off-the-end keeps the interpreter's implicit return (last
- * word, 0 when no call ran). The arch ids are emit.h's: 40
- * x86_64, 41 aarch64; any other arch (wasm32 — no registers in
- * the same sense, the emitted body would be a wasm module
- * calling the bridge through its imports) refuses honestly.
+ * word, 0 when no call ran). ROUND S6 — THE EMIT READS THE NAME:
+ * the arch id resolves to its object (the flat identity walk)
+ * and the object's identity.name decides the branch (emit.c —
+ * emit_target_of_arch); the seed's 40/41 are mint answers, never
+ * the dispatch's truth. x86_64 and aarch64 lay; any other name
+ * (wasm32 — no registers in the same sense, the emitted body
+ * would be a wasm module calling the bridge through its imports)
+ * refuses honestly; an unknown name refuses with the word.
  * Returns 0 on success; -1 when the arch has no stream-emit
  * back end, the Impl carries no stream, a step is malformed, a
  * CALL target is neither an operator slot nor a Face id (0 is
@@ -143,9 +147,11 @@ int pymergetic_rxf_intrinsic_compiler_tier_emit_arch(
 );
 
 /* Emit the Impl's step stream as x86_64 machine code — the
- * arch-40 sugar over tier_emit_arch (T1/T2's own signature; the
- * callers that name no arch emit for the host arch). Same law,
- * same refusals as tier_emit_arch with arch_id 40. */
+ * host-arch sugar over tier_emit_arch (T1/T2's own signature;
+ * the callers that name no arch emit for the host arch — the
+ * seed's x86_64 word names the object, the door still reads its
+ * NAME, S6). Same law, same refusals as tier_emit_arch with
+ * arch_id 40. */
 int pymergetic_rxf_intrinsic_compiler_tier_emit(
     const uint8_t *band, size_t band_len, size_t impl_off,
     pymergetic_rxf_intrinsic_compiler_tier_bridge_t bridge,

@@ -137,7 +137,7 @@ int main(void) {
         word_put(&spec, &w, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, 1u);
         word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_BORDER_WEIGHT, 255u);
         word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_OFFSET, 0u);
-        word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_MINT, 7u);
+        word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_MINT, 100u); /* S6: the mints sit above the arch object's 40 */
         word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_SIZE, 0u);
         word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_MAGIC_VALUE, 0x216A6230667872ull);
         spec.nwords = w;
@@ -151,6 +151,34 @@ int main(void) {
         }
         size_t off = 0u;
         if (pymergetic_rxf_intrinsic_band_write(band, sizeof(band), &frontier, buf, obj_len, &off)
+            != 0) {
+            printf("1 failures\n");
+            return 1;
+        }
+    }
+    /* ROUND S6 — THE EMIT READS THE NAME: the band carries the
+     * named arch object (id 40, the seed's x86_64 word) — the
+     * setup resolves the id to this object's NAME */
+    {
+        pymergetic_rxf_intrinsic_core_make_t spec;
+        memset(&spec, 0, sizeof(spec));
+        spec.len.name_len_is_set = 1u;
+        spec.len.name = (const uint8_t *)"x86_64";
+        spec.len.name_bytes = 6u;
+        unsigned w = 0u;
+        word_put(&spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, 40u);
+        spec.nwords = w;
+        size_t obj_len = 0u;
+        static uint8_t abuf[128];
+        if (pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len) != 0
+            || obj_len > sizeof(abuf)
+            || pymergetic_rxf_intrinsic_core_make_write(&spec, abuf, sizeof(abuf)) != 0) {
+            printf("1 failures\n");
+            return 1;
+        }
+        size_t off2 = 0u;
+        if (pymergetic_rxf_intrinsic_band_write(band, sizeof(band), &frontier, abuf, obj_len,
+                                                &off2)
             != 0) {
             printf("1 failures\n");
             return 1;
@@ -209,7 +237,7 @@ int main(void) {
                 "parse: the door reads"
             );
             check(
-                pymergetic_rxf_intrinsic_compiler_emit(40u, &fn, 0, 0, 0, 0, 0, &em) == 0,
+                pymergetic_rxf_intrinsic_compiler_emit(PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64, &fn, 0, 0, 0, 0, 0, &em) == 0,
                 "emit: the door lowers to x86_64"
             );
             uint64_t face_id = 0u;

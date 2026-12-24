@@ -110,6 +110,20 @@ int main() {
     auto init = bag_spec(4, 3, 0, 0, "init", 5);
     lay(init);
 
+    /* ROUND S6 — THE EMIT READS THE NAME: the band carries the
+     * named arch object (id 40, the seed's x86_64 word) — the
+     * setup resolves the id to this object's NAME */
+    {
+        core::make_t s;
+        std::memset(&s, 0, sizeof(s));
+        s.len.name_len_is_set = 1;
+        s.len.name = reinterpret_cast<const uint8_t *>("x86_64");
+        s.len.name_bytes = 6;
+        s.words[0] = {2, bits::caps2_identity_me, 40};
+        s.nwords = 1;
+        lay(s);
+    }
+
     /* the Impl: binary pair (arch 40 → 6) */
     uint8_t bin_pairs[16];
     core::word_write(bin_pairs, 8, 40);
@@ -192,6 +206,20 @@ int main() {
             s.words[8] = {6, bits::caps6_world_size, 0};
             s.words[9] = {6, bits::caps6_magic_value, band::magic};
             s.nwords = 10;
+            lay_sb(s);
+        }
+
+        /* ROUND S6 — THE EMIT READS THE NAME: the band carries the
+         * named arch object (id 40, the seed's x86_64 word) — the
+         * self-build resolves the id to this object's NAME */
+        {
+            core::make_t s;
+            std::memset(&s, 0, sizeof(s));
+            s.len.name_len_is_set = 1;
+            s.len.name = reinterpret_cast<const uint8_t *>("x86_64");
+            s.len.name_bytes = 6;
+            s.words[0] = {2, bits::caps2_identity_me, 40};
+            s.nwords = 1;
             lay_sb(s);
         }
 

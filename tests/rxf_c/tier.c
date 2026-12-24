@@ -111,6 +111,44 @@ static size_t build_root(uint8_t *band, size_t band_len) {
     if (pymergetic_rxf_intrinsic_band_write(band, band_len, &front, obj, obj_len, &off) != 0) {
         return 0u;
     }
+    /* ROUND S6 — THE EMIT READS THE NAME: the band carries the
+     * named arch objects (the seed's words) — the promote and the
+     * tier emit resolve each id to its object's NAME */
+    {
+        static const struct {
+            uint64_t me;
+            const char *name;
+        } archs[3] = {
+            {40u, "x86_64"},
+            {41u, "aarch64"},
+            {42u, "wasm32"},
+        };
+        for (unsigned i = 0u; i < 3u; ++i) {
+            pymergetic_rxf_intrinsic_core_make_t as;
+            memset(&as, 0, sizeof(as));
+            as.len.name_len_is_set = 1u;
+            as.len.name = (const uint8_t *)archs[i].name;
+            as.len.name_bytes = strlen(archs[i].name);
+            pymergetic_rxf_intrinsic_core_make_word_t aw;
+            aw.caps_k = 2u;
+            aw.bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
+            aw.value = archs[i].me;
+            as.words[0] = aw;
+            as.nwords = 1u;
+            size_t alen = 0u;
+            if (pymergetic_rxf_intrinsic_core_make_measure(&as, &alen) != 0
+                || alen > sizeof(obj)) {
+                return 0u;
+            }
+            if (pymergetic_rxf_intrinsic_core_make_write(&as, obj, sizeof(obj)) != 0) {
+                return 0u;
+            }
+            if (pymergetic_rxf_intrinsic_band_write(band, band_len, &front, obj, alen, &off)
+                != 0) {
+                return 0u;
+            }
+        }
+    }
     return front;
 }
 

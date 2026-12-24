@@ -137,6 +137,15 @@ def build_boot_band(arch_id: int) -> tuple[bytearray, int]:
     node(3, 2, 4, 1, b"intrinsic")
     node(4, 3, 0, 0, b"init", current=5)
 
+    # ROUND S6 — THE EMIT READS THE NAME: the band carries the
+    # named arch objects (the seed's words) — the setup's own
+    # x86_64 word resolves, and the door's arch word (either
+    # arch) resolves to its object's NAME
+    for _oid, _name in ((arch_x86_64, b"x86_64"), (arch_aarch64, b"aarch64")):
+        _, frontier = band_write(
+            band, frontier, make({"name": _name, "words": [(2, C2_ME, _oid)]})
+        )
+
     impl = make(
         {
             "words": [(2, C2_ME, 5), (7, C7_BINARY_COUNT, 1)],

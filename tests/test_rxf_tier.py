@@ -118,7 +118,17 @@ def _pow256_band() -> tuple[bytearray, int, int, int, int]:
     hot Impl's id, the Face's id, the frontier and the STREAM
     Impl's id (the frames' owner)."""
     band, frontier, module_id, _ = build_lower_band()
+    # ROUND S6 — THE EMIT READS THE NAME: the promote resolves the
+    # arch word to its object's NAME — lay the aarch64 and wasm32
+    # arch objects beside the build's x86_64 one (ids 41/42, the
+    # seed's words; the mint sits at 100, above them)
+    from pymergetic.rxf.intrinsic.band import write as band_write
+    from pymergetic.rxf.intrinsic.core import make as core_make
     from pymergetic.rxf.intrinsic.flow import lower
+
+    for oid, name in ((41, b"aarch64"), (42, b"wasm32")):
+        obj = core_make({"name": name, "words": [(2, 0x01, oid)]})
+        _, frontier = band_write(band, frontier, obj)
 
     made = lower(band, frontier, module_id, POW256)
     assert made is not None and made["refuse"] == 0, "pow256 lowers"
@@ -146,10 +156,14 @@ def _pow256_band() -> tuple[bytearray, int, int, int, int]:
     assert hot is not None, "the hot edition lays"
     frontier = hot["frontier"]
     hot_impl = hot["impl_id"]
-    assert word_get(band, hot["impl_off"], 7, C7_USE_COUNT) == 0, "the heat word starts at 0"
+    assert word_get(band, hot["impl_off"], 7, C7_USE_COUNT) == 0, (
+        "the heat word starts at 0"
+    )
 
     # current moves to the hot edition (the bind law's move)
-    assert edition_move(band, face_id, hot_impl) is True, "current names the hot edition"
+    assert edition_move(band, face_id, hot_impl) is True, (
+        "current names the hot edition"
+    )
     assert band_save(band, frontier), "the save names the edition's objects"
     return band, hot_impl, face_id, frontier, stream_impl
 
@@ -196,7 +210,9 @@ def test_the_promotion_answers_identically() -> None:
         _bind_param(band, stream_impl, b"i", 1)
         ran = run_of(band, hot_impl, None, 100_000, arch_x86_64)
         assert ran is not None and ran["last_word"] == 256
-    assert word_get(band, hot_off, 7, C7_USE_COUNT) == 1000, "the heat crossed the threshold"
+    assert word_get(band, hot_off, 7, C7_USE_COUNT) == 1000, (
+        "the heat crossed the threshold"
+    )
 
     # THE STREAM'S ANSWER (the before word): one more run
     _bind_param(band, stream_impl, b"i", 3)
@@ -229,7 +245,9 @@ def test_the_promotion_answers_identically() -> None:
     for n, want in ((3, 256**3), (5, 256**5 % 2**64), (8, 256**8 % 2**64)):
         _bind_param(band, stream_impl, b"i", n)
         ran_native = run_of(band, native_impl, None, 100_000, arch_x86_64)
-        assert ran_native is not None and ran_native["ended"], f"pow256({n}) runs native"
+        assert ran_native is not None and ran_native["ended"], (
+            f"pow256({n}) runs native"
+        )
         assert ran_native["last_word"] == want, (
             f"pow256({n}) native: {ran_native['last_word']} != {want}"
         )
@@ -272,7 +290,9 @@ def test_the_rollback_makes_the_stream_answer_again() -> None:
     _bind_param(band, stream_impl, b"i", 4)
     ran_stream = run_of(band, hot_impl, None, 100_000, arch_x86_64)
     assert ran_stream is not None and ran_stream["ended"], "the stream answers again"
-    assert ran_stream["last_word"] == 256**4 % 2**64, "the rolled-back stream answers identically"
+    assert ran_stream["last_word"] == 256**4 % 2**64, (
+        "the rolled-back stream answers identically"
+    )
     # the native Impl's tier word stays 1 — the BODY is native
     assert _tier_word(band, lookup(band, native_impl)) == 1
 
@@ -356,6 +376,7 @@ def test_the_native_callee_runs_from_a_stream() -> None:
 # ROUND T2 — the tier remainder: the composed call, the auto policy
 # ------------------------------------------------------------------
 
+
 def _heat_and_promote(
     band: bytearray, hot_impl: int, face_id: int, frontier: int
 ) -> dict | None:
@@ -399,13 +420,21 @@ def test_the_promoted_caller_calls_a_composed_callee() -> None:
     assert band_save(band, frontier), "the save names the caller's objects"
     # the hot edition of the caller: same stream, the heat word
     c_stream = bytes(
-        band[c_off + _payload_off_of(band, c_off) : c_off + _payload_off_of(band, c_off) + 6 * 8]
+        band[
+            c_off + _payload_off_of(band, c_off) : c_off
+            + _payload_off_of(band, c_off)
+            + 6 * 8
+        ]
     )
-    hot_caller = edition_make(band, frontier, caller["face_id"], [7, C7_USE_COUNT, 0], c_stream, b"")
+    hot_caller = edition_make(
+        band, frontier, caller["face_id"], [7, C7_USE_COUNT, 0], c_stream, b""
+    )
     assert hot_caller is not None, "the caller's hot edition lays"
     frontier = hot_caller["frontier"]
     hot_caller_id = hot_caller["impl_id"]
-    assert edition_move(band, caller["face_id"], hot_caller_id) is True, "current names the hot caller"
+    assert edition_move(band, caller["face_id"], hot_caller_id) is True, (
+        "current names the hot caller"
+    )
 
     # THE STREAM PATH'S ANSWER (the before word): the caller runs
     # through the interpreter — the live bind rides the runner
@@ -434,7 +463,9 @@ def test_the_promoted_caller_calls_a_composed_callee() -> None:
     for n, want in ((3, 256**3), (5, 256**5 % 2**64), (8, 256**8 % 2**64)):
         band[arg_at : arg_at + 8] = n.to_bytes(8, "little")
         ran_native = run_of(band, native_caller, None, 100_000, arch_x86_64)
-        assert ran_native is not None and ran_native["ended"], f"pow256({n}) runs native"
+        assert ran_native is not None and ran_native["ended"], (
+            f"pow256({n}) runs native"
+        )
         assert ran_native["last_word"] == want, (
             f"pow256({n}) native: {ran_native['last_word']} != {want}"
         )
@@ -467,13 +498,21 @@ def test_the_promoted_caller_follows_the_callees_editions() -> None:
     assert band_save(band, frontier), "the save names the caller's objects"
     # the hot edition of the caller (the heat word the driver reads)
     c_stream = bytes(
-        band[c_off + _payload_off_of(band, c_off) : c_off + _payload_off_of(band, c_off) + 6 * 8]
+        band[
+            c_off + _payload_off_of(band, c_off) : c_off
+            + _payload_off_of(band, c_off)
+            + 6 * 8
+        ]
     )
-    hot_caller = edition_make(band, frontier, caller["face_id"], [7, C7_USE_COUNT, 0], c_stream, b"")
+    hot_caller = edition_make(
+        band, frontier, caller["face_id"], [7, C7_USE_COUNT, 0], c_stream, b""
+    )
     assert hot_caller is not None, "the caller's hot edition lays"
     frontier = hot_caller["frontier"]
     hot_caller_id = hot_caller["impl_id"]
-    assert edition_move(band, caller["face_id"], hot_caller_id) is True, "current names the hot caller"
+    assert edition_move(band, caller["face_id"], hot_caller_id) is True, (
+        "current names the hot caller"
+    )
 
     # promote the CALLER first
     got = _heat_and_promote(band, hot_caller_id, caller["face_id"], frontier)
@@ -493,22 +532,32 @@ def test_the_promoted_caller_follows_the_callees_editions() -> None:
     _bind_param(band, stream_impl, b"i", 3)
     ran = run_of(band, native_caller, None, 100_000, arch_x86_64)
     assert ran is not None and ran["ended"], "the promoted caller runs"
-    assert ran["last_word"] == 256**3, "the native callee answered through the promoted caller"
+    assert ran["last_word"] == 256**3, (
+        "the native callee answered through the promoted caller"
+    )
 
     # THE CALLEE'S ROLLBACK: current moves BACK to the hot stream
     # edition — the promoted caller follows the live bind again
     # (the callee's stream answers, the caller's bytes unchanged)
-    assert edition_move(band, face_id, hot_impl) is True, "the callee's current moves back"
+    assert edition_move(band, face_id, hot_impl) is True, (
+        "the callee's current moves back"
+    )
     _bind_param(band, stream_impl, b"i", 3)
     ran2 = run_of(band, native_caller, None, 100_000, arch_x86_64)
-    assert ran2 is not None and ran2["ended"], "the caller runs after the callee's rollback"
+    assert ran2 is not None and ran2["ended"], (
+        "the caller runs after the callee's rollback"
+    )
     assert ran2["last_word"] == 256**3, "the stream callee answers identically again"
 
     # and forward once more — the switch is seamless both ways
-    assert edition_move(band, face_id, native_callee) is True, "the callee's current moves again"
+    assert edition_move(band, face_id, native_callee) is True, (
+        "the callee's current moves again"
+    )
     _bind_param(band, stream_impl, b"i", 3)
     ran3 = run_of(band, native_caller, None, 100_000, arch_x86_64)
-    assert ran3 is not None and ran3["last_word"] == 256**3, "the native callee answers again"
+    assert ran3 is not None and ran3["last_word"] == 256**3, (
+        "the native callee answers again"
+    )
 
 
 def test_the_auto_word_promotes_on_the_drivers_pass() -> None:
@@ -531,14 +580,19 @@ def test_the_auto_word_promotes_on_the_drivers_pass() -> None:
     stream = bytes(band[h_off + p_off : h_off + p_off + s_len])
     acount, apairs = _alias_pairs_of(band, h_off)
     auto = edition_make(
-        band, frontier, face_id,
+        band,
+        frontier,
+        face_id,
         [7, C7_ALIAS_COUNT, acount, 7, C7_USE_COUNT, 0, 8, C8_TIER_CODE_WORD, 2],
-        stream, apairs,
+        stream,
+        apairs,
     )
     assert auto is not None, "the auto edition lays"
     frontier = auto["frontier"]
     auto_impl = auto["impl_id"]
-    assert edition_move(band, face_id, auto_impl) is True, "current names the auto edition"
+    assert edition_move(band, face_id, auto_impl) is True, (
+        "current names the auto edition"
+    )
     assert band_save(band, frontier), "the save names the auto edition's objects"
 
     # below the threshold: the auto word does not bypass heat
@@ -589,9 +643,12 @@ def test_the_tier_one_mark_never_re_promotes() -> None:
     stream2 = bytes(band2[h2 + p2 : h2 + p2 + s2])
     ac2, ap2 = _alias_pairs_of(band2, h2)
     marked = edition_make(
-        band2, frontier2, face_id2,
+        band2,
+        frontier2,
+        face_id2,
         [7, C7_ALIAS_COUNT, ac2, 7, C7_USE_COUNT, 1000, 8, C8_TIER_CODE_WORD, 1],
-        stream2, ap2,
+        stream2,
+        ap2,
     )
     assert marked is not None, "the tier-1 edition lays"
     frontier2 = marked["frontier"]
@@ -642,7 +699,9 @@ def test_the_promote_fires_for_the_second_arch() -> None:
     assert word_get(band, binary_off, 7, 0x08) == arch_aarch64, (
         "the Binary's arch word is aarch64"
     )
-    assert band_save(band, got["frontier"]), "the save names the aarch64 promotion's objects"
+    assert band_save(band, got["frontier"]), (
+        "the save names the aarch64 promotion's objects"
+    )
 
     # THE ROLLBACK: current moves BACK — the stream answers again
     # (this x86_64 host never enters the aarch64 bytes; the bind

@@ -217,7 +217,11 @@ notices except the speed).
    call per BRANCH — the operator doors' own pin/page/call/unpin
    run under the bridge, the emit's win is the DISPATCH LOOP and
    the per-step resolution overhead, not a re-emit of the
-   operators.
+   operators. Round S6 — the emit reads the NAME: the promote's
+   arch word resolves to its object's `identity.name` first (the
+   law `code.md`'s compiler paragraph spells), the name decides
+   the back end; a band whose arch objects carry shifted ids
+   promotes the same.
 3. **EDITION**: the driver lays a Binary carrying the bytes
    (`code.edition.bind` names the origin Impl — the body
    addresses the origin's stream words and alias pairs through

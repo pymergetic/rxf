@@ -99,7 +99,9 @@ C4_IMPL_NEXT = 0x10
 C4_IMPL_BIND = 0x20
 C4_HOLD_INST_HEAD = 0x40
 C4_HOLD_INST_COUNT = 0x80
-C5_LAYOUT_WIDTH = 0x04  # types/object.h CAPS5_LAYOUT_WIDTH (language.md — the layout caps family)
+C5_LAYOUT_WIDTH = (
+    0x04  # types/object.h CAPS5_LAYOUT_WIDTH (language.md — the layout caps family)
+)
 C5_RING_INST_PREV = 0x01
 C5_RING_INST_NEXT = 0x02
 C6_BORDER_WEIGHT = 0x01
@@ -115,7 +117,9 @@ C7_BINARY_ARCH = 0x08
 C7_BINARY_ENTRY = 0x10
 C7_USE_COUNT = 0x40
 C7_EDITION_BIND = 0x80
-C8_INDEX_RANGE_LOW = 0x01  # caps 8 bit 0 (dafc8a9's reserved name, carried by the section tables)
+C8_INDEX_RANGE_LOW = (
+    0x01  # caps 8 bit 0 (dafc8a9's reserved name, carried by the section tables)
+)
 C8_INDEX_RANGE_HIGH = 0x02  # caps 8 bit 1
 C8_PLACEHOLDER_OWNER = 0x08  # caps 8 bit 3 — the placeholder names its register (P2A)
 
@@ -315,9 +319,7 @@ def build_seed(
     item_ring: dict[int, tuple[int, int]] = {}  # id -> (prev_id, next_id)
     for kids in children.values():
         ids = [
-            k["id"]
-            for k in kids
-            if k["kind"] in ("module", "face", "impl", "border")
+            k["id"] for k in kids if k["kind"] in ("module", "face", "impl", "border")
         ]
         for i, kid in enumerate(ids):
             prev_k = ids[(i - 1) % len(ids)] if len(ids) > 1 else kid
@@ -359,12 +361,16 @@ def build_seed(
     marked = [
         e
         for e in entries
-        if e["kind"] != "border" and e["kind"] != "root" and section_of_entry(e) == "bootstrap"
+        if e["kind"] != "border"
+        and e["kind"] != "root"
+        and section_of_entry(e) == "bootstrap"
     ]
     rest = [
         e
         for e in entries
-        if e["kind"] != "border" and e["kind"] != "root" and section_of_entry(e) != "bootstrap"
+        if e["kind"] != "border"
+        and e["kind"] != "root"
+        and section_of_entry(e) != "bootstrap"
     ]
     bootstrap_objects = sorted(marked, key=lambda x: (lay_rank(x), x["id"]))
     # ROUND 21 — the selfhost tree (the stdlib-marked entries,
@@ -376,11 +382,7 @@ def build_seed(
         key=lambda x: x["id"],
     )
     catalog_rest = sorted(
-        (
-            e
-            for e in rest
-            if e["kind"] != "binary" and section_of_entry(e) != "stdlib"
-        ),
+        (e for e in rest if e["kind"] != "binary" and section_of_entry(e) != "stdlib"),
         key=lambda x: x["id"],
     )
     binaries_rest = sorted(
@@ -389,7 +391,9 @@ def build_seed(
     )
     lay_order: list[dict] = []  # filled below: the root, then the sections
     lay_order.append(entries[0])  # the root opens the band
-    lay_order.append(bootstrap_border)  # round W1: the boot chain's border, right behind the root
+    lay_order.append(
+        bootstrap_border
+    )  # round W1: the boot chain's border, right behind the root
     lay_order.extend(bootstrap_objects)
     lay_order.append(core_border)  # the core border opens the rest of the catalog
     lay_order.extend(catalog_rest)
@@ -407,7 +411,9 @@ def build_seed(
     lay_order.extend(binaries_rest)
     lay_order.append(state_border)  # the state section ships empty
     lay_order.append(temp_border)  # the temp border opens the temp section
-    lay_order.append(closing_border)  # round S4: the closing border, the walk's LAST object
+    lay_order.append(
+        closing_border
+    )  # round S4: the closing border, the walk's LAST object
 
     # ---- ROUND P2A — the mint census BEFORE the lay (id-index.md —
     # *The placeholder mint*, *The per-section tables*). The tree's
@@ -443,7 +449,9 @@ def build_seed(
     walk_section = "root"
     for e in lay_order:
         if e["kind"] == "border":
-            walk_section = section_of_weight(parse_info(e["info"])["band.border.weight"])
+            walk_section = section_of_weight(
+                parse_info(e["info"])["band.border.weight"]
+            )
         section_members.setdefault(walk_section, []).append(e["id"])
     for name, tid in table_ids.items():
         section_members.setdefault(name, []).append(tid)
@@ -483,7 +491,13 @@ def build_seed(
         "series": series_ids,
     }
     placeholder_entries = [
-        {"kind": "placeholder", "name": f"placeholder{i}", "id": sid, "info": "", "parent": None}
+        {
+            "kind": "placeholder",
+            "name": f"placeholder{i}",
+            "id": sid,
+            "info": "",
+            "parent": None,
+        }
         for i, sid in enumerate(series_ids)
     ]
 
@@ -551,7 +565,11 @@ def build_seed(
             # static, one eighth of the growable sections' word.
             words = [
                 (2, C2_ME, oid),
-                (2, 0x10, 8192),  # index.size (round 21: the K1 amendment again — the family joins the pairs)
+                (
+                    2,
+                    0x10,
+                    8192,
+                ),  # index.size (round 21: the K1 amendment again — the family joins the pairs)
                 (2, 0x20, 0),  # index.count (filled by save)
                 (2, 0x40, 0),  # index.prev
                 (2, 0x80, 0),  # index.next
@@ -570,7 +588,9 @@ def build_seed(
                 (6, C6_WORLD_END, world_end),
                 (6, C6_MAGIC, MAGIC),
             ]
-            payload = bytes(8192 * 16)  # the index table room (round 21: grown past 2048 — the family joins the pairs)
+            payload = bytes(
+                8192 * 16
+            )  # the index table room (round 21: grown past 2048 — the family joins the pairs)
             obj = make_leaf(None, words, b"", payload)
             lay(obj, oid)
             return
@@ -829,9 +849,7 @@ def build_seed(
     # (the section's own room, its census grown by the family) and
     # the tail (driver/os/original/state/temp, the binaries, the
     # register, the series, the closing border) lay behind it.
-    split_at = next(
-        i for i, e in enumerate(p2a_lay_order) if e is driver_border
-    )
+    split_at = next(i for i, e in enumerate(p2a_lay_order) if e is driver_border)
     for e in p2a_lay_order[:split_at]:
         lay_entry(e)
 
@@ -839,9 +857,7 @@ def build_seed(
     # selfhost ONCE through the floor door; seed.py's build path)
     FAMILY_ROOM = 8 * 1024 * 1024  # the door lays at the frontier
     band.extend(b"\x00" * FAMILY_ROOM)
-    submodule_ids = {
-        e["name"]: e["id"] for e in selfhost_tree if e["kind"] == "module"
-    }
+    submodule_ids = {e["name"]: e["id"] for e in selfhost_tree if e["kind"] == "module"}
     frontier, family_ids = lower_selfhost_family(band, cursor, submodule_ids)
     cursor = frontier
     # the family's offsets (the door appended the pairs itself):
@@ -859,7 +875,6 @@ def build_seed(
     # the band ends at the cursor: the build room trims away
     del band[cursor:]
     return band, offsets
-
 
 
 def make_leaf(
@@ -947,7 +962,9 @@ def test_the_seed_holds_501_objects() -> None:
     kinds = Counter(e["kind"] for e in entries)
     assert "arch" not in kinds  # round S5: the arch kind retired
     assert kinds["root"] == 1
-    assert kinds["module"] == 27  # + op, actors/authors/teams/core (C1), selfhost/lower/print/writer (21)
+    assert (
+        kinds["module"] == 27
+    )  # + op, actors/authors/teams/core (C1), selfhost/lower/print/writer (21)
     # + the 16 op door Faces, + rouven (C1), + the three arch leaves (S5)
     assert kinds["face"] == 92
     assert kinds["impl"] == 89  # + the 16 op door Impls, + rouven@V1 (C1)
@@ -969,18 +986,20 @@ def test_the_seed_holds_501_objects() -> None:
     sh = {e["id"]: e for e in entries if 511 <= e["id"] <= 517}
     assert len(sh) == 7
     assert sh[SELFHOST_MODULE_ID]["name"] == "selfhost"
-    for oid, parent in ((512, 511), (513, 511), (514, 511), (515, 512), (516, 513), (517, 514)):
+    for oid, parent in (
+        (512, 511),
+        (513, 511),
+        (514, 511),
+        (515, 512),
+        (516, 513),
+        (517, 514),
+    ):
         assert sh[oid]["parent"] == parent
     for e in sh.values():
         assert section_of(e) == "stdlib"  # the round-21 placement
 
 
-@pytest.mark.skip(
-    reason="round 22: the grown selfhost sources moved the seed payloads — the "
-    "structural digest re-pins on the orchestrator's wave (the census "
-    "re-pinned 4258 -> 6026 this round)"
-)
-def test_s5_the_arch_kind_moves_no_band_bytes() -> None:  # ROUND 22: DESELECTED
+def test_s5_the_arch_kind_moves_no_band_bytes() -> None:
     """Round S5 — THE BYTE-IDENTICAL PIN: the arch kind is tree
     metadata, never format. Flipping the three arch leaves' kind
     spelling (arch → face) moves NO band byte: the objects keep
@@ -1022,8 +1041,17 @@ def test_s5_the_arch_kind_moves_no_band_bytes() -> None:  # ROUND 22: DESELECTED
     # own objects carry their door-laid words. The include-law
     # fix (save.c drops its two dead umbrella includes) and the
     # working-room comment ride the same law: save.c is a seed
-    # source, its text moves the digest.
-    assert h.hexdigest() == "fefcafeaf0f7322a2ed0484fe4c6b07d8381b55986f573a0c43df14c423352e6"
+    # source, its text moves the digest. ROUND 22 re-pinned the
+    # census (4258 -> 6026, the grown selfhost sources). ROUND S6
+    # re-pins the digest once more: the emit reads the name —
+    # emit.c/emit.h/tier.c/compile.c are SEED SOURCES, their grown
+    # texts (the name resolution, the emit-target law) move the
+    # Source payloads and with them the offsets: the pin rides
+    # the tree it names (the band FORMAT moved zero bytes).
+    assert (
+        h.hexdigest()
+        == "d5597c23b0364ec5dfd4c69cf7ed931c5b8a1e22bd2e57baeb005b4ef1f81023"
+    )
 
 
 def test_open_answers_the_world_words(seed: tuple[bytearray, dict]) -> None:
@@ -1031,7 +1059,9 @@ def test_open_answers_the_world_words(seed: tuple[bytearray, dict]) -> None:
     opened = band_open(bb)
     assert isinstance(opened, dict)
     assert opened["root_off"] == 0
-    assert opened["world_mint"] == 6026  # 501 tree + 17 P2A + 5508 family (rounds 21-22)
+    assert (
+        opened["world_mint"] == 6026
+    )  # 501 tree + 17 P2A + 5508 family (rounds 21-22)
     assert opened["world_size"] == len(bb)
     assert opened["border_weight"] == 255
 
@@ -1117,7 +1147,9 @@ def test_the_sources_ship_the_floor(seed: tuple[bytearray, dict]) -> None:
         text = bytes_get(bb, off, 0)
         assert text == data, f"source {src['id']} does not match its unit"
         matched += 1
-    assert matched == 59  # every door's unit ships (the op doors + the selfhost .rx texts join)
+    assert (
+        matched == 59
+    )  # every door's unit ships (the op doors + the selfhost .rx texts join)
 
 
 def test_the_headers_ship_the_floor(seed: tuple[bytearray, dict]) -> None:
@@ -1134,7 +1166,9 @@ def test_the_headers_ship_the_floor(seed: tuple[bytearray, dict]) -> None:
         text = bytes_get(bb, off, 0)
         assert text == data, f"header {hdr['id']} does not match its text"
         matched += 1
-    assert matched == 56  # every door's header ships (the op doors join; the selfhost carries none)
+    assert (
+        matched == 56
+    )  # every door's header ships (the op doors join; the selfhost carries none)
 
 
 def test_the_impls_wire_their_world(seed: tuple[bytearray, dict]) -> None:
@@ -1205,7 +1239,9 @@ def test_the_sections_exist_as_borders(seed: tuple[bytearray, dict]) -> None:
     entries = parse_seed()
     borders = [e for e in entries if e["kind"] == "border"]
     by_id = {e["id"]: e for e in entries}
-    borders_module = next(e for e in entries if e["kind"] == "module" and e["name"] == "borders")
+    borders_module = next(
+        e for e in entries if e["kind"] == "module" and e["name"] == "borders"
+    )
     # the walk order the tree spells (the borders module's bag):
     # bootstrap 240 (round W1, the mint's fresh id) first, then the
     # S3 ids continue the border sequence, the closing border (493,
@@ -1261,8 +1297,12 @@ def test_the_borders_module_holds_the_borders(seed: tuple[bytearray, dict]) -> N
     section — the owner's correction: id ≠ position)."""
     bb, _ = seed
     entries = parse_seed()
-    borders_module = next(e for e in entries if e["kind"] == "module" and e["name"] == "borders")
-    assert borders_module["id"] == 485  # the mint's answer, the last id (the op cluster shifted the mint)
+    borders_module = next(
+        e for e in entries if e["kind"] == "module" and e["name"] == "borders"
+    )
+    assert (
+        borders_module["id"] == 485
+    )  # the mint's answer, the last id (the op cluster shifted the mint)
     assert borders_module["parent"] == 2  # under rxf: pymergetic.rxf.borders
 
     mod_off = find(bb, b"pymergetic.rxf.borders")
@@ -1300,7 +1340,9 @@ def test_the_borders_module_holds_the_borders(seed: tuple[bytearray, dict]) -> N
     assert word_get(bb, root_off, 3, C3_BAG_COUNT) == 1
     rxf_off = find(bb, b"pymergetic.rxf")
     assert rxf_off is not None
-    assert word_get(bb, rxf_off, 3, C3_BAG_COUNT) == 6  # types, arch, intrinsic + borders + actors (C1) + selfhost (21)
+    assert (
+        word_get(bb, rxf_off, 3, C3_BAG_COUNT) == 6
+    )  # types, arch, intrinsic + borders + actors (C1) + selfhost (21)
 
 
 def test_the_objects_land_in_their_sections(seed: tuple[bytearray, dict]) -> None:
@@ -1337,8 +1379,25 @@ def test_the_objects_land_in_their_sections(seed: tuple[bytearray, dict]) -> Non
     # ids (round 21 — the door's own lay, never in seed.md's HTML):
     # their sections follow from the BORDER WALK alone, never from
     # the tree
-    p2a_ids = {494, 495, 496, 497, 498, 499, 500, 501, 502,
-               503, 504, 505, 506, 507, 508, 509, 510}
+    p2a_ids = {
+        494,
+        495,
+        496,
+        497,
+        498,
+        499,
+        500,
+        501,
+        502,
+        503,
+        504,
+        505,
+        506,
+        507,
+        508,
+        509,
+        510,
+    }
     family_ids = set(range(SELFHOST_FIRST_FAMILY_ID, 6026))
     synthetic = p2a_ids | family_ids
     section = "root"
@@ -1354,20 +1413,38 @@ def test_the_objects_land_in_their_sections(seed: tuple[bytearray, dict]) -> Non
             section = section_of_weight(weight)
         seen.setdefault(section, []).append(oid)
     assert seen["root"] == [0, 494]  # the root itself + its section table (P2A)
-    assert seen["bootstrap"][0] == 492  # the bootstrap border opens the boot chain (round W1)
-    assert seen["bootstrap"][1] == 1  # the lay law: the spine modules first (pymergetic)
-    assert seen["bootstrap"][-2] == 408  # the machine code last (unpack's wasm32 binary)
+    assert (
+        seen["bootstrap"][0] == 492
+    )  # the bootstrap border opens the boot chain (round W1)
+    assert (
+        seen["bootstrap"][1] == 1
+    )  # the lay law: the spine modules first (pymergetic)
+    assert (
+        seen["bootstrap"][-2] == 408
+    )  # the machine code last (unpack's wasm32 binary)
     assert seen["bootstrap"][-1] == 495  # the bootstrap table closes the section (P2A)
     assert seen["core"][0] == 478  # the core border opens the core section
-    assert seen["core"][-2] == 491  # the actors close the catalog's tree objects (round C1)
+    assert (
+        seen["core"][-2] == 491
+    )  # the actors close the catalog's tree objects (round C1)
     assert seen["core"][-1] == 496  # the core table closes the section (P2A)
     # ROUND 21 — the stdlib section: the border opens the selfhost
     # tree (ids 511-517), the family rides behind it (ids 518…,
     # the door's lay), the table closes the section
     assert seen["stdlib"][0] == 479  # the stdlib border opens the section
-    assert seen["stdlib"][1:8] == [511, 512, 513, 514, 515, 516, 517]  # the selfhost tree
+    assert seen["stdlib"][1:8] == [
+        511,
+        512,
+        513,
+        514,
+        515,
+        516,
+        517,
+    ]  # the selfhost tree
     assert seen["stdlib"][8] == SELFHOST_FIRST_FAMILY_ID  # the family opens at 518
-    assert seen["stdlib"][-2] == 6025  # the family closes at the mint's last answer (round 22's census)
+    assert (
+        seen["stdlib"][-2] == 6025
+    )  # the family closes at the mint's last answer (round 22's census)
     assert seen["stdlib"][-1] == 497  # the stdlib table (P2A) closes the section
     assert len(seen["stdlib"]) == 1 + 7 + 5508 + 1  # border + tree + family + table
     assert seen["driver"] == [480, 498]  # the border + its table (P2A)
@@ -1383,8 +1460,12 @@ def test_the_objects_land_in_their_sections(seed: tuple[bytearray, dict]) -> Non
     # round P2A: temp holds its border, the register, the series — the
     # proof objects of the placeholder mint
     assert seen["temp"] == [484, 502, 503, 504, 505, 506, 507, 508, 509, 510]
-    assert seen["closing"] == [493]  # round S4: the closing border, the walk's LAST object
-    assert int(walk[-1]["id"]) == 493  # the walk order law: heaviest first, the 0-weight closes
+    assert seen["closing"] == [
+        493
+    ]  # round S4: the closing border, the walk's LAST object
+    assert (
+        int(walk[-1]["id"]) == 493
+    )  # the walk order law: heaviest first, the 0-weight closes
     # round W1's move: the boot chain's 163 marked objects + the border
     # + the bootstrap table (P2A)
     assert len(seen["bootstrap"]) == 1 + 163 + 1
@@ -1399,12 +1480,28 @@ def test_the_objects_land_in_their_sections(seed: tuple[bytearray, dict]) -> Non
     # nine sections plus the closing floor (the of() door's
     # arithmetic — living_band.c proves the C side), the ladder
     # monotone
-    assert [section_of_weight(w) for w in (255, 240, 224, 208, 192, 184, 176, 144, 80)] == [
-        "root", "bootstrap", "core", "stdlib", "driver", "os", "original", "state", "temp",
+    assert [
+        section_of_weight(w) for w in (255, 240, 224, 208, 192, 184, 176, 144, 80)
+    ] == [
+        "root",
+        "bootstrap",
+        "core",
+        "stdlib",
+        "driver",
+        "os",
+        "original",
+        "state",
+        "temp",
     ]
-    assert section_of_weight(0) == "closing"  # of(0) = 0, the round-S4 floor: the closing border names itself
-    assert section_of_weight(1) == "temp"  # every positive weight below temp lands in temp, never behind the closing border
-    assert section_of_weight(230) == "bootstrap"  # of(230) = 240, the C answer (round W1)
+    assert (
+        section_of_weight(0) == "closing"
+    )  # of(0) = 0, the round-S4 floor: the closing border names itself
+    assert (
+        section_of_weight(1) == "temp"
+    )  # every positive weight below temp lands in temp, never behind the closing border
+    assert (
+        section_of_weight(230) == "bootstrap"
+    )  # of(230) = 240, the C answer (round W1)
     assert section_of_weight(200) == "stdlib"  # of(200) = 208, the C answer
     assert section_of_weight(190) == "driver"  # of(190) = 192, the C answer
     assert section_of_weight(180) == "os"  # of(180) = 184, the C answer
@@ -1443,7 +1540,9 @@ def test_the_bootstrap_border_opens_the_chain(seed: tuple[bytearray, dict]) -> N
     off = lookup(bb, 492)
     assert off is not None
     assert word_get(bb, off, 6, C6_BORDER_WEIGHT) == 240
-    assert word_get(bb, off, 6, C6_BORDER_RESERVE) == 4096  # growable: the boot chain grows
+    assert (
+        word_get(bb, off, 6, C6_BORDER_RESERVE) == 4096
+    )  # growable: the boot chain grows
     assert word_get(bb, off, 3, C3_LINK_PARENT) == 485  # the borders module
     assert find(bb, b"pymergetic.rxf.borders.bootstrap") == off
     # the root's mint names the fresh count (round 21: the family joined)
@@ -1485,7 +1584,9 @@ def test_the_closing_border_ends_the_band(seed: tuple[bytearray, dict]) -> None:
     # the temp border + the register + 8 placeholders + the closing
     # border = the walk's last 10 objects
     temp_pos = next(i for i, s in enumerate(walk) if int(s["id"]) == 484)
-    assert temp_pos == len(walk) - 11  # temp's ten objects (border, register, series) + closing behind it
+    assert (
+        temp_pos == len(walk) - 11
+    )  # temp's ten objects (border, register, series) + closing behind it
     # the mint names the fresh count (round 21: 6026 objects)
     assert word_get(bb, 0, 6, C6_WORLD_MINT) == 6026
 
@@ -1502,7 +1603,9 @@ def test_the_reserve_words_point_inward(seed: tuple[bytearray, dict]) -> None:
     bb, _ = seed
     entries = parse_seed()
     by_weight = {
-        parse_info(e["info"])["band.border.weight"]: e for e in entries if e["kind"] == "border"
+        parse_info(e["info"])["band.border.weight"]: e
+        for e in entries
+        if e["kind"] == "border"
     }
     # the root border (the root object itself): a REAL reserve now
     assert word_get(bb, 0, 6, C6_BORDER_RESERVE) == 512
@@ -1632,14 +1735,32 @@ def test_the_chain_calls_stay_in_bootstrap() -> None:
     entries = parse_seed()
     assert entries  # the tree parses
     moved_units = {
-        "bootstrap/seat.c", "bootstrap/setup.c", "bootstrap/pack.c", "bootstrap/unpack.c",
-        "core/init.c", "core/call.c", "core/find.c", "core/len_get.c",
-        "core/word_get.c", "core/make.c", "core/bytes_get.c",
-        "band/open.c", "band/save.c", "band/walk.c", "band/write.c",
-        "index/next.c", "index/build.c", "index/lookup.c",
-        "compiler/compile.c", "compiler/lex.c", "compiler/parse.c", "compiler/emit.c",
+        "bootstrap/seat.c",
+        "bootstrap/setup.c",
+        "bootstrap/pack.c",
+        "bootstrap/unpack.c",
+        "core/init.c",
+        "core/call.c",
+        "core/find.c",
+        "core/len_get.c",
+        "core/word_get.c",
+        "core/make.c",
+        "core/bytes_get.c",
+        "band/open.c",
+        "band/save.c",
+        "band/walk.c",
+        "band/write.c",
+        "index/next.c",
+        "index/build.c",
+        "index/lookup.c",
+        "compiler/compile.c",
+        "compiler/lex.c",
+        "compiler/parse.c",
+        "compiler/emit.c",
     }
-    floor = Path(__file__).resolve().parents[1] / "src" / "pymergetic" / "rxf" / "intrinsic"
+    floor = (
+        Path(__file__).resolve().parents[1] / "src" / "pymergetic" / "rxf" / "intrinsic"
+    )
     for unit in sorted(moved_units):
         text = (floor / unit).read_text()
         for m in re.finditer(r"pymergetic_rxf_intrinsic_([a-z_0-9]+)\(", text):
@@ -1648,15 +1769,34 @@ def test_the_chain_calls_stay_in_bootstrap() -> None:
             # core's inline grammar and the bootstrap scan are not
             # unit calls — the alias table's targets are the UNITS
             door = callee
-            if door.startswith(("core_layout", "core_caps", "core_ptr", "core_word",
-                                "core_byte", "core_align", "core_is_word", "core_make_measure",
-                                "core_make_write", "core_pairs", "core_header", "core_bit_count")):
+            if door.startswith(
+                (
+                    "core_layout",
+                    "core_caps",
+                    "core_ptr",
+                    "core_word",
+                    "core_byte",
+                    "core_align",
+                    "core_is_word",
+                    "core_make_measure",
+                    "core_make_write",
+                    "core_pairs",
+                    "core_header",
+                    "core_bit_count",
+                )
+            ):
                 continue  # the header grammar (core/__init__.h), not a unit call
             if door.startswith("bootstrap_scan"):
                 continue  # the bootstrap package's own header helper
             # find the defining file
-            hits = [p for p in sorted(floor.rglob("*.c")) if re.search(
-                rf"\n(int|void|size_t|uint64_t|uint8_t|const uint8_t \*|int64_t)\s+\**\s*pymergetic_rxf_intrinsic_{door}\s*\(", p.read_text())]
+            hits = [
+                p
+                for p in sorted(floor.rglob("*.c"))
+                if re.search(
+                    rf"\n(int|void|size_t|uint64_t|uint8_t|const uint8_t \*|int64_t)\s+\**\s*pymergetic_rxf_intrinsic_{door}\s*\(",
+                    p.read_text(),
+                )
+            ]
             if not hits:
                 continue  # a header snippet (static inline): no unit to move
             rel = str(hits[0].relative_to(floor))
@@ -1685,12 +1825,15 @@ def test_the_seed_ships_real_binaries() -> None:
 
     entries = parse_seed()
     by_id = {e["id"]: e for e in entries}
-    seat_impl = by_id[171]  # seed.md: the seat Face 80's live Impl (the round-17 shift: the op Faces walked before the Impls)
+    seat_impl = by_id[
+        171
+    ]  # seed.md: the seat Face 80's live Impl (the round-17 shift: the op Faces walked before the Impls)
     bin_kids = [
-        k for k in entries
-        if k["parent"] == seat_impl["id"] and k["kind"] == "binary"
+        k for k in entries if k["parent"] == seat_impl["id"] and k["kind"] == "binary"
     ]
-    x86_bin = next(k for k in bin_kids if parse_info(k["info"]).get("arch") == ARCH_X86_64)
+    x86_bin = next(
+        k for k in bin_kids if parse_info(k["info"]).get("arch") == ARCH_X86_64
+    )
     # the save builds the root's pair table (the lookup reads it)
     from pymergetic.rxf.intrinsic.bootstrap import setup as band_setup
 
@@ -1769,7 +1912,9 @@ def _bind_params_r21(band: bytearray, impl: int, values: dict[bytes, int]) -> No
         coff = lookup(band, cur)
         if bytes_get(band, coff, bytes_name) in values:
             at = coff + _payload_off_of(band, coff)
-            band[at : at + 8] = values[bytes_get(band, coff, bytes_name)].to_bytes(8, "little")
+            band[at : at + 8] = values[bytes_get(band, coff, bytes_name)].to_bytes(
+                8, "little"
+            )
         cur = word_get(band, coff, 3, C3_ITEM_NEXT)
 
 
@@ -1820,7 +1965,9 @@ def test_r21_the_sources_read_back_byte_for_byte(seed: tuple[bytearray, dict]) -
     bb, _ = seed
     from pathlib import Path
 
-    src_root = Path(__file__).resolve().parents[1] / "src" / "pymergetic" / "rxf" / "selfhost"
+    src_root = (
+        Path(__file__).resolve().parents[1] / "src" / "pymergetic" / "rxf" / "selfhost"
+    )
     for name, sid in (("lower", 515), ("print", 516), ("writer", 517)):
         off = lookup(bb, sid)
         assert off is not None
@@ -1829,7 +1976,9 @@ def test_r21_the_sources_read_back_byte_for_byte(seed: tuple[bytearray, dict]) -
         assert text == want, f"the {name}.rx source does not read back as its own bytes"
 
 
-def test_r21_the_pow256_piecework_runs_from_the_seed_band(seed: tuple[bytearray, dict]) -> None:
+def test_r21_the_pow256_piecework_runs_from_the_seed_band(
+    seed: tuple[bytearray, dict],
+) -> None:
     """RUNG 7's run proof: the SEED band carries a composed def whose
     stream the runner can run — pow256(3) answers 256^3 with NO C
     door in the loop (flow.run_of walks the family's own Impl; the
@@ -1849,7 +1998,9 @@ def test_r21_the_pow256_piecework_runs_from_the_seed_band(seed: tuple[bytearray,
     assert ran["last_word"] == 16777216, "pow256(3) answers 256^3"
 
 
-def test_r21_the_family_lands_in_stdlib_and_the_laws_hold(seed: tuple[bytearray, dict]) -> None:
+def test_r21_the_family_lands_in_stdlib_and_the_laws_hold(
+    seed: tuple[bytearray, dict],
+) -> None:
     """RUNG 7's placement proof: the family lands INSIDE the stdlib
     section (the border walk names every member's section) and the
     weight laws hold on the band's own words — the tree law (the
@@ -1885,5 +2036,3 @@ def test_r21_the_family_lands_in_stdlib_and_the_laws_hold(seed: tuple[bytearray,
     face_id = word_get(bb, ioff, 4, C4_IMPL_BIND)
     foff = lookup(bb, face_id)
     assert word_get(bb, foff, 3, C3_LINK_PARENT) == lo_id
-
-

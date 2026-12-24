@@ -161,7 +161,7 @@ static int build_band(uint8_t *band, size_t cap, size_t *out_frontier, uint64_t 
         word_put(&spec, &w, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, 1u);
         word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_BORDER_WEIGHT, 255u);
         word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_OFFSET, 0u);
-        word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_MINT, 23u);
+        word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_MINT, 100u); /* S6: the mints sit above the arch object's 40 */
         word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_SIZE, 0u);
         word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_MAGIC_VALUE, 0x216A6230667872ull);
         spec.nwords = w;
@@ -178,6 +178,43 @@ static int build_band(uint8_t *band, size_t cap, size_t *out_frontier, uint64_t 
         size_t off = 0u;
         if (pymergetic_rxf_intrinsic_band_write(band, cap, &frontier, buf, obj_len, &off) != 0) {
             return -1;
+        }
+    }
+    /* ROUND S6 — THE EMIT READS THE NAME: the band carries the
+     * named arch objects (the seed's words) — the tier emit for
+     * aarch64 resolves the id 41 to its object's NAME */
+    {
+        static const struct {
+            uint64_t me;
+            const char *name;
+        } archs[2] = {
+            {40u, "x86_64"},
+            {41u, "aarch64"},
+        };
+        for (unsigned ai = 0u; ai < 2u; ++ai) {
+            pymergetic_rxf_intrinsic_core_make_t spec;
+            memset(&spec, 0, sizeof(spec));
+            spec.len.name_len_is_set = 1u;
+            spec.len.name = (const uint8_t *)archs[ai].name;
+            spec.len.name_bytes = strlen(archs[ai].name);
+            unsigned w = 0u;
+            word_put(&spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME,
+                     archs[ai].me);
+            spec.nwords = w;
+            size_t obj_len = 0u;
+            static uint8_t abuf[128];
+            if (pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len) != 0) {
+                return -1;
+            }
+            if (pymergetic_rxf_intrinsic_core_make_write(&spec, abuf, sizeof(abuf)) != 0) {
+                return -1;
+            }
+            size_t off2 = 0u;
+            if (pymergetic_rxf_intrinsic_band_write(band, cap, &frontier, abuf, obj_len,
+                                                    &off2)
+                != 0) {
+                return -1;
+            }
         }
     }
 
@@ -344,7 +381,7 @@ static int build_band(uint8_t *band, size_t cap, size_t *out_frontier, uint64_t 
             return -1;
         }
         pymergetic_rxf_intrinsic_compiler_emitted_t em;
-        if (pymergetic_rxf_intrinsic_compiler_emit(40u, &fn, 0, 0, 0, 0, 0, &em) != 0) {
+        if (pymergetic_rxf_intrinsic_compiler_emit(PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64, &fn, 0, 0, 0, 0, 0, &em) != 0) {
             return -1; /* the placeholder bytes: the pair's shape, never run */
         }
         uint64_t face_id = 0u;

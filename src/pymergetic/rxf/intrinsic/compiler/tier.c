@@ -4,12 +4,15 @@
  * package faces it walks: the core header walk (the Impl's
  * layout, the word places) and the flow step law (the four
  * kinds). ROUND T3 — THE ARCH FORK: the stream-emit grew its
- * second back end. tier_emit_arch dispatches on the arch id —
- * 40 lays x86_64 bytes (T1/T2's emitter, unchanged), 41 lays
- * aarch64 bytes (this round's arm), anything else refuses
+ * second back end. ROUND S6 — THE EMIT READS THE NAME:
+ * tier_emit_arch resolves the arch id to its object's NAME
+ * (emit.c — emit_target_of_arch) and dispatches on the target
+ * the name spells — x86_64 lays T1/T2's emitter (unchanged),
+ * aarch64 lays this round's arm, anything else refuses
  * honestly (wasm32 has no registers in the same sense — the
  * emitted body would be a wasm module calling the bridge
- * through its imports; flow.md — The honest cuts).
+ * through its imports; flow.md — The honest cuts); a name nobody
+ * knows refuses with the word.
  *
  * =================== THE X86_64 ARM (T1, unchanged) ===================
  *
@@ -1196,13 +1199,25 @@ int pymergetic_rxf_intrinsic_compiler_tier_emit_arch(
     pymergetic_rxf_intrinsic_compiler_tier_cond_t cond,
     pymergetic_rxf_intrinsic_compiler_tier_emitted_t *out
 ) {
-    if (arch_id == (uint64_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64) {
+    /* ROUND S6 — THE EMIT READS THE NAME: the arch id resolves to
+     * its object, the object's identity.name decides the branch
+     * (emit.c — emit_target_of_arch, the ONE mapping). The
+     * stream-emit's own law keeps: x86_64 and aarch64 lay,
+     * wasm32 refuses honestly (no registers in the same sense);
+     * a name nobody knows refuses with the word. */
+    uint8_t arch_name[64];
+    size_t arch_name_len = 0u;
+    int target = pymergetic_rxf_intrinsic_compiler_emit_target_of_arch(
+        band, band_len, arch_id, arch_name, sizeof(arch_name), &arch_name_len
+    );
+    if (target == (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64) {
         return tier_emit_x86_64(band, band_len, impl_off, bridge, cond, out);
     }
-    if (arch_id == (uint64_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64) {
+    if (target == (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64) {
         return tier_emit_aarch64(band, band_len, impl_off, bridge, cond, out);
     }
-    return -1; /* wasm32: no stream-emit back end this round (the honest cut) */
+    return -1; /* wasm32: no stream-emit back end this round (the honest cut);
+                   an unknown name: the arch is not known (the resolver named it) */
 }
 
 int pymergetic_rxf_intrinsic_compiler_tier_emit(
@@ -1211,10 +1226,11 @@ int pymergetic_rxf_intrinsic_compiler_tier_emit(
     pymergetic_rxf_intrinsic_compiler_tier_cond_t cond,
     pymergetic_rxf_intrinsic_compiler_tier_emitted_t *out
 ) {
-    /* the x86_64 sugar (T1/T2's own signature): the callers that
-     * name no arch emit for the host arch */
+    /* the host-arch sugar (T1/T2's own signature): the callers
+     * that name no arch emit for the seed's x86_64 word — the
+     * door still resolves the NAME (S6), the constant only names
+     * which object to read */
     return pymergetic_rxf_intrinsic_compiler_tier_emit_arch(
-        band, band_len, impl_off, (uint64_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64,
-        bridge, cond, out
+        band, band_len, impl_off, 40u, bridge, cond, out
     );
 }

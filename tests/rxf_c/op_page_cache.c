@@ -366,7 +366,7 @@ static int build_band(uint8_t *band, size_t cap, size_t *out_frontier, uint64_t 
                 return -1;
             }
             pymergetic_rxf_intrinsic_compiler_emitted_t em;
-            if (pymergetic_rxf_intrinsic_compiler_emit(40u, &fn, 0, 0, 0, 0, 0, &em) != 0) {
+            if (pymergetic_rxf_intrinsic_compiler_emit(PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64, &fn, 0, 0, 0, 0, 0, &em) != 0) {
                 return -1;
             }
             uint64_t face_id = 0u;

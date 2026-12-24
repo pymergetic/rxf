@@ -15,10 +15,17 @@ const EMIT: Door = "pymergetic.rxf.intrinsic.compiler.emit";
 const COMPILE: Door = "pymergetic.rxf.intrinsic.compiler.compile";
 const LINK: Door = "pymergetic.rxf.intrinsic.compiler.link";
 
-/// The arch ids (emit.h): 40 x86_64, 41 aarch64, 42 wasm32.
-pub const ARCH_X86_64: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64 as u64;
-pub const ARCH_AARCH64: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64 as u64;
-pub const ARCH_WASM32: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32 as u64;
+/// ROUND S6 — THE EMIT READS THE NAME: the emit's dispatch
+/// branches on the abstract EMIT TARGET (emit.h), never on a
+/// seed mint number. The band-side doors (compile, link) take the
+/// arch ID and resolve it to its object's identity.name in C.
+pub const EMIT_TARGET_NONE: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_NONE as u64;
+pub const EMIT_TARGET_X86_64: u64 =
+    ffi::PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64 as u64;
+pub const EMIT_TARGET_AARCH64: u64 =
+    ffi::PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64 as u64;
+pub const EMIT_TARGET_WASM32: u64 =
+    ffi::PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32 as u64;
 
 /// One token kind of the lexer.
 pub const TOKEN_END: u8 = ffi::PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_END as u8;
@@ -115,12 +122,14 @@ pub fn parse(text: &[u8]) -> BandResult<Function> {
     Ok(out)
 }
 
-/// Emit the function for an arch: the PIC bytes. `bridge` rides
+/// Emit the function for an emit target (S6: the NAME decides —
+/// the caller resolved the arch object's identity.name to the
+/// abstract branch; EMIT_TARGET_* above). `bridge` rides
 /// every CALL (a calling unit refuses without one); the members
 /// and types tables register the struct layout knowledge (round
 /// 12b's law: offsets are REGISTERED, never guessed).
 pub fn emit(
-    arch_id: u64,
+    emit_target: u64,
     fn_: &Function,
     bridge: Option<ffi::pymergetic_rxf_intrinsic_compiler_bridge_t>,
     members: Option<&[ffi::pymergetic_rxf_intrinsic_compiler_member_t]>,
@@ -131,7 +140,7 @@ pub fn emit(
     let (tp, tl) = types.map_or((std::ptr::null(), 0), |t| (t.as_ptr(), t.len()));
     let rc = unsafe {
         ffi::pymergetic_rxf_intrinsic_compiler_emit(
-            arch_id,
+            emit_target,
             fn_,
             bridge.unwrap_or(None),
             mp,

@@ -59,10 +59,10 @@ static void build_root(pymergetic_rxf_intrinsic_core_make_t *spec) {
     spec->len.face_is_set = 1;
     spec->len.type_face = 12u;
     spec->len.payload_long = 1;
-    spec->len.payload_bytes = 16u * 8u;
+    spec->len.payload_bytes = 32u * 8u;
     unsigned w = 0u;
     spec->words[w++] = (pymergetic_rxf_intrinsic_core_make_word_t){2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, 0u};
-    spec->words[w++] = (pymergetic_rxf_intrinsic_core_make_word_t){2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE, 8u};
+    spec->words[w++] = (pymergetic_rxf_intrinsic_core_make_word_t){2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE, 16u};
     spec->words[w++] = (pymergetic_rxf_intrinsic_core_make_word_t){2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT, 0u};
     spec->words[w++] = (pymergetic_rxf_intrinsic_core_make_word_t){3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD, 1u};
     spec->words[w++] = (pymergetic_rxf_intrinsic_core_make_word_t){3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, 1u};
@@ -161,6 +161,19 @@ int main(void) {
     pymergetic_rxf_intrinsic_core_make_write(&spec, obj, sizeof(obj));
     pymergetic_rxf_intrinsic_band_write(band, sizeof(band), &frontier, obj, obj_len, &off);
 
+    /* ROUND S6 — THE EMIT READS THE NAME: the band carries the
+     * named arch object (id 40, the seed's x86_64 word) — the
+     * setup's self-build resolves the id to this object's NAME */
+    memset(&spec, 0, sizeof(spec));
+    spec.len.name_len_is_set = 1u;
+    spec.len.name = (const uint8_t *)"x86_64";
+    spec.len.name_bytes = 6u;
+    spec.words[0] = (pymergetic_rxf_intrinsic_core_make_word_t){2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, 40u};
+    spec.nwords = 1u;
+    pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len);
+    pymergetic_rxf_intrinsic_core_make_write(&spec, obj, sizeof(obj));
+    pymergetic_rxf_intrinsic_band_write(band, sizeof(band), &frontier, obj, obj_len, &off);
+
     /* ---- setup: world.offset (where the loader put it), the
      * pairs from a walk, freeze ---- */
     check(
@@ -247,6 +260,19 @@ int main(void) {
 
         /* the root (the same shape as above) */
         build_root(&spec);
+        pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len);
+        pymergetic_rxf_intrinsic_core_make_write(&spec, obj, sizeof(obj));
+        pymergetic_rxf_intrinsic_band_write(sb_band, sizeof(sb_band), &sb_frontier, obj, obj_len, &off);
+
+        /* ROUND S6 — THE EMIT READS THE NAME: the band carries the
+         * named arch object (id 40, the seed's x86_64 word) — the
+         * self-build resolves the id to this object's NAME */
+        memset(&spec, 0, sizeof(spec));
+        spec.len.name_len_is_set = 1u;
+        spec.len.name = (const uint8_t *)"x86_64";
+        spec.len.name_bytes = 6u;
+        spec.words[0] = (pymergetic_rxf_intrinsic_core_make_word_t){2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, 40u};
+        spec.nwords = 1u;
         pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len);
         pymergetic_rxf_intrinsic_core_make_write(&spec, obj, sizeof(obj));
         pymergetic_rxf_intrinsic_band_write(sb_band, sizeof(sb_band), &sb_frontier, obj, obj_len, &off);
@@ -405,6 +431,31 @@ int main(void) {
             pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len);
             pymergetic_rxf_intrinsic_core_make_write(&spec, obj, sizeof(obj));
             pymergetic_rxf_intrinsic_band_write(ps_band, sizeof(ps_band), &ps_frontier, obj, obj_len, &off);
+            /* ROUND S6 — THE EMIT READS THE NAME: the band carries
+             * the named arch objects (the seed's words) — the
+             * pack_seated cross-emit resolves each id to its
+             * object's NAME */
+            {
+                static const struct {
+                    uint64_t me;
+                    const char *name;
+                } archs[2] = {
+                    {40u, "x86_64"},
+                    {41u, "aarch64"},
+                };
+                for (unsigned arch_i = 0u; arch_i < 2u; ++arch_i) {
+                    memset(&spec, 0, sizeof(spec));
+                    spec.len.name_len_is_set = 1u;
+                    spec.len.name = (const uint8_t *)archs[arch_i].name;
+                    spec.len.name_bytes = strlen(archs[arch_i].name);
+                    spec.words[0] = (pymergetic_rxf_intrinsic_core_make_word_t){
+                        2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, archs[arch_i].me};
+                    spec.nwords = 1u;
+                    pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len);
+                    pymergetic_rxf_intrinsic_core_make_write(&spec, obj, sizeof(obj));
+                    pymergetic_rxf_intrinsic_band_write(ps_band, sizeof(ps_band), &ps_frontier, obj, obj_len, &off);
+                }
+            }
             for (unsigned node_i = 0u; node_i < 4u; ++node_i) {
                 static const struct {
                     uint64_t me, parent, head, count;
@@ -469,7 +520,7 @@ int main(void) {
                 pymergetic_rxf_intrinsic_bootstrap_pack_seated(
                     ps_image, sizeof(ps_image), ps_band, ps_frontier,
                     seat_text, seat_text_len,
-                    PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64, &ps_band_off
+                    40u, &ps_band_off
                 )
                     == 0,
                 "pack_seated: the seated image lays"
@@ -486,7 +537,7 @@ int main(void) {
             pymergetic_rxf_intrinsic_compiler_emitted_t seat_em;
             check(
                 pymergetic_rxf_intrinsic_compiler_emit(
-                    PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64, &seat_fn, 0, 0, 0, 0, 0, &seat_em
+                    PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64, &seat_fn, 0, 0, 0, 0, 0, &seat_em
                 )
                     == 0,
                 "pack_seated: the seat emits"
@@ -529,7 +580,7 @@ int main(void) {
                 pymergetic_rxf_intrinsic_bootstrap_pack_seated(
                     arm_image, sizeof(arm_image), ps_band, ps_frontier,
                     seat_text, seat_text_len,
-                    PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64, &arm_band_off
+                    41u, &arm_band_off
                 )
                     == 0,
                 "pack_seated: the aarch64 seated image lays"
@@ -537,7 +588,7 @@ int main(void) {
             pymergetic_rxf_intrinsic_compiler_emitted_t arm_em;
             check(
                 pymergetic_rxf_intrinsic_compiler_emit(
-                    PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64, &seat_fn, 0, 0, 0, 0, 0, &arm_em
+                    PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64, &seat_fn, 0, 0, 0, 0, 0, &arm_em
                 )
                     == 0,
                 "pack_seated: the seat cross-emits for aarch64"
@@ -558,7 +609,7 @@ int main(void) {
                 pymergetic_rxf_intrinsic_bootstrap_pack_seated(
                     ps_image, sizeof(ps_image), ps_band, ps_frontier,
                     (const uint8_t *)"not a unit", 10u,
-                    PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64, &ps_band_off
+                    40u, &ps_band_off
                 )
                     != 0,
                 "pack_seated: a text that does not parse is refused"
@@ -575,7 +626,7 @@ int main(void) {
                 pymergetic_rxf_intrinsic_bootstrap_pack_seated(
                     ps_image, 64u, ps_band, ps_frontier,
                     seat_text, seat_text_len,
-                    PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64, &ps_band_off
+                    40u, &ps_band_off
                 )
                     != 0,
                 "pack_seated: the missing room is refused"

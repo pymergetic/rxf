@@ -162,14 +162,19 @@ int pymergetic_rxf_intrinsic_compiler_compile(uint8_t *band, size_t band_len, si
 ```
 
 Compile the unit text for an arch and lay the Binary onto the band: lex + parse + emit
-+ make (the Binary object: identity, code words, the PIC payload) + write. The arch id
-resolves to its name through the alloc pairs (the arch object's name, as code.md shows:
-id 40 → x86_64). The band must carry the arch tree under pymergetic.rxf.arch for the
-resolution; the mint/bag/index upkeep is the caller's (the test wires it the writer's
-way). Round 1: the arch id must be one the emitter knows (x86_64) and the arch name is
-not yet required — the Binary stores the id in code.binary.arch (code.md: "The Binary
-stores the same id in code.binary.arch"). Returns 0 on success; -1 when the text does
-not parse, the arch is not known, or the band lacks the room.
++ make (the Binary object: identity, code words, the PIC payload) + write. ROUND S6 —
+THE EMIT READS THE NAME (code.md — Compiler: "It resolves that id to the arch object,
+reads the name of that object, and builds the Binary for that name"): the arch id
+resolves to its object (the flat identity walk), the object's identity.name decides the
+emit branch (emit.c — emit_target_of_arch, the ONE name mapping through
+emit_target_of_name). A band whose arch objects carry SHIFTED ids compiles the same —
+the name decides; an arch object with no name refuses; an unknown name refuses ("the
+arch is not known: <name>"). The Binary still stores the CALLER'S id in
+code.binary.arch (code.md: "The Binary stores the same id in code.binary.arch" — the
+band word is the id, the emit branch is the name; the two laws do not collide). The
+mint/bag/index upkeep is the caller's (the test wires it the writer's way). Returns 0
+on success; -1 when the text does not parse, the arch is not known, or the band lacks
+the room.
 
 **Refusals.** Returns 0 on success; -1 when the text does not parse, the arch is not
 known, or the band lacks the room.
@@ -208,24 +213,60 @@ the file is the path — every name below carries the prefix of this folder.
 The law: {doc}`../architecture/code`, {doc}`../architecture/intrinsics`,
 {doc}`../architecture/module-layout`.
 
+### `pymergetic_rxf_intrinsic_compiler_emit_target_of_name`
+
+```c
+int pymergetic_rxf_intrinsic_compiler_emit_target_of_name(const uint8_t *name, size_t name_len)
+```
+
+THE ONE NAME->BRANCH MAPPING (the law of S6): the emit's dispatch reads the target this
+door answers for a name — x86_64, aarch64, wasm32 are the spellings the arch objects
+carry as identity.name (code.md — Compiler). Every other name answers EMIT_TARGET_NONE:
+the caller refuses with the name in the refusal. No other place in the tree may spell
+this mapping.
+
+### `pymergetic_rxf_intrinsic_compiler_emit_target_of_arch`
+
+```c
+int pymergetic_rxf_intrinsic_compiler_emit_target_of_arch(const uint8_t *band, size_t band_len, uint64_t arch_id, uint8_t *out_name, size_t out_name_cap, size_t *out_name_len)
+```
+
+ROUND S6 — THE ARCH-ID RESOLUTION (the band-side half of the law above): resolve an
+arch id to its object's identity.name and answer the emit target that name spells. The
+walk is the flat identity.me scan (setup.c's own — a doctored band with shifted ids
+carries no index pairs to trust; a fresh band mid-build has none).
+out_name/out_name_cap answer the object's name so a refused caller can name the word
+(the unknown-name refusal); out_name_len answers its length. Returns the emit target
+(EMIT_TARGET_*); -1 when the id is not in the band, the object carries no name, or the
+name is not one the emit knows ("the arch is not known: <name>" — out_name carries the
+word). The BAND BYTES this door reads never change (S6 moves C constants, never
+format).
+
+**Refusals.** Returns the emit target (EMIT_TARGET_*); -1 when the id is not in the
+band, the object carries no name, or the name is not one the emit knows ("the arch is
+not known: <name>" — out_name carries the word).
+
 ### `pymergetic_rxf_intrinsic_compiler_emit`
 
 ```c
-int pymergetic_rxf_intrinsic_compiler_emit(uint64_t arch_id, const pymergetic_rxf_intrinsic_compiler_function_t *fn, pymergetic_rxf_intrinsic_compiler_bridge_t bridge, const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len, const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len, pymergetic_rxf_intrinsic_compiler_emitted_t *out)
+int pymergetic_rxf_intrinsic_compiler_emit(uint64_t emit_target, const pymergetic_rxf_intrinsic_compiler_function_t *fn, pymergetic_rxf_intrinsic_compiler_bridge_t bridge, const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len, const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len, pymergetic_rxf_intrinsic_compiler_emitted_t *out)
 ```
 
-Emit the function for an arch. The bridge carries the calls: every CALL loads its slot
-and the arguments and enters the bridge; the bridge answers the callee's result. A NULL
-bridge refuses a unit that calls. members/members_len register the field offsets of the
-unit's struct values (NULL refuses a member-reading unit — round 10's default stays).
-Returns 0 on success; -1 when the arch is not one the emitter knows, a call has no
+Emit the function for an emit target (S6: the caller resolved the arch NAME —
+emit_target_of_name answered the branch; the band-side doors resolve through emit.c's
+emit_target_of_arch). The bridge carries the calls: every CALL loads its slot and the
+arguments and enters the bridge; the bridge answers the callee's result. A NULL bridge
+refuses a unit that calls. members/members_len register the field offsets of the unit's
+struct values (NULL refuses a member-reading unit — round 10's default stays). Returns
+0 on success; -1 when the target is NONE (the name the caller resolved is not one the
+emitter knows — the refusal names the word), a call has no bridge, a member has no
+registered offset, or the tree does not fit the buffer. out answers the bytes and the
+slot count (the alias table the caller writes on the Impl).
+
+**Refusals.** Returns 0 on success; -1 when the target is NONE (the name the caller
+resolved is not one the emitter knows — the refusal names the word), a call has no
 bridge, a member has no registered offset, or the tree does not fit the buffer. out
 answers the bytes and the slot count (the alias table the caller writes on the Impl).
-
-**Refusals.** Returns 0 on success; -1 when the arch is not one the emitter knows, a
-call has no bridge, a member has no registered offset, or the tree does not fit the
-buffer. out answers the bytes and the slot count (the alias table the caller writes on
-the Impl).
 
 ### `pymergetic_rxf_intrinsic_compiler_emitted_t`
 
@@ -283,19 +324,26 @@ relative to the local's room start.
 
 | constant | value | says |
 |---|---|---|
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64` | `40u` | the SysV floor: rdi rsi rdx rcx r8 r9, the answer in rax |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64` | `41u` | the arm floor: the cross-emit round's target |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32` | `42u` | the wasm floor: a module payload, the export names the entry |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_NONE` | `0u` | no target: the name did not resolve |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64` | `1u` | the SysV floor: rdi rsi rdx rcx r8 r9, the answer in rax |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64` | `2u` | the arm floor: the cross-emit round's target |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32` | `3u` | the wasm floor: a module payload, the export names the entry |
 | `PYMERGETIC_RXF_INTRINSIC_COMPILER_WASM_NAME` | `'f'` | the wasm export the module names its single function |
+
+**C++** — `pymergetic::rxf::intrinsic::compiler::emit_target_of_name`:
+
+```cpp
+static inline int emit_target_of_name(const uint8_t *name, size_t name_len)
+```
 
 **C++** — `pymergetic::rxf::intrinsic::compiler::emit`:
 
 ```cpp
-static inline int emit(uint64_t arch_id, const function_t &fn, emitted_t &out)
+static inline int emit(uint64_t emit_target, const function_t &fn, emitted_t &out)
 ```
 
-**Python** — `from pymergetic.rxf.intrinsic.compiler import arch_aarch64, arch_wasm32,
-arch_x86_64, emit`.
+**Python** — `from pymergetic.rxf.intrinsic.compiler import emit, emit_target_aarch64,
+emit_target_none, emit_target_of_name, emit_target_wasm32, emit_target_x86_64`.
 
 ## `pymergetic.rxf.intrinsic.compiler.lex`
 
@@ -498,14 +546,17 @@ rsi, rdx, rcx, r8, the answer in rax; aarch64: x0..x4, the answer in x0). Every 
 step becomes a bridge call (slot and Face targets alike — the bridge forks at run time,
 T2), every BRANCH a cond call plus a native conditional branch (x86_64: test/jne;
 aarch64: cbnz), JUMP a native label jump, RETURN the epilogue; the fall-off-the-end
-keeps the interpreter's implicit return (last word, 0 when no call ran). The arch ids
-are emit.h's: 40 x86_64, 41 aarch64; any other arch (wasm32 — no registers in the same
-sense, the emitted body would be a wasm module calling the bridge through its imports)
-refuses honestly. Returns 0 on success; -1 when the arch has no stream-emit back end,
-the Impl carries no stream, a step is malformed, a CALL target is neither an operator
-slot nor a Face id (0 is neither — the lowering never lays it), a branch/jump target is
-not a step start, the steps pass TIER_MAX_STEPS, a needed bridge/cond is NULL, or the
-body does not fit the buffer.
+keeps the interpreter's implicit return (last word, 0 when no call ran). ROUND S6 — THE
+EMIT READS THE NAME: the arch id resolves to its object (the flat identity walk) and
+the object's identity.name decides the branch (emit.c — emit_target_of_arch); the
+seed's 40/41 are mint answers, never the dispatch's truth. x86_64 and aarch64 lay; any
+other name (wasm32 — no registers in the same sense, the emitted body would be a wasm
+module calling the bridge through its imports) refuses honestly; an unknown name
+refuses with the word. Returns 0 on success; -1 when the arch has no stream-emit back
+end, the Impl carries no stream, a step is malformed, a CALL target is neither an
+operator slot nor a Face id (0 is neither — the lowering never lays it), a branch/jump
+target is not a step start, the steps pass TIER_MAX_STEPS, a needed bridge/cond is
+NULL, or the body does not fit the buffer.
 
 **Refusals.** Returns 0 on success; -1 when the arch has no stream-emit back end, the
 Impl carries no stream, a step is malformed, a CALL target is neither an operator slot
@@ -519,9 +570,10 @@ does not fit the buffer.
 int pymergetic_rxf_intrinsic_compiler_tier_emit(const uint8_t *band, size_t band_len, size_t impl_off, pymergetic_rxf_intrinsic_compiler_tier_bridge_t bridge, pymergetic_rxf_intrinsic_compiler_tier_cond_t cond, pymergetic_rxf_intrinsic_compiler_tier_emitted_t *out)
 ```
 
-Emit the Impl's step stream as x86_64 machine code — the arch-40 sugar over
+Emit the Impl's step stream as x86_64 machine code — the host-arch sugar over
 tier_emit_arch (T1/T2's own signature; the callers that name no arch emit for the host
-arch). Same law, same refusals as tier_emit_arch with arch_id 40.
+arch — the seed's x86_64 word names the object, the door still reads its NAME, S6).
+Same law, same refusals as tier_emit_arch with arch_id 40.
 
 ### `pymergetic_rxf_intrinsic_compiler_tier_bridge_t`
 

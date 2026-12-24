@@ -80,7 +80,7 @@ int main(int argc, char **argv) {
     pymergetic_rxf_intrinsic_compiler_emitted_t em;
     check(
         pymergetic_rxf_intrinsic_compiler_emit(
-            PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64, &fn, bridge, 0, 0, 0, 0, &em
+            PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64, &fn, bridge, 0, 0, 0, 0, &em
         )
             == 0,
         "emit: the door lowers to x86_64"

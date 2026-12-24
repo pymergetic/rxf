@@ -266,9 +266,10 @@ pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF: u32 = 4;
 pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_RETURN: u32 = 5;
 pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_PSTORE: u32 = 6;
 pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_EXPR: u32 = 7;
-pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64: u32 = 40;
-pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64: u32 = 41;
-pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32: u32 = 42;
+pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_NONE: u32 = 0;
+pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64: u32 = 1;
+pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64: u32 = 2;
+pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32: u32 = 3;
 pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_WASM_NAME: u8 = 102u8;
 pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_TIER_MAX_STEPS: u32 = 512;
 pub const PYMERGETIC_RXF_INTRINSIC_FLOW_STEP_CALL: u32 = 0;
@@ -1545,6 +1546,22 @@ unsafe extern "C" {
         out: *mut pymergetic_rxf_intrinsic_compiler_compiled_t,
     ) -> ::std::os::raw::c_int;
 }
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_compiler_emit_target_of_name(
+        name: *const u8,
+        name_len: usize,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_compiler_emit_target_of_arch(
+        band: *const u8,
+        band_len: usize,
+        arch_id: u64,
+        out_name: *mut u8,
+        out_name_cap: usize,
+        out_name_len: *mut usize,
+    ) -> ::std::os::raw::c_int;
+}
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub struct pymergetic_rxf_intrinsic_compiler_emitted_t {
@@ -1607,7 +1624,7 @@ const _: () = {
 };
 unsafe extern "C" {
     pub fn pymergetic_rxf_intrinsic_compiler_emit(
-        arch_id: u64,
+        emit_target: u64,
         fn_: *const pymergetic_rxf_intrinsic_compiler_function_t,
         bridge: pymergetic_rxf_intrinsic_compiler_bridge_t,
         members: *const pymergetic_rxf_intrinsic_compiler_member_t,

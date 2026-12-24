@@ -43,13 +43,33 @@ int pymergetic_rxf_intrinsic_bootstrap_pack_seated(
     /* the seat unit: parse + cross-emit for the TARGET arch — the
      * same two stages every Impl's compile runs (intrinsics.md —
      * The compiler), no bridge (the seat resolves nothing before
-     * the band is open, it calls nothing). */
+     * the band is open, it calls nothing).
+     *
+     * ROUND S6 — THE EMIT READS THE NAME: the target's arch id
+     * resolves to its object's identity.name (emit.c —
+     * emit_target_of_arch, the flat identity walk over the band
+     * the image ships); the name decides the emit branch. The
+     * seed's 40/41 are mint answers — a band whose arch objects
+     * carry shifted ids cross-emits the same target; a nameless
+     * arch object or a name nobody knows refuses (the refusal
+     * names the word). */
     pymergetic_rxf_intrinsic_compiler_function_t fn;
     if (pymergetic_rxf_intrinsic_compiler_parse(seat_text, seat_text_len, &fn) != 0) {
         return -1; /* the seat's source does not parse */
     }
+    uint8_t arch_name[64];
+    size_t arch_name_len = 0u;
+    int target = pymergetic_rxf_intrinsic_compiler_emit_target_of_arch(
+        band, band_len, arch_id, arch_name, sizeof(arch_name), &arch_name_len
+    );
+    if (target < 0) {
+        return -1; /* the arch is not known: <name> — the resolver named it */
+    }
     pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
-    if (pymergetic_rxf_intrinsic_compiler_emit(arch_id, &fn, 0, 0, 0, 0, 0, &emitted) != 0) {
+    if (pymergetic_rxf_intrinsic_compiler_emit(
+            (uint64_t)target, &fn, 0, 0, 0, 0, 0, &emitted
+        )
+        != 0) {
         return -1; /* the arch is not one the emitter knows */
     }
 

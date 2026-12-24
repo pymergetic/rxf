@@ -27,11 +27,52 @@
 extern "C" {
 #endif
 
-/* the arch ids of the seed (code.md — Compiler: id 40 is
- * x86_64, 41 aarch64, 42 wasm32) */
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64 40u   /* the SysV floor: rdi rsi rdx rcx r8 r9, the answer in rax */
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64 41u  /* the arm floor: the cross-emit round's target */
-#define PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32 42u  /* the wasm floor: a module payload, the export names the entry */
+/* ROUND S6 — THE EMIT READS THE NAME. code.md's own compiler
+ * law (code.md — Compiler: "It resolves that id to the arch
+ * object, reads the name of that object, and builds the Binary
+ * for that name"): the NAME is the identity, the id a
+ * seed-build detail. The emit's dispatch therefore branches on
+ * an abstract EMIT TARGET — never on a seed mint number — and
+ * the band-side doors resolve an arch id to its object's
+ * identity.name first (emit.c — emit_target_of_arch: the flat
+ * identity walk, the name read through the layout the way
+ * find.c spells it). A band whose arch objects carry SHIFTED
+ * ids still compiles — the name decides; an arch object with
+ * no name refuses; a name the emit does not know refuses (the
+ * refusal names the word — "the arch is not known: <name>"). */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_NONE 0u     /* no target: the name did not resolve */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64 1u   /* the SysV floor: rdi rsi rdx rcx r8 r9, the answer in rax */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64 2u  /* the arm floor: the cross-emit round's target */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32 3u  /* the wasm floor: a module payload, the export names the entry */
+
+/* THE ONE NAME->BRANCH MAPPING (the law of S6): the emit's
+ * dispatch reads the target this door answers for a name —
+ * x86_64, aarch64, wasm32 are the spellings the arch objects
+ * carry as identity.name (code.md — Compiler). Every other
+ * name answers EMIT_TARGET_NONE: the caller refuses with the
+ * name in the refusal. No other place in the tree may spell
+ * this mapping. */
+int pymergetic_rxf_intrinsic_compiler_emit_target_of_name(
+    const uint8_t *name, size_t name_len
+);
+
+/* ROUND S6 — THE ARCH-ID RESOLUTION (the band-side half of the
+ * law above): resolve an arch id to its object's identity.name
+ * and answer the emit target that name spells. The walk is the
+ * flat identity.me scan (setup.c's own — a doctored band with
+ * shifted ids carries no index pairs to trust; a fresh band
+ * mid-build has none). out_name/out_name_cap answer the object's
+ * name so a refused caller can name the word (the unknown-name
+ * refusal); out_name_len answers its length. Returns the emit
+ * target (EMIT_TARGET_*); -1 when the id is not in the band, the
+ * object carries no name, or the name is not one the emit knows
+ * ("the arch is not known: <name>" — out_name carries the
+ * word). The BAND BYTES this door reads never change (S6 moves
+ * C constants, never format). */
+int pymergetic_rxf_intrinsic_compiler_emit_target_of_arch(
+    const uint8_t *band, size_t band_len, uint64_t arch_id, uint8_t *out_name,
+    size_t out_name_cap, size_t *out_name_len
+);
 
 /* the wasm32 emission: a WASM MODULE is the Binary's payload —
  * the PIC law of the wasm arch (code.md — Binary: "the bytes
@@ -105,18 +146,22 @@ typedef struct {
     uint32_t size;      /* the struct's size in bytes (8-aligned) */
 } pymergetic_rxf_intrinsic_compiler_type_t;
 
-/* Emit the function for an arch. The bridge carries the calls:
- * every CALL loads its slot and the arguments and enters the
- * bridge; the bridge answers the callee's result. A NULL bridge
- * refuses a unit that calls. members/members_len register the
- * field offsets of the unit's struct values (NULL refuses a
- * member-reading unit — round 10's default stays). Returns 0 on
- * success; -1 when the arch is not one the emitter knows, a call
- * has no bridge, a member has no registered offset, or the tree
- * does not fit the buffer. out answers the bytes and the slot
- * count (the alias table the caller writes on the Impl). */
+/* Emit the function for an emit target (S6: the caller resolved
+ * the arch NAME — emit_target_of_name answered the branch; the
+ * band-side doors resolve through emit.c's emit_target_of_arch).
+ * The bridge carries the calls: every CALL loads its slot and the
+ * arguments and enters the bridge; the bridge answers the callee's
+ * result. A NULL bridge refuses a unit that calls. members/
+ * members_len register the field offsets of the unit's struct
+ * values (NULL refuses a member-reading unit — round 10's default
+ * stays). Returns 0 on success; -1 when the target is NONE (the
+ * name the caller resolved is not one the emitter knows — the
+ * refusal names the word), a call has no bridge, a member has no
+ * registered offset, or the tree does not fit the buffer. out
+ * answers the bytes and the slot count (the alias table the
+ * caller writes on the Impl). */
 int pymergetic_rxf_intrinsic_compiler_emit(
-    uint64_t arch_id, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+    uint64_t emit_target, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
     const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len,
     const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len,
@@ -130,12 +175,17 @@ namespace pymergetic::rxf::intrinsic::compiler {
 using emitted_t = pymergetic_rxf_intrinsic_compiler_emitted_t;
 using bridge_t = pymergetic_rxf_intrinsic_compiler_bridge_t;
 
-inline constexpr uint64_t arch_x86_64 = PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64;
-inline constexpr uint64_t arch_aarch64 = PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64;
-inline constexpr uint64_t arch_wasm32 = PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32;
+inline constexpr uint64_t emit_target_none = PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_NONE;
+inline constexpr uint64_t emit_target_x86_64 = PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64;
+inline constexpr uint64_t emit_target_aarch64 = PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64;
+inline constexpr uint64_t emit_target_wasm32 = PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32;
 
-static inline int emit(uint64_t arch_id, const function_t &fn, emitted_t &out) {
-    return pymergetic_rxf_intrinsic_compiler_emit(arch_id, &fn, 0, nullptr, 0, nullptr, 0, &out);
+static inline int emit_target_of_name(const uint8_t *name, size_t name_len) {
+    return pymergetic_rxf_intrinsic_compiler_emit_target_of_name(name, name_len);
+}
+
+static inline int emit(uint64_t emit_target, const function_t &fn, emitted_t &out) {
+    return pymergetic_rxf_intrinsic_compiler_emit(emit_target, &fn, 0, nullptr, 0, nullptr, 0, &out);
 }
 } /* namespace pymergetic::rxf::intrinsic::compiler */
 #endif /* __cplusplus */

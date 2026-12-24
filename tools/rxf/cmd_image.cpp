@@ -31,16 +31,20 @@ int cmd_image(int argc, char **argv) {
                          "usage: rxf image pack <band> [--arch A] [--seat seat.c] [-o img]\n");
             return 2;
         }
-        uint64_t arch = pymergetic::rxf::intrinsic::compiler::arch_x86_64;
+        /* ROUND S6 — THE EMIT READS THE NAME: pack_seated takes the
+         * arch ID (a band word) and resolves it to the arch
+         * object's NAME on the band it ships; the seed's 40/41
+         * are the words the CLI hands (the name decides). */
+        uint64_t arch = 40u; /* the seed's x86_64 word */
         const char *seat_path = nullptr;
         const char *out_path = nullptr;
         for (int i = 2; i < argc; ++i) {
             if (std::strcmp(argv[i], "--arch") == 0 && i + 1 < argc) {
                 const std::string a(argv[++i]);
                 if (a == "x86_64") {
-                    arch = pymergetic::rxf::intrinsic::compiler::arch_x86_64;
+                    arch = 40u; /* the seed's x86_64 word */
                 } else if (a == "aarch64") {
-                    arch = pymergetic::rxf::intrinsic::compiler::arch_aarch64;
+                    arch = 41u; /* the seed's aarch64 word */
                 } else {
                     std::fprintf(stderr, "rxf image pack: unknown arch (x86_64|aarch64)\n");
                     return 2;

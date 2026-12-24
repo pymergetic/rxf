@@ -66,7 +66,12 @@ def _mmap_exec(code: bytes) -> int:
 
 def seated_image(arch_id: int) -> tuple[bytearray, int, int]:
     """The packed image and where the band sits: build the init band,
-    freeze it (setup), pack it behind the cross-emitted seat."""
+    freeze it (setup), pack it behind the cross-emitted seat.
+
+    ROUND S6 — THE EMIT READS THE NAME: pack_seated resolves the
+    arch word to its object's NAME on the band it ships — the
+    init band carries both arch words (40 x86_64, 41 aarch64),
+    either image resolves."""
     band, frontier = build_init_band()
     assert setup(band, frontier, 0x40000000) is True
     frozen = bytes(band[:frontier])
@@ -144,7 +149,15 @@ def test_pack_seated_cross_emits_the_aarch64_seat() -> None:
         asm = Path(td) / "seat.s"
         asm.write_text("\n".join(lines))
         done = subprocess.run(
-            [mc, "-triple", "aarch64-linux-gnu", "-filetype=obj", str(asm), "-o", str(blob) + ".o"],
+            [
+                mc,
+                "-triple",
+                "aarch64-linux-gnu",
+                "-filetype=obj",
+                str(asm),
+                "-o",
+                str(blob) + ".o",
+            ],
             capture_output=True,
             text=True,
             check=False,

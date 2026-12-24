@@ -84,11 +84,15 @@ def band_path(tmp_path: Path) -> Path:
 
 def test_the_graph_opens_and_counts_the_objects(band_path: Path) -> None:
     """The band file opens through the python seat (band.open), the
-    graph walks every object and the count matches world.mint."""
+    graph walks every object and the count matches the census (the
+    world.mint word never counted the S6 arch objects — they lay
+    with fixed ids beside the mint's answers)."""
     band = BandFile(band_path)
     assert band.opened["world_mint"] == 7  # root, 4 modules, impl, binary
     graph = band.graph()
-    assert len(graph["objects"]) == 7
+    # 9: the seven the mint names + the two named arch objects (S6 —
+    # the band carries the arch words for the emit's name law)
+    assert len(graph["objects"]) == 9
     assert graph["quirks"] == []
 
 
@@ -103,6 +107,12 @@ def test_the_paths_resolve_against_the_find_face(band_path: Path) -> None:
     for obj in graph["objects"]:
         if not obj["name"]:
             continue  # the id-only leaves hang outside the name tree
+        if "@" in obj["path"]:
+            # S6: the init band's named arch objects lay flat (no
+            # tree links — the test's own shape; the seed hangs
+            # them under pymergetic.rxf.arch): the viewer spells
+            # their path name@id, find needs the tree links
+            continue
         hit = find(buf, obj["path"].encode())
         assert hit == obj["off"], f"find refuses {obj['path']}"
         checked += 1
@@ -153,7 +163,9 @@ def test_the_deep_view_dumps_payload_and_resolves_refs(band_path: Path) -> None:
     binary = next(o for o in graph["objects"] if o["kind"] == "binary")
     deep = band.deep(binary["off"])
     assert deep["raw_dump"], "the raw object bytes dump"
-    me_ref = next(r for r in deep["refs"] if r["family"] == "identity" and r["field"] == "me")
+    me_ref = next(
+        r for r in deep["refs"] if r["family"] == "identity" and r["field"] == "me"
+    )
     assert me_ref["target"]["id"] == binary["id"]
     arch_ref = next(r for r in deep["refs"] if r["field"] == "binary.arch")
     assert arch_ref["label"] == "x86_64"
@@ -170,7 +182,10 @@ def test_a_truncated_band_renders_what_parsed(band_path: Path) -> None:
     truncated.write_bytes(cut)
     band = BandFile(truncated)
     graph = band.graph()
-    assert len(graph["objects"]) < 7
+    # the band holds 9 objects (S6 added the two named arch objects
+    # beside the init band's own — the walk's census); the cut
+    # eats the LAST object's tail, the first 8 still parse
+    assert len(graph["objects"]) < 9
     assert graph["objects"], "the head objects still parse"
     assert any("walk refused" in q or "unread" in q for q in graph["quirks"])
 
@@ -206,7 +221,9 @@ def test_a_packed_image_opens_via_the_magic_scan(band_path: Path) -> None:
     viewer_band = BandFile(packed_path)
     assert viewer_band.band_off == 64
     graph = viewer_band.graph()
-    assert len(graph["objects"]) == 7
+    # 9 objects: the init band's seven + the two named arch objects
+    # (S6 — the band carries the arch words for the name law)
+    assert len(graph["objects"]) == 9
     # the offsets the page shows are band-relative (behind the seat)
     assert graph["objects"][0]["off"] == 0
 
@@ -310,7 +327,9 @@ def test_the_palette_law_holds() -> None:
     # of(0) = 0 — the closing border names itself, round S4)
     from tools.viewer.graph import section_of_weight
 
-    assert [section_of_weight(w) for w in (255, 240, 224, 208, 192, 184, 176, 144, 80)] == [
+    assert [
+        section_of_weight(w) for w in (255, 240, 224, 208, 192, 184, 176, 144, 80)
+    ] == [
         "root",
         "bootstrap",
         "core",
@@ -322,7 +341,9 @@ def test_the_palette_law_holds() -> None:
         "temp",
     ]
     assert section_of_weight(0) == "closing"  # of(0) = 0, the round-S4 floor
-    assert section_of_weight(230) == "bootstrap"  # of(230) = 240, the C seat's answer (round W1)
+    assert (
+        section_of_weight(230) == "bootstrap"
+    )  # of(230) = 240, the C seat's answer (round W1)
     assert section_of_weight(200) == "stdlib"  # of(200) = 208, the C seat's answer
     assert section_of_weight(190) == "driver"  # of(190) = 192, the C seat's answer
     assert section_of_weight(180) == "os"  # of(180) = 184, the C seat's answer
@@ -362,7 +383,9 @@ def test_the_caps_families_render_whole() -> None:
     ):
         text = (specs / rel).read_text()
         assert "band.magic.value" in text, f"{rel}: the stamp is 3-part"
-        assert "standalone" not in text, f"{rel}: magic is a band family, never standalone"
+        assert "standalone" not in text, (
+            f"{rel}: magic is a band family, never standalone"
+        )
     # the caps index page names the family inside band's prose
     caps_index = (specs / "architecture" / "object" / "caps" / "index.md").read_text()
     assert "the third family of" in caps_index
@@ -372,7 +395,10 @@ def test_the_caps_families_render_whole() -> None:
     # never shipped it: tier and placeholder rendered unnamed)
     js = (STATIC / "viewer.js").read_text()
     assert '"7":"magic.value"' in js  # family.field, the group implicit
-    assert '"8":{"0":"index.range.low","1":"index.range.high","2":"tier.code.word","3":"placeholder.owner"}' in js
+    assert (
+        '"8":{"0":"index.range.low","1":"index.range.high","2":"tier.code.word","3":"placeholder.owner"}'
+        in js
+    )
     assert "placeholder" in js.split("var FAMS")[1].split("]")[0]
     assert "tier" in js.split("var FAMS")[1].split("]")[0]
     # the tips: the hover names the full path
@@ -385,7 +411,10 @@ def test_the_caps_families_render_whole() -> None:
     css = (specs / "_static" / "caps.css").read_text()
     assert ".caps-lane__fam--tier, .caps-shape__tag--tier, .fam--tier" in css
     assert "--caps-fam-placeholder: #fb7185" in css
-    assert ".caps-lane__fam--placeholder, .caps-shape__tag--placeholder, .fam--placeholder" in css
+    assert (
+        ".caps-lane__fam--placeholder, .caps-shape__tag--placeholder, .fam--placeholder"
+        in css
+    )
     # the caps-8 lane boxes: a group box wraps each family, the index
     # box's own shape (tier → code → word, alloc → placeholder → owner)
     groups_md = (specs / "architecture" / "object" / "caps" / "groups.md").read_text()
@@ -395,8 +424,9 @@ def test_the_caps_families_render_whole() -> None:
     # the caps-6 lane: magic's box sits INSIDE the band group box (the
     # whole row between the band group and the next lane's label)
     band_row = groups_md[
-        groups_md.index("caps-lane__group--band caps-lane__group--span8"):
-        groups_md.index('caps-lane__label--c7">caps 7')
+        groups_md.index(
+            "caps-lane__group--band caps-lane__group--span8"
+        ) : groups_md.index('caps-lane__label--c7">caps 7')
     ]
     assert "caps-lane__fam--magic" in band_row, "magic rides inside the band box"
 
@@ -459,7 +489,16 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     # the door's frame names never collide — the eight frames
     # resolve by name under their fold Impl (no id route)
     frames = [o for o in graph["objects"] if o["name"] in ("rv1v", "rv1l", "tv", "tl")]
-    assert sorted(o["id"] for o in frames) == [2910, 2912, 2942, 2944, 3008, 3010, 3026, 3028]
+    assert sorted(o["id"] for o in frames) == [
+        2910,
+        2912,
+        2942,
+        2944,
+        3008,
+        3010,
+        3026,
+        3028,
+    ]
     for o in frames:
         assert not o.get("id_routed"), o["path"]
         assert o["route_label"] is None  # name-routed: no label to carry
@@ -545,7 +584,9 @@ def test_the_id_route_resolves_through_find_path(tmp_path: Path) -> None:
     # parent refuses), a dangling hash
     assert bandfile.find_path("pymergetic.rxf.nope") is None
     routed_any = next(o for o in graph["objects"] if o.get("id_routed"))
-    foreign = bandfile.find_path(f"pymergetic.rxf.intrinsic.core.make.#{routed_any['id']}")
+    foreign = bandfile.find_path(
+        f"pymergetic.rxf.intrinsic.core.make.#{routed_any['id']}"
+    )
     assert foreign is None  # the routed child hangs under its own Impl, not under make
     assert bandfile.find_path("pymergetic.rxf.intrinsic.core.make.#99999") is None
     # the root's own route: 'root' names the walk's start
@@ -581,14 +622,22 @@ def test_the_docs_anchors_resolve_on_the_routed_tree(tmp_path: Path) -> None:
         assert hit["off"] == anchor["off"]
         if d["chapter"] is not None:
             ch = bandfile.find_path(d["chapter"]["path"])
-            assert ch is not None, f"the chapter path {d['chapter']['path']!r} does not resolve"
+            assert ch is not None, (
+                f"the chapter path {d['chapter']['path']!r} does not resolve"
+            )
         for imp in d["imports"]:
             if imp["target"] is not None:
                 t = bandfile.find_path(imp["target"]["path"])
-                assert t is not None, f"the import target {imp['target']['path']!r} does not resolve"
+                assert t is not None, (
+                    f"the import target {imp['target']['path']!r} does not resolve"
+                )
     # the deep view's reverse block agrees: the docs bound to an
     # anchor answer the same entries (the two-way law, re-pinned)
-    impl_anchor = next(d for d in docs if d["kind"] == "docstring" and d["anchor"]["path"].endswith("@Impl"))
+    impl_anchor = next(
+        d
+        for d in docs
+        if d["kind"] == "docstring" and d["anchor"]["path"].endswith("@Impl")
+    )
     deep = bandfile.deep(impl_anchor["anchor"]["off"])
     assert any(dd["id"] == impl_anchor["id"] for dd in deep["docs"])
 
@@ -665,7 +714,9 @@ def test_the_placeholder_chips_answer(tmp_path: Path) -> None:
     css = (STATIC / "viewer.css").read_text()
     assert ".placeholder-owner-chip, .series-chip" in css
     assert ".placeholder-tag" in css
-    assert "rgba(251,113,133" in css  # the placeholder family's hue (--caps-fam-placeholder #fb7185)
+    assert (
+        "rgba(251,113,133" in css
+    )  # the placeholder family's hue (--caps-fam-placeholder #fb7185)
 
 
 def test_the_tree_sidebar_shows_the_id_route() -> None:
@@ -715,7 +766,9 @@ def test_the_tree_adopts_not_a_membership_reference(tmp_path: Path) -> None:
     # target the tree shows once
     deep = bandfile.deep(team_core["off"])
     assert len(deep["members"]) == 1
-    assert deep["members"][0]["target"]["path"] == "pymergetic.rxf.actors.authors.rouven"
+    assert (
+        deep["members"][0]["target"]["path"] == "pymergetic.rxf.actors.authors.rouven"
+    )
     assert deep["members"][0]["target"]["off"] == rouven["off"]
 
 
@@ -746,7 +799,9 @@ def test_the_sample_band_names_the_eight_sections(tmp_path: Path) -> None:
     # index table (one more object per section), and temp holds the
     # placeholder mint's proof objects (the register + its series)
     assert sections["root"] == 2  # the root itself + its section table (P2A)
-    assert sections["bootstrap"] == 165  # the border + the boot chain's 163 + the section table (P2A)
+    assert (
+        sections["bootstrap"] == 165
+    )  # the border + the boot chain's 163 + the section table (P2A)
     assert sections["core"] == 221  # the border + the catalog + the section table (P2A)
     # ROUND 21/22 — the stdlib anchor filled: the border + the
     # selfhost tree (7) + the family the floor door lowers (5508,
@@ -755,12 +810,20 @@ def test_the_sample_band_names_the_eight_sections(tmp_path: Path) -> None:
     assert sections["stdlib"] == 1 + 7 + 5508 + 1
     assert sections["driver"] == 2  # the S3 anchor: the border + its table (P2A)
     assert sections["os"] == 2  # the S3 anchor: the border + its table (P2A)
-    assert sections["original"] == 104  # the border + the binaries + the section table (P2A)
+    assert (
+        sections["original"] == 104
+    )  # the border + the binaries + the section table (P2A)
     assert sections["state"] == 2  # the state border + its table (P2A)
-    assert sections["temp"] == 10  # the temp border + the register + the 8 placeholders (P2A)
-    assert sections["closing"] == 1  # round S4: the closing border, the walk's LAST object
+    assert (
+        sections["temp"] == 10
+    )  # the temp border + the register + the 8 placeholders (P2A)
+    assert (
+        sections["closing"] == 1
+    )  # round S4: the closing border, the walk's LAST object
     # the borders themselves name their sections (the weights of seed.md)
-    borders = {o["name"]: o["section"] for o in graph["objects"] if o["kind"] == "border"}
+    borders = {
+        o["name"]: o["section"] for o in graph["objects"] if o["kind"] == "border"
+    }
     assert borders == {
         "bootstrap": "bootstrap",
         "core": "core",
@@ -795,7 +858,9 @@ def test_the_sample_band_names_the_eight_sections(tmp_path: Path) -> None:
     borders_mod = by_id[485]
     assert borders_mod["kind"] == "module"
     assert borders_mod["path"] == "pymergetic.rxf.borders"
-    assert by_id[485]["children"] == [492, 478, 479, 480, 481, 482, 483, 484, 493]  # the bag in walk order (W1: the bootstrap border leads, S4: the closing border closes)
+    assert (
+        by_id[485]["children"] == [492, 478, 479, 480, 481, 482, 483, 484, 493]
+    )  # the bag in walk order (W1: the bootstrap border leads, S4: the closing border closes)
     # world.end names the last border (groups.md — the world words):
     # round S4 — the closing border, the band's end object
     assert graph["world"]["world_end"] == 493
@@ -874,7 +939,9 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
     dg = dfl.graph()
     lg = lz4.graph()
     assert lg["quirks"] == []  # the viewer reads sealed bytes as bytes
-    assert len(lg["objects"]) == 6026  # rounds W1/S4/P2A/21: the borders, the tables, the register + series, the selfhost family join the seed
+    assert (
+        len(lg["objects"]) == 6026
+    )  # rounds W1/S4/P2A/21: the borders, the tables, the register + series, the selfhost family join the seed
     lby = {o["id"]: o for o in lg["objects"]}
 
     # the code objects (the Sources and Headers — the kind filter
@@ -904,7 +971,9 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
             assert seal.unseal(d_payload) == seal.unseal(l_payload), (
                 f"payload {o['id']}: the two laws answer different originals"
             )
-        assert dfl_count > 60  # the fat payloads seal (the seed ships 112 source/header pairs)
+        assert (
+            dfl_count > 60
+        )  # the fat payloads seal (the seed ships 112 source/header pairs)
         assert lz4_count > 60  # the same law's honest count (the two
         # laws' save-nothing cutoffs differ: LZ4's cheaper stream
         # seals payloads deflate's header does not pay for)
@@ -915,11 +984,17 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
     # plus the closing floor (rounds W1/S4: the bootstrap section
     # joins between root and core; the closing border ends the band)
     sections = collections.Counter(o["section"] for o in lg["objects"])
-    assert sections["bootstrap"] == 165 and sections["core"] == 221 and sections["original"] == 104
+    assert (
+        sections["bootstrap"] == 165
+        and sections["core"] == 221
+        and sections["original"] == 104
+    )
     # round 21/22: the stdlib anchor carries the selfhost (the
     # tree + the family — round 22's census); driver and os stay
     # the empty anchors
-    assert sections["stdlib"] == 5517 and sections["driver"] == 2 and sections["os"] == 2
+    assert (
+        sections["stdlib"] == 5517 and sections["driver"] == 2 and sections["os"] == 2
+    )
     assert sections["closing"] == 1  # round S4: the band's end object
 
 
@@ -950,7 +1025,9 @@ def chapter_band(tmp_path: Path) -> tuple[Path, dict]:
     return out, dict(made)
 
 
-def test_the_docs_decoder_answers_chapters_and_notes(chapter_band: tuple[Path, dict]) -> None:
+def test_the_docs_decoder_answers_chapters_and_notes(
+    chapter_band: tuple[Path, dict],
+) -> None:
     """The graph's docs entries: the chapter's intro docstring, its
     notes in bag order, the const's docstring bound to the const
     — every entry with its anchor, its chapter, its import links.
@@ -966,7 +1043,9 @@ def test_the_docs_decoder_answers_chapters_and_notes(chapter_band: tuple[Path, d
     docs = [
         d
         for d in graph["docs"]
-        if (d.get("chapter") or {}).get("path", "").startswith("pymergetic.rxf.docs.api.")
+        if (d.get("chapter") or {})
+        .get("path", "")
+        .startswith("pymergetic.rxf.docs.api.")
     ]
     assert docs, "the chapter band carries docs entries"
     kinds = [d["kind"] for d in docs]
@@ -993,7 +1072,8 @@ def test_the_docs_decoder_answers_chapters_and_notes(chapter_band: tuple[Path, d
     # the const's docstring binds to the CONST (the pending-const
     # law: the doc follows the value child in the module's bag)
     const_doc = next(
-        d for d in docs
+        d
+        for d in docs
         if d["kind"] == "docstring"
         and d["anchor"]["path"].endswith(".BORDER_WEIGHT_ROOT")
     )
@@ -1023,7 +1103,9 @@ def test_the_docs_anchors_resolve_both_ways(chapter_band: tuple[Path, dict]) -> 
     docs = [
         d
         for d in graph["docs"]
-        if (d.get("chapter") or {}).get("path", "").startswith("pymergetic.rxf.docs.api.")
+        if (d.get("chapter") or {})
+        .get("path", "")
+        .startswith("pymergetic.rxf.docs.api.")
     ]
     intro = next(d for d in docs if d["id"] == made["doc_id"])
 
@@ -1039,10 +1121,14 @@ def test_the_docs_anchors_resolve_both_ways(chapter_band: tuple[Path, dict]) -> 
 
     # the reverse direction through an IMPORTED door: band.open's
     # deep view lists the chapter's docs (the type.face anchor)
-    open_face = next(o for o in graph["objects"] if o["path"] == "pymergetic.rxf.intrinsic.band.open")
+    open_face = next(
+        o for o in graph["objects"] if o["path"] == "pymergetic.rxf.intrinsic.band.open"
+    )
     door_docs = band.deep(open_face["off"])["docs"]
     assert door_docs, "the door's docs block names the chapters that import it"
-    assert all(d["chapter"]["path"] == "pymergetic.rxf.docs.api.open_a_band" for d in door_docs)
+    assert all(
+        d["chapter"]["path"] == "pymergetic.rxf.docs.api.open_a_band" for d in door_docs
+    )
 
     # the const answers back too: its deep view names its docstring
     const = next(o for o in graph["objects"] if o["name"] == "BORDER_WEIGHT_ROOT")
@@ -1095,10 +1181,15 @@ def test_a_sealed_doc_entry_unseals(tmp_path: Path) -> None:
         root = make(
             {
                 "words": [
-                    (2, C2_ME, 0), (2, C2_INDEX_SIZE, 8), (2, C2_INDEX_COUNT, 0),
-                    (3, C3_BAG_HEAD, 1), (3, C3_BAG_COUNT, 1),
-                    (6, C6_BORDER_WEIGHT, 255), (6, C6_WORLD_OFFSET, 0),
-                    (6, C6_WORLD_MINT, 2), (6, C6_WORLD_SIZE, 0),
+                    (2, C2_ME, 0),
+                    (2, C2_INDEX_SIZE, 8),
+                    (2, C2_INDEX_COUNT, 0),
+                    (3, C3_BAG_HEAD, 1),
+                    (3, C3_BAG_COUNT, 1),
+                    (6, C6_BORDER_WEIGHT, 255),
+                    (6, C6_WORLD_OFFSET, 0),
+                    (6, C6_WORLD_MINT, 2),
+                    (6, C6_WORLD_SIZE, 0),
                     (6, C6_MAGIC, 0x216A6230667872),
                 ],
                 "payload": b"\x00" * (8 * 16),
@@ -1106,26 +1197,45 @@ def test_a_sealed_doc_entry_unseals(tmp_path: Path) -> None:
             }
         )
         _, frontier = band_write(band, frontier, root)
-        _, frontier = band_write(band, frontier, make(
-            {
-                "words": [
-                    (2, C2_ME, 1), (3, C3_ITEM_PREV, 1), (3, C3_ITEM_NEXT, 1),
-                    (3, C3_LINK_PARENT, 0), (3, C3_BAG_HEAD, 2), (3, C3_BAG_COUNT, 1),
-                ],
-                "name": b"docs",
-            }
-        ))
-        _, frontier = band_write(band, frontier, make(
-            {
-                "words": [
-                    (2, C2_ME, 2), (3, C3_ITEM_PREV, 2), (3, C3_ITEM_NEXT, 2),
-                    (3, C3_LINK_PARENT, 1),
-                ],
-                "name": b"doc",
-                "payload": sealed,
-                "payload_long": True,
-            }
-        ))
+        # S6: the named arch object — the setup resolves the id 40
+        # to this object's NAME
+        _, frontier = band_write(
+            band, frontier, make({"name": b"x86_64", "words": [(2, C2_ME, 40)]})
+        )
+        _, frontier = band_write(
+            band,
+            frontier,
+            make(
+                {
+                    "words": [
+                        (2, C2_ME, 1),
+                        (3, C3_ITEM_PREV, 1),
+                        (3, C3_ITEM_NEXT, 1),
+                        (3, C3_LINK_PARENT, 0),
+                        (3, C3_BAG_HEAD, 2),
+                        (3, C3_BAG_COUNT, 1),
+                    ],
+                    "name": b"docs",
+                }
+            ),
+        )
+        _, frontier = band_write(
+            band,
+            frontier,
+            make(
+                {
+                    "words": [
+                        (2, C2_ME, 2),
+                        (3, C3_ITEM_PREV, 2),
+                        (3, C3_ITEM_NEXT, 2),
+                        (3, C3_LINK_PARENT, 1),
+                    ],
+                    "name": b"doc",
+                    "payload": sealed,
+                    "payload_long": True,
+                }
+            ),
+        )
         assert setup(band, frontier, 0x40000000) is True
         out = tmp_path / "sealed_doc.band"
         out.write_bytes(bytes(band[:frontier]))
@@ -1185,10 +1295,15 @@ def test_the_docs_endpoint_answers(tmp_path: Path) -> None:
     root = make(
         {
             "words": [
-                (2, C2_ME, 0), (2, 0x10, 8), (2, 0x20, 0),
-                (3, C3_BAG_HEAD, 1), (3, C3_BAG_COUNT, 1),
-                (6, C6_BORDER_WEIGHT, 255), (6, C6_WORLD_OFFSET, 0),
-                (6, C6_WORLD_MINT, 2), (6, C6_WORLD_SIZE, 0),
+                (2, C2_ME, 0),
+                (2, 0x10, 8),
+                (2, 0x20, 0),
+                (3, C3_BAG_HEAD, 1),
+                (3, C3_BAG_COUNT, 1),
+                (6, C6_BORDER_WEIGHT, 255),
+                (6, C6_WORLD_OFFSET, 0),
+                (6, C6_WORLD_MINT, 2),
+                (6, C6_WORLD_SIZE, 0),
                 (6, C6_MAGIC, 0x216A6230667872),
             ],
             "payload": b"\x00" * (8 * 16),
@@ -1196,26 +1311,45 @@ def test_the_docs_endpoint_answers(tmp_path: Path) -> None:
         }
     )
     _, frontier = band_write(band, frontier, root)
-    _, frontier = band_write(band, frontier, make(
-        {
-            "words": [
-                (2, C2_ME, 1), (3, C3_ITEM_PREV, 1), (3, C3_ITEM_NEXT, 1),
-                (3, C3_LINK_PARENT, 0), (3, C3_BAG_HEAD, 2), (3, C3_BAG_COUNT, 1),
-            ],
-            "name": b"docs",
-        }
-    ))
-    _, frontier = band_write(band, frontier, make(
-        {
-            "words": [
-                (2, C2_ME, 2), (3, C3_ITEM_PREV, 2), (3, C3_ITEM_NEXT, 2),
-                (3, C3_LINK_PARENT, 1),
-            ],
-            "name": b"doc",
-            "payload": b"The sealed-payload-free doc text.",
-            "payload_long": True,
-        }
-    ))
+    # S6: the named arch object — the setup resolves the id 40
+    # to this object's NAME
+    _, frontier = band_write(
+        band, frontier, make({"name": b"x86_64", "words": [(2, C2_ME, 40)]})
+    )
+    _, frontier = band_write(
+        band,
+        frontier,
+        make(
+            {
+                "words": [
+                    (2, C2_ME, 1),
+                    (3, C3_ITEM_PREV, 1),
+                    (3, C3_ITEM_NEXT, 1),
+                    (3, C3_LINK_PARENT, 0),
+                    (3, C3_BAG_HEAD, 2),
+                    (3, C3_BAG_COUNT, 1),
+                ],
+                "name": b"docs",
+            }
+        ),
+    )
+    _, frontier = band_write(
+        band,
+        frontier,
+        make(
+            {
+                "words": [
+                    (2, C2_ME, 2),
+                    (3, C3_ITEM_PREV, 2),
+                    (3, C3_ITEM_NEXT, 2),
+                    (3, C3_LINK_PARENT, 1),
+                ],
+                "name": b"doc",
+                "payload": b"The sealed-payload-free doc text.",
+                "payload_long": True,
+            }
+        ),
+    )
     assert setup(band, frontier, 0x40000000) is True
     band_path = tmp_path / "tiny.band"
     band_path.write_bytes(bytes(band[:frontier]))
@@ -1255,7 +1389,7 @@ def test_the_docs_pane_assets_and_the_reverse_block() -> None:
     js = (STATIC / "viewer.js").read_text()
     assert "renderDocs" in js
     assert "openDoc" in js
-    assert 'd.docs && d.docs.length' in js  # the reverse block in renderDeep
+    assert "d.docs && d.docs.length" in js  # the reverse block in renderDeep
     css = (STATIC / "viewer.css").read_text()
     for cls in (".docs-pane", ".doc-row", ".doc-chip", ".doctext"):
         assert cls in css, f"{cls}: the docs pane's style"

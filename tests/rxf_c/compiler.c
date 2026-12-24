@@ -77,7 +77,7 @@ static void prove(const char *text, uint64_t a, uint64_t b, uint64_t want, const
     pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
     check(
         pymergetic_rxf_intrinsic_compiler_emit(
-            PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64, &fn, 0, 0, 0, 0, 0, &emitted
+            PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64, &fn, 0, 0, 0, 0, 0, &emitted
         )
             == 0,
         what
@@ -181,7 +181,7 @@ int main(void) {
         pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
         check(
             pymergetic_rxf_intrinsic_compiler_emit(
-                PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64, &fn, 0, 0, 0, 0, 0, &emitted
+                PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64, &fn, 0, 0, 0, 0, 0, &emitted
             )
                 == 0,
             "emit: aarch64 answers bytes (round 6 cross-emits)"
@@ -229,11 +229,25 @@ int main(void) {
         pymergetic_rxf_intrinsic_core_make_write(&spec, obj, sizeof(obj));
         pymergetic_rxf_intrinsic_band_write(band, sizeof(band), &frontier, obj, obj_len, &off);
 
+        /* ROUND S6 — THE EMIT READS THE NAME: the compile resolves
+         * the arch id to its object's identity.name — the band
+         * carries the named arch object (id 40, the seed's own
+         * word for x86_64; the name decides, the id is the word) */
+        memset(&spec, 0, sizeof(spec));
+        spec.len.name_len_is_set = 1u;
+        spec.len.name = (const uint8_t *)"x86_64";
+        spec.len.name_bytes = 6u;
+        spec.words[0] = (pymergetic_rxf_intrinsic_core_make_word_t){2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, 40u};
+        spec.nwords = 1u;
+        pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len);
+        pymergetic_rxf_intrinsic_core_make_write(&spec, obj, sizeof(obj));
+        pymergetic_rxf_intrinsic_band_write(band, sizeof(band), &frontier, obj, obj_len, &off);
+
         const char *text = "uint64_t mul(uint64_t a, uint64_t b) { return a * b; }";
         pymergetic_rxf_intrinsic_compiler_compiled_t compiled;
         check(
             pymergetic_rxf_intrinsic_compiler_compile(
-                band, sizeof(band), &frontier, PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64,
+                band, sizeof(band), &frontier, 40u,
                 (const uint8_t *)text, strlen(text), &compiled
             )
                 == 0,
@@ -277,11 +291,194 @@ int main(void) {
         pymergetic_rxf_intrinsic_compiler_compiled_t bad;
         check(
             pymergetic_rxf_intrinsic_compiler_compile(
-                band, sizeof(band), &frontier, PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64,
+                band, sizeof(band), &frontier, 40u,
                 (const uint8_t *)"uint64_t ( {", 13u, &bad
             )
                 == -1,
             "compile: the broken text is refused"
+        );
+    }
+
+    /* ---- ROUND S6 — THE EMIT READS THE NAME: the proofs ----
+     *
+     * THE LAW (code.md — Compiler: "It resolves that id to the
+     * arch object, reads the name of that object, and builds the
+     * Binary for that name"): the NAME is the identity, the id a
+     * seed-build detail. Three proofs:
+     *
+     * 1. THE DOCTORED BAND: arch objects with SHIFTED ids
+     *    (x86_64 at 77 — the seed's 40 moved) still compile; the
+     *    laid Binary answers the machine proof and its arch word
+     *    keeps the CALLER'S id.
+     * 2. THE REFUSAL NAMES THE WORD: an arch object whose
+     *    identity.name the emit does not know ('riscv64')
+     *    refuses; a NAMELESS arch object refuses; an id the band
+     *    does not hold refuses.
+     * 3. THE HELPER'S ANSWERS: emit_target_of_name pins the ONE
+     *    mapping — the three spellings answer their targets,
+     *    everything else answers NONE. */
+    {
+        /* 3. the helper's answers — the ONE name->branch mapping */
+        check(
+            pymergetic_rxf_intrinsic_compiler_emit_target_of_name(
+                (const uint8_t *)"x86_64", 6u
+            )
+                == (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64,
+            "S6: the helper answers x86_64"
+        );
+        check(
+            pymergetic_rxf_intrinsic_compiler_emit_target_of_name(
+                (const uint8_t *)"aarch64", 7u
+            )
+                == (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64,
+            "S6: the helper answers aarch64"
+        );
+        check(
+            pymergetic_rxf_intrinsic_compiler_emit_target_of_name(
+                (const uint8_t *)"wasm32", 6u
+            )
+                == (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32,
+            "S6: the helper answers wasm32"
+        );
+        check(
+            pymergetic_rxf_intrinsic_compiler_emit_target_of_name(
+                (const uint8_t *)"riscv64", 7u
+            )
+                == (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_NONE,
+            "S6: the helper answers NONE for an unknown name"
+        );
+        check(
+            pymergetic_rxf_intrinsic_compiler_emit_target_of_name(0, 0u)
+                == (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_NONE,
+            "S6: the helper answers NONE for no name"
+        );
+
+        /* 1 + 2: the doctored band and the refusals */
+        static uint8_t s6_band[4096];
+        memset(s6_band, 0, sizeof(s6_band));
+        size_t s6_frontier = 0u;
+        uint8_t s6_obj[512];
+        size_t s6_obj_len = 0u;
+        size_t s6_off = 0u;
+
+        /* the root (the same shape as the compile proof's) */
+        {
+            pymergetic_rxf_intrinsic_core_make_t spec;
+            memset(&spec, 0, sizeof(spec));
+            spec.len.face_is_set = 1u;
+            spec.len.type_face = 12u;
+            spec.len.payload_long = 1;
+            spec.len.payload_bytes = 16u * 8u;
+            unsigned w = 0u;
+            spec.words[w++] = (pymergetic_rxf_intrinsic_core_make_word_t){2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, 0u};
+            spec.words[w++] = (pymergetic_rxf_intrinsic_core_make_word_t){2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE, 8u};
+            spec.words[w++] = (pymergetic_rxf_intrinsic_core_make_word_t){2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT, 0u};
+            spec.words[w++] = (pymergetic_rxf_intrinsic_core_make_word_t){6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_BORDER_WEIGHT, 255u};
+            spec.words[w++] = (pymergetic_rxf_intrinsic_core_make_word_t){6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_MINT, 5u};
+            spec.words[w++] = (pymergetic_rxf_intrinsic_core_make_word_t){6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_MAGIC_VALUE, PYMERGETIC_RXF_INTRINSIC_BAND_MAGIC};
+            spec.nwords = w;
+            pymergetic_rxf_intrinsic_core_make_measure(&spec, &s6_obj_len);
+            pymergetic_rxf_intrinsic_core_make_write(&spec, s6_obj, sizeof(s6_obj));
+            pymergetic_rxf_intrinsic_band_write(s6_band, sizeof(s6_band), &s6_frontier, s6_obj, s6_obj_len, &s6_off);
+        }
+        /* the DOCTOR: x86_64 at 77 (the seed's 40 moved), aarch64
+         * at 78, a nameless decoy at 79, an unknown name at 80 */
+        {
+            static const struct {
+                uint64_t me;
+                const char *name;
+                int has_name;
+            } doctors[4] = {
+                {77u, "x86_64", 1},
+                {78u, "aarch64", 1},
+                {79u, 0, 0},
+                {80u, "riscv64", 1},
+            };
+            for (unsigned i = 0u; i < 4u; ++i) {
+                pymergetic_rxf_intrinsic_core_make_t spec;
+                memset(&spec, 0, sizeof(spec));
+                if (doctors[i].has_name != 0) {
+                    spec.len.name_len_is_set = 1u;
+                    spec.len.name = (const uint8_t *)doctors[i].name;
+                    spec.len.name_bytes = strlen(doctors[i].name);
+                }
+                spec.words[0] = (pymergetic_rxf_intrinsic_core_make_word_t){2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, doctors[i].me};
+                spec.nwords = 1u;
+                pymergetic_rxf_intrinsic_core_make_measure(&spec, &s6_obj_len);
+                pymergetic_rxf_intrinsic_core_make_write(&spec, s6_obj, sizeof(s6_obj));
+                pymergetic_rxf_intrinsic_band_write(s6_band, sizeof(s6_band), &s6_frontier, s6_obj, s6_obj_len, &s6_off);
+            }
+        }
+
+        /* 1: the doctored compile — the NAME decides, the shifted
+         * id reaches the same emit */
+        static const char S6_TEXT[] = "uint64_t mul(uint64_t a, uint64_t b) { return a * b; }";
+        pymergetic_rxf_intrinsic_compiler_compiled_t s6_done;
+        check(
+            pymergetic_rxf_intrinsic_compiler_compile(
+                s6_band, sizeof(s6_band), &s6_frontier, 77u,
+                (const uint8_t *)S6_TEXT, sizeof(S6_TEXT) - 1u, &s6_done
+            )
+                == 0,
+            "S6: the doctored band compiles (the name decides, the id shifted)"
+        );
+        if (s6_done.code_len > 0u) {
+            /* the payload: the layout names where it sits */
+            pymergetic_rxf_intrinsic_core_layout_t s6_lay;
+            check(
+                pymergetic_rxf_intrinsic_core_layout_read(
+                    s6_band + s6_done.binary_off, &s6_lay
+                )
+                    == 0,
+                "S6: the doctored Binary reads back"
+            );
+            void *page = make_page(
+                s6_band + s6_done.binary_off + s6_lay.payload_off, s6_done.code_len
+            );
+            check(page != NULL, "S6: the doctored Binary is executable");
+            if (page != NULL) {
+                fn2 f = page_as_fn(page);
+                check_eq_u64(f(6u, 7u), 42u, "S6: the doctored Binary answers 6*7=42");
+                munmap(page, 4096u);
+            }
+            /* the Binary's arch word keeps the CALLER'S id (77) */
+            uint64_t s6_arch = 0u;
+            check(
+                pymergetic_rxf_intrinsic_core_word_get(
+                    s6_band + s6_done.binary_off, 7u,
+                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_ARCH, &s6_arch
+                )
+                    == 0,
+                "S6: the doctored Binary's arch word reads"
+            );
+            check_eq_u64(s6_arch, 77u, "S6: the arch word keeps the caller's id");
+        }
+
+        /* 2: the refusals */
+        pymergetic_rxf_intrinsic_compiler_compiled_t s6_bad;
+        check(
+            pymergetic_rxf_intrinsic_compiler_compile(
+                s6_band, sizeof(s6_band), &s6_frontier, 79u,
+                (const uint8_t *)"uint64_t f(uint64_t a) { return a; }", 36u, &s6_bad
+            )
+                == -1,
+            "S6: a nameless arch object refuses"
+        );
+        check(
+            pymergetic_rxf_intrinsic_compiler_compile(
+                s6_band, sizeof(s6_band), &s6_frontier, 80u,
+                (const uint8_t *)"uint64_t f(uint64_t a) { return a; }", 36u, &s6_bad
+            )
+                == -1,
+            "S6: an unknown name refuses (the arch is not known: riscv64)"
+        );
+        check(
+            pymergetic_rxf_intrinsic_compiler_compile(
+                s6_band, sizeof(s6_band), &s6_frontier, 40u,
+                (const uint8_t *)"uint64_t f(uint64_t a) { return a; }", 36u, &s6_bad
+            )
+                == -1,
+            "S6: an id the band does not hold refuses"
         );
     }
 

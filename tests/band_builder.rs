@@ -223,6 +223,19 @@ pub fn root_spec(index_size: u64, mint: u64) -> MakeSpec {
     root
 }
 
+/// ROUND S6 — THE EMIT READS THE NAME: the named arch object the
+/// band must carry for the emit-side doors (compile, setup, the
+/// tier) to resolve an arch id to its object's identity.name.
+/// The id is the seed's word; the NAME decides the emit branch.
+pub fn arch_spec(id: u64, name: &[u8]) -> MakeSpec {
+    let mut arch = MakeSpec {
+        name: Some(name.to_vec()),
+        ..Default::default()
+    };
+    word(&mut arch, 2, caps::C2_IDENTITY_ME, id);
+    arch
+}
+
 /// The offsets the op door family mints: face, impl, binary, in
 /// order — minted through the index door on the built band.
 pub struct MintedIds {

@@ -95,7 +95,6 @@ STEP_JUMP = 2
 STEP_RETURN = 3
 
 
-
 def _layout_of(band: bytearray, off: int) -> dict[str, int]:
     """The object's derived places (the same walk the C header does):
     header, prefix, words, pairs, payload, name. Mirrors
@@ -290,7 +289,10 @@ def build_lower_band() -> tuple[bytearray, int, int, int]:
                 (3, C3_BAG_COUNT, 1),
                 (6, C6_BORDER_WEIGHT, 255),
                 (6, C6_WORLD_OFFSET, 0),
-                (6, C6_WORLD_MINT, 32),
+                # S6: mint 100 — the op families mint above every
+                # laid id (the named arch object's 40 included), so
+                # the save's uniqueness law holds
+                (6, C6_WORLD_MINT, 100),
                 (6, C6_WORLD_SIZE, 0),
                 (6, C6_MAGIC, MAGIC),
             ],
@@ -300,9 +302,16 @@ def build_lower_band() -> tuple[bytearray, int, int, int]:
     )
     _, frontier = band_write(band, frontier, root)
 
+    # ROUND S6 — THE EMIT READS THE NAME: the band carries the
+    # named arch object (id 40, the seed's x86_64 word) — the
+    # setup resolves the id to this object's NAME
+    lay(40, [(2, C2_ME, 40)], b"x86_64")
+
     # the module chain: pymergetic(1) rxf(2) types(3) uint(19)
     # each: me, item.prev/next self-closed, parent, bag.head/count
-    def module_node(oid: int, name: bytes, parent: int, bag_head: int, bag_count: int) -> None:
+    def module_node(
+        oid: int, name: bytes, parent: int, bag_head: int, bag_count: int
+    ) -> None:
         lay(
             oid,
             [
@@ -541,10 +550,18 @@ def test_lower_lays_the_subset() -> None:
     pairs_at = _payload_off_of(band, impl_off) - 3 * 16
     field_pairs = []
     for i in range(3):
-        fid = int.from_bytes(band[impl_off + pairs_at + 16 * i : impl_off + pairs_at + 16 * i + 8], "little")
-        foff = int.from_bytes(band[impl_off + pairs_at + 16 * i + 8 : impl_off + pairs_at + 16 * i + 16], "little")
+        fid = int.from_bytes(
+            band[impl_off + pairs_at + 16 * i : impl_off + pairs_at + 16 * i + 8],
+            "little",
+        )
+        foff = int.from_bytes(
+            band[impl_off + pairs_at + 16 * i + 8 : impl_off + pairs_at + 16 * i + 16],
+            "little",
+        )
         field_pairs.append((fid, foff))
-    assert [p[1] for p in field_pairs] == [0, 4, 8], "the field offsets: src 0, dst 4, length 8"
+    assert [p[1] for p in field_pairs] == [0, 4, 8], (
+        "the field offsets: src 0, dst 4, length 8"
+    )
 
     # the field objects: names, layout.offset, ref.face, marker
     from pymergetic.rxf.intrinsic.core import bytes_get, bytes_name
@@ -739,7 +756,9 @@ def test_the_refuse_path_runs() -> None:
             status_id = cur
             break
         cur = word_get(band, coff, 3, C3_ITEM_NEXT)
-    assert status_id is not None, f"the status object rides the Impl's bag: {names_seen}"
+    assert status_id is not None, (
+        f"the status object rides the Impl's bag: {names_seen}"
+    )
 
     # the TooLong word object under the module
     too_long_id = None

@@ -35,6 +35,7 @@
 #include "pymergetic/rxf/intrinsic/core/make.h"
 #include "pymergetic/rxf/intrinsic/core/word_get.h"
 #include "pymergetic/rxf/intrinsic/index/lookup.h"
+#include "pymergetic/rxf/intrinsic/run/__init__.h"
 #include "pymergetic/rxf/intrinsic/run/make.h"
 #include "pymergetic/rxf/intrinsic/run/park.h"
 #include "pymergetic/rxf/intrinsic/run/resume.h"
@@ -158,7 +159,7 @@ int main(void) {
     pymergetic_rxf_intrinsic_compiler_emitted_t em;
     check(
         pymergetic_rxf_intrinsic_compiler_emit(
-            PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64, &fn, 0, 0, 0, 0, 0, &em
+            PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64, &fn, 0, 0, 0, 0, 0, &em
         )
             == 0,
         "emit: the door lowers to x86_64"
@@ -179,6 +180,21 @@ int main(void) {
     build_root(&spec);
     off = lay(band, sizeof(band), &frontier, &spec, obj, sizeof(obj));
     check(off != (size_t)-1, "band: the root lays");
+
+    /* ROUND S6 — THE EMIT READS THE NAME: the band carries the
+     * named arch object (id 40, the seed's own x86_64 word) —
+     * the setup's self-build and the pack_seated cross-emit
+     * resolve the id to this object's NAME */
+    {
+        memset(&spec, 0, sizeof(spec));
+        spec.len.name_len_is_set = 1u;
+        spec.len.name = (const uint8_t *)"x86_64";
+        spec.len.name_bytes = 6u;
+        word_of(&spec, 0u, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, 40u);
+        spec.nwords = 1u;
+        off = lay(band, sizeof(band), &frontier, &spec, obj, sizeof(obj));
+        check(off != (size_t)-1, "band: the named arch object lays (S6)");
+    }
 
     {
         static const struct {
@@ -270,7 +286,7 @@ int main(void) {
     check(
         pymergetic_rxf_intrinsic_bootstrap_pack_seated(
             image, sizeof(image), band, frontier, seat_text, seat_text_len,
-            PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64, &band_off
+            40u, &band_off
         )
             == 0,
         "pack_seated: the seated image lays"

@@ -47,6 +47,9 @@
 #include "pymergetic/rxf/intrinsic/compiler/emit.h"
 
 #include "pymergetic/rxf/intrinsic/compiler/__init__.h"
+#include "pymergetic/rxf/intrinsic/core/__init__.h"
+#include "pymergetic/rxf/intrinsic/core/bytes_get.h"
+#include "pymergetic/rxf/types/object.h"
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -54,6 +57,138 @@
 /* the SysV argument registers (the register numbers of the
  * r/m encoding: rdi=7, rsi=6, rdx=2, rcx=1, r8=8, r9=9) */
 static const uint8_t ARG_REGS[6] = {7u, 6u, 2u, 1u, 8u, 9u};
+
+/* ------------------------------------------------------------------ */
+/* ROUND S6 — THE NAME RESOLUTION (the emit reads the name)            */
+/* ------------------------------------------------------------------ */
+
+/* THE ONE NAME->BRANCH MAPPING (emit.h's law): the spellings
+ * the arch objects carry as identity.name. The dispatch reads
+ * only the target this door answers — never a mint number. */
+int pymergetic_rxf_intrinsic_compiler_emit_target_of_name(
+    const uint8_t *name, size_t name_len
+) {
+    static const struct {
+        const char *spelling;
+        size_t len;
+        uint64_t target;
+    } known[3] = {
+        {"x86_64", 6u, PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64},
+        {"aarch64", 7u, PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64},
+        {"wasm32", 6u, PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32},
+    };
+    if (name == 0) {
+        return (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_NONE;
+    }
+    for (unsigned i = 0u; i < 3u; ++i) {
+        if (name_len != known[i].len) {
+            continue;
+        }
+        size_t j = 0u;
+        while (j < name_len && (uint8_t)known[i].spelling[j] == name[j]) {
+            ++j;
+        }
+        if (j == name_len) {
+            return (int)known[i].target;
+        }
+    }
+    return (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_NONE;
+}
+
+/* the arch object's identity.name, read the way find.c reads a
+ * name: the layout walk places it, bytes_get copies it. Answers
+ * 0 on success; -1 when the object carries no name (the S5 law:
+ * the Face names the type, the object's name is the arch — an
+ * arch object without one refuses). */
+static int arch_name_of(
+    const uint8_t *band, size_t arch_off, uint8_t *dst, size_t dst_cap, size_t *out_len
+) {
+    pymergetic_rxf_intrinsic_core_layout_t lay;
+    if (pymergetic_rxf_intrinsic_core_layout_read(
+            pymergetic_rxf_intrinsic_core_ptr_add(band, arch_off), &lay
+        )
+        != 0) {
+        return -1;
+    }
+    if (lay.name_len == 0u || lay.name_bytes == 0u) {
+        return -1; /* the arch object has no name */
+    }
+    if (lay.name_bytes > dst_cap) {
+        return -1; /* an honest cap: arch spellings are short */
+    }
+    int64_t got = pymergetic_rxf_intrinsic_core_bytes_get(
+        pymergetic_rxf_intrinsic_core_ptr_add(band, arch_off),
+        pymergetic_rxf_intrinsic_core_bytes_name, dst, dst_cap
+    );
+    if (got < 0 || (size_t)got != lay.name_bytes) {
+        return -1;
+    }
+    *out_len = (size_t)got;
+    return 0;
+}
+
+/* ROUND S6 — THE ARCH-ID RESOLUTION: the id is a seed-build
+ * detail (code.md — Compiler: the id resolves to the arch
+ * object, the object's NAME decides the Binary). The door walks
+ * the band FLAT (the identity.me scan — the same walk
+ * bootstrap/setup.c spells): a band the doctor shifted ids in
+ * carries no index pairs the resolver may trust, and a fresh
+ * band mid-build has none — the object's own word is the
+ * truth. Answers 0 on success; -1 when no object carries the
+ * id, the object has no name, or the name is not one the emit
+ * knows (out_name/out_name_len answer the refused word so the
+ * caller's refusal can name it: "the arch is not known:
+ * <name>"). */
+int pymergetic_rxf_intrinsic_compiler_emit_target_of_arch(
+    const uint8_t *band, size_t band_len, uint64_t arch_id, uint8_t *out_name,
+    size_t out_name_cap, size_t *out_name_len
+) {
+    size_t at = 0u;
+    while (at < band_len) {
+        pymergetic_rxf_intrinsic_core_layout_t lay;
+        if (pymergetic_rxf_intrinsic_core_layout_read(
+                pymergetic_rxf_intrinsic_core_ptr_add(band, at), &lay
+            )
+            != 0) {
+            return -1; /* a malformed object refuses the walk */
+        }
+        if (lay.total_len == 0u || at + lay.total_len > band_len) {
+            return -1;
+        }
+        uint8_t c2 = pymergetic_rxf_intrinsic_core_caps_get(&lay.header, 2u);
+        if ((c2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME) != 0u) {
+            size_t place = 0u;
+            if (pymergetic_rxf_intrinsic_core_word_place(
+                    &lay, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, &place
+                )
+                == 0) {
+                uint64_t id = pymergetic_rxf_intrinsic_core_word_read(
+                    pymergetic_rxf_intrinsic_core_ptr_add(band, at + place), 8u
+                );
+                if (id == arch_id) {
+                    /* the object: its NAME decides (S6) */
+                    size_t name_len = 0u;
+                    if (arch_name_of(band, at, out_name, out_name_cap, &name_len) != 0) {
+                        return -1; /* an arch object with no name refuses */
+                    }
+                    int target = pymergetic_rxf_intrinsic_compiler_emit_target_of_name(
+                        out_name, name_len
+                    );
+                    if (out_name_len != 0) {
+                        *out_name_len = name_len;
+                    }
+                    if (target
+                        == (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_NONE) {
+                        return -1; /* the arch is not known: <name> — out_name carries it */
+                    }
+                    return target;
+                }
+            }
+        }
+        at += lay.total_len;
+    }
+    return -1; /* the id is not in the band */
+}
 
 typedef struct {
     uint8_t *code;
@@ -2355,24 +2490,28 @@ static int pymergetic_rxf_intrinsic_compiler_emit_aarch64(
 }
 
 int pymergetic_rxf_intrinsic_compiler_emit(
-    uint64_t arch_id, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+    uint64_t emit_target, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
     const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len,
     const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len,
     pymergetic_rxf_intrinsic_compiler_emitted_t *out
 ) {
-    if (arch_id == PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32) {
+    /* S6: the dispatch reads the NAME's target — the caller
+     * resolved it (emit_target_of_name here, emit_target_of_arch
+     * in the band-side doors); the raw seed ids are never
+     * compared. */
+    if (emit_target == PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32) {
         return pymergetic_rxf_intrinsic_compiler_emit_wasm(
             fn, bridge, members, members_len, types, types_len, out
         );
     }
-    if (arch_id == PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64) {
+    if (emit_target == PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64) {
         return pymergetic_rxf_intrinsic_compiler_emit_aarch64(
             fn, bridge, members, members_len, types, types_len, out
         );
     }
-    if (arch_id != PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64) {
-        return -1; /* round 6 knows x86_64, wasm32 and aarch64 */
+    if (emit_target != PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64) {
+        return -1; /* the arch is not known (the name spelled a target the emit has none) */
     }
     emitter_t e;
     e.code = out->code;

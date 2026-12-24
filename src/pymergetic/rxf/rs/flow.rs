@@ -60,12 +60,16 @@ pub struct Ran {
     pub last_word: u64,
 }
 
-/// The arch ids (emit.h): 40 is x86_64, 41 aarch64, 42 wasm32.
-pub const ARCH_X86_64: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_X86_64 as u64;
-/// The aarch64 arch id (41).
-pub const ARCH_AARCH64: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_AARCH64 as u64;
-/// The wasm32 arch id (42).
-pub const ARCH_WASM32: u64 = ffi::PYMERGETIC_RXF_INTRINSIC_COMPILER_ARCH_WASM32 as u64;
+/// The arch ids — the SEED band's own words (round S6: the emit
+/// reads the NAME, the id is a seed-build detail; the band-side
+/// doors resolve the id to its object's identity.name). 40 is
+/// x86_64, 41 aarch64, 42 wasm32 (code.md — Compiler: the seed's
+/// words).
+pub const ARCH_X86_64: u64 = 40;
+/// The aarch64 arch id (41, the seed's word).
+pub const ARCH_AARCH64: u64 = 41;
+/// The wasm32 arch id (42, the seed's word).
+pub const ARCH_WASM32: u64 = 42;
 
 /// Lower the .rx text onto the band: the objects land under the
 /// module the caller names.

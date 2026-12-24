@@ -91,11 +91,175 @@ def test_the_machine_runs_the_emitted_bytes(
 
 def test_emit_answers_the_known_arches_and_refuses_the_unknown() -> None:
     """Round 6: x86_64, wasm32 and aarch64 answer bytes; an unknown
-    arch refuses."""
+    arch refuses. ROUND S6 — the emit reads the NAME: the arch
+    argument answers the NAME itself (the identity.name the arch
+    objects carry), the seed's arch ids (40/41/42 — the band
+    words the band-side doors resolve) and the abstract emit
+    targets; every spelling resolves through the ONE name mapping
+    (emit_target_of_name), an unknown one refuses."""
+    # the names the arch objects carry
+    assert emit(b"uint64_t f(uint64_t a) { return a; }", "x86_64") is not None
+    assert emit(b"uint64_t f(uint64_t a) { return a; }", "aarch64") is not None
+    assert emit(b"uint64_t f(uint64_t a) { return a; }", "wasm32") is not None
+    assert emit(b"uint64_t f(uint64_t a) { return a; }", b"x86_64") is not None
+    # the seed's arch ids resolve to their names
     assert emit(b"uint64_t f(uint64_t a) { return a; }", arch_x86_64) is not None
     assert emit(b"uint64_t f(uint64_t a) { return a; }", arch_aarch64) is not None
     assert emit(b"uint64_t f(uint64_t a) { return a; }", arch_wasm32) is not None
+    # the abstract targets answer directly
+    from pymergetic.rxf.intrinsic.compiler import (
+        emit_target_aarch64,
+        emit_target_wasm32,
+        emit_target_x86_64,
+    )
+
+    assert emit(b"uint64_t f(uint64_t a) { return a; }", emit_target_x86_64) is not None
+    assert (
+        emit(b"uint64_t f(uint64_t a) { return a; }", emit_target_aarch64) is not None
+    )
+    assert emit(b"uint64_t f(uint64_t a) { return a; }", emit_target_wasm32) is not None
+    # the refusals: an unknown name, an unknown id, a wrong spelling
+    assert emit(b"uint64_t f(uint64_t a) { return a; }", "mips64") is None
+    assert emit(b"uint64_t f(uint64_t a) { return a; }", "x86-64") is None
     assert emit(b"uint64_t f(uint64_t a) { return a; }", 99) is None
+
+
+def test_the_name_to_target_helper_answers_the_law() -> None:
+    """ROUND S6 — THE ONE NAME->BRANCH MAPPING: the helper's answers
+    are pinned — the three spellings the arch objects carry, and
+    the refusal (NONE) for everything else. No other place in the
+    tree spells this mapping."""
+    from pymergetic.rxf.intrinsic.compiler import (
+        emit_target_aarch64,
+        emit_target_none,
+        emit_target_of_name,
+        emit_target_wasm32,
+        emit_target_x86_64,
+    )
+
+    assert emit_target_of_name(b"x86_64") == emit_target_x86_64
+    assert emit_target_of_name(b"aarch64") == emit_target_aarch64
+    assert emit_target_of_name(b"wasm32") == emit_target_wasm32
+    # everything else is NONE — the refusal's word
+    assert emit_target_of_name(b"mips64") == emit_target_none
+    assert emit_target_of_name(b"") == emit_target_none
+    assert (
+        emit_target_of_name(b"x86_64 ") == emit_target_none
+    )  # a space is not the name
+    assert emit_target_of_name(b"X86_64") == emit_target_none  # the case is the name's
+
+
+def test_a_doctored_band_with_shifted_arch_ids_still_compiles() -> None:
+    """ROUND S6 — THE DOCTORED-BAND PROOF: the arch id is a
+    seed-build detail, the NAME is the identity. A band whose arch
+    objects carry SHIFTED ids (x86_64's object at id 77, aarch64's
+    at 78 — the seed's 40/41 moved) still compiles: the resolution
+    reads the object's identity.name at the id the caller hands,
+    the name decides the emit branch, and the laid Binary answers
+    the machine proof. The Binary's code.binary.arch word keeps
+    the CALLER'S id (77) — the band word is the id, the emit
+    branch is the name."""
+    band = bytearray(4096)
+    frontier = 0
+    root = make(
+        {
+            "face": 12,
+            "words": [
+                (2, CAPS2_IDENTITY_ME, 0),
+                (2, CAPS2_INDEX_SIZE, 8),
+                (2, CAPS2_INDEX_COUNT, 0),
+                (6, CAPS6_BORDER_WEIGHT, 255),
+                (6, CAPS6_WORLD_MINT, 5),
+                (6, CAPS6_MAGIC_VALUE, 0x216A6230667872),
+            ],
+            "payload": b"\x00" * (16 * 8),
+            "payload_long": True,
+        }
+    )
+    _, frontier = band_write(band, frontier, root)
+
+    # the DOCTOR: the arch objects carry SHIFTED ids — x86_64 at 77
+    # (the seed's 40 moved), aarch64 at 78, and a nameless decoy at
+    # 79 (an arch object without identity.name must refuse)
+    for oid, name in ((77, b"x86_64"), (78, b"aarch64")):
+        _, frontier = band_write(
+            band,
+            frontier,
+            make({"name": name, "words": [(2, CAPS2_IDENTITY_ME, oid)]}),
+        )
+    _, frontier = band_write(
+        band, frontier, make({"words": [(2, CAPS2_IDENTITY_ME, 79)]})
+    )
+
+    # the compile through the SHIFTED id answers the machine proof
+    compiled = compile(
+        band,
+        frontier,
+        77,  # the doctored x86_64 word — the NAME decides (S6)
+        b"uint64_t mul(uint64_t a, uint64_t b) { return a * b; }",
+    )
+    assert isinstance(compiled, dict), "the doctored band compiles — the name decides"
+    assert compiled["code_len"] > 0
+
+    from pymergetic.rxf.intrinsic.core import bytes_get, len_get, len_payload, measure
+
+    binary_len = measure(band, compiled["binary_off"])
+    assert binary_len is not None
+    payload_len = len_get(band, compiled["binary_off"], len_payload)
+    assert payload_len == compiled["code_len"]
+    code = bytes_get(band, compiled["binary_off"], 0)  # 0 = payload
+    assert isinstance(code, bytes) and len(code) == compiled["code_len"]
+    assert run_emitted(code, 6, 7) == 42
+
+    # the Binary's band word keeps the CALLER'S id (77) — the pair
+    # the runner picks binaries by
+    from pymergetic.rxf.intrinsic.core import word_get
+
+    assert word_get(band, compiled["binary_off"], 7, 0x08) == 77
+
+    # an arch object with NO name refuses (the S5 law: the object's
+    # name is the arch — identity.name missing, no emit)
+    assert compile(band, frontier, 79, b"uint64_t f(uint64_t a) { return a; }") is None
+
+    # an id the band does not hold refuses
+    assert compile(band, frontier, 40, b"uint64_t f(uint64_t a) { return a; }") is None
+
+
+def test_an_arch_object_with_an_unknown_name_refuses_with_the_word() -> None:
+    """ROUND S6 — THE REFUSAL NAMES THE WORD: an arch object whose
+    identity.name the emit does not know ('riscv64') refuses the
+    compile — the honest refusal is 'the arch is not known:
+    riscv64' (the C door's out_name carries the word; the python
+    seat answers None, the refusal's shape)."""
+    band = bytearray(4096)
+    frontier = 0
+    root = make(
+        {
+            "face": 12,
+            "words": [
+                (2, CAPS2_IDENTITY_ME, 0),
+                (2, CAPS2_INDEX_SIZE, 8),
+                (2, CAPS2_INDEX_COUNT, 0),
+                (6, CAPS6_BORDER_WEIGHT, 255),
+                (6, CAPS6_WORLD_MINT, 5),
+                (6, CAPS6_MAGIC_VALUE, 0x216A6230667872),
+            ],
+            "payload": b"\x00" * (16 * 8),
+            "payload_long": True,
+        }
+    )
+    _, frontier = band_write(band, frontier, root)
+    _, frontier = band_write(
+        band,
+        frontier,
+        make({"name": b"riscv64", "words": [(2, CAPS2_IDENTITY_ME, 41)]}),
+    )
+
+    # the refusal: the arch is not known: riscv64
+    assert compile(band, frontier, 41, b"uint64_t f(uint64_t a) { return a; }") is None
+    # the seed's spelling of the SAME id is not consulted — the
+    # band's own object names riscv64, the name decides
+    assert compile(band, frontier, 40, b"uint64_t f(uint64_t a) { return a; }") is None
 
 
 def test_round3_logic_words() -> None:
@@ -148,10 +312,22 @@ def test_compile_lays_the_binary() -> None:
     )
     _, frontier = band_write(band, frontier, root)
 
+    # ROUND S6 — THE EMIT READS THE NAME: the compile resolves the
+    # arch id to its OBJECT's identity.name; the band carries the
+    # named arch object (the seed's 40 is x86_64 — here a leaf of
+    # the test's own, id 1 so the mint stays honest)
+    arch = make(
+        {
+            "name": b"x86_64",
+            "words": [(2, CAPS2_IDENTITY_ME, 1)],
+        }
+    )
+    _, frontier = band_write(band, frontier, arch)
+
     compiled = compile(
         band,
         frontier,
-        arch_x86_64,
+        1,  # the named arch object's id — the NAME decides (S6)
         b"uint64_t mul(uint64_t a, uint64_t b) { return a * b; }",
     )
     assert isinstance(compiled, dict)
@@ -174,4 +350,15 @@ def test_compile_lays_the_binary() -> None:
     assert run_emitted(code, 6, 7) == 42
 
     # refused: the broken text
-    assert compile(band, compiled["frontier"], arch_x86_64, b"uint64_t ( {") is None
+    assert compile(band, compiled["frontier"], 1, b"uint64_t ( {") is None
+
+    # refused (S6): an arch id whose object carries an UNKNOWN
+    # name — the refusal names the word
+    odd = make(
+        {
+            "name": b"mips64",
+            "words": [(2, CAPS2_IDENTITY_ME, 7)],
+        }
+    )
+    _, frontier = band_write(band, frontier, odd)
+    assert compile(band, frontier, 7, b"uint64_t f(uint64_t a) { return a; }") is None

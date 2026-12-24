@@ -94,8 +94,25 @@ int pymergetic_rxf_intrinsic_compiler_link(
     if (fn.ncalls != nalias) {
         return -1; /* every slot needs exactly one Impl (code.md) */
     }
+    /* ROUND S6 — THE EMIT READS THE NAME: the arch id resolves to
+     * its object's identity.name, the name decides the branch
+     * (emit.c — emit_target_of_arch). The seed's 40/41/42 are
+     * mint answers; the Binary and the pair keep the caller's
+     * id — the band word stays the id, the emit branch is the
+     * name. */
+    uint8_t arch_name[64];
+    size_t arch_name_len = 0u;
+    int emit_target = pymergetic_rxf_intrinsic_compiler_emit_target_of_arch(
+        band, band_len, arch_id, arch_name, sizeof(arch_name), &arch_name_len
+    );
+    if (emit_target < 0) {
+        return -1; /* the arch is not known: <name> — the resolver named it */
+    }
     pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
-    if (pymergetic_rxf_intrinsic_compiler_emit(arch_id, &fn, bridge, 0, 0, 0, 0, &emitted) != 0) {
+    if (pymergetic_rxf_intrinsic_compiler_emit(
+            (uint64_t)emit_target, &fn, bridge, 0, 0, 0, 0, &emitted
+        )
+        != 0) {
         return -1;
     }
 

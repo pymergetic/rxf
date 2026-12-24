@@ -43,7 +43,7 @@ def build_init_band() -> tuple[bytearray, int]:
             "face": 12,
             "words": [
                 (2, CAPS2_IDENTITY_ME, 0),
-                (2, CAPS2_INDEX_SIZE, 8),
+                (2, CAPS2_INDEX_SIZE, 16),
                 (2, CAPS2_INDEX_COUNT, 0),
                 (3, CAPS3_BAG_HEAD, 1),
                 (3, CAPS3_BAG_COUNT, 1),
@@ -53,7 +53,7 @@ def build_init_band() -> tuple[bytearray, int]:
                 (6, CAPS6_WORLD_SIZE, 0),
                 (6, CAPS6_MAGIC_VALUE, 0x216A6230667872),
             ],
-            "payload": b"\x00" * (16 * 8),
+            "payload": b"\x00" * (16 * 16),
             "payload_long": True,
         }
     )
@@ -90,6 +90,14 @@ def build_init_band() -> tuple[bytearray, int]:
         }
     )
     _, frontier = band_write(band, frontier, impl)
+
+    # ROUND S6 — THE EMIT READS THE NAME: the band carries the
+    # named arch objects (the seed's words — the init band ships
+    # cross-arch images, both words resolve) — the setup resolves
+    # the id to its object's NAME
+    for _oid, _name in ((40, b"x86_64"), (41, b"aarch64")):
+        _arch = make({"name": _name, "words": [(2, CAPS2_IDENTITY_ME, _oid)]})
+        _, frontier = band_write(band, frontier, _arch)
 
     binary = make(
         {
@@ -196,6 +204,12 @@ def build_self_build_band() -> tuple[bytearray, int, int, int]:
     )
     _, frontier = band_write(band, frontier, root)
 
+    # ROUND S6 — THE EMIT READS THE NAME: the band carries the
+    # named arch object (id 40, the seed's x86_64 word) — the
+    # self-build resolves the id to this object's NAME
+    arch = make({"name": b"x86_64", "words": [(2, CAPS2_IDENTITY_ME, 40)]})
+    _, frontier = band_write(band, frontier, arch)
+
     unit = b"uint64_t f(uint64_t a, uint64_t b) { return (a + b) * 2; }"
 
     # the Source object: identity 100, the unit text as the payload
@@ -269,7 +283,7 @@ def test_the_self_build_compiles_the_floor() -> None:
     assert entry == 0, "the x86_64 entry sits at the payload start"
     payload_at = binary_off + bin_words_at + 5 * 8
 
-    code = bytes(band[payload_at:payload_at + 96])
+    code = bytes(band[payload_at : payload_at + 96])
 
     # mmap + call: the emitted bytes are real x86_64 machine code
     libc = ctypes.CDLL(None)

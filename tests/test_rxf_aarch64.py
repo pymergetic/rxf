@@ -37,6 +37,8 @@ UNITS = [
     SRC / "intrinsic" / "compiler" / "lex.c",
     SRC / "intrinsic" / "compiler" / "parse.c",
     SRC / "intrinsic" / "compiler" / "emit.c",
+    # S6: emit.c's name resolution reads through the core doors
+    SRC / "intrinsic" / "core" / "bytes_get.c",
 ]
 
 
