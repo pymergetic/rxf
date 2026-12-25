@@ -1125,7 +1125,7 @@ def test_s5_the_arch_kind_moves_no_band_bytes() -> None:
     # it names.
     assert (
         h.hexdigest()
-        == "cf8a45d4d65671b7591d1755500c69de687dbd2d0d0809a81f25510357975ca6"
+        == "4b0ad3a0f27fcda327db9f3b8d6dea8941c775e97422fddf92d7509aa28f4a9e"
     )
     # ROUND CX re-pins the digest: the composed constructs' grown sources (the class family
     # walk, the ctor/copy/template rvalues, the import paths, the print's class spellers)
