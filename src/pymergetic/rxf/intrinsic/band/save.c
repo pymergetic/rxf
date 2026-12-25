@@ -90,6 +90,7 @@
  */
 #include "pymergetic/rxf/intrinsic/band/save.h"
 
+#include "pymergetic/rxf/intrinsic/band/__init__.h"
 #include "pymergetic/rxf/intrinsic/band/walk.h"
 #include "pymergetic/rxf/intrinsic/core/__init__.h"
 #include "pymergetic/rxf/intrinsic/core/make.h"
@@ -118,35 +119,29 @@ typedef struct {
 
 /* Read a word of an object at its derived place. Returns 0 on
  * success. */
-static int save_word_read(
-    const uint8_t *band, size_t obj_off,
-    const pymergetic_rxf_intrinsic_core_layout_t *lay,
-    unsigned caps_k, uint8_t bit, uint64_t *out
-) {
+static int save_word_read(const uint8_t *band, size_t obj_off,
+                          const pymergetic_rxf_intrinsic_core_layout_t *lay, unsigned caps_k,
+                          uint8_t bit, uint64_t *out) {
     size_t place;
     if (pymergetic_rxf_intrinsic_core_word_place(lay, caps_k, bit, &place) != 0) {
         return -1;
     }
     *out = pymergetic_rxf_intrinsic_core_word_read(
-        pymergetic_rxf_intrinsic_core_ptr_add(band, obj_off + place), 8u
-    );
+        pymergetic_rxf_intrinsic_core_ptr_add(band, obj_off + place), 8u);
     return 0;
 }
 
 /* Write a word of an object at its derived place. Returns 0 on
  * success. */
-static int save_word_write(
-    uint8_t *band, size_t obj_off,
-    const pymergetic_rxf_intrinsic_core_layout_t *lay,
-    unsigned caps_k, uint8_t bit, uint64_t value
-) {
+static int save_word_write(uint8_t *band, size_t obj_off,
+                           const pymergetic_rxf_intrinsic_core_layout_t *lay, unsigned caps_k,
+                           uint8_t bit, uint64_t value) {
     size_t place;
     if (pymergetic_rxf_intrinsic_core_word_place(lay, caps_k, bit, &place) != 0) {
         return -1;
     }
     pymergetic_rxf_intrinsic_core_word_write(
-        pymergetic_rxf_intrinsic_core_ptr_add_mut(band, obj_off + place), 8u, value
-    );
+        pymergetic_rxf_intrinsic_core_ptr_add_mut(band, obj_off + place), 8u, value);
     return 0;
 }
 
@@ -154,9 +149,7 @@ static int save_word_write(
  * pairs it will need before it owns a byte of the band (the
  * room check's own law). Returns 0 on success; -1 on a
  * malformed object. */
-static int save_count(
-    const uint8_t *band, size_t frontier, size_t *out_n
-) {
+static int save_count(const uint8_t *band, size_t frontier, size_t *out_n) {
     pymergetic_rxf_intrinsic_band_walk_t cursor = {0u, frontier};
     pymergetic_rxf_intrinsic_band_step_t step;
     size_t n = 0u;
@@ -179,10 +172,8 @@ static int save_count(
  * outside the walk's span [0, frontier), at the root mid-ring,
  * or at a non-table object refuses. Answers the tables in ring
  * order. Returns 0 on success. */
-static int save_ring_walk(
-    save_table_t *tables, size_t max_tables, const uint8_t *band, size_t band_len,
-    size_t frontier, size_t *out_ntables
-) {
+static int save_ring_walk(save_table_t *tables, size_t max_tables, const uint8_t *band,
+                          size_t band_len, size_t frontier, size_t *out_ntables) {
     tables[0].off = 0u;
     tables[0].start = 0u;
     tables[0].count = 0u;
@@ -192,18 +183,15 @@ static int save_ring_walk(
         return -1;
     }
     uint8_t c2 = pymergetic_rxf_intrinsic_core_caps_get(&root.header, 2u);
-    if ((c2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE) == 0u
-        || (c2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT) == 0u) {
+    if ((c2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE) == 0u ||
+        (c2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT) == 0u) {
         return -1; /* the root carries no table */
     }
     if (max_tables == 0u) {
         return -1;
     }
-    if (save_word_read(
-            band, 0u, &root, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE,
-            &tables[0].size
-        )
-        != 0) {
+    if (save_word_read(band, 0u, &root, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE,
+                       &tables[0].size) != 0) {
         return -1;
     }
     if (tables[0].size > SAVE_TABLE_CAP) {
@@ -214,10 +202,8 @@ static int save_ring_walk(
         return 0;
     }
     uint64_t next = 0u;
-    if (save_word_read(
-            band, 0u, &root, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_NEXT, &next
-        )
-        != 0) {
+    if (save_word_read(band, 0u, &root, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_NEXT, &next) !=
+        0) {
         return -1;
     }
     size_t n = 1u;
@@ -231,24 +217,19 @@ static int save_ring_walk(
         }
         pymergetic_rxf_intrinsic_core_layout_t table;
         if (pymergetic_rxf_intrinsic_core_layout_read(
-                pymergetic_rxf_intrinsic_core_ptr_add(band, off), &table
-            )
-            != 0) {
+                pymergetic_rxf_intrinsic_core_ptr_add(band, off), &table) != 0) {
             return -1;
         }
         uint8_t tc2 = pymergetic_rxf_intrinsic_core_caps_get(&table.header, 2u);
-        if ((tc2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE) == 0u
-            || (tc2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT) == 0u) {
+        if ((tc2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE) == 0u ||
+            (tc2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT) == 0u) {
             return -1; /* not an alloc object */
         }
         tables[n].off = off;
         tables[n].start = 0u;
         tables[n].count = 0u;
-        if (save_word_read(
-                band, off, &table, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE,
-                &tables[n].size
-            )
-            != 0) {
+        if (save_word_read(band, off, &table, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE,
+                           &tables[n].size) != 0) {
             return -1;
         }
         if (tables[n].size > SAVE_TABLE_CAP) {
@@ -258,10 +239,8 @@ static int save_ring_walk(
         if ((tc2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_NEXT) == 0u) {
             return -1; /* a tail table without a next word cannot close */
         }
-        if (save_word_read(
-                band, off, &table, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_NEXT, &next
-            )
-            != 0) {
+        if (save_word_read(band, off, &table, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_NEXT,
+                           &next) != 0) {
             return -1;
         }
         if (next == (uint64_t)off) {
@@ -280,10 +259,8 @@ static int save_ring_walk(
 
 /* One word of the make spec, without a compound literal (the
  * C++ seats compile this unit too — ISO C++ forbids them). */
-static void save_spec_word(
-    pymergetic_rxf_intrinsic_core_make_t *spec, unsigned *w,
-    unsigned caps_k, uint8_t bit, uint64_t value
-) {
+static void save_spec_word(pymergetic_rxf_intrinsic_core_make_t *spec, unsigned *w, unsigned caps_k,
+                           uint8_t bit, uint64_t value) {
     spec->words[*w].caps_k = caps_k;
     spec->words[*w].bit = bit;
     spec->words[*w].value = value;
@@ -297,9 +274,8 @@ static void save_spec_word(
  * pointer stays NULL, the room-only law). The spec's measure is
  * the caller's too: the words live in the spec, the values in
  * the lay — one shape, two places, never a second spelling. */
-static void save_table_spec(
-    pymergetic_rxf_intrinsic_core_make_t *spec, uint64_t id, uint64_t room
-) {
+static void save_table_spec(pymergetic_rxf_intrinsic_core_make_t *spec, uint64_t id,
+                            uint64_t room) {
     for (size_t i = 0u; i < sizeof(*spec); ++i) {
         ((uint8_t *)spec)[i] = 0u;
     }
@@ -316,9 +292,7 @@ static void save_table_spec(
     spec->nwords = w;
 }
 
-int pymergetic_rxf_intrinsic_band_save(
-    uint8_t *band, size_t band_len, size_t frontier
-) {
+int pymergetic_rxf_intrinsic_band_save(uint8_t *band, size_t band_len, size_t frontier) {
     if (frontier > band_len) {
         return -1;
     }
@@ -331,15 +305,13 @@ int pymergetic_rxf_intrinsic_band_save(
         return -1;
     }
     uint8_t rc2 = pymergetic_rxf_intrinsic_core_caps_get(&root.header, 2u);
-    if ((rc2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE) == 0u
-        || (rc2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT) == 0u) {
+    if ((rc2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE) == 0u ||
+        (rc2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT) == 0u) {
         return -1; /* the root carries no table */
     }
     uint64_t root_size = 0u;
-    if (save_word_read(
-            band, 0u, &root, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE, &root_size
-        )
-        != 0) {
+    if (save_word_read(band, 0u, &root, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_SIZE,
+                       &root_size) != 0) {
         return -1;
     }
     if (root_size > SAVE_TABLE_CAP) {
@@ -427,9 +399,8 @@ int pymergetic_rxf_intrinsic_band_save(
          * anyway, the collector sorts them in place — the fill of
          * the root writes only the count word (the tail past the
          * count keeps its bytes, as every save before). */
-        pairs = (uint64_t *)(void *)pymergetic_rxf_intrinsic_core_ptr_add_mut(
-            band, root.payload_off
-        );
+        pairs =
+            (uint64_t *)(void *)pymergetic_rxf_intrinsic_core_ptr_add_mut(band, root.payload_off);
         pairs_room = root_payload_pairs;
     } else {
         /* the frontier room carries the new tables at its head
@@ -442,8 +413,7 @@ int pymergetic_rxf_intrinsic_band_save(
             return -1; /* the room is short: refused whole */
         }
         pairs = (uint64_t *)(void *)pymergetic_rxf_intrinsic_core_ptr_add_mut(
-            band, frontier + planned_bytes
-        );
+            band, frontier + planned_bytes);
         pairs_room = planned_pairs;
     }
 
@@ -453,10 +423,8 @@ int pymergetic_rxf_intrinsic_band_save(
      * unique and rising (its consistent door). The belt behind
      * the room check: a census that outran the plan refuses. */
     pymergetic_rxf_intrinsic_index_built_t built;
-    if (pymergetic_rxf_intrinsic_index_build_collect(
-            band, frontier, pairs, pairs_room, &built
-        )
-        != 0) {
+    if (pymergetic_rxf_intrinsic_index_build_collect(band, frontier, pairs, pairs_room, &built) !=
+        0) {
         return -1;
     }
     if (!built.consistent) {
@@ -494,22 +462,17 @@ int pymergetic_rxf_intrinsic_band_save(
         pymergetic_rxf_intrinsic_core_layout_t root_circle;
         if (pymergetic_rxf_intrinsic_core_layout_read(band, &root_circle) == 0) {
             uint8_t cc2 = pymergetic_rxf_intrinsic_core_caps_get(&root_circle.header, 2u);
-            if ((cc2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV) != 0u
-                && (cc2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT) != 0u
-                && pymergetic_rxf_intrinsic_core_word_place(
-                       &root_circle, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV,
-                       &root_prev_place
-                   )
-                       == 0
-                && pymergetic_rxf_intrinsic_core_word_place(
-                       &root_circle, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT,
-                       &root_next_place
-                   )
-                       == 0) {
+            if ((cc2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV) != 0u &&
+                (cc2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT) != 0u &&
+                pymergetic_rxf_intrinsic_core_word_place(
+                    &root_circle, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV,
+                    &root_prev_place) == 0 &&
+                pymergetic_rxf_intrinsic_core_word_place(
+                    &root_circle, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT,
+                    &root_next_place) == 0) {
                 root_carries_circle = 1;
                 circle_cursor = pymergetic_rxf_intrinsic_core_word_read(
-                    pymergetic_rxf_intrinsic_core_ptr_add(band, root_prev_place), 8u
-                );
+                    pymergetic_rxf_intrinsic_core_ptr_add(band, root_prev_place), 8u);
             }
         }
         for (size_t t = ntables; t < planned; ++t) {
@@ -529,14 +492,12 @@ int pymergetic_rxf_intrinsic_band_save(
              * the root") */
             if (root_carries_circle != 0) {
                 for (unsigned iw = 0u; iw < spec.nwords; ++iw) {
-                    if (spec.words[iw].caps_k == 2u
-                        && spec.words[iw].bit
-                               == PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV) {
+                    if (spec.words[iw].caps_k == 2u &&
+                        spec.words[iw].bit == PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_PREV) {
                         spec.words[iw].value = circle_cursor;
                     }
-                    if (spec.words[iw].caps_k == 2u
-                        && spec.words[iw].bit
-                               == PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT) {
+                    if (spec.words[iw].caps_k == 2u &&
+                        spec.words[iw].bit == PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_NEXT) {
                         spec.words[iw].value = 0u; /* the root closes the circle */
                     }
                 }
@@ -569,18 +530,15 @@ int pymergetic_rxf_intrinsic_band_save(
         if (root_carries_circle != 0 && planned > ntables) {
             pymergetic_rxf_intrinsic_core_word_write(
                 pymergetic_rxf_intrinsic_core_ptr_add_mut(band, root_prev_place), 8u,
-                circle_cursor
-            );
+                circle_cursor);
             uint64_t root_next = pymergetic_rxf_intrinsic_core_word_read(
-                pymergetic_rxf_intrinsic_core_ptr_add(band, root_next_place), 8u
-            );
+                pymergetic_rxf_intrinsic_core_ptr_add(band, root_next_place), 8u);
             if (root_next == 0u) {
                 /* the root was the band's only member: the first
                  * table of the batch is the OLDEST member now */
                 pymergetic_rxf_intrinsic_core_word_write(
                     pymergetic_rxf_intrinsic_core_ptr_add_mut(band, root_next_place), 8u,
-                    pairs[2u * (npairs - (planned - ntables))]
-                );
+                    pairs[2u * (npairs - (planned - ntables))]);
             }
         }
     }
@@ -617,9 +575,7 @@ int pymergetic_rxf_intrinsic_band_save(
         } else {
             pymergetic_rxf_intrinsic_core_layout_t table;
             if (pymergetic_rxf_intrinsic_core_layout_read(
-                    pymergetic_rxf_intrinsic_core_ptr_add(band, tables[t].off), &table
-                )
-                != 0) {
+                    pymergetic_rxf_intrinsic_core_ptr_add(band, tables[t].off), &table) != 0) {
                 return -1;
             }
             for (uint64_t i = 0u; i < tables[t].count; ++i) {
@@ -629,31 +585,20 @@ int pymergetic_rxf_intrinsic_band_save(
                 }
                 const uint64_t *src = pairs + 2u * (tables[t].start + (size_t)i);
                 pymergetic_rxf_intrinsic_core_word_write(
-                    pymergetic_rxf_intrinsic_core_ptr_add_mut(
-                        band, tables[t].off + pair
-                    ),
-                    8u, src[0]
-                );
+                    pymergetic_rxf_intrinsic_core_ptr_add_mut(band, tables[t].off + pair), 8u,
+                    src[0]);
                 pymergetic_rxf_intrinsic_core_word_write(
-                    pymergetic_rxf_intrinsic_core_ptr_add_mut(
-                        band, tables[t].off + pair + 8u
-                    ),
-                    8u, src[1]
-                );
+                    pymergetic_rxf_intrinsic_core_ptr_add_mut(band, tables[t].off + pair + 8u), 8u,
+                    src[1]);
             }
         }
         pymergetic_rxf_intrinsic_core_layout_t table_count;
         if (pymergetic_rxf_intrinsic_core_layout_read(
-                pymergetic_rxf_intrinsic_core_ptr_add(band, tables[t].off), &table_count
-            )
-            != 0) {
+                pymergetic_rxf_intrinsic_core_ptr_add(band, tables[t].off), &table_count) != 0) {
             return -1;
         }
-        if (save_word_write(
-                band, tables[t].off, &table_count, 2u,
-                PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT, tables[t].count
-            )
-            != 0) {
+        if (save_word_write(band, tables[t].off, &table_count, 2u,
+                            PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_COUNT, tables[t].count) != 0) {
             return -1;
         }
     }
@@ -666,29 +611,23 @@ int pymergetic_rxf_intrinsic_band_save(
     for (size_t t = 0u; t < ntables; ++t) {
         pymergetic_rxf_intrinsic_core_layout_t table;
         if (pymergetic_rxf_intrinsic_core_layout_read(
-                pymergetic_rxf_intrinsic_core_ptr_add(band, tables[t].off), &table
-            )
-            != 0) {
+                pymergetic_rxf_intrinsic_core_ptr_add(band, tables[t].off), &table) != 0) {
             return -1;
         }
         size_t prev_off = (t == 0u) ? tables[ntables - 1u].off : tables[t - 1u].off;
         size_t next_off = (t + 1u == ntables) ? 0u : tables[t + 1u].off;
         uint8_t tc2 = pymergetic_rxf_intrinsic_core_caps_get(&table.header, 2u);
         if ((tc2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_PREV) != 0u) {
-            if (save_word_write(
-                    band, tables[t].off, &table, 2u,
-                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_PREV, (uint64_t)prev_off
-                )
-                != 0) {
+            if (save_word_write(band, tables[t].off, &table, 2u,
+                                PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_PREV,
+                                (uint64_t)prev_off) != 0) {
                 return -1;
             }
         }
         if ((tc2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_NEXT) != 0u) {
-            if (save_word_write(
-                    band, tables[t].off, &table, 2u,
-                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_NEXT, (uint64_t)next_off
-                )
-                != 0) {
+            if (save_word_write(band, tables[t].off, &table, 2u,
+                                PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_INDEX_NEXT,
+                                (uint64_t)next_off) != 0) {
                 return -1;
             }
         }
@@ -704,11 +643,8 @@ int pymergetic_rxf_intrinsic_band_save(
     }
     uint8_t c6 = pymergetic_rxf_intrinsic_core_caps_get(&root_again.header, 6u);
     if ((c6 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_SIZE) != 0u) {
-        if (save_word_write(
-                band, 0u, &root_again, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_SIZE,
-                (uint64_t)tables_at
-            )
-            != 0) {
+        if (save_word_write(band, 0u, &root_again, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_SIZE,
+                            (uint64_t)tables_at) != 0) {
             return -1;
         }
     }
