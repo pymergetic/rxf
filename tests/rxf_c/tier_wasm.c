@@ -39,6 +39,7 @@
 #include "pymergetic/rxf/intrinsic/band/save.h"
 #include "pymergetic/rxf/intrinsic/band/write.h"
 #include "pymergetic/rxf/intrinsic/bootstrap/setup.h"
+#include "pymergetic/rxf/intrinsic/compiler/__init__.h"
 #include "pymergetic/rxf/intrinsic/compiler/emit.h"
 #include "pymergetic/rxf/intrinsic/compiler/parse.h"
 #include "pymergetic/rxf/intrinsic/compiler/tier.h"
@@ -63,33 +64,29 @@
 #include <string.h>
 
 /* the pow256 fold (test_rxf_perf's own shape) */
-static const char POW256[] =
-    "\"\"\"The fold: 256 raised to i.\"\"\"\n"
-    "\n"
-    "from pymergetic.rxf.types.uint import u32\n"
-    "\n"
-    "def pow256(u32 i) recursion none:\n"
-    "    \"\"\"256 raised to i - the byte-place weight.\"\"\"\n"
-    "    u32 p = 1\n"
-    "    while i > 0:\n"
-    "        p = p * 256\n"
-    "        i = i - 1\n"
-    "    return p\n";
+static const char POW256[] = "\"\"\"The fold: 256 raised to i.\"\"\"\n"
+                             "\n"
+                             "from pymergetic.rxf.types.uint import u32\n"
+                             "\n"
+                             "def pow256(u32 i) recursion none:\n"
+                             "    \"\"\"256 raised to i - the byte-place weight.\"\"\"\n"
+                             "    u32 p = 1\n"
+                             "    while i > 0:\n"
+                             "        p = p * 256\n"
+                             "        i = i - 1\n"
+                             "    return p\n";
 
-static void word_put(
-    pymergetic_rxf_intrinsic_core_make_t *spec, unsigned *w, unsigned caps_k, uint8_t bit,
-    uint64_t value
-) {
+static void word_put(pymergetic_rxf_intrinsic_core_make_t *spec, unsigned *w, unsigned caps_k,
+                     uint8_t bit, uint64_t value) {
     spec->words[*w].caps_k = caps_k;
     spec->words[*w].bit = bit;
     spec->words[*w].value = value;
     ++*w;
 }
 
-static size_t lay_spec(
-    uint8_t *band, size_t cap, size_t frontier, const pymergetic_rxf_intrinsic_core_make_t *spec_in,
-    const uint8_t *name, size_t name_len
-) {
+static size_t lay_spec(uint8_t *band, size_t cap, size_t frontier,
+                       const pymergetic_rxf_intrinsic_core_make_t *spec_in, const uint8_t *name,
+                       size_t name_len) {
     pymergetic_rxf_intrinsic_core_make_t spec = *spec_in;
     if (name != 0) {
         spec.len.name_len_is_set = 1u;
@@ -139,7 +136,8 @@ static int build_band(uint8_t *band, size_t cap, size_t *out_frontier, uint64_t 
         word_put(&spec, &w, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, 1u);
         word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_BORDER_WEIGHT, 255u);
         word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_OFFSET, 0u);
-        word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_MINT, 100u); /* S6: the mints sit above the arch objects' 40 */
+        word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_MINT,
+                 100u); /* S6: the mints sit above the arch objects' 40 */
         word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_SIZE, 0u);
         word_put(&spec, &w, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_MAGIC_VALUE, 0x216A6230667872ull);
         spec.nwords = w;
@@ -148,9 +146,9 @@ static int build_band(uint8_t *band, size_t cap, size_t *out_frontier, uint64_t 
          * 1024-pair table the payload names — 16480 bytes, so
          * the write buffer carries 17 KiB (the honest fit) */
         static uint8_t buf[17u * 1024u];
-        if (pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len) != 0
-            || obj_len > sizeof(buf)
-            || pymergetic_rxf_intrinsic_core_make_write(&spec, buf, sizeof(buf)) != 0) {
+        if (pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len) != 0 ||
+            obj_len > sizeof(buf) ||
+            pymergetic_rxf_intrinsic_core_make_write(&spec, buf, sizeof(buf)) != 0) {
             return -1;
         }
         size_t off = 0u;
@@ -178,8 +176,7 @@ static int build_band(uint8_t *band, size_t cap, size_t *out_frontier, uint64_t 
             spec.len.name = (const uint8_t *)archs[ai].name;
             spec.len.name_bytes = strlen(archs[ai].name);
             unsigned w = 0u;
-            word_put(&spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME,
-                     archs[ai].me);
+            word_put(&spec, &w, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, archs[ai].me);
             spec.nwords = w;
             size_t obj_len = 0u;
             static uint8_t abuf[128];
@@ -190,9 +187,8 @@ static int build_band(uint8_t *band, size_t cap, size_t *out_frontier, uint64_t 
                 return -1;
             }
             size_t off2 = 0u;
-            if (pymergetic_rxf_intrinsic_band_write(band, cap, &frontier, abuf, obj_len,
-                                                    &off2)
-                != 0) {
+            if (pymergetic_rxf_intrinsic_band_write(band, cap, &frontier, abuf, obj_len, &off2) !=
+                0) {
                 return -1;
             }
         }
@@ -207,15 +203,9 @@ static int build_band(uint8_t *band, size_t cap, size_t *out_frontier, uint64_t 
         uint64_t impl;
     } node_spec_t;
     static const node_spec_t nodes[] = {
-        {1u, "pymergetic", 0u, 0, 0u},
-        {2u, "rxf", 1u, 0, 0u},
-        {3u, "types", 2u, 0, 0u},
-        {19u, "uint", 3u, 0, 0u},
-        {21u, "u16", 19u, 1, 5u},
-        {22u, "u32", 19u, 1, 6u},
-        {5u, 0, 19u, 2, 21u},
-        {6u, 0, 19u, 2, 22u},
-        {7u, "pow_module", 0u, 0, 0u},
+        {1u, "pymergetic", 0u, 0, 0u}, {2u, "rxf", 1u, 0, 0u},   {3u, "types", 2u, 0, 0u},
+        {19u, "uint", 3u, 0, 0u},      {21u, "u16", 19u, 1, 5u}, {22u, "u32", 19u, 1, 6u},
+        {5u, 0, 19u, 2, 21u},          {6u, 0, 19u, 2, 22u},     {7u, "pow_module", 0u, 0, 0u},
     };
     size_t offs[32] = {0u};
 
@@ -249,7 +239,8 @@ static int build_band(uint8_t *band, size_t cap, size_t *out_frontier, uint64_t 
         } else if (n->kind == 1) {
             word_put(&lspec, &w, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_HEAD, n->impl);
             word_put(&lspec, &w, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_COUNT, 1u);
-            word_put(&lspec, &w, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT, n->impl);
+            word_put(&lspec, &w, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT,
+                     n->impl);
         } else {
             word_put(&lspec, &w, 3u, 0x40u, 0u);
             word_put(&lspec, &w, 3u, 0x80u, 0u);
@@ -276,10 +267,14 @@ static int build_band(uint8_t *band, size_t cap, size_t *out_frontier, uint64_t 
     }
 
     /* the u16/u32 item ring */
-    if (pymergetic_rxf_intrinsic_core_word_set(band + offs[21], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV, 22u) != 0
-        || pymergetic_rxf_intrinsic_core_word_set(band + offs[21], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, 22u) != 0
-        || pymergetic_rxf_intrinsic_core_word_set(band + offs[22], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV, 21u) != 0
-        || pymergetic_rxf_intrinsic_core_word_set(band + offs[22], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, 21u) != 0) {
+    if (pymergetic_rxf_intrinsic_core_word_set(
+            band + offs[21], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV, 22u) != 0 ||
+        pymergetic_rxf_intrinsic_core_word_set(
+            band + offs[21], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, 22u) != 0 ||
+        pymergetic_rxf_intrinsic_core_word_set(
+            band + offs[22], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV, 21u) != 0 ||
+        pymergetic_rxf_intrinsic_core_word_set(
+            band + offs[22], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, 21u) != 0) {
         return -1;
     }
 
@@ -288,8 +283,10 @@ static int build_band(uint8_t *band, size_t cap, size_t *out_frontier, uint64_t 
      * Binary's payload is the door body emitted as a WASM MODULE
      * (emit.c's wasm32 arm) — the SEAT chains the door modules
      * into the promoted body's import table */
-    if (pymergetic_rxf_intrinsic_core_word_set(band + offs[2], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD, 8u) != 0
-        || pymergetic_rxf_intrinsic_core_word_set(band + offs[2], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, 2u) != 0) {
+    if (pymergetic_rxf_intrinsic_core_word_set(
+            band + offs[2], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD, 8u) != 0 ||
+        pymergetic_rxf_intrinsic_core_word_set(
+            band + offs[2], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, 2u) != 0) {
         return -1;
     }
     {
@@ -327,10 +324,14 @@ static int build_band(uint8_t *band, size_t cap, size_t *out_frontier, uint64_t 
             }
         }
     }
-    if (pymergetic_rxf_intrinsic_core_word_set(band + offs[3], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, 8u) != 0
-        || pymergetic_rxf_intrinsic_core_word_set(band + offs[8], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV, 3u) != 0
-        || pymergetic_rxf_intrinsic_core_word_set(band + offs[8], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, 3u) != 0
-        || pymergetic_rxf_intrinsic_core_word_set(band + offs[3], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV, 8u) != 0) {
+    if (pymergetic_rxf_intrinsic_core_word_set(
+            band + offs[3], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, 8u) != 0 ||
+        pymergetic_rxf_intrinsic_core_word_set(
+            band + offs[8], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV, 3u) != 0 ||
+        pymergetic_rxf_intrinsic_core_word_set(
+            band + offs[8], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, 3u) != 0 ||
+        pymergetic_rxf_intrinsic_core_word_set(
+            band + offs[3], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV, 8u) != 0) {
         return -1;
     }
 
@@ -353,21 +354,21 @@ static int build_band(uint8_t *band, size_t cap, size_t *out_frontier, uint64_t 
     uint64_t door_face_ids[4] = {0u, 0u, 0u, 0u};
     for (unsigned s = 0u; s < 4u; ++s) {
         pymergetic_rxf_intrinsic_compiler_function_t fn;
-        if (pymergetic_rxf_intrinsic_compiler_parse(
-                (const uint8_t *)doors[s].text, strlen(doors[s].text), &fn
-            )
-            != 0) {
+        if (pymergetic_rxf_intrinsic_compiler_parse((const uint8_t *)doors[s].text,
+                                                    strlen(doors[s].text), &fn) != 0) {
             return -1;
         }
-        if (pymergetic_rxf_intrinsic_compiler_emit(PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32, &fn, 0, 0, 0, 0, 0, &door_em[s]) != 0) {
+        if (pymergetic_rxf_intrinsic_compiler_emit(
+                PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32, &fn, 0, 0, 0, 0, 0,
+                &door_em[s]) != 0) {
             return -1; /* the door body as a wasm module — the seat's import */
         }
         uint64_t face_id = 0u;
         uint64_t impl_id = 0u;
         uint64_t bin_id = 0u;
-        if (pymergetic_rxf_intrinsic_index_mint(band, cap, &face_id) != 0
-            || pymergetic_rxf_intrinsic_index_mint(band, cap, &impl_id) != 0
-            || pymergetic_rxf_intrinsic_index_mint(band, cap, &bin_id) != 0) {
+        if (pymergetic_rxf_intrinsic_index_mint(band, cap, &face_id) != 0 ||
+            pymergetic_rxf_intrinsic_index_mint(band, cap, &impl_id) != 0 ||
+            pymergetic_rxf_intrinsic_index_mint(band, cap, &bin_id) != 0) {
             return -1;
         }
         {
@@ -380,13 +381,13 @@ static int build_band(uint8_t *band, size_t cap, size_t *out_frontier, uint64_t 
             word_put(&lspec, &w, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_LINK_PARENT, 9u);
             word_put(&lspec, &w, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_HEAD, impl_id);
             word_put(&lspec, &w, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_COUNT, 1u);
-            word_put(&lspec, &w, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT, impl_id);
+            word_put(&lspec, &w, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT,
+                     impl_id);
             lspec.nwords = w;
             door_face_offs[s] = frontier;
             door_face_ids[s] = face_id;
-            frontier = lay_spec(
-                band, cap, frontier, &lspec, (const uint8_t *)doors[s].name, strlen(doors[s].name)
-            );
+            frontier = lay_spec(band, cap, frontier, &lspec, (const uint8_t *)doors[s].name,
+                                strlen(doors[s].name));
             if (frontier == 0u) {
                 return -1;
             }
@@ -439,21 +440,20 @@ static int build_band(uint8_t *band, size_t cap, size_t *out_frontier, uint64_t 
     for (unsigned s = 0u; s < 4u; ++s) {
         unsigned prev = (s == 0u) ? 3u : s - 1u;
         unsigned next = (s == 3u) ? 0u : s + 1u;
-        if (pymergetic_rxf_intrinsic_core_word_set(
-                band + door_face_offs[s], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV,
-                door_face_ids[prev]
-            )
-            != 0
-            || pymergetic_rxf_intrinsic_core_word_set(
-                   band + door_face_offs[s], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT,
-                   door_face_ids[next]
-               )
-                != 0) {
+        if (pymergetic_rxf_intrinsic_core_word_set(band + door_face_offs[s], 3u,
+                                                   PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_PREV,
+                                                   door_face_ids[prev]) != 0 ||
+            pymergetic_rxf_intrinsic_core_word_set(band + door_face_offs[s], 3u,
+                                                   PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT,
+                                                   door_face_ids[next]) != 0) {
             return -1;
         }
     }
-    if (pymergetic_rxf_intrinsic_core_word_set(band + offs[9], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD, door_face_ids[0u]) != 0
-        || pymergetic_rxf_intrinsic_core_word_set(band + offs[9], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, 4u) != 0) {
+    if (pymergetic_rxf_intrinsic_core_word_set(band + offs[9], 3u,
+                                               PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD,
+                                               door_face_ids[0u]) != 0 ||
+        pymergetic_rxf_intrinsic_core_word_set(
+            band + offs[9], 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, 4u) != 0) {
         return -1;
     }
 
@@ -464,9 +464,8 @@ static int build_band(uint8_t *band, size_t cap, size_t *out_frontier, uint64_t 
 
     /* the lowering: the pow256 fold */
     pymergetic_rxf_intrinsic_flow_lowered_t made;
-    int rc = pymergetic_rxf_intrinsic_flow_lower(
-        band, cap, &frontier, 7u, (const uint8_t *)POW256, sizeof(POW256) - 1u, &made
-    );
+    int rc = pymergetic_rxf_intrinsic_flow_lower(band, cap, &frontier, 7u, (const uint8_t *)POW256,
+                                                 sizeof(POW256) - 1u, &made);
     if (rc != 0 || made.refuse != 0u) {
         return -1;
     }
@@ -532,15 +531,11 @@ int main(int argc, char **argv) {
         uint64_t fcount = 0u;
         size_t place = 0u;
         if (pymergetic_rxf_intrinsic_core_word_place(
-                &impl, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD, &place
-            )
-            == 0) {
+                &impl, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD, &place) == 0) {
             fhead = pymergetic_rxf_intrinsic_core_word_read(band + impl_off + place, 8u);
         }
         if (pymergetic_rxf_intrinsic_core_word_place(
-                &impl, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, &place
-            )
-            == 0) {
+                &impl, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, &place) == 0) {
             fcount = pymergetic_rxf_intrinsic_core_word_read(band + impl_off + place, 8u);
         }
         int bound = 0;
@@ -556,21 +551,16 @@ int main(int argc, char **argv) {
             }
             uint8_t nbuf[16];
             int64_t got = pymergetic_rxf_intrinsic_core_bytes_get(
-                band + foff, pymergetic_rxf_intrinsic_core_bytes_name, nbuf, sizeof(nbuf)
-            );
+                band + foff, pymergetic_rxf_intrinsic_core_bytes_name, nbuf, sizeof(nbuf));
             if (got == 1 && nbuf[0] == (uint8_t)'i') {
                 /* the param: write n (the value object's one word) */
-                pymergetic_rxf_intrinsic_core_word_write(
-                    band + foff + flay.payload_off, 8u, n
-                );
+                pymergetic_rxf_intrinsic_core_word_write(band + foff + flay.payload_off, 8u, n);
                 bound = 1;
                 break;
             }
             uint64_t nx = 0u;
             if (pymergetic_rxf_intrinsic_core_word_get(
-                    band + foff, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, &nx
-                )
-                != 0) {
+                    band + foff, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, &nx) != 0) {
                 break;
             }
             fcur = nx;
@@ -594,9 +584,7 @@ int main(int argc, char **argv) {
     }
     size_t bplace = 0u;
     if (pymergetic_rxf_intrinsic_core_word_place(
-            &impl, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_BIND, &bplace
-        )
-        != 0) {
+            &impl, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_BIND, &bplace) != 0) {
         fprintf(stderr, "the Impl names no Face\n");
         return 1;
     }
@@ -625,9 +613,7 @@ int main(int argc, char **argv) {
         if ((c7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_ALIAS_COUNT) != 0u) {
             size_t aplace = 0u;
             if (pymergetic_rxf_intrinsic_core_word_place(
-                    &impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_ALIAS_COUNT, &aplace
-                )
-                == 0) {
+                    &impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_ALIAS_COUNT, &aplace) == 0) {
                 nalias = pymergetic_rxf_intrinsic_core_word_read(band + impl_off + aplace, 8u);
             }
         }
@@ -640,21 +626,20 @@ int main(int argc, char **argv) {
             fprintf(stderr, "the alias span walks backwards\n");
             return 1;
         }
-        memcpy(alias_copy, band + impl_off + alias_end - 16u * (size_t)nalias, 16u * (size_t)nalias);
+        memcpy(alias_copy, band + impl_off + alias_end - 16u * (size_t)nalias,
+               16u * (size_t)nalias);
         alias_bytes = 16u * (size_t)nalias;
     }
     uint64_t hot_impl = 0u;
     {
         uint64_t extra[6] = {
             7u, (uint64_t)PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_ALIAS_COUNT, nalias,
-            7u, (uint64_t)PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, 0u,
+            7u, (uint64_t)PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT,   0u,
         };
         pymergetic_rxf_intrinsic_edition_made_t hot;
         if (pymergetic_rxf_intrinsic_edition_make(
                 band, sizeof(band), &frontier, face_id, extra, 2u, stream_copy, stream_len,
-                (nalias != 0u) ? alias_copy : 0, alias_bytes, &hot
-            )
-            != 0) {
+                (nalias != 0u) ? alias_copy : 0, alias_bytes, &hot) != 0) {
             fprintf(stderr, "the hot edition does not lay\n");
             return 1;
         }
@@ -679,9 +664,7 @@ int main(int argc, char **argv) {
             return 1;
         }
         if (pymergetic_rxf_intrinsic_core_word_set(
-                band + hot_off, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, 1000u
-            )
-            != 0) {
+                band + hot_off, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, 1000u) != 0) {
             fprintf(stderr, "the heat does not set\n");
             return 1;
         }
@@ -690,10 +673,8 @@ int main(int argc, char **argv) {
     /* THE PROMOTION: the driver fires for the wasm32 arch (S6:
      * the id 42 resolves to its object's NAME) */
     pymergetic_rxf_intrinsic_flow_promoted_t got;
-    if (pymergetic_rxf_intrinsic_flow_promote(
-            band, sizeof(band), &frontier, face_id, 42u, &got
-        )
-        != 0) {
+    if (pymergetic_rxf_intrinsic_flow_promote(band, sizeof(band), &frontier, face_id, 42u, &got) !=
+        0) {
         fprintf(stderr, "the wasm32 promote refuses\n");
         return 1;
     }
@@ -710,8 +691,7 @@ int main(int argc, char **argv) {
     }
     const uint8_t *mod = band + got.binary_off + bin.payload_off;
     size_t mod_len = bin.payload_bytes;
-    if (mod_len < 8u || mod[0] != 0x00u || mod[1] != 0x61u || mod[2] != 0x73u
-        || mod[3] != 0x6Du) {
+    if (mod_len < 8u || mod[0] != 0x00u || mod[1] != 0x61u || mod[2] != 0x73u || mod[3] != 0x6Du) {
         fprintf(stderr, "the Binary's payload is not a wasm module\n");
         return 1;
     }
@@ -723,19 +703,16 @@ int main(int argc, char **argv) {
     size_t origin_off = 0u;
     {
         uint8_t bc7 = pymergetic_rxf_intrinsic_core_caps_get(&bin.header, 7u);
-        if ((bc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_EDITION_BIND) == 0u
-            || pymergetic_rxf_intrinsic_core_word_place(
-                   &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_EDITION_BIND, &bplace
-               )
-                   != 0) {
+        if ((bc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_EDITION_BIND) == 0u ||
+            pymergetic_rxf_intrinsic_core_word_place(
+                &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_EDITION_BIND, &bplace) != 0) {
             fprintf(stderr, "the Binary names no origin Impl\n");
             return 1;
         }
-        uint64_t origin_id = pymergetic_rxf_intrinsic_core_word_read(
-            band + got.binary_off + bplace, 8u
-        );
-        if (pymergetic_rxf_intrinsic_index_lookup(band, sizeof(band), origin_id, &origin_off)
-            != 0) {
+        uint64_t origin_id =
+            pymergetic_rxf_intrinsic_core_word_read(band + got.binary_off + bplace, 8u);
+        if (pymergetic_rxf_intrinsic_index_lookup(band, sizeof(band), origin_id, &origin_off) !=
+            0) {
             fprintf(stderr, "the origin Impl does not resolve\n");
             return 1;
         }
@@ -771,6 +748,7 @@ int main(int argc, char **argv) {
             }
         }
     }
-    printf("impl_off %" PRIu64 " band_len %zu module %zu\n", (uint64_t)impl_off, sizeof(band), mod_len);
+    printf("impl_off %" PRIu64 " band_len %zu module %zu\n", (uint64_t)impl_off, sizeof(band),
+           mod_len);
     return 0;
 }
