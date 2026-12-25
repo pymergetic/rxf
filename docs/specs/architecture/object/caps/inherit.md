@@ -316,6 +316,36 @@ and `string@V1` point at it. Impl `41` reverse is 2: `list@V1` and
 `mapping@V1`. Impl `24` reverse is 1: `mapping@V1`. Same ids as
 {doc}`../types/sample`.
 
+## The wired axis (round IN)
+
+Both counters are LIVE end to end. The lower door writes them: a
+class head's bases clause — `class Echo(Base):` — resolves every
+base at build time through the module scope (the same resolution a
+field type walks; the streaming law keeps it honest: a base defined
+later in the same module refuses, no backpatching of pairs), lays
+`inherit.bases.count` N and its N Face+Impl pairs FIRST in the pairs
+span, and increments every base's `inherit.reverse.count` in the same
+transaction — a base that fails mid-walk undoes the increments already
+written, so a refused lowering leaves no half inheritance. The cap is
+4 bases this round (the streaming law's fixed budget).
+
+The print door reads the pair list back and spells
+`class Echo(Base1, Base2):` — the Face ids resolve through the tree,
+the CamelCase law spells the names.
+
+The release door mirrors the transaction: a releasing Impl that
+carries bases decrements every base's reverse count FIRST (all
+verified, all decremented, then the ring unhook — a failure
+mid-walk undoes and refuses). An Impl others point at never
+releases (the old law stands).
+
+The composed door carries the same axis as records — one R_BASES
+record per base (lower.rx's header names the kind) — and the
+composed print spells the same head; the composed writer resolves
+the base names at WRITE time, a miss refuses the writer run: the
+twin honesty, the C door refuses at lower time, the composed at
+write time.
+
 ## Where the pairs land
 
 Impl «mapping@V1» (id 25) from {doc}`../types/sample`: `type.face`, both

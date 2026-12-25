@@ -725,6 +725,110 @@ static int def_head_parse(
     }
 }
 
+/* THE CLASS BASES HEAD (round IN - the inheritance axis):
+ * `class Name(Base1, Base2):` - the raw text AFTER the class
+ * name word. The bases ride a parenthesized, comma-separated
+ * list of CamelCase type names before the ':'. THE CAP (the
+ * streaming law): LOWER_MAX_BASES bases at most, 4 this round -
+ * a fifth refuses OVERFLOW. The base names land in the names
+ * arena; the node carries them through the texts arena (the
+ * packed name-index list rides text_at/text_len - a class node
+ * carries no other text payload). Answers 0 on success, -1 on
+ * a syntax error, -2 on the cap. */
+#define LOWER_MAX_BASES 4u
+
+static int class_bases_parse(
+    parse_t *p, const uint8_t *raw, size_t raw_len, uint16_t *out_at, uint16_t *out_n
+) {
+    *out_at = LOWER_NONE;
+    *out_n = 0u;
+    size_t at = 0u;
+    /* no '(' at all: no bases (the round-17 shape stays lawful —
+     * the name-stop may have consumed at the ':' of a plain
+     * `class Name:` head; the ':' tail IS the empty case) */
+    while (at < raw_len && (raw[at] == (uint8_t)' ' || raw[at] == (uint8_t)'\t')) {
+        ++at;
+    }
+    if (at >= raw_len || raw[at] == (uint8_t)':' || raw[at] != (uint8_t)'(') {
+        return (at == raw_len || raw[at] == (uint8_t)':') ? 0 : -1;
+    }
+    ++at;
+    /* the names: NAME[, NAME]*')' then only spaces to the line end */
+    uint16_t idx[LOWER_MAX_BASES];
+    unsigned n = 0u;
+    for (;;) {
+        while (at < raw_len && (raw[at] == (uint8_t)' ' || raw[at] == (uint8_t)'\t')) {
+            ++at;
+        }
+        if (at >= raw_len) {
+            return -1; /* the ')' never closed */
+        }
+        if (raw[at] == (uint8_t)')') {
+            ++at;
+            break;
+        }
+        size_t start = at;
+        while (at < raw_len && raw[at] != (uint8_t)',' && raw[at] != (uint8_t)')'
+               && raw[at] != (uint8_t)' ' && raw[at] != (uint8_t)'\t') {
+            ++at;
+        }
+        if (start == at) {
+            return -1; /* a stray comma or an empty base */
+        }
+        if (!is_alpha(raw[start])) {
+            return -1; /* a base is a CamelCase type name */
+        }
+        if (n >= LOWER_MAX_BASES) {
+            return -2; /* the cap: 4 bases this round */
+        }
+        uint16_t nm = name_add(p, raw + start, at - start);
+        if (nm == LOWER_NONE) {
+            return -1;
+        }
+        idx[n] = nm;
+        ++n;
+        while (at < raw_len && (raw[at] == (uint8_t)' ' || raw[at] == (uint8_t)'\t')) {
+            ++at;
+        }
+        if (at < raw_len && raw[at] == (uint8_t)',') {
+            ++at;
+            continue;
+        }
+        if (at < raw_len && raw[at] == (uint8_t)')') {
+            ++at;
+            break;
+        }
+        return -1; /* anything else between bases refuses */
+    }
+    /* the tail: only spaces, then the head's ':' may follow the ')' */
+    while (at < raw_len && (raw[at] == (uint8_t)' ' || raw[at] == (uint8_t)'\t')) {
+        ++at;
+    }
+    if (at >= raw_len || raw[at] != (uint8_t)':') {
+        return -1; /* the head must close with the colon */
+    }
+    ++at;
+    while (at < raw_len && (raw[at] == (uint8_t)' ' || raw[at] == (uint8_t)'\t')) {
+        ++at;
+    }
+    if (at != raw_len) {
+        return -1; /* past the colon: only spaces */
+    }
+    /* the packed list into the texts arena: N two-byte indexes */
+    if (p->texts_used + (size_t)n * 2u + 1u > LOWER_MAX_TEXT) {
+        return -1;
+    }
+    uint16_t start = (uint16_t)p->texts_used;
+    for (unsigned i = 0u; i < n; ++i) {
+        p->texts[p->texts_used++] = (char)(idx[i] & 0xFFu);
+        p->texts[p->texts_used++] = (char)((idx[i] >> 8) & 0xFFu);
+    }
+    p->texts_used += 1u; /* the NUL keeps the arena's C-string law */
+    *out_at = start;
+    *out_n = (uint16_t)n;
+    return 0;
+}
+
 /* ------------------------------------------------------------------ */
 /* the expression tokenizer: infix text to postfix tokens              */
 /*                                                                     */
@@ -1735,22 +1839,46 @@ return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
             if (!line_ends_colon(rest, rest_len)) {
                 return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
             }
-            if (!words_next(&w, &word, &wlen) || words_next(&w, &word, &wlen)) {
-                return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
-            }
-            if (wlen > 1u && word[wlen - 1u] == (uint8_t)':') {
-                --wlen;
-            }
-            if (!is_alpha(word[0])) {
-                return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
-            }
-            uint16_t cl = node_add(p, NODE_CLASS, (uint16_t)li, LOWER_NONE);
-            if (cl == LOWER_NONE) {
-                return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_OVERFLOW;
-            }
-            p->nodes[cl].name = name_add(p, word, wlen);
-            if (p->nodes[cl].name == LOWER_NONE) {
-                return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
+            /* ROUND IN - THE BASES CLAUSE: `class Name(B1, B2):` -
+             * the head walks the raw text (the '(' hugs the name;
+             * the word cursor cannot split it), the bases land as
+             * a packed name-index list on the node */
+            uint16_t cl = LOWER_NONE;
+            {
+                const uint8_t *head = word + 5u; /* past "class" */
+                size_t head_len = rest_len - (size_t)(head - rest);
+                size_t hat = 0u;
+                while (hat < head_len
+                       && (head[hat] == (uint8_t)' ' || head[hat] == (uint8_t)'\t')) {
+                    ++hat;
+                }
+                size_t name_start = hat;
+                while (hat < head_len && head[hat] != (uint8_t)'(' && head[hat] != (uint8_t)':'
+                       && head[hat] != (uint8_t)' ' && head[hat] != (uint8_t)'\t') {
+                    ++hat;
+                }
+                if (name_start == hat || !is_alpha(head[name_start])) {
+                    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
+                }
+                uint16_t bases_at = LOWER_NONE;
+                uint16_t nbases = 0u;
+                int brc = class_bases_parse(p, head + hat, head_len - hat, &bases_at, &nbases);
+                if (brc == -2) {
+                    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_OVERFLOW;
+                }
+                if (brc != 0) {
+                    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
+                }
+                cl = node_add(p, NODE_CLASS, (uint16_t)li, LOWER_NONE);
+                if (cl == LOWER_NONE) {
+                    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_OVERFLOW;
+                }
+                p->nodes[cl].name = name_add(p, head + name_start, hat - name_start);
+                if (p->nodes[cl].name == LOWER_NONE) {
+                    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
+                }
+                p->nodes[cl].text_at = bases_at;
+                p->nodes[cl].text_len = nbases;
             }
             open_node = cl;
             open_kind = NODE_CLASS;
@@ -1916,26 +2044,49 @@ return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
              * falls to the refuse tail for anything else. */
             if (spells(word, wlen, "class")) {
                 /* the nested class: same head parse, parent = the
-                 * outer class node */
+                 * outer class node. ROUND IN - the bases clause
+                 * rides here too (a nested class may base). */
                 if (!line_ends_colon(rest, rest_len)) {
                     return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
                 }
-                if (!words_next(&w, &word, &wlen) || words_next(&w, &word, &wlen)) {
-                    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
-                }
-                if (wlen > 1u && word[wlen - 1u] == (uint8_t)':') {
-                    --wlen;
-                }
-                if (!is_alpha(word[0])) {
-                    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
-                }
-                uint16_t cl = node_add(p, NODE_CLASS, (uint16_t)li, open_node);
-                if (cl == LOWER_NONE) {
-                    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_OVERFLOW;
-                }
-                p->nodes[cl].name = name_add(p, word, wlen);
-                if (p->nodes[cl].name == LOWER_NONE) {
-                    return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
+                uint16_t cl = LOWER_NONE;
+                {
+                    const uint8_t *head = word + 5u; /* past "class" */
+                    size_t head_len = rest_len - (size_t)(head - rest);
+                    size_t hat = 0u;
+                    while (hat < head_len
+                           && (head[hat] == (uint8_t)' ' || head[hat] == (uint8_t)'\t')) {
+                        ++hat;
+                    }
+                    size_t name_start = hat;
+                    while (hat < head_len && head[hat] != (uint8_t)'('
+                           && head[hat] != (uint8_t)':' && head[hat] != (uint8_t)' '
+                           && head[hat] != (uint8_t)'\t') {
+                        ++hat;
+                    }
+                    if (name_start == hat || !is_alpha(head[name_start])) {
+                        return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
+                    }
+                    uint16_t bases_at = LOWER_NONE;
+                    uint16_t nbases = 0u;
+                    int brc =
+                        class_bases_parse(p, head + hat, head_len - hat, &bases_at, &nbases);
+                    if (brc == -2) {
+                        return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_OVERFLOW;
+                    }
+                    if (brc != 0) {
+                        return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
+                    }
+                    cl = node_add(p, NODE_CLASS, (uint16_t)li, open_node);
+                    if (cl == LOWER_NONE) {
+                        return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_OVERFLOW;
+                    }
+                    p->nodes[cl].name = name_add(p, head + name_start, hat - name_start);
+                    if (p->nodes[cl].name == LOWER_NONE) {
+                        return PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_SYNTAX;
+                    }
+                    p->nodes[cl].text_at = bases_at;
+                    p->nodes[cl].text_len = nbases;
                 }
                 open_node = cl;
                 body_indent = (uint16_t)(indent + 1u);
@@ -4674,6 +4825,31 @@ static int tmpl_split(parse_t *p, uint16_t spelling, uint16_t *out_tname, uint16
     return 0;
 }
 
+/* ROUND IN — the transaction's undo: walk the base Impls
+ * before the failing one and decrement what the pass incremented
+ * (the transaction law: no half inheritance). A base that no
+ * longer resolves or lost its word skips (the best-effort undo —
+ * the refuse still names the failure, the band keeps the counts
+ * it can lawfully roll back). */
+static void inherit_undo(uint8_t *band, size_t band_len, const uint64_t *impls, unsigned upto) {
+    for (unsigned bj = 0u; bj < upto; ++bj) {
+        size_t uoff = 0u;
+        if (pymergetic_rxf_intrinsic_index_lookup(band, band_len, impls[bj], &uoff) != 0) {
+            continue;
+        }
+        uint64_t rv = 0u;
+        if (pymergetic_rxf_intrinsic_core_word_get(
+                pymergetic_rxf_intrinsic_core_ptr_add(band, uoff), 3u,
+                PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_REVERSE_COUNT, &rv
+            )
+            == 0 && rv != 0u) {
+            (void)pymergetic_rxf_intrinsic_core_word_set(
+                band + uoff, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_REVERSE_COUNT, rv - 1u
+            );
+        }
+    }
+}
+
 /* resolve one TYPE spelling to a Face id. The spelling index may
  * name a scalar import, a struct/class of this module, or a
  * template instantiation (laying it on first use). Answers 0
@@ -7162,6 +7338,88 @@ int pymergetic_rxf_intrinsic_flow_lower(
                     }
                 }
             }
+            /* ROUND IN — THE BASES (the inheritance axis): every
+             * base of `class Echo(Base1, Base2):` resolves NOW, at
+             * build time, through the module scope — the same
+             * resolution a field type walks (type_face_resolve:
+             * the class table first, then the module's import
+             * children, then the module bag), then the Face's
+             * version.face.current names the live Impl. THE
+             * STREAMING LAW: a base defined LATER in the same
+             * module does not resolve (no backpatching of pairs) —
+             * the refuse is honest TYPE. A base that resolves to
+             * itself (`class A(A):`) refuses (the cycle law). The
+             * resolution happens BEFORE any object lays: the
+             * transaction never starts half. */
+            uint64_t base_faces[LOWER_MAX_BASES];
+            uint64_t base_impls[LOWER_MAX_BASES];
+            unsigned nbases = 0u;
+            if (n->text_at != LOWER_NONE && n->text_len != 0u) {
+                nbases = n->text_len;
+                if (nbases > LOWER_MAX_BASES) {
+                    out->refuse = PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_OVERFLOW;
+                    out->nobjects = 0u;
+                    return 0;
+                }
+                for (unsigned bi = 0u; bi < nbases; ++bi) {
+                    uint16_t bname = (uint16_t)((uint8_t)p.texts[n->text_at + bi * 2u]
+                                                | ((uint16_t)(uint8_t)p.texts[n->text_at + bi * 2u + 1u]
+                                                    << 8));
+                    uint64_t bface = type_face_resolve(&b, &p, &mc, bname, out);
+                    if (bface == 0u || bface == face_id) {
+                        out->refuse = PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TYPE;
+                        out->nobjects = 0u;
+                        return 0; /* unresolved, or `class A(A):` — the self cycle */
+                    }
+                    /* the live Impl: the Face's version.face.current */
+                    uint64_t bimpl = 0u;
+                    {
+                        size_t bf_off = 0u;
+                        if (pymergetic_rxf_intrinsic_index_lookup(band, band_len, bface, &bf_off)
+                            != 0) {
+                            out->refuse = PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TYPE;
+                            out->nobjects = 0u;
+                            return 0;
+                        }
+                        pymergetic_rxf_intrinsic_core_layout_t bflay;
+                        if (pymergetic_rxf_intrinsic_core_layout_read(
+                                pymergetic_rxf_intrinsic_core_ptr_add(band, bf_off), &bflay
+                            )
+                            != 0) {
+                            out->refuse = PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TYPE;
+                            out->nobjects = 0u;
+                            return 0;
+                        }
+                        uint8_t bc4 = pymergetic_rxf_intrinsic_core_caps_get(&bflay.header, 4u);
+                        if ((bc4 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT)
+                            == 0u) {
+                            out->refuse = PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TYPE;
+                            out->nobjects = 0u;
+                            return 0; /* the base Face carries no live Impl */
+                        }
+                        size_t place = 0u;
+                        if (pymergetic_rxf_intrinsic_core_word_place(
+                                &bflay, 4u,
+                                PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT, &place
+                            )
+                            != 0) {
+                            out->refuse = PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TYPE;
+                            out->nobjects = 0u;
+                            return 0;
+                        }
+                        bimpl = pymergetic_rxf_intrinsic_core_word_read(
+                            pymergetic_rxf_intrinsic_core_ptr_add(band, bf_off + place), 8u
+                        );
+                        if (bimpl == 0u || bimpl == impl_id) {
+                            out->refuse = PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TYPE;
+                            out->nobjects = 0u;
+                            return 0;
+                        }
+                    }
+                    base_faces[bi] = bface;
+                    base_impls[bi] = bimpl;
+                }
+            }
             /* the class's OWN fieldref table (round 17's registry:
              * the struct keeps mc.fields; every class publishes its
              * table into the registry — the method bodies scan them
@@ -7384,10 +7642,28 @@ int pymergetic_rxf_intrinsic_flow_lower(
                 {
                     pymergetic_rxf_intrinsic_core_make_t spec;
                     len_empty(&spec.len);
-                    /* the field pairs after the last word */
-                    uint8_t pairs[LOWER_MAX_FIELDS * 16u];
+                    /* ROUND IN — THE PAIRS SPAN (bit-map.md's law):
+                     * the inherit Face+Impl pairs ride FIRST, then
+                     * the field pairs — the pairs_len walk reads
+                     * them in the spec table's bit order (inherit
+                     * 16/entry at caps 3 bit 6 before the field
+                     * pairs at caps 5 bit 3), the caller hands ONE
+                     * contiguous span. */
+                    uint8_t pairs[(LOWER_MAX_BASES + LOWER_MAX_FIELDS) * 16u];
                     size_t pairs_bytes = 0u;
                     {
+                        /* the inherit pairs: N x (Face id, Impl id) */
+                        for (unsigned bi = 0u; bi < nbases; ++bi) {
+                            pymergetic_rxf_intrinsic_core_word_write(
+                                pairs + pairs_bytes, 8u, base_faces[bi]
+                            );
+                            pairs_bytes += 8u;
+                            pymergetic_rxf_intrinsic_core_word_write(
+                                pairs + pairs_bytes, 8u, base_impls[bi]
+                            );
+                            pairs_bytes += 8u;
+                        }
+                        /* the field pairs after the last word */
                         uint64_t run = 0u;
                         for (unsigned f = 0u; f < nf; ++f) {
                             pymergetic_rxf_intrinsic_core_word_write(
@@ -7431,7 +7707,7 @@ int pymergetic_rxf_intrinsic_flow_lower(
                     ++w;
                     spec.words[w].caps_k = 3u;
                     spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT;
-                    spec.words[w].value = 0u;
+                    spec.words[w].value = nbases; /* ROUND IN — the inheritance axis */
                     ++w;
                     spec.words[w].caps_k = 3u;
                     spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_REVERSE_COUNT;
@@ -7476,6 +7752,46 @@ int pymergetic_rxf_intrinsic_flow_lower(
                  * the method defs (children of this node) read it
                  * to hang their Faces under the class Impl */
                 n->value2 = impl_id;
+                /* ROUND IN — THE REVERSE INCREMENTS (the
+                 * transaction's own pass): every base Impl's
+                 * inherit.reverse.count rises by one IN THE SAME
+                 * LAY — the class Impl already stands, the pairs
+                 * already name it. THE TRANSACTION LAW: a base
+                 * without the reverse word (a malformed or
+                 * foreign object) refuses the whole lowering —
+                 * but never half: the increments already written
+                 * walk BACK (the undo), so the band the refuse
+                 * leaves carries no half inheritance. */
+                for (unsigned bi = 0u; bi < nbases; ++bi) {
+                    size_t boff = 0u;
+                    if (pymergetic_rxf_intrinsic_index_lookup(
+                            band, band_len, base_impls[bi], &boff
+                        )
+                        != 0) {
+                        inherit_undo(band, band_len, base_impls, bi);
+                        out->refuse = PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TYPE;
+                        out->nobjects = 0u;
+                        return 0;
+                    }
+                    uint64_t rv = 0u;
+                    if (pymergetic_rxf_intrinsic_core_word_get(
+                            pymergetic_rxf_intrinsic_core_ptr_add(band, boff), 3u,
+                            PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_REVERSE_COUNT, &rv
+                        )
+                        != 0) {
+                        inherit_undo(band, band_len, base_impls, bi);
+                        out->refuse = PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TYPE;
+                        out->nobjects = 0u;
+                        return 0; /* no reverse word: a foreign base refuses */
+                    }
+                    if (pymergetic_rxf_intrinsic_core_word_set(
+                            band + boff, 3u,
+                            PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_REVERSE_COUNT, rv + 1u
+                        )
+                        != 0) {
+                        return -1;
+                    }
+                }
             }
             /* the field objects + the class frame's defaults: one
              * pass, in field order — the field object carries
@@ -7715,6 +8031,91 @@ int pymergetic_rxf_intrinsic_flow_lower(
                         out->nobjects = 0u;
                         return 0;
                     }
+                    /* ROUND IN — the NESTED bases (the same
+                     * resolution law): resolve before any lay,
+                     * the same refuse family */
+                    uint64_t nbase_faces[LOWER_MAX_BASES];
+                    uint64_t nbase_impls[LOWER_MAX_BASES];
+                    unsigned nnbases = 0u;
+                    if (p.nodes[c2].text_at != LOWER_NONE && p.nodes[c2].text_len != 0u) {
+                        nnbases = p.nodes[c2].text_len;
+                        if (nnbases > LOWER_MAX_BASES) {
+                            out->refuse = PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_OVERFLOW;
+                            out->nobjects = 0u;
+                            return 0;
+                        }
+                        for (unsigned bi = 0u; bi < nnbases; ++bi) {
+                            uint16_t bname =
+                                (uint16_t)((uint8_t)p.texts[p.nodes[c2].text_at + bi * 2u]
+                                            | ((uint16_t)(uint8_t)p.texts
+                                                       [p.nodes[c2].text_at + bi * 2u + 1u]
+                                               << 8));
+                            uint64_t bface = type_face_resolve(&b, &p, &mc, bname, out);
+                            if (bface == 0u || bface == nface) {
+                                out->refuse = PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TYPE;
+                                out->nobjects = 0u;
+                                return 0;
+                            }
+                            uint64_t bimpl = 0u;
+                            {
+                                size_t bf_off = 0u;
+                                if (pymergetic_rxf_intrinsic_index_lookup(
+                                        band, band_len, bface, &bf_off
+                                    )
+                                    != 0) {
+                                    out->refuse =
+                                        PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TYPE;
+                                    out->nobjects = 0u;
+                                    return 0;
+                                }
+                                pymergetic_rxf_intrinsic_core_layout_t bflay;
+                                if (pymergetic_rxf_intrinsic_core_layout_read(
+                                        pymergetic_rxf_intrinsic_core_ptr_add(band, bf_off),
+                                        &bflay
+                                    )
+                                    != 0) {
+                                    out->refuse =
+                                        PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TYPE;
+                                    out->nobjects = 0u;
+                                    return 0;
+                                }
+                                uint8_t bc4 =
+                                    pymergetic_rxf_intrinsic_core_caps_get(&bflay.header, 4u);
+                                if ((bc4
+                                     & PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT)
+                                    == 0u) {
+                                    out->refuse =
+                                        PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TYPE;
+                                    out->nobjects = 0u;
+                                    return 0;
+                                }
+                                size_t bplace = 0u;
+                                if (pymergetic_rxf_intrinsic_core_word_place(
+                                        &bflay, 4u,
+                                        PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT,
+                                        &bplace
+                                    )
+                                    != 0) {
+                                    out->refuse =
+                                        PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TYPE;
+                                    out->nobjects = 0u;
+                                    return 0;
+                                }
+                                bimpl = pymergetic_rxf_intrinsic_core_word_read(
+                                    pymergetic_rxf_intrinsic_core_ptr_add(band, bf_off + bplace),
+                                    8u
+                                );
+                                if (bimpl == 0u || bimpl == nimpl) {
+                                    out->refuse =
+                                        PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TYPE;
+                                    out->nobjects = 0u;
+                                    return 0;
+                                }
+                            }
+                            nbase_faces[bi] = bface;
+                            nbase_impls[bi] = bimpl;
+                        }
+                    }
                     /* the nested Face's name: the lowercase
                      * spelling, a child of the OUTER Impl */
                     {
@@ -7855,9 +8256,22 @@ int pymergetic_rxf_intrinsic_flow_lower(
                         {
                             pymergetic_rxf_intrinsic_core_make_t spec;
                             len_empty(&spec.len);
-                            uint8_t pairs[LOWER_MAX_FIELDS * 16u];
+                            /* ROUND IN — the inherit pairs ride
+                             * FIRST (bit-map.md's order), the
+                             * field pairs behind them */
+                            uint8_t pairs[(LOWER_MAX_BASES + LOWER_MAX_FIELDS) * 16u];
                             size_t pairs_bytes = 0u;
                             {
+                                for (unsigned bi = 0u; bi < nnbases; ++bi) {
+                                    pymergetic_rxf_intrinsic_core_word_write(
+                                        pairs + pairs_bytes, 8u, nbase_faces[bi]
+                                    );
+                                    pairs_bytes += 8u;
+                                    pymergetic_rxf_intrinsic_core_word_write(
+                                        pairs + pairs_bytes, 8u, nbase_impls[bi]
+                                    );
+                                    pairs_bytes += 8u;
+                                }
                                 uint64_t run2 = 0u;
                                 for (unsigned f = 0u; f < nnf; ++f) {
                                     pymergetic_rxf_intrinsic_core_word_write(
@@ -7902,7 +8316,7 @@ int pymergetic_rxf_intrinsic_flow_lower(
                             spec.words[w].caps_k = 3u;
                             spec.words[w].bit =
                                 PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT;
-                            spec.words[w].value = 0u;
+                            spec.words[w].value = nnbases; /* ROUND IN — the nested bases */
                             ++w;
                             spec.words[w].caps_k = 3u;
                             spec.words[w].bit =
@@ -7975,6 +8389,43 @@ int pymergetic_rxf_intrinsic_flow_lower(
                                     PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_ROOM;
                                 out->nobjects = 0u;
                                 return 0;
+                            }
+                            /* ROUND IN — the NESTED reverse
+                             * increments (the same transaction
+                             * law: undo on a malformed base) */
+                            for (unsigned bi = 0u; bi < nnbases; ++bi) {
+                                size_t boff = 0u;
+                                if (pymergetic_rxf_intrinsic_index_lookup(
+                                        band, band_len, nbase_impls[bi], &boff
+                                    )
+                                    != 0) {
+                                    inherit_undo(band, band_len, nbase_impls, bi);
+                                    out->refuse =
+                                        PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TYPE;
+                                    out->nobjects = 0u;
+                                    return 0;
+                                }
+                                uint64_t rv = 0u;
+                                if (pymergetic_rxf_intrinsic_core_word_get(
+                                        pymergetic_rxf_intrinsic_core_ptr_add(band, boff), 3u,
+                                        PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_REVERSE_COUNT,
+                                        &rv
+                                    )
+                                    != 0) {
+                                    inherit_undo(band, band_len, nbase_impls, bi);
+                                    out->refuse =
+                                        PYMERGETIC_RXF_INTRINSIC_FLOW_LOWER_REFUSE_TYPE;
+                                    out->nobjects = 0u;
+                                    return 0;
+                                }
+                                if (pymergetic_rxf_intrinsic_core_word_set(
+                                        band + boff, 3u,
+                                        PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_REVERSE_COUNT,
+                                        rv + 1u
+                                    )
+                                    != 0) {
+                                    return -1;
+                                }
                             }
                         }
                         /* the nested fields */

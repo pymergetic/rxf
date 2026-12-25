@@ -89,6 +89,8 @@ R_MINT = 12
 R_STEP = 13
 R_DEF = 7
 R_REF = 10
+R_CLASS = 14
+R_BASES = 15
 
 # THE PROOF TEXTS: the composed subset's constructs, one per family
 DECL_LITERAL = b'''"""W."""
@@ -322,6 +324,23 @@ def record_fingerprint(band: bytearray, head: int) -> list:
             if parent is not None:
                 pnm = (parent["c"].to_bytes(8, "little") + parent["w0"].to_bytes(8, "little"))[: parent["n"]]
             fp.append((w["kind"], w["n"], nm, ("PARENT", pnm), role))
+            continue
+        if w["kind"] == R_BASES:
+            # ROUND IN — THE BASES LAW: an R_BASES record names its
+            # base as a PACKED NAME (c/w0 + n) and its owner as a
+            # family id (w1) — per-band like every record pointer;
+            # the fingerprint maps the owner through the class head
+            # that carries it (the head's own name is the stable
+            # fact), the ordinal rides w2.
+            owner_nm = b""
+            for cand in records:
+                if cand["kind"] == R_CLASS and cand["w1"] == w["w1"]:
+                    owner_nm = (
+                        cand["c"].to_bytes(8, "little")
+                        + cand["w0"].to_bytes(8, "little")
+                    )[: cand["n"]]
+                    break
+            fp.append((w["kind"], w["n"], nm, ("BASE-OF", owner_nm), w["w2"]))
             continue
         fp.append((w["kind"], w["n"], nm, lit, role))
     return fp

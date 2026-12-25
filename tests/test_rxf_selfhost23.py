@@ -72,6 +72,7 @@ from test_rxf_selfhost18 import (
     bind_params,
     build_selfhost_band,
     find_composed_def,
+    node_words,
     walk_records,
 )
 from test_rxf_selfhost22 import (
@@ -97,6 +98,7 @@ R_FRAME = 8
 R_MINT = 12
 R_STEP = 13
 R_CLASS = 14
+R_BASES = 15
 
 # THE PROOF TEXTS: one per construct, each within the composed
 # subset's statement grammar
@@ -157,11 +159,40 @@ def take(Packet p) recursion none:
     return p.src
 '''
 
+# ROUND IN — THE INHERITANCE TEXT: one base, two bases, a
+# nested-class base (the class head's bases clause, lowered by
+# both doors)
+INHERIT_TEXT = b'''"""Inherit."""
+
+from pymergetic.rxf.types.uint import u16, u32
+
+class Base:
+    """The base."""
+    u32 seen
+
+class Echo(Base):
+    """One base."""
+    u32 count
+
+class Dual(Base, Echo):
+    """Two bases."""
+    u32 span
+
+class Outer:
+    """The nested base."""
+    class Inner:
+        u16 hint
+
+    class Mirrored(Inner):
+        u32 mirror
+'''
+
 ALL_TEXTS = {
     "class": CLASS_TEXT,
     "ctor": CTOR_TEXT,
     "copy": COPY_TEXT,
     "template": TEMPLATE_TEXT,
+    "inherit": INHERIT_TEXT,
 }
 
 
@@ -406,3 +437,247 @@ def _composed_state(band: bytearray, frontier: int, text: bytes) -> tuple[int, i
     from test_rxf_selfhost18 import composed_state
 
     return composed_state(band, frontier, text)
+
+
+# ----------------------------------------------------------------------
+# ROUND IN — THE INHERITANCE WIRES: the bases clause through both
+# doors, the reverse counts, the writer's write-time resolve
+# ----------------------------------------------------------------------
+
+def test_inherit_the_bases_records_lay() -> None:
+    """ROUND IN — THE BASES RECORDS: the composed lower lays one
+    R_BASES record per base, right after its class head — the
+    packed name (c/w0), the length (n), the owning head's family
+    id (w1), the ordinal (w2)."""
+    band, _lo, _pr, frontier = build_selfhost_band()
+    head, _frontier = composed_lower(band, frontier, INHERIT_TEXT)
+    records = walk_records(band, head)
+
+    bases = [w for w in records if w["kind"] == R_BASES]
+    names = [
+        (w["c"].to_bytes(8, "little") + w["w0"].to_bytes(8, "little"))[: w["n"]]
+        for w in bases
+    ]
+    assert names == [b"Base", b"Base", b"Echo", b"Inner"], (
+        f"the bases records lay in order, one per base: {names}"
+    )
+
+    # the owning family ids: Echo's base names Echo's head, Dual's
+    # names Dual's; the ordinals rise per class
+    classes = [w for w in records if w["kind"] == R_CLASS]
+    by_name = {
+        (w["c"].to_bytes(8, "little") + w["w0"].to_bytes(8, "little"))[: w["n"]]: w
+        for w in classes
+    }
+    assert bases[0]["w1"] == by_name[b"Echo"]["w1"], "Echo's base names Echo"
+    assert bases[1]["w1"] == by_name[b"Dual"]["w1"], "Dual's first base names Dual"
+    assert bases[2]["w1"] == by_name[b"Dual"]["w1"], "Dual's second base names Dual"
+    assert bases[3]["w1"] == by_name[b"Mirrored"]["w1"], "the nested base names Mirrored"
+    assert [w["w2"] for w in bases] == [0, 0, 1, 0], "the ordinals rise per class"
+
+
+def test_inherit_the_reverse_law_c_door() -> None:
+    """ROUND IN — THE REVERSE LAW: after the C door lowers
+    INHERIT_TEXT, every base Impl's inherit.reverse.count reads
+    its derived count — Base 2 (Echo, Dual), Echo 1 (Dual),
+    Inner 1 (Mirrored) — and every class Impl carries its
+    inherit.bases.count with the pairs laid first in its span."""
+    from pymergetic.rxf.intrinsic.index import lookup
+
+    from test_rxf_lower import build_lower_band
+    from pymergetic.rxf.intrinsic.flow import lower
+
+    band, frontier, module_id, _ = build_lower_band()
+    made = lower(band, frontier, module_id, INHERIT_TEXT)
+    assert made is not None, "the C door answers"
+    assert made["refuse"] == 0, f"the C door lowers the inheritance text: {made['refuse']}"
+
+    from pymergetic.rxf.intrinsic.core import bytes_get, bytes_name
+
+    def face_impl(name: bytes) -> int:
+        moff = lookup(band, module_id)
+        cur = word_get(band, moff, 3, 0x01)
+        for _ in range(word_get(band, moff, 3, 0x02)):
+            coff = lookup(band, cur)
+            if bytes_get(band, coff, bytes_name) == name:
+                return word_get(band, coff, 4, 0x04)
+            cur = word_get(band, coff, 3, 0x08)
+        raise AssertionError(f"the Face {name!r} does not hang under the module")
+
+    def nested_face_impl(outer_name: bytes, name: bytes) -> int:
+        """A nested class Face hangs under the OUTER class's Impl
+        (the tree law) — resolve through the Impl's bag."""
+        outer_impl = face_impl(outer_name)
+        ioff = lookup(band, outer_impl)
+        cur = word_get(band, ioff, 3, 0x01)
+        for _ in range(word_get(band, ioff, 3, 0x02)):
+            coff = lookup(band, cur)
+            if bytes_get(band, coff, bytes_name) == name:
+                return word_get(band, coff, 4, 0x04)
+            cur = word_get(band, coff, 3, 0x08)
+        raise AssertionError(f"the nested Face {name!r} does not hang under {outer_name!r}")
+
+    c3_bases = 0x40
+    c3_reverse = 0x80
+    assert word_get(band, lookup(band, face_impl(b"echo")), 3, c3_bases) == 1
+    assert word_get(band, lookup(band, face_impl(b"dual")), 3, c3_bases) == 2
+    assert word_get(band, lookup(band, nested_face_impl(b"outer", b"mirrored")), 3, c3_bases) == 1
+    assert word_get(band, lookup(band, face_impl(b"base")), 3, c3_reverse) == 2, (
+        "Echo and Dual point at Base"
+    )
+    assert word_get(band, lookup(band, face_impl(b"echo")), 3, c3_reverse) == 1, (
+        "Dual points at Echo"
+    )
+    assert (
+        word_get(band, lookup(band, nested_face_impl(b"outer", b"inner")), 3, c3_reverse)
+        == 1
+    ), "the nested Mirrored points at Inner"
+    # the nested Mirrored's pairs: the first pair names Inner's FACE
+    # (the pair names the Face id, not the Impl — bit-map.md's law)
+    from test_rxf_lower import _layout_of
+
+    def nested_face_id(outer_name: bytes, name: bytes) -> int:
+        outer_impl = face_impl(outer_name)
+        ioff = lookup(band, outer_impl)
+        cur = word_get(band, ioff, 3, 0x01)
+        for _ in range(word_get(band, ioff, 3, 0x02)):
+            coff = lookup(band, cur)
+            if bytes_get(band, coff, bytes_name) == name:
+                return word_get(band, coff, 2, 0x01)  # identity.me: the Face itself
+            cur = word_get(band, coff, 3, 0x08)
+        raise AssertionError(f"the nested Face {name!r} does not hang under {outer_name!r}")
+
+    mirrored_impl = nested_face_impl(b"outer", b"mirrored")
+    mirrored_off = lookup(band, mirrored_impl)
+    mlay = _layout_of(band, mirrored_off)
+    mspan = mirrored_off + mlay["words_start"] + mlay["nwords"] * 8
+    assert int.from_bytes(band[mspan : mspan + 8], "little") == nested_face_id(
+        b"outer", b"inner"
+    ), "the nested base's pair names Inner's Face"
+    # and the pair's second word names Inner's live Impl
+    assert int.from_bytes(band[mspan + 8 : mspan + 16], "little") == nested_face_impl(
+        b"outer", b"inner"
+    ), "the nested base's pair names Inner's Impl"
+
+    # the pairs span: Dual's inherit pairs ride FIRST — the first
+    # 16 bytes name Base's Face, the next Echo's (bit-map.md's order)
+    from test_rxf_lower import _layout_of
+
+    def face_id_of(name: bytes) -> int:
+        moff = lookup(band, module_id)
+        cur = word_get(band, moff, 3, 0x01)
+        for _ in range(word_get(band, moff, 3, 0x02)):
+            coff = lookup(band, cur)
+            if bytes_get(band, coff, bytes_name) == name:
+                return word_get(band, coff, 2, 0x01)  # identity.me: the Face itself
+            cur = word_get(band, coff, 3, 0x08)
+        raise AssertionError(f"the Face {name!r} does not hang under the module")
+
+    dual_off = lookup(band, face_impl(b"dual"))
+    lay = _layout_of(band, dual_off)
+    span = dual_off + lay["words_start"] + lay["nwords"] * 8
+    first_face = int.from_bytes(band[span : span + 8], "little")
+    second_face = int.from_bytes(band[span + 16 : span + 24], "little")
+    assert first_face == face_id_of(b"base"), "the first pair names Base's Face"
+    assert second_face == face_id_of(b"echo"), "the second names Echo's Face"
+    # the pairs' second words name the live Impls
+    assert int.from_bytes(band[span + 8 : span + 16], "little") == face_impl(b"base"), (
+        "the first pair names Base's Impl"
+    )
+    assert int.from_bytes(band[span + 24 : span + 32], "little") == face_impl(b"echo"), (
+        "the second pair names Echo's Impl"
+    )
+
+
+def test_inherit_the_refuses() -> None:
+    """ROUND IN — THE REFUSES: a base the module does not carry
+    (or a base defined LATER in the same module — the streaming
+    law, no forward references) refuses TYPE; a self-base
+    (`class A(A):`) refuses TYPE; the cap (a fifth base) refuses
+    OVERFLOW."""
+    from test_rxf_lower import build_lower_band
+    from pymergetic.rxf.intrinsic.flow import lower
+
+    def refuse_of(text: bytes) -> int:
+        band, frontier, module_id, _ = build_lower_band()
+        made = lower(band, frontier, module_id, text)
+        assert made is not None, "the C door answers"
+        return int(made["refuse"])
+
+    # the unknown base
+    assert refuse_of(
+        b'"""F."""\n\nfrom pymergetic.rxf.types.uint import u32\n\nclass A(Unknown):\n    u32 x\n'
+    ) == 7, "the unknown base refuses TYPE"
+
+    # the forward base: defined LATER (the streaming law)
+    assert refuse_of(
+        b'"""F."""\n\nfrom pymergetic.rxf.types.uint import u32\n\nclass Echo(Base):\n    u32 x\n\nclass Base:\n    u32 a\n'
+    ) == 7, "the forward base refuses TYPE (no backpatching)"
+
+    # the self base
+    assert refuse_of(
+        b'"""S."""\n\nfrom pymergetic.rxf.types.uint import u32\n\nclass A(A):\n    u32 x\n'
+    ) == 7, "the self base refuses TYPE"
+
+    # the cap: five bases
+    assert refuse_of(
+        b'"""C."""\n\nfrom pymergetic.rxf.types.uint import u32\n\nclass A:\n    u32 a\n\nclass B:\n    u32 b\n\nclass D:\n    u32 d\n\nclass E:\n    u32 e\n\nclass F:\n    u32 f\n\nclass G(A, B, D, E, F):\n    u32 x\n'
+    ) == 10, "the fifth base refuses OVERFLOW (the streaming law's cap)"
+
+
+def test_inherit_the_writer_resolves_the_bases() -> None:
+    """ROUND IN — THE WRITER'S WRITE-TIME RESOLVE: the composed
+    writer walks the R_BASES records and resolves each base name
+    against the pool's own class heads — every base of the
+    inheritance text resolves (st.w17 counts the pairs); a base
+    the pool does not carry REFUSES the writer run (the refuse
+    marker st.w15 = 1, the failing record in st.w16) — the twin
+    honesty: the C door refuses at LOWER time, the composed at
+    WRITE time."""
+    from test_rxf_selfhost20 import build_writer_band, lay_state, lx_stand_in
+
+    band, _lo, _pr, wr_module, reg_id = build_writer_band()
+    frontier = word_get(band, 0, 6, 0x08)
+    state_id, _head_chunk, head_rec, frontier = _composed_state(band, frontier, INHERIT_TEXT)
+    impl = find_composed_def(band, _lo, b"lower")
+    bind_params(band, impl, {b"st": state_id})
+    ran = run_of(band, impl, None, 8_000_000, arch_x86_64)
+    assert ran is not None and ran["ended"], "the composed lower walks the inheritance text"
+
+    records = walk_records(band, head_rec)
+    bases = [w for w in records if w["kind"] == R_BASES]
+    assert len(bases) == 4, f"the four bases lay (got {len(bases)})"
+
+    stand_in = lx_stand_in(band, reg_id)
+    wstate, frontier = lay_state(band, frontier, reg_id, head_rec)
+    wimpl = find_composed_def(band, wr_module, b"writer")
+    bind_params(band, wimpl, {b"st": wstate})
+    ran_w = run_of(band, wimpl, stand_in, 20_000_000, arch_x86_64)
+    assert ran_w is not None and ran_w["ended"], "the composed writer walks the records"
+    stand_in.write_page.close()  # type: ignore[attr-defined]
+
+    # the resolution: every base resolved (4 pairs)
+    st = node_words(band, wstate)
+    assert st["w15"] == 0, "the writer's refuse marker stays clean"
+    assert st["w17"] == 4, f"every base resolved at write time: {st['w17']}"
+
+    # THE REFUSE: a base name the pool does not carry
+    miss_text = b'"""M."""\n\nfrom pymergetic.rxf.types.uint import u32\n\nclass Ghost(Missing):\n    u32 x\n'
+    band2, lo2, _pr2, wr2, reg2 = build_writer_band()
+    frontier2 = word_get(band2, 0, 6, 0x08)
+    state2, _hc2, head2, frontier2 = _composed_state(band2, frontier2, miss_text)
+    impl2 = find_composed_def(band2, lo2, b"lower")
+    bind_params(band2, impl2, {b"st": state2})
+    ran2 = run_of(band2, impl2, None, 8_000_000, arch_x86_64)
+    assert ran2 is not None and ran2["ended"], "the composed lower walks the miss text"
+
+    stand_in2 = lx_stand_in(band2, reg2)
+    wstate2, frontier2 = lay_state(band2, frontier2, reg2, head2)
+    wimpl2 = find_composed_def(band2, wr2, b"writer")
+    bind_params(band2, wimpl2, {b"st": wstate2})
+    ran_w2 = run_of(band2, wimpl2, stand_in2, 8_000_000, arch_x86_64)
+    assert ran_w2 is not None and ran_w2["ended"], "the writer walk ends on the refuse"
+    stand_in2.write_page.close()  # type: ignore[attr-defined]
+    st2 = node_words(band2, wstate2)
+    assert st2["w15"] == 1, "the missing base set the refuse marker"
+    assert st2["w16"] != 0, "the failing record rides st.w16"
