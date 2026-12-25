@@ -275,6 +275,107 @@ def binary_bytes_of(name: str, arch: str) -> bytes:
     return f"{name}:{arch}".encode()
 
 
+# ROUND BX — THE REAL BRIDGE (the door binaries' own resolution).
+# A door unit the subset compiles calls its neighbour doors
+# through CALL slots (code.md — the alias table: the binary holds
+# only the slot numbers); the emitted bytes bake ONE external
+# word, the bridge address, and the python seat's binding funnels
+# every bridge call through the holder of the LAST emit call (the
+# binding's one-bridge-at-a-time law). This bridge is REAL: it
+# dispatches each slot to the callee the unit's call table names
+# and runs the door's own C ABI through ctypes on the extension
+# .so (the LX stand-in's write arm rides the same pattern). The
+# doors a subset unit can call all speak the u64-word law: the
+# raw words the emitted code pushed become the door's arguments
+# (a pointer is a u64 — code.md), the out-parameters write
+# through the raw addresses, the int status rides back as the
+# answer word. The bridge resolves by NAME (the unit's call
+# table), never by a per-unit slot map — one table per process,
+# the callee names the law.
+_REAL_BRIDGE_PROTOS: dict[str, tuple] | None = None
+_REAL_BRIDGE_FNS: dict[str, object] = {}
+
+
+def _real_bridge_table() -> dict[str, tuple]:
+    """The ctypes prototypes of the doors a subset unit can call
+    (the header ABIs — the door's C face, spelled once). Answers
+    {callee name: (fn, argtypes, restype)}; built lazily, the .so
+    of the running interpreter's own extension."""
+    global _REAL_BRIDGE_PROTOS
+    if _REAL_BRIDGE_PROTOS is not None:
+        return _REAL_BRIDGE_PROTOS
+    import ctypes
+
+    import pymergetic.rxf.core as _core
+
+    lib = ctypes.CDLL(_core.__file__)
+    u64 = ctypes.c_uint64
+    sz = ctypes.c_size_t
+    u8p = ctypes.c_void_p  # a pointer is a u64 (code.md)
+    i = ctypes.c_int
+    table: dict[str, tuple] = {
+        "pymergetic_rxf_intrinsic_index_lookup": (
+            lib.pymergetic_rxf_intrinsic_index_lookup,
+            [u8p, sz, u64, ctypes.POINTER(sz)],
+            i,
+        ),
+        "pymergetic_rxf_intrinsic_core_word_get": (
+            lib.pymergetic_rxf_intrinsic_core_word_get,
+            [u8p, u64, u64, ctypes.POINTER(u64)],
+            i,
+        ),
+        "pymergetic_rxf_intrinsic_core_word_set": (
+            lib.pymergetic_rxf_intrinsic_core_word_set,
+            [u8p, u64, u64, u64],
+            i,
+        ),
+    }
+    _REAL_BRIDGE_PROTOS = table
+    return table
+
+
+def real_bridge_of(call_names: list[str]):
+    """The REAL bridge callable for a unit whose call table is
+    `call_names` (the parse's answer, slot order): bridge(slot, a1..a5)
+    runs the named door's C ABI and answers its status word. The
+    emitted bytes carry only the slot numbers — THIS table carries
+    the names; a slot the table does not name answers 0 (the
+    honest refusal, the stand-in shape the seed's signature
+    binaries keep)."""
+    import ctypes
+
+    protos = _real_bridge_table()
+    # the out-parameter types (the pointer kinds the doors take):
+    # the raw addresses the emitted code passed become ctypes
+    # pointers that write through (a pointer is a u64 — code.md).
+    # The membership test rides type EQUALITY — ctypes.POINTER
+    # builds a fresh class per call, `is` never answers true.
+    out_params = {ctypes.POINTER(ctypes.c_size_t), ctypes.POINTER(ctypes.c_uint64)}
+
+    def bridge(slot: int, *args: int) -> int:
+        if slot >= len(call_names):
+            return 0  # a slot past the table: the honest refusal
+        name = call_names[slot]
+        entry = protos.get(name)
+        if entry is None:
+            return 0  # a door the bridge does not know: refused
+        fn, argtypes, restype = entry
+        fn.argtypes = argtypes
+        fn.restype = restype
+        # the raw words cross as the door's own arguments: the
+        # pointers ride as u64s, the out-parameters write through
+        # the addresses the emitted code passed
+        cooked = []
+        for at, word in zip(argtypes, args):
+            if at in out_params:
+                cooked.append(ctypes.cast(word, at))
+            else:
+                cooked.append(word)
+        return int(fn(*cooked))
+
+    return bridge
+
+
 def lower_selfhost_family(
     band: bytearray, frontier: int, submodule_ids: dict[str, int]
 ) -> tuple[int, list[int]]:

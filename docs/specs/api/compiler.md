@@ -19,10 +19,14 @@ byte loads and stores through `name[expr]` (a pointer is a u64), the arithmetic 
 round 1 (+ - *) over parameters, locals and numbers, and return with or without a
 value. Round 10 grows the subset to the struct shape of the real door bodies (see the
 NODE_MEMBER law below for the honesty cut): typedef-name locals, member reads, the cast
-to a door type and the bare call statement. Later rounds grow the subset further; the
-emit for x86_64 is real machine code, aarch64 and wasm32 are the cross-emit rounds to
-come. Naming (docs/specs/architecture/module-layout.md): the file is the path — every
-name below carries the prefix of this folder.
+to a door type and the bare call statement. Round BX grows the bitwise words the door
+bodies speak: the value AND `a & b` (NODE_BIT_AND — precedence between cmp and &&), the
+address-of-member `&slot.field` (NODE_ADDR_MEMBER — the registered offset rides the
+address), and the word store through a pointer param whose pointee is a u64 kind
+(`out_ids[i] = v`; a byte pointee keeps the byte-store law). Later rounds grow the
+subset further; the emit for x86_64 is real machine code, aarch64 and wasm32 are the
+cross-emit rounds to come. Naming (docs/specs/architecture/module-layout.md): the file
+is the path — every name below carries the prefix of this folder.
 
 ## `pymergetic_rxf_intrinsic_compiler_token_t`
 
@@ -73,6 +77,7 @@ range [start, end) names statements of the same function array; an empty else is
 | `name` | the function name |
 | `nparams` | how many parameters |
 | `params` | the parameter spellings, slot order |
+| `param_is_ptr` | 1 when the pointee is a u64 kind |
 | `nlocals` | how many local slots |
 | `locals` | the local spellings, slot order |
 | `local_rooms` | each local's frame room in bytes (a plain local: 8) |
@@ -129,6 +134,8 @@ range [start, end) names statements of the same function array; an empty else is
 | `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADDR` | `20u` | &param or &local |
 | `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_DEREF` | `21u` | *param or *local: a u64 load |
 | `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MEMBER` | `22u` | slot.field: a value read |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_BIT_AND` | `23u` | a & b: the bitwise value AND |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADDR_MEMBER` | `24u` | &slot.field: the address |
 | `PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_DECL` | `0u` | uint64_t x = e; |
 | `PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_ASSIGN` | `1u` | x = e; |
 | `PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_STORE` | `2u` | x[e] = v; — a byte store |

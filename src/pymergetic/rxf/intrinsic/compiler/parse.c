@@ -18,18 +18,19 @@
  *   stmt     := TYPE '*'? IDENT ('=' expr)? ';'             (a declaration)
  *             | TYPENAME '*'? IDENT ('=' expr)? ';'         (round 10 — see below)
  *             | IDENT '=' expr ';'
- *             | IDENT '[' expr ']' '=' expr ';'             (a byte store)
+ *             | IDENT '[' expr ']' '=' expr ';'             (a byte store; a WORD store through a pointer param — round BX)
  *             | expr ';'                                    (round 10: a bare call)
  *             | 'while' '(' expr ')' block
  *             | 'if' '(' expr ')' block ('else' ...)?
  *             | 'return' expr? ';'
  *   expr     := or
  *   or       := and ('||' and)*
- *   and      := cmp ('&&' cmp)*
+ *   and      := bitand ('&&' bitand)*
+ *   bitand   := cmp ('&' cmp)*                              (round BX: the value AND)
  *   cmp      := add (('=='|'!='|'<'|'>'|'<='|'>=') add)?   (non-associative)
  *   add      := term (('+'|'-') term)*
  *   term     := unary (('*'|'/'|'%') unary)*
- *   unary    := '!' unary | '-' unary | '&' IDENT | '*' IDENT | factor
+ *   unary    := '!' unary | '-' unary | '&' IDENT ('.' IDENT)? | '*' IDENT | factor
  *   factor   := NUMBER
  *             | '(' TYPE ')' unary                         (round 10: a cast)
  *             | '(' expr ')'
@@ -93,6 +94,33 @@
  * (STMT_EXPR — word_set.c's word_write call trusts the helper,
  * the answer drops), because a call whose answer is dropped is
  * exactly the statement shape the doors use for their writes.
+ *
+ * ROUND BX — THE BITWISE WORDS. The door bodies speak three
+ * constructs the subset did not carry; the round grows them:
+ *
+ *   1. The value AND `a & b` — the BIT_AND node (kind 23). The
+ *      C precedence law: bit-and sits BETWEEN cmp and && —
+ *      `and := bitand ('&&' bitand)*`, `bitand := cmp ('&' cmp)*`.
+ *      A single & inside parse_bitand is the VALUE AND; the
+ *      address-of `&IDENT` stays in parse_unary (prefix
+ *      position — never confused: the binary & only appears
+ *      after a complete operand, the prefix & only before one).
+ *   2. The address-of-member `&slot.field` — the ADDR_MEMBER
+ *      node (kind 24): `caps_get(&reg.header, k)` hands a
+ *      callee the struct member's ADDRESS. The member's byte
+ *      offset is header knowledge the unit text does not carry
+ *      (round 10's law), so the tree stays symbolic (the
+ *      member-name table) and the registered offset resolves
+ *      at emit time — the MEMBER node's own cut, applied to
+ *      the address.
+ *   3. The WORD STORE through a pointer param: `out_ids[i] = v`
+ *      stores a full u64 when the base slot's declared POINTEE
+ *      is a u64 kind (uint64_t/size_t/int behind the star — the
+ *      param list records the answer at parse time, the
+ *      param_is_ptr table on the function). A byte pointee
+ *      (uint8_t and the fixed widths — field_set's `at[i] = v`)
+ *      keeps the round-2 byte-store law; the emitter checks
+ *      the table.
  */
 #include "pymergetic/rxf/intrinsic/compiler/parse.h"
 
@@ -310,7 +338,10 @@ static int member_index(pymergetic_rxf_intrinsic_compiler_function_t *fn, const 
 
 /* the unary level: !x, -x, &x, *x, else the factor. Round 7:
  * the address-of answers the slot's ADDRESS (a pointer is a u64,
- * code.md); the deref loads the u64 the pointer names. */
+ * code.md); the deref loads the u64 the pointer names. Round BX:
+ * `&slot.field` answers the MEMBER's address — the ADDR_MEMBER
+ * node names the base slot and the member-table index (the
+ * offset registers the way MEMBER's does). */
 static int parse_unary(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn) {
     if (at_punct(p, '&')) {
         next(p);
@@ -326,6 +357,25 @@ static int parse_unary(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t
         int slot = slot_of(fn, name, name_len);
         if (slot < 0) {
             return -1; /* the address-of names a parameter or a local */
+        }
+        /* round BX — `&slot.field`: the member's address. The
+         * field spelling lands in the member-name table; the
+         * ADDR_MEMBER node carries its index — the offset is
+         * registered knowledge, never baked (round 10's law). */
+        if (at_punct(p, '.')) {
+            next(p);
+            if (!at_ident(p)) {
+                return -1; /* the field is a name */
+            }
+            int mi = member_index(fn, p->tok.text, p->tok.len);
+            if (mi < 0) {
+                return -1; /* the member table is full */
+            }
+            next(p);
+            return add_node(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADDR_MEMBER,
+                            (uint8_t)slot, (uint64_t)mi,
+                            PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE,
+                            PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE);
         }
         return add_node(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADDR, (uint8_t)slot, 0u,
                         PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE,
@@ -608,16 +658,40 @@ static int parse_cmp(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *
     return left;
 }
 
+/* the bit-and level (round BX): a & b — the VALUE AND, both
+ * sides evaluate, the answer is the bitwise word. C's own
+ * precedence: bit-and sits between cmp and &&, never inside a
+ * comparison's operand confusion (cmp stays non-associative). */
+static int parse_bitand(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn) {
+    int left = parse_cmp(p, fn);
+    if (left < 0) {
+        return -1;
+    }
+    while (at_punct(p, '&')) {
+        next(p);
+        int right = parse_cmp(p, fn);
+        if (right < 0) {
+            return -1;
+        }
+        left = add_node(fn, PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_BIT_AND, 0u, 0u,
+                        (uint16_t)left, (uint16_t)right);
+        if (left < 0) {
+            return -1;
+        }
+    }
+    return left;
+}
+
 /* the and level: a && b (short-circuit is round 3's honest form:
  * both evaluate, 0/1 answers — the door bodies want the value) */
 static int parse_and(parser_t *p, pymergetic_rxf_intrinsic_compiler_function_t *fn) {
-    int left = parse_cmp(p, fn);
+    int left = parse_bitand(p, fn);
     if (left < 0) {
         return -1;
     }
     while (at_punct2(p, '&', '&')) {
         next(p);
-        int right = parse_cmp(p, fn);
+        int right = parse_bitand(p, fn);
         if (right < 0) {
             return -1;
         }
@@ -1134,17 +1208,34 @@ int pymergetic_rxf_intrinsic_compiler_parse(
     out->ncalls = 0u;
     out->nargs_all = 0u;
     out->nmembers = 0u;
+    for (unsigned i = 0u; i < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS; ++i) {
+        out->param_is_ptr[i] = 0u; /* round BX: no u64 pointer seen yet */
+    }
     if (!at_punct(&p, ')')) {
         for (;;) {
             skip_const(&p);
             if (!at_type(&p)) {
                 return -1;
             }
+            /* round BX — the WORD-STORE table: the param's
+             * declared TYPE keyword names the pointee's width.
+             * A u64 kind (uint64_t, size_t, int — every door
+             * value is a u64, code.md) behind a star makes the
+             * store-through (`base[i] = v`) a WORD store; the
+             * byte/fixed widths keep the byte-store law
+             * (field_set's uint8_t *at). */
+            int is_word_kind = 0;
+            if (at_kw(&p, "uint64_t") || at_kw(&p, "size_t") || at_kw(&p, "int")) {
+                is_word_kind = 1;
+            }
             next(&p);
+            int is_ptr = 0;
             if (at_punct(&p, '*')) {
                 /* a pointer parameter: the star rides the spelling */
                 next(&p);
+                is_ptr = 1;
             }
+            is_ptr = is_ptr && is_word_kind; /* the u64 pointer: the word-store base */
             if (!at_ident(&p)) {
                 return -1;
             }
@@ -1156,6 +1247,7 @@ int pymergetic_rxf_intrinsic_compiler_parse(
                 out->params[out->nparams][i] = p.tok.text[i];
             }
             out->params[out->nparams][pn] = '\0';
+            out->param_is_ptr[out->nparams] = (uint8_t)is_ptr; /* round BX */
             ++out->nparams;
             next(&p);
             if (at_punct(&p, ',')) {

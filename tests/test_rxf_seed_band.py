@@ -120,6 +120,7 @@ C7_INCLUDE_COUNT = 0x02
 C7_BINARY_COUNT = 0x04
 C7_BINARY_ARCH = 0x08
 C7_BINARY_ENTRY = 0x10
+C7_ALIAS_COUNT = 0x20
 C7_USE_COUNT = 0x40
 C7_EDITION_BIND = 0x80
 C8_INDEX_RANGE_LOW = (
@@ -204,20 +205,26 @@ def real_binary_bytes_of(
     reads (round 12a — seed.md's self-host law). None when the unit
     is outside today's subset: the seed keeps the signature.
 
-    The registries (round 12b/12c): the bridge stands in for the
-    alias-table resolution (the seed's binaries carry the slot
-    tables as Impl metadata — code.md; the run-time resolution is
-    the flow rounds'), the member offsets and the type sizes are
-    the layout_t truth the header walk spells."""
+    The registries (round 12b/12c): the bridge resolves the CALL
+    slots (round BX — the REAL bridge: each slot dispatches to the
+    callee the unit's call table names, the door's own C ABI
+    through ctypes — the emitted bytes bake only the trampoline
+    address, the holder of the last emit call carries the live
+    table), the member offsets and the type sizes are the
+    layout_t truth the header walk spells."""
     from pymergetic.rxf.intrinsic.compiler import emit as compiler_emit
+    from pymergetic.rxf.intrinsic.compiler import parse as compiler_parse
+    from pymergetic.rxf.tools.writer.seed import real_bridge_of
 
     arch = info.get("arch", 0)
     src = source_bytes_of(impl_id, entries, by_id)
     if not src:
         return None
 
-    def bridge(_slot: int, *_args: int) -> int:
-        return 0  # the alias-table stand-in: resolution is run time
+    tree = compiler_parse(src)
+    if tree is None:
+        return None
+    bridge = real_bridge_of(tree["calls"])
 
     members = {
         "total_len": 192,
@@ -742,7 +749,25 @@ def build_seed(
                 words.append((7, C7_INCLUDE_COUNT, len(hdr_kids)))
             if bin_kids:
                 words.append((7, C7_BINARY_COUNT, len(bin_kids)))
-            # the pairs after the last word: include ids, then binary pairs
+            # ROUND BX — THE ALIAS PAIRS (code.md — the alias table):
+            # a subset unit's CALL nodes hold only slot numbers; the
+            # Impl's pairs name the targets ((slot, Impl id), the
+            # parse's call-table order — the real binary's callee
+            # doors). The info field spells the edges
+            # (code.alias.count → N, alias.<i> → Impl id); the word
+            # and the pairs ride the Impl the bit order names
+            # (include ids, binary pairs, then alias pairs).
+            alias_pairs: list[tuple[int, int]] = []
+            alias_count = info.get("code.alias.count")
+            if isinstance(alias_count, int):
+                for slot in range(alias_count):
+                    target = info.get(f"alias.{slot}")
+                    if isinstance(target, int):
+                        alias_pairs.append((slot, target))
+                if alias_pairs:
+                    words.append((7, C7_ALIAS_COUNT, len(alias_pairs)))
+            # the pairs after the last word: include ids, then binary
+            # pairs, then alias pairs (bit-map.md's bit order)
             pair_parts = []
             for h in hdr_kids:
                 pair_parts.extend(int(h["id"]).to_bytes(8, "little"))
@@ -750,6 +775,9 @@ def build_seed(
                 arch = ARCHS[b["name"]]
                 pair_parts.extend(int(arch).to_bytes(8, "little"))
                 pair_parts.extend(int(b["id"]).to_bytes(8, "little"))
+            for slot, target in alias_pairs:
+                pair_parts.extend(int(slot).to_bytes(8, "little"))
+                pair_parts.extend(int(target).to_bytes(8, "little"))
             pairs = bytes(pair_parts)
         elif kind in ("source", "header", "binary"):
             # the leaf objects: identity + the tree words (they hang in the
@@ -1125,12 +1153,18 @@ def test_s5_the_arch_kind_moves_no_band_bytes() -> None:
     # it names.
     assert (
         h.hexdigest()
-        == "4b0ad3a0f27fcda327db9f3b8d6dea8941c775e97422fddf92d7509aa28f4a9e"
+        == "c9c9d76ca5055126e811322db1cd100d19adca85724c8a4dccfef6e888a29839"
     )
     # ROUND CX re-pins the digest: the composed constructs' grown sources (the class family
     # walk, the ctor/copy/template rvalues, the import paths, the print's class spellers)
     # move the Source payloads, the family census (7950) and the root's index room
     # (8192->16384, the K1 law again). The pin rides the tree it names.
+    # ROUND BX re-pins once more, last of the concurrent wave: the bitwise subset's
+    # grown sources (parse.c's bit-and level and address-of-member, emit.c's three
+    # arch arms, the mint_pool rewrite whose Impl now carries the door's real binary
+    # and the alias pairs naming its callee doors) move the Source payloads and
+    # mint_pool's Impl bytes — the census holds (7950), the pin rides the tree it
+    # names (the concurrent save.c/selfhost21.c lint wave rides in it too).
 
 
 def test_open_answers_the_world_words(seed: tuple[bytearray, dict]) -> None:

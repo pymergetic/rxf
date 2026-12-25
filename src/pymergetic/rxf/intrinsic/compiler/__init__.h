@@ -36,7 +36,14 @@
  * or without a value. Round 10 grows the subset to the struct
  * shape of the real door bodies (see the NODE_MEMBER law below
  * for the honesty cut): typedef-name locals, member reads, the
- * cast to a door type and the bare call statement. Later rounds
+ * cast to a door type and the bare call statement. Round BX
+ * grows the bitwise words the door bodies speak: the value AND
+ * `a & b` (NODE_BIT_AND — precedence between cmp and &&), the
+ * address-of-member `&slot.field` (NODE_ADDR_MEMBER — the
+ * registered offset rides the address), and the word store
+ * through a pointer param whose pointee is a u64 kind
+ * (`out_ids[i] = v`; a byte pointee keeps the byte-store law).
+ * Later rounds
  * grow the subset further; the emit for x86_64 is real machine
  * code, aarch64 and wasm32 are the cross-emit rounds to come.
  *
@@ -129,6 +136,17 @@ typedef struct {
  * round registers the offsets (beside the alias pairs, the same
  * pinning law) and wires the load. */
 #define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MEMBER 22u      /* slot.field: a value read */
+/* round BX (the bitwise round): the value words the door bodies
+ * speak — the bitwise AND of two values ((c & 0x40) == 0) and
+ * the address-of-member read (&reg.header, a pointer handed a
+ * callee). The BIT_AND node is the VALUE AND (both sides
+ * evaluate; the NODE_AND of round 3 keeps its 0/1 law over the
+ * comparisons); the ADDR_MEMBER node carries the base slot
+ * (param) and the field's member-table index (number) — the
+ * offset registers the same way MEMBER's does, and the emitter
+ * lays lea rax, [base_room + registered_offset]. */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_BIT_AND 23u     /* a & b: the bitwise value AND */
+#define PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADDR_MEMBER 24u /* &slot.field: the address */
 
 /* the expression node: `param` doubles as the base slot index of
  * an INDEX_* node and the SLOT index of a CALL node; `number` is
@@ -179,6 +197,16 @@ typedef struct {
     char name[PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX];  /* the function name */
     unsigned nparams;                                        /* how many parameters */
     char params[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS][PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX]; /* the parameter spellings, slot order */
+    /* round BX: the WORD-STORE table. A store through a pointer
+     * param (`base[i] = v`) writes one u64 ONLY when the base's
+     * declared pointee is a u64 kind (uint64_t/size_t/int —
+     * every door value is a u64, code.md); a byte pointee
+     * (uint8_t, the fixed widths) keeps the byte-store law —
+     * field_set's `at[i] = v` stays a byte store, mint_pool's
+     * `out_ids[i] = v` is the word store. The table records the
+     * parse's answer: 1 when the param's type is a u64 pointer
+     * (the star plus the u64 kind), 0 otherwise. */
+    uint8_t param_is_ptr[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS]; /* 1 when the pointee is a u64 kind */
     unsigned nlocals;                                        /* how many local slots */
     char locals[PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_LOCALS][PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX]; /* the local spellings, slot order */
     /* round 12c (the room round): each local's ROOM in bytes — a

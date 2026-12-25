@@ -280,6 +280,33 @@ static uint32_t local_room_of(
     return 0u; /* no registered size */
 }
 
+/* Round BX — the member-offset lookup: the registered offset of
+ * the member-name table's n-th field (the Binary law: no
+ * registered offset, no bytes — the caller refuses). Answers 0
+ * with the offset; -1 when the registry is absent or the field
+ * has no registered entry. The x86 and aarch64 ADDR_MEMBER arms
+ * share this one walk. */
+static int member_offset_of(
+    const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len,
+    const pymergetic_rxf_intrinsic_compiler_function_t *fn, unsigned number, uint32_t *out_off
+) {
+    if (members == 0 || members_len == 0u) {
+        return -1; /* no registry: the member address refuses */
+    }
+    const char *fname = fn->members[number];
+    for (size_t i = 0u; i < members_len; ++i) {
+        size_t j = 0u;
+        while (fname[j] != '\0' && members[i].name[j] != '\0' && fname[j] == members[i].name[j]) {
+            ++j;
+        }
+        if (fname[j] == '\0' && members[i].name[j] == '\0') {
+            *out_off = members[i].offset;
+            return 0;
+        }
+    }
+    return -1; /* the field has no registered offset */
+}
+
 /* Round 12c: the base displacement of local i — the frame keeps the
  * plain 8-stride for the plain locals; a struct local's base drops
  * by the EXTRA room of the struct locals at or below it, so the
@@ -728,6 +755,55 @@ static int emit_expr(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
         emit_push_rax(e);
         return 0;
     }
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADDR_MEMBER: {
+        /* &slot.field (round BX): the member's address inside the
+         * slot's room — lea rax, [rbp - disp] (the base's
+         * room-aware displacement, the ADDR node's own law), then
+         * add rax, the REGISTERED offset (the member registry —
+         * the Binary law forbids a guess; a field with no
+         * registered offset refuses). A PARAM base reads its
+         * spill slot's address (the prologue's law). */
+        uint32_t off = 0u;
+        if (member_offset_of(e->members, e->members_len, fn, (unsigned)n->number, &off)
+            != 0) {
+            return -1; /* no registered offset: the address refuses */
+        }
+        if (n->param < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS) {
+            /* the param's spill slot: [rbp - 8*(nlocals + param + 1)]
+             * — the ADDR node's own law for a param base */
+            put(e, 0x48u); /* lea rax, [rbp+disp8] */
+            put(e, 0x8Du);
+            put(e, 0x45u);
+            put(e, (uint8_t)(256u - 8u * (fn->nlocals + n->param + 1u)));
+        } else {
+            unsigned li = n->param - PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS;
+            uint32_t disp = 0u;
+            if (local_disp_of(fn, e->types, e->types_len, li, &disp) != 0) {
+                return -1;
+            }
+            put(e, 0x48u);
+            put(e, 0x8Du);
+            if (disp <= 127u) {
+                put(e, 0x45u);
+                put(e, (uint8_t)(256u - disp));
+            } else {
+                put(e, 0x85u);
+                for (unsigned b = 0; b < 4u; ++b) {
+                    put(e, (uint8_t)((0u - disp) >> (8u * b)));
+                }
+            }
+        }
+        /* add rax, off — the registered offset. The imm32 form
+         * covers every registered offset (the uniform law keeps
+         * the bytes predictable). 48 05 <disp32> */
+        put(e, 0x48u);
+        put(e, 0x05u);
+        for (unsigned b = 0; b < 4u; ++b) {
+            put(e, (uint8_t)(off >> (8u * b)));
+        }
+        emit_push_rax(e);
+        return 0;
+    }
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_DEREF: {
         /* *slot (round 7): load the u64 the pointer names */
         if (n->param < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS) {
@@ -824,6 +900,15 @@ static int emit_expr(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
         emit_push_rax(e);
         return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_AND:
+        emit_pop_rcx(e);
+        emit_pop_rax(e);
+        emit_and(e);
+        emit_push_rax(e);
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_BIT_AND:
+        /* the value AND (round BX): both sides evaluated, the
+         * bitwise word — the same machine op NODE_AND rides, the
+         * tree's law differs (a value, never a 0/1 fold) */
         emit_pop_rcx(e);
         emit_pop_rax(e);
         emit_and(e);
@@ -1002,7 +1087,19 @@ static int emit_stmt(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
         /* base[index] = value: the value into rax (stays), the
          * index into rdx, the base into rcx, then mov [rcx+rdx],
          * al. The order matters: rax (the value) must survive —
-         * the index/base loads may not touch it. */
+         * the index/base loads may not touch it.
+         * ROUND BX — THE WORD STORE: when the base slot's
+         * declared POINTEE is a u64 kind (a pointer PARAM whose
+         * type is uint64_t/size_t/int — the parse's param_is_ptr
+         * table), the store writes the full u64:
+         * mov [rcx+rdx*8], rax. A byte pointee (uint8_t and the
+         * fixed widths — field_set's at[i]) keeps the byte-store
+         * law. */
+        int is_word_store = 0;
+        if (st->base_is_param && st->base_local < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS
+            && fn->param_is_ptr[st->base_local] != 0u) {
+            is_word_store = 1;
+        }
         if (eval_to_rax(e, fn, st->expr2) != 0) {  /* the value */
             return -1;
         }
@@ -1026,7 +1123,16 @@ static int emit_stmt(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
         put(e, 0x4Cu);
         put(e, 0x89u);
         put(e, 0xD0u);
-        emit_store_byte(e);
+        if (is_word_store) {
+            /* mov [rcx+rdx*8], rax — 48 89 04 D1 (SIB: scale 3,
+             * base rcx, index rdx) */
+            put(e, 0x48u);
+            put(e, 0x89u);
+            put(e, 0x04u);
+            put(e, 0xD1u);
+        } else {
+            emit_store_byte(e);
+        }
         return 0;
     }
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE: {
@@ -1300,6 +1406,26 @@ static int emit_wasm_node(wasm_t *e, const pymergetic_rxf_intrinsic_compiler_fun
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_OR:
         wput(e, 0x72u); /* i64.or */
         return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_AND:
+        /* round BX — the missing arm: the honest && lowers to the
+         * bitwise i64.and over the two evaluated answers (the
+         * x86/aarch64 arms' own law — both sides already hold
+         * 0/1 words from the comparison nodes) */
+        wput(e, 0x71u); /* i64.and */
+        return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_BIT_AND:
+        /* round BX — the value AND: the same opcode, the tree's
+         * value law (never a 0/1 fold) */
+        wput(e, 0x71u); /* i64.and */
+        return 0;
+    /* ROUND BX — THE HONEST CUT: NODE_ADDR_MEMBER refuses on
+     * wasm32 (the default case below) — the arch holds no
+     * address-of frame slots in linear-memory terms and the
+     * door units that need it (the index cluster) are
+     * x86_64/aarch64 targets this round. The word store through
+     * a pointer param keeps the byte law here too: a pointer is
+     * a u64 whose wasm meaning is an i32 offset, and the
+     * u64-granular store shape is a later round's. */
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NOT:
         wi64_const(e, 0u);
         wput(e, 0x51u); /* eq 0: the honest not (0 -> 1, else 0); i32 */
@@ -2040,6 +2166,13 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
         a64_pop_x0(e);
         a64_and(e, 0u, 0u, 1u);
         return 0;
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_BIT_AND:
+        /* the value AND (round BX): the same register law AND
+         * rides, the tree's value law (never a 0/1 fold) */
+        a64_pop_x1(e);
+        a64_pop_x0(e);
+        a64_and(e, 0u, 0u, 1u);
+        return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_OR:
         a64_pop_x1(e);
         a64_pop_x0(e);
@@ -2105,6 +2238,29 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
          * field is x29 (29): 0x8B000000 | rm<<16 | rn<<5 | rd with
          * rm = x0, rn = x29, rd = x0 (llvm: 00 03 00 8b) */
         aput(e, 0x8B000000u | (0u << 16) | (29u << 5) | 0u);
+        return 0;
+    }
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADDR_MEMBER: {
+        /* &slot.field (round BX): the member's address — the slot's
+         * place plus the REGISTERED offset (member_offset_of's own
+         * walk; a field with no registered offset refuses). add
+         * x0, x0, #off carries the imm12 (the wider offsets pay
+         * movz/movk first). */
+        uint32_t off = 0u;
+        if (member_offset_of(e->members, e->members_len, fn, (unsigned)n->number, &off)
+            != 0) {
+            return -1; /* no registered offset: the address refuses */
+        }
+        size_t place = a64_slot_place(frame_base, nparams, n->param, fn, e->types, e->types_len);
+        a64_mov_imm(e, 0u, (uint64_t)place);
+        aput(e, 0x8B000000u | (0u << 16) | (29u << 5) | 0u); /* add x0, x29, x0 */
+        if (off <= 4095u) {
+            /* add x0, x0, #off: 0x91000000 | imm12<<10 | rn<<5 | rd */
+            aput(e, 0x91000000u | ((uint32_t)off << 10) | (0u << 5) | 0u);
+        } else {
+            a64_mov_imm(e, 9u, off);
+            a64_add(e, 0u, 0u, 9u);
+        }
         return 0;
     }
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_DEREF: {
@@ -2322,9 +2478,21 @@ static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
         }
         return 0;
     }
-    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_STORE:
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_STORE: {
         /* base[index] = value: the value into x2 (evaluated first), the
-         * index popped x1, the base x0, strb w2, [x0, x1] */
+         * index popped x1, the base x0, strb w2, [x0, x1].
+         * ROUND BX — THE WORD STORE: when the base slot's declared
+         * POINTEE is a u64 kind (a pointer PARAM whose type is
+         * uint64_t/size_t/int — the parse's param_is_ptr table),
+         * the store writes the full u64:
+         * str x2, [x0, x1, lsl 3]. A byte pointee (uint8_t and
+         * the fixed widths — field_set's at[i]) keeps the
+         * byte-store law. */
+        int is_word_store = 0;
+        if (st->base_is_param && st->base_local < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS
+            && fn->param_is_ptr[st->base_local] != 0u) {
+            is_word_store = 1;
+        }
         if (st->expr2 != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
             if (emit_a64_expr(e, f, fn, st->expr2, frame_base, nparams) != 0) {
                 return -1;
@@ -2344,8 +2512,30 @@ static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
          * mov x1, x0; the base loads from its two-window slot */
         a64_mov(e, 1u, 0u); /* x1 = the index */
         a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, st->base_local, fn, e->types, e->types_len));
-        a64_strb_reg(e); /* strb w2, [x0, x1] */
+        if (is_word_store) {
+            /* str x2, [x0, x1, lsl 3]: the register-offset store —
+             * opc(00) 1 Rm option(011) S(1) 10 Rn Rt, the same
+             * option field a64_ldr_reg spells (its 0x00600000
+             * carries opc 01 + the register-offset bit; the store
+             * keeps the bit, drops opc to 00: base 0xF8200800) */
+            aput(e, 0xF8200800u | (1u << 16) | (3u << 13) | (1u << 12) | (0u << 5) | 2u);
+        } else {
+            a64_strb_reg(e); /* strb w2, [x0, x1] */
+        }
         return 0;
+    }
+    case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_EXPR: {
+        /* expr; (round BX — the aarch64 arm grows the bare call):
+         * evaluate, drop the answer — a bare call statement (the
+         * door helpers answer status ints the unit trusts here).
+         * The x86 arm's own law (STMT_EXPR, round 10) mirrored;
+         * before BX the aarch64 switch refused the kind (the
+         * subset's door bodies had not reached the arm yet). */
+        if (emit_a64_expr(e, f, fn, st->expr, frame_base, nparams) != 0) {
+            return -1;
+        }
+        return 0;
+    }
     default:
         return -1;
     }

@@ -258,6 +258,8 @@ pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NEG: u32 = 19;
 pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADDR: u32 = 20;
 pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_DEREF: u32 = 21;
 pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MEMBER: u32 = 22;
+pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_BIT_AND: u32 = 23;
+pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADDR_MEMBER: u32 = 24;
 pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_DECL: u32 = 0;
 pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_ASSIGN: u32 = 1;
 pub const PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_STORE: u32 = 2;
@@ -1467,6 +1469,7 @@ pub struct pymergetic_rxf_intrinsic_compiler_function_t {
     pub name: [::std::os::raw::c_char; 64usize],
     pub nparams: ::std::os::raw::c_uint,
     pub params: [[::std::os::raw::c_char; 64usize]; 6usize],
+    pub param_is_ptr: [u8; 6usize],
     pub nlocals: ::std::os::raw::c_uint,
     pub locals: [[::std::os::raw::c_char; 64usize]; 64usize],
     pub local_rooms: [u32; 64usize],
@@ -1485,7 +1488,7 @@ pub struct pymergetic_rxf_intrinsic_compiler_function_t {
 #[allow(clippy::unnecessary_operation, clippy::identity_op)]
 const _: () = {
     ["Size of pymergetic_rxf_intrinsic_compiler_function_t"]
-        [::std::mem::size_of::<pymergetic_rxf_intrinsic_compiler_function_t>() - 26176usize];
+        [::std::mem::size_of::<pymergetic_rxf_intrinsic_compiler_function_t>() - 26184usize];
     ["Alignment of pymergetic_rxf_intrinsic_compiler_function_t"]
         [::std::mem::align_of::<pymergetic_rxf_intrinsic_compiler_function_t>() - 8usize];
     ["Offset of field: pymergetic_rxf_intrinsic_compiler_function_t::name"]
@@ -1494,46 +1497,50 @@ const _: () = {
         [::std::mem::offset_of!(pymergetic_rxf_intrinsic_compiler_function_t, nparams) - 64usize];
     ["Offset of field: pymergetic_rxf_intrinsic_compiler_function_t::params"]
         [::std::mem::offset_of!(pymergetic_rxf_intrinsic_compiler_function_t, params) - 68usize];
+    ["Offset of field: pymergetic_rxf_intrinsic_compiler_function_t::param_is_ptr"][::std::mem::offset_of!(
+        pymergetic_rxf_intrinsic_compiler_function_t,
+        param_is_ptr
+    ) - 452usize];
     ["Offset of field: pymergetic_rxf_intrinsic_compiler_function_t::nlocals"]
-        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_compiler_function_t, nlocals) - 452usize];
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_compiler_function_t, nlocals) - 460usize];
     ["Offset of field: pymergetic_rxf_intrinsic_compiler_function_t::locals"]
-        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_compiler_function_t, locals) - 456usize];
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_compiler_function_t, locals) - 464usize];
     ["Offset of field: pymergetic_rxf_intrinsic_compiler_function_t::local_rooms"][::std::mem::offset_of!(
         pymergetic_rxf_intrinsic_compiler_function_t,
         local_rooms
-    ) - 4552usize];
+    ) - 4560usize];
     ["Offset of field: pymergetic_rxf_intrinsic_compiler_function_t::local_types"][::std::mem::offset_of!(
         pymergetic_rxf_intrinsic_compiler_function_t,
         local_types
-    ) - 4808usize];
+    ) - 4816usize];
     ["Offset of field: pymergetic_rxf_intrinsic_compiler_function_t::nstmts"]
-        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_compiler_function_t, nstmts) - 8904usize];
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_compiler_function_t, nstmts) - 8912usize];
     ["Offset of field: pymergetic_rxf_intrinsic_compiler_function_t::stmts"]
-        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_compiler_function_t, stmts) - 8908usize];
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_compiler_function_t, stmts) - 8916usize];
     ["Offset of field: pymergetic_rxf_intrinsic_compiler_function_t::nnodes"]
-        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_compiler_function_t, nnodes) - 11212usize];
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_compiler_function_t, nnodes) - 11220usize];
     ["Offset of field: pymergetic_rxf_intrinsic_compiler_function_t::nodes"]
-        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_compiler_function_t, nodes) - 11216usize];
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_compiler_function_t, nodes) - 11224usize];
     ["Offset of field: pymergetic_rxf_intrinsic_compiler_function_t::ncalls"]
-        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_compiler_function_t, ncalls) - 23504usize];
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_compiler_function_t, ncalls) - 23512usize];
     ["Offset of field: pymergetic_rxf_intrinsic_compiler_function_t::calls"]
-        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_compiler_function_t, calls) - 23508usize];
+        [::std::mem::offset_of!(pymergetic_rxf_intrinsic_compiler_function_t, calls) - 23516usize];
     ["Offset of field: pymergetic_rxf_intrinsic_compiler_function_t::nargs_all"][::std::mem::offset_of!(
         pymergetic_rxf_intrinsic_compiler_function_t,
         nargs_all
-    ) - 24020usize];
+    ) - 24028usize];
     ["Offset of field: pymergetic_rxf_intrinsic_compiler_function_t::call_args"][::std::mem::offset_of!(
         pymergetic_rxf_intrinsic_compiler_function_t,
         call_args
-    ) - 24024usize];
+    ) - 24032usize];
     ["Offset of field: pymergetic_rxf_intrinsic_compiler_function_t::nmembers"][::std::mem::offset_of!(
         pymergetic_rxf_intrinsic_compiler_function_t,
         nmembers
-    ) - 24120usize];
+    ) - 24128usize];
     ["Offset of field: pymergetic_rxf_intrinsic_compiler_function_t::members"][::std::mem::offset_of!(
         pymergetic_rxf_intrinsic_compiler_function_t,
         members
-    ) - 24124usize];
+    ) - 24132usize];
 };
 #[repr(C)]
 #[derive(Copy, Clone)]

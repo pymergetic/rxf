@@ -85,9 +85,14 @@ families fewer than round 22's 6026, the doors' 21 tree objects
 more). band.write's Impl rides a REAL x86_64 binary (the unit
 text stays inside the floor compiler's subset — the LX rewrite
 of band/write.c spells its C semantics in the subset's
-constructs; mint_pool/fill/take speak the bitwise AND and the
-word stores the subset does not carry, so their binaries keep
-the signature until the emit grows them). The seed build
+constructs). ROUND BX carries the subset the rest of the way:
+the emit grows the bitwise AND on values, the address-of-member
+read and the word store through a pointer param, and the mint_pool
+rewrite rides them — its Impl carries a REAL x86_64 binary whose
+CALL slots resolve through alias pairs on the Impl (the real
+bridge dispatches each slot to the callee door's own C ABI); fill
+and take keep the signature until their bodies join the subset.
+The seed build
 lowers the selfhost texts through the
 floor C door ONCE — the last external use of the door on .rx
 text; every later band (editions, upgrades) lowers through the
@@ -443,7 +448,7 @@ of an otherwise stackless band ({doc}`code`).
 <details data-kind="face">
 <summary><span class="seed-name">mint_pool</span><span class="seed-id">518</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 519</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">519</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 518</span></summary>
+<summary><span class="seed-name">Impl</span><span class="seed-id">519</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 518 · code.alias.count → 3 · alias.0 → 154 · alias.1 → 146 · alias.2 → 147</span></summary>
 <div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">520</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
 <div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">521</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
 <div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">522</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
