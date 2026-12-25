@@ -201,7 +201,13 @@ static void camel_lower(const char *src, char *out, size_t cap) {
  * ~450 distinct spellings (the dispatch defs, the scratch
  * helpers, the register words); 192 was the tour's shape. */
 #define LOWER_MAX_SYMBOLS 1024u
-#define LOWER_MAX_STREAM 1024u
+#define LOWER_MAX_STREAM 4096u
+/* ROUND CX — THE COMPOSED CONSTRUCTS' SPELLERS: the
+ * print door's class walk (the field/default/marker
+ * spellers, the consume walks) crosses the round-22
+ * per-def stream room 1024; the cap doubles twice (the
+ * same law rounds 19-20 applied: the door lowers its own
+ * successor). */
 /* ROUND 19 — the composed def-body grammar's docstrings
  * total ~18 KiB (109 defs, one doc each); the tour's texts
  * arena was 16 KiB. ROUND 22 — the selfhost's own docstrings
@@ -210,7 +216,7 @@ static void camel_lower(const char *src, char *out, size_t cap) {
  * arena crossed its brim: doubled. */
 #define LOWER_MAX_TEXT 65536u
 #define LOWER_MAX_WORDS 16u        /* one make's word room (the family sets) */
-#define LOWER_MAX_ETOKS 16384u      /* the expression tokens of one module (round 19 doubled it; ROUND 22 doubles again — the grown selfhost tail-fold/return-type laws cross the room the round-19 door left) */
+#define LOWER_MAX_ETOKS 16384u      /* the expression tokens of one module (rounds 19/22 doubled it; ROUND CX doubles again — the composed constructs' emit-heavy spellers cross the room the round-22 door left) */
 #define LOWER_MAX_NESTING 8u       /* the open-construct stack (class/def nesting) */
 #define LOWER_PARAM_MARK 0xFFu      /* the DECL scalar mark of a parameter */
 #define PRE_MINT_MARK 0x1000000000000000ull /* the value2 bit: a pre-minted id rides below */

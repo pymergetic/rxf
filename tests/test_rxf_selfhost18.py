@@ -465,7 +465,7 @@ def test_the_floor_door_grew_for_the_selfhost() -> None:
     # the whole-band table: the root's count names the seed's
     # census — the family the build lowered rides the pairs
     root_count = word_get(band, 0, 2, 0x20)
-    assert root_count >= 6008, f"the band names the translator's family (count {root_count})"
+    assert root_count >= 7950, f"the band names the translator's family (count {root_count})"
     # the translator's own source is ON the band: the module's bag
     moff = lookup(band, lo_module)
     assert word_get(band, moff, 3, C3_BAG_COUNT) > 20, "the composed defs hang under the module"

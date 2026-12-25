@@ -312,6 +312,17 @@ def record_fingerprint(band: bytearray, head: int) -> list:
                 rnm = (ref["c"].to_bytes(8, "little") + ref["w0"].to_bytes(8, "little"))[: ref["n"]]
             fp.append((w["kind"], w["n"], ("REF", rnm), lit, role))
             continue
+        if w["kind"] == 14 and w["w2"] != 0:
+            # THE CLASS PARENT POINTER (round CX's law): a nested
+            # class's w2 names its PARENT record — a per-band id like
+            # every record pointer; the fingerprint maps it through the
+            # record it names (the parent's own name is the stable fact).
+            parent = by_id.get(w["w2"])
+            pnm = b""
+            if parent is not None:
+                pnm = (parent["c"].to_bytes(8, "little") + parent["w0"].to_bytes(8, "little"))[: parent["n"]]
+            fp.append((w["kind"], w["n"], nm, ("PARENT", pnm), role))
+            continue
         fp.append((w["kind"], w["n"], nm, lit, role))
     return fp
 

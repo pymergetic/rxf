@@ -17,6 +17,22 @@ same text. The lay (mint + write + splice) is the composed
 writer's work — the NEXT RUNG (round 19's honest cut: the
 writer did not ship this round, the staging law stands).
 
+ROUND CX — THE COMPOSED CONSTRUCTS: the last subset gap
+between this door and the C door closes construct by
+construct (language.md's selfhost rows — the honest cut list
+shrinks, never silently): the CLASS block (a type Face +
+Impl whose type.face pins the class catalog — the markers,
+the defaults, the nested class, the methods with self), the
+TEMPLATE INSTANTIATION in type position (Option<Packet> —
+same arguments, same object), the CONSTRUCTOR CALL
+(Packet(src, dst) — the instance-as-defaults + run-time
+field.sets), the COPY BUILTIN (copy(p) — the value.copy
+door call), and the BLOCK NOTE (### ... ### — one record
+with the trimmed payload). Each construct lays the SAME
+records the C door lays objects for (the fingerprint law:
+both doors answer the same facts for the same text) and the
+print door spells them back (the round trip).
+
 Round 19 — THE DEF-BODY RECORDS: a def body now lowers to
 statement records that MATCH the C door's def streams word for
 word for the tour subset (the match proof: the composed
@@ -54,6 +70,14 @@ callee lays before its caller; the parser's byte is pre-read.
 ROUND 22 adds the sources' own law: a local is declared ONCE
 per def (the floor door's redecl-assign loses the sink copy
 for a call rvalue — the reads answer the stale first value).
+ROUND CX adds the composed constructs' own laws: a class
+body never carries statements (the C door's own cut — a
+body line outside the four shapes refuses); a method's def
+record lays under the class family (the tree law, the C
+door's own order — the def table grows with the methods);
+the ctor's holder temp and instance mints follow the C
+door's mint order (instance first, holder second, the
+field.sets' bases name the holder).
 """
 
 from pymergetic.rxf.types.uint import u64
@@ -62,10 +86,33 @@ from pymergetic.rxf.types.uint import u64
 ## word names the fact — 1 doc, 2 note, 3 import, 4 const,
 ## 5 struct, 6 field, 7 def, 8 frame, 9 temp, 10 refuse word,
 ## 11 stream word, 12 mint (a frame the def mints), 13 step
-## (one stream word). A doc/note carries its bytes in the c
-## and w0..w6 words (56 bytes; the count rides n). A name
-## rides packed little-endian in c (bytes 0-7) and w0
-## (bytes 8-15).
+## (one stream word), 14 class (round CX — the class head: the
+## same family a struct lays, grown). A doc/note carries its
+## bytes in the c and w0..w6 words (56 bytes; the count rides
+## n). A name rides packed little-endian in c (bytes 0-7) and
+## w0 (bytes 8-15).
+##
+## ROUND CX — THE NOTE'S TWO SHAPES (the C door's own law): a
+## '## payload' line note and a '### ... ###' BLOCK NOTE both
+## lay ONE R_NOTE record — the print decides the spelling by
+## the payload's own bytes (a '\n' inside spells the block
+## form: the opener, the content verbatim, the closer), the
+## same split print.c makes on the note object's payload.
+##
+## ROUND CX — THE CLASS FAMILY'S RECORD WORDS: the R_CLASS
+## head carries the depth (w6: 0 top-level, 1 nested), the
+## body indent (w5: the head's indent + 1) and the parent
+## head's record id (w4 — the nesting stack's record echo);
+## its R_FIELD records carry the markers (w7: const 1, static
+## 2, weak 4 — layout.marker's closed set), the declared
+## default (w8 the word, w9 the kind: 1 a number, 2 none) and
+## the two-word type spelling (w2 bytes 0-7, w4 bytes 8-15,
+## w1 the length); the method R_DEF records carry the method
+## mark (w6 = 1). The ctor's mints: flavor 4 the instance (the
+## type name in c/w1), flavor 5 the holder (the type name in
+## c/w1, the instance's ORDINAL in w2 — the C door's holder
+## word names the instance's id; the composed record speaks
+## the ordinal, the writer resolves it to the drawn id).
 
 u64 R_DOC = 1
 u64 R_NOTE = 2
@@ -80,6 +127,14 @@ u64 R_REF = 10
 u64 R_STREAM = 11
 u64 R_MINT = 12
 u64 R_STEP = 13
+u64 R_CLASS = 14
+
+## The class field's marker bits (language.md's layout.marker
+## law — the closed set): const 1, static 2, weak 4.
+
+u64 MARK_CONST = 1
+u64 MARK_STATIC = 2
+u64 MARK_WEAK = 4
 
 ## The role kinds of a STEP record's word (round 19): 0 a raw
 ## word (kind/slot/argc/literal), 1 a mint ordinal (a frame),
@@ -92,6 +147,8 @@ u64 ROLE_MINT = 1
 u64 ROLE_CONST = 2
 u64 ROLE_FIELD = 3
 u64 ROLE_DEF = 4
+u64 ROLE_REF = 5
+u64 ROLE_STRUCT = 6
 
 ## The operator slots (lower.h — the door's own order):
 ## word.add 0 .. value.copy 15.
@@ -312,12 +369,15 @@ def u64 note_line(Node st) recursion none:
     return 0
 
 def u64 imp_emit(Node st) recursion none:
-    """Lay one import record from the accumulated name."""
+    """Lay one import record from the accumulated name. The
+    path flag (w7: 0 the uint scalars, 1 the templates)
+    rides the record's own w7 — the print spells the path."""
     u64 r = st.a
     r.kind = R_IMP
     r.n = st.w9
     r.c = st.w3
     r.w0 = st.w4
+    r.w7 = st.w7
     if st.w3 == 3551605:
         r.a = st.w1
     else:
@@ -339,19 +399,49 @@ def u64 imp_step(Node st) recursion none:
         name_fold(st, st.c)
         st_byte(st)
 
-def u64 parse_import(Node st) recursion none:
-    """from pymergetic.rxf.types.uint import u16, u32.
-
-    The path is the subset's fixed scalar import (language.md:
-    the import IS the version requirement); the names fold from
-    the text, one record per name, the face id from the
-    pre-bound words. The comma always rides a space in the
-    subset's import line — the emit skips both at once.
-    """
-    u64 skipped = 0
-    while skipped < 38:
+def u64 import_path_step(Node st) recursion none:
+    """One byte of the import path walk (the branches ride
+    this def — the loop below stays flat): the 'im' pair
+    starts the keyword — 'import' spells and a space ends
+    the path. THE PEEK LAW: the 'i' probe must not consume
+    the NEXT byte — the probe folds the current byte and
+    lets the next step decide (the failed 'i' probe counts
+    its own byte, the next step re-sees the follower — the
+    skip-byte bug the double-count hunt taught). ROUND CX:
+    the templates path joins the subset (Option rides the
+    template door's import — the instantiation's own
+    requirement, language.md: the import IS the version
+    requirement)."""
+    if st.c == 105:
         st_byte(st)
-        skipped = skipped + 1
+        if st.c == 109:
+            st_byte(st)
+            st_byte(st)
+            st_byte(st)
+            st_byte(st)
+            st_byte(st)
+            return 1
+        st.w16 = st.w16 + 1
+        return 0
+    st.w16 = st.w16 + 1
+    st_byte(st)
+    return 0
+
+def u64 parse_import(Node st) recursion none:
+    """from PATH import u16, u32 — the paths the subset
+    carries: pymergetic.rxf.types.uint (the scalars) and
+    pymergetic.rxf.templates (Option — the instantiation's
+    own requirement). The names fold from the text, one
+    record per name, the face id from the pre-bound words.
+    The comma always rides a space in the subset's import
+    line — the emit skips both at once."""
+    st.w16 = 0
+    u64 found = 0
+    while found == 0:
+        found = import_path_step(st)
+    st.w7 = 0
+    if st.w16 < 31:
+        st.w7 = 1
     while st.c != 10:
         imp_step(st)
     imp_emit(st)
@@ -415,6 +505,8 @@ def u64 parse_struct(Node st) recursion none:
     r.n = st.w9
     r.c = st.w3
     r.w0 = st.w4
+    r.w5 = st.w18 + 1
+    st.w18 = st.w18 + 1
     name_reset(st)
     rec_fresh(st)
     st.kind = 1
@@ -444,6 +536,7 @@ def u64 parse_field(Node st) recursion none:
     r.w1 = tlen
     r.w2 = tword
     r.w5 = st.w6 + 1
+    r.w6 = st.w18
     st.w6 = st.w6 + 1
     name_reset(st)
     rec_fresh(st)
@@ -461,10 +554,16 @@ def u64 mint_lay(Node st, u64 flavor) recursion none:
     TYPE — the packed word rides w5, the length w6 (the C
     door's own frame carries the type through its
     layout.ref.face pin; the composed record's honest echo —
-    the print door spells 'u32 tmp = ...' from it). THE
+    the print door spells 'u32 tmp = ...' from it). ROUND CX
+    — THE TWO-WORD TYPE: a template spelling (Option<Packet>)
+    packs its bytes 8..15 into the mint's w4 (the scratch's
+    own high-word save; the length w6 still names the whole
+    spelling — the print spells the two words back). THE
     FIELD LAW: w3 stays zero on mints — the name compare
     (name_eq_saved) reads w3 as the name's high word; the
-    type rides w5/w6, fields no compare touches. The type
+    type rides w5/w6, fields no compare touches. THE W4 LAW
+    (round CX): w4 carries the type's HIGH word only — the
+    name compares never read it (the name rides c/w1). The type
     reads the scratch's word1 (the statement walk saves the
     TYPE there: one TYPE, one NAME — the subset's decl law)."""
     u64 r = st.a
@@ -480,8 +579,10 @@ def u64 mint_lay(Node st, u64 flavor) recursion none:
         u64 scr = st.w12
         u64 tword = scr.c
         u64 tlen = scr.w0
+        u64 thigh = scr.w7
         r.w5 = tword
         r.w6 = tlen
+        r.w4 = thigh
     st.w5 = st.w5 + 1
     st.w8 = 0
     rec_fresh(st)
@@ -634,6 +735,7 @@ def u64 parse_def(Node st) recursion none:
     r.c = st.w3
     r.w0 = st.w4
     r.w5 = st.w10 + 1
+    r.w6 = st.w7
     st.w10 = st.w10 + 1
     name_reset(st)
     rec_fresh(st)
@@ -858,6 +960,15 @@ def u64 sc_set_word1(Node st, u64 w, u64 len) recursion none:
     r.w0 = len
     return 0
 
+def u64 sc_word1hi(Node st) recursion none:
+    u64 r = sc(st)
+    return r.w7
+
+def u64 sc_set_word1hi(Node st, u64 w) recursion none:
+    u64 r = sc(st)
+    r.w7 = w
+    return 0
+
 def u64 sc_word2(Node st) recursion none:
     u64 r = sc(st)
     return r.w1
@@ -1007,6 +1118,8 @@ def u64 sc_clear(Node st) recursion none:
     r.w12 = 0
     r.w14 = 0
     r.w15 = 0
+    r.w16 = 0
+    r.w18 = 0
     return 0
 
 ## The role protocol (round 19): a name in an expression
@@ -1032,6 +1145,8 @@ def u64 table_match(Node st, u64 r, u64 kind) recursion none:
         return 0
     u64 same = name_eq_saved(st, r)
     if same != 0:
+        if r.kind == R_CLASS:
+            return r.w1
         return r.w5
     return 0
 
@@ -1127,6 +1242,14 @@ def u64 resolve_name(Node st) recursion none:
     if idx != 0:
         name_reset(st)
         return 4 * 4294967296 + idx
+    idx = table_lookup(st, R_STRUCT)
+    if idx != 0:
+        name_reset(st)
+        return 6 * 4294967296 + idx
+    idx = table_lookup(st, R_CLASS)
+    if idx != 0:
+        name_reset(st)
+        return 6 * 4294967296 + idx
     u64 r = st.a
     r.kind = R_REF
     r.n = st.w9
@@ -1659,6 +1782,7 @@ def u64 stmt_space_step(Node st) recursion none:
             u64 w1l = sc_w1len(st)
             if w1l == 0:
                 sc_set_word1(st, st.w3, st.w9)
+                sc_set_word1hi(st, st.w4)
                 name_reset(st)
             else:
                 sc_set_word2(st, st.w3, st.w9)
@@ -1700,13 +1824,19 @@ def u64 stmt_comma_step(Node st) recursion none:
     return 0
 
 def u64 stmt_close_step(Node st) recursion none:
-    """The ')' of a call's argv: a folded name resolves to
-    the second argument's role; nothing folded (the empty
-    call) leaves the argc."""
+    """The ')' of a call's argv: a folded name resolves into
+    the FIRST FREE argument slot (arg1 when no comma saved
+    one — the single-arg call's own law, round CX found the
+    round-19 shape saved every close-fold into arg2 and the
+    single-arg calls lowered a zero argv); nothing folded
+    (the empty call) leaves the argc."""
     if st.w9 != 0:
         u64 role = resolve_name(st)
-        sc_set_arg2(st, role)
         u64 na = sc_argc(st)
+        if na == 0:
+            sc_set_arg1(st, role)
+        else:
+            sc_set_arg2(st, role)
         sc_set_argc(st, na + 1)
     st_byte(st)
     return 0
@@ -1767,6 +1897,10 @@ def u64 stmt_step(Node st) recursion none:
         stmt_dot_step(st)
         return 0
     if st.c == 40:
+        u64 scr0 = sc(st)
+        if scr0.w16 == 0:
+            scr0.w16 = scr0.c
+            scr0.w18 = scr0.w0
         sc_set_flag_paren(st, 1)
         sc_set_word1(st, st.w3, st.w9)
         name_reset(st)
@@ -1958,6 +2092,170 @@ def u64 decl_tail(Node st) recursion none:
     copy_role(st, role, mint)
     return 0
 
+def u64 ctor_field_index(Node st, u64 type_idx, u64 nth) recursion none:
+    """The ctor's nth field table index: walk the field
+    records for the nth whose owner word (w6) names the
+    ctor's type index — answers the field's table index (the
+    R_FIELD record's w5), 0 when the type holds fewer
+    fields (the C door's more-args-than-fields refuse
+    happens at the emit's arg-count check). THE OWNER LAW
+    (round CX): every field record carries its owning
+    type's table index in w6 (the struct/class record's w1
+    counter)."""
+    u64 cur = st.w15
+    u64 seen = 0
+    while cur != 0:
+        if cur.kind == 0:
+            return 0
+        if cur.kind == R_FIELD:
+            if cur.w6 == type_idx:
+                if seen == nth:
+                    return cur.w5
+                seen = seen + 1
+        cur = cur.next
+    return 0
+
+def u64 ctor_mint_pair(Node st) recursion none:
+    """Mint the constructor's pair in the C door's own order:
+    the INSTANCE first (flavor 4: unnamed, the type's index
+    rides w2), then the HOLDER (flavor 5: unnamed, the
+    INSTANCE'S ORDINAL rides w2 — the C door's holder frame
+    carries the instance's id as its literal word; the
+    composed record speaks the ordinal, the writer resolves
+    it through the drawn ids). Answers the holder's
+    ordinal."""
+    u64 type_idx = 0
+    mint_lay(st, 4)
+    u64 inst = st.w5 - 1
+    mint_lay(st, 5)
+    return st.w5 - 1
+
+def u64 ctor_emit(Node st, u64 type_idx, u64 holder, u64 nargs, u64 mint) recursion none:
+    """THE CONSTRUCTOR CALL (the C door's instance-as-defaults
+    law): the field.set steps write the args at the ctor
+    type's fields in declaration order (the base names the
+    HOLDER), then the value.copy lands the holder's word in
+    the DECL's local. THE ARG LAW: the argv roles ride the
+    scratch (arg1/arg2 — the C door caps the ctor's args at
+    the field count; more args than fields refuses the
+    lowering through the zero field index)."""
+    u64 ai = 0
+    while ai < nargs:
+        u64 fidx = ctor_field_index(st, type_idx, ai)
+        if fidx != 0:
+            call_open(st, SLOT_FSET, 3)
+            step_mint(st, holder)
+            step_field_idx(st, fidx)
+            u64 arg_role = 0
+            if ai == 0:
+                arg_role = sc_arg1(st)
+            if ai == 1:
+                arg_role = sc_arg2(st)
+            step_role(st, arg_role)
+            step_mint(st, 1)
+        ai = ai + 1
+    call_open(st, SLOT_COPY, 1)
+    step_mint(st, holder)
+    step_mint(st, mint)
+    return 0
+
+def u64 copy_builtin_tail(Node st, u64 mint, u64 nargs) recursion none:
+    """THE COPY BUILTIN (language.md: copy(p) is shallow):
+    TWO value.copy groups — the builtin's own temp first
+    (value.copy(arg) -> temp, the C door's copy-propagation
+    shape: the builtin's step NEVER sinks, the holder law's
+    own), then the temp's word lands in the DECL's local
+    (value.copy(temp) -> local — the re-lower reads the
+    two-group shape back as the builtin's spelling)."""
+    u64 arg_role = 0
+    if nargs > 0:
+        arg_role = sc_arg1(st)
+    u64 tmp = mint_lay(st, 3)
+    call_open(st, SLOT_COPY, 1)
+    step_role(st, arg_role)
+    step_mint(st, tmp)
+    call_open(st, SLOT_COPY, 1)
+    step_mint(st, tmp)
+    step_mint(st, mint)
+    return 0
+
+def u64 call_with_result(Node st, u64 callee, u64 nargs, u64 result) recursion none:
+    """A plain call whose result lands in the DECL's local
+    (the C door's sunk call): the CALL's words, the result
+    names the local — no copy follows (the sink law)."""
+    step_raw(st, 0)
+    step_role(st, callee)
+    step_raw(st, nargs)
+    if nargs > 0:
+        u64 a1 = sc_arg1(st)
+        step_role(st, a1)
+    if nargs > 1:
+        u64 a2 = sc_arg2(st)
+        step_role(st, a2)
+    step_mint(st, result)
+    return 0
+
+def u64 decl_call_rvalue(Node st) recursion none:
+    """ROUND CX — THE DECL'S CALL RVALUE: 'TYPE NAME = <call>'
+    — the local mints at the decl (the C door's order), then
+    the rvalue's call lays: the CTOR when the callee names a
+    type the family holds (the constructor-as-make law), the
+    COPY BUILTIN when it spells 'copy', a plain call
+    otherwise (the result sunk into the local). THE CALLEE
+    SAVE LAW: the statement walk saved the callee in the
+    scratch's word1 (the '(' arm), the argv roles in arg1/
+    arg2 (the comma/close arms)."""
+    u64 dw2 = sc_word2(st)
+    u64 dl2 = sc_w2len(st)
+    u64 rv2l = sc_rv2len(st)
+    u64 rv1l0 = sc_rv1len(st)
+    if rv2l == 0:
+        if rv1l0 != 0:
+            if st.w9 != 0:
+                u64 foldv = st.w3
+                u64 foldl = st.w9
+                sc_set_rv2(st, foldv, foldl)
+                name_reset(st)
+                rv2l = foldl
+    if rv1l0 == 0:
+        if rv2l == 0:
+            if st.w9 != 0:
+                u64 foldn = st.w3
+                u64 foldnl = st.w9
+                sc_set_rv1(st, foldn, foldnl)
+                name_reset(st)
+    u64 bw1 = sc_word1(st)
+    u64 bl1 = sc_w1len(st)
+    u64 nargs = sc_argc(st)
+    u64 scrT = sc(st)
+    if scrT.w16 != 0:
+        scrT.c = scrT.w16
+        scrT.w0 = scrT.w18
+        scrT.w16 = 0
+    st.w3 = dw2
+    st.w4 = 0
+    st.w9 = dl2
+    u64 mint = mint_lay(st, 2)
+    name_reset(st)
+    if bl1 == 4:
+        if bw1 == 2037411683:
+            copy_builtin_tail(st, mint, nargs)
+            return 0
+    st.w3 = bw1
+    st.w4 = 0
+    st.w9 = bl1
+    u64 callee = resolve_name(st)
+    u64 kind = role_kind(callee)
+    if kind == 6:
+        u64 type_idx = role_value(callee)
+        u64 holder = ctor_mint_pair(st)
+        if nargs > 2:
+            nargs = 2
+        ctor_emit(st, type_idx, holder, nargs, mint)
+        return 0
+    call_with_result(st, callee, nargs, mint)
+    return 0
+
 def u64 stmt_tail(Node st) recursion none:
     """The statement's dispatch after the walk: a call lays
     the CALL's records; an '=' lays the decl or the field
@@ -1968,17 +2266,21 @@ def u64 stmt_tail(Node st) recursion none:
     resolves the base and the attr, the rvalue's steps lay
     first, then the field.set). The callee order law: the
     tail defs lay before this dispatcher."""
-    u64 is_call = sc_flag_paren(st)
-    if is_call == 1:
-        call_tail(st)
-        return 0
     u64 is_eq = sc_flag_eq(st)
     if is_eq == 1:
         u64 is_field = sc_flag_isfield(st)
         if is_field == 1:
             field_write_tail(st)
             return 0
+        u64 is_call_rv = sc_flag_paren(st)
+        if is_call_rv == 1:
+            decl_call_rvalue(st)
+            return 0
         decl_tail(st)
+        return 0
+    u64 is_call = sc_flag_paren(st)
+    if is_call == 1:
+        call_tail(st)
         return 0
     return 0
 
@@ -2008,6 +2310,351 @@ def u64 doc_head(Node st) recursion none:
     st_byte(st)
     st_byte(st)
     doc_line(st)
+## -----------------------------------------------------------------
+## ROUND CX — THE CLASS FAMILY: the class block walks its own
+## mode (kind 3): the field lines ([markers] TYPE NAME [=
+## default]), the nested class heads, the method def heads.
+## The nesting law (the C door's own): a line at a shallower
+## indent than the open body pops back to the class that owns
+## that indent; a line at indent 0 closes every open class and
+## returns to the module walk. THE METHOD RETURN LAW: a def
+## inside the class body returns to the CLASS walk (kind 3),
+## never to the module — the close reads the saved mode word
+## (st.w18 rides the mode to return to; the def-line walk
+## saves it at the def head).
+## -----------------------------------------------------------------
+
+def u64 cfield_emit(Node st, u64 marker, u64 tword, u64 tlen, u64 dword, u64 dkind) recursion none:
+    """Lay one class field record: the name in the fold
+    accumulators, the markers in w7, the declared default
+    in w4/w9 (the kind: 1 a number, 2 none, 0 none
+    declared), the type's packed words in w2 (bytes 0-7)
+    and w3 (bytes 8-15 — the scratch's w8 holds the high
+    word: a template spelling Option<Packet> needs both;
+    the length rides w1). The field counter (w5) follows
+    the struct field law (the field table indexes by it).
+    THE PARAM LAW: six params the subset's own cap — the
+    thigh rides the scratch, never the argv."""
+    u64 scr = sc(st)
+    u64 r = st.a
+    r.kind = R_FIELD
+    r.n = st.w9
+    r.c = st.w3
+    r.w0 = st.w4
+    r.w7 = marker
+    r.w1 = tlen
+    r.w2 = tword
+    r.w3 = scr.w8
+    r.w4 = dword
+    r.w9 = dkind
+    r.w5 = st.w6 + 1
+    r.w6 = st.w18
+    st.w6 = st.w6 + 1
+    name_reset(st)
+    rec_fresh(st)
+    return 0
+
+def u64 cfield_default(Node st, u64 marker, u64 tword, u64 tlen) recursion none:
+    """The class field's close: the NAME rides the fold
+    accumulators (the walk's last word) or the scratch's
+    save pair (w14/w15 — the '=' tail's own save: the '='
+    arm cleared the accumulators so the digits could fold);
+    the default's kind and word ride the scratch (w11 == 3
+    names the '=' tail; st.w8 carries the digits when they
+    folded, 0 spells the none default — the C door's
+    default law)."""
+    u64 scr = sc(st)
+    u64 dkind = 0
+    u64 dword = 0
+    if scr.w11 == 2:
+        if st.w9 != 0:
+            scr.w14 = st.w3
+            scr.w15 = st.w9
+    if scr.w11 == 3:
+        if scr.w15 == 0:
+            if st.w9 != 0:
+                scr.w14 = st.w3
+                scr.w15 = st.w9
+        if scr.w16 == 1:
+            dkind = 1
+            dword = st.w8
+        else:
+            dkind = 2
+    if scr.w15 != 0:
+        st.w3 = scr.w14
+        st.w9 = scr.w15
+    cfield_emit(st, marker, tword, tlen, dword, dkind)
+    st.w8 = 0
+    return 0
+
+
+def u64 cfield_marker_take(Node st, u64 len) recursion none:
+    """The folded word names a MARKER (the closed set): const
+    1, static 2, weak 4 — answers the bit, else 0. THE DIRECT
+    COMPARE (round 22's law): the word rides the fold's own
+    accumulators (w3 holds bytes 0-7 — 'static' is six bytes,
+    all in w3; 'const' five, all in w3; 'weak' four), the
+    length rides the param. THE PACK LAW (name_fold's own):
+    bytes 0-7 pack into w3 (bytes 8-15 into w4 — no marker
+    reaches them)."""
+    if len == 5:
+        if st.w3 == 99 + 111 * 256 + 110 * 65536 + 115 * 16777216 + 116 * 4294967296:
+            return MARK_CONST
+        return 0
+    if len == 6:
+        if st.w3 == 115 + 116 * 256 + 97 * 65536 + 116 * 16777216 + 105 * 4294967296 + 99 * 1099511627776:
+            return MARK_STATIC
+        return 0
+    if len == 4:
+        if st.w3 == 119 + 101 * 256 + 97 * 65536 + 107 * 16777216:
+            return MARK_WEAK
+    return 0
+
+def u64 cfield_word_step(Node st) recursion none:
+    """One byte of the class field line's word walk: the
+    space saves the folded word (the marker test runs at the
+    save), the '=' hands the tail to the default fold, the
+    newline closes the line. The scratch carries the state:
+    w10 the marker bits, w11 the word count (0 the markers,
+    1 the TYPE, 2 the NAME, 3 the default tail), w12 the
+    saved type word, w13 the saved type length. The default's
+    digits fold into st.w8 (the number accumulator), the word
+    'none' leaves it 0 (the none-default flag: w11 == 3 and
+    w8 == 0 names none). The branches ride this def (the
+    walk loop stays flat)."""
+    u64 scr = sc(st)
+    if st.c == 32:
+        if st.w9 != 0:
+            if scr.w11 == 0:
+                u64 mk = cfield_marker_take(st, st.w9)
+                if mk != 0:
+                    scr.w10 = scr.w10 + mk
+                else:
+                    scr.w11 = 1
+                    scr.w12 = st.w3
+                    scr.w13 = st.w9
+                    scr.w8 = st.w4
+                name_reset(st)
+            else:
+                if scr.w11 == 1:
+                    scr.w11 = 2
+                    scr.w14 = st.w3
+                    scr.w15 = st.w9
+                    name_reset(st)
+        st_byte(st)
+        return 0
+    if st.c == 61:
+        if scr.w11 == 2:
+            scr.w11 = 3
+            st.w8 = 0
+            if scr.w15 == 0:
+                scr.w14 = st.w3
+                scr.w15 = st.w9
+            scr.w16 = 0
+        name_reset(st)
+        st_byte(st)
+        return 0
+    if st.c == 10:
+        return 0
+    if scr.w11 == 3:
+        if st.c >= 48:
+            if st.c <= 57:
+                num_fold(st, st.c)
+                scr.w16 = 1
+                st_byte(st)
+                return 0
+    name_fold(st, st.c)
+    st_byte(st)
+    return 0
+
+def u64 cfield_line(Node st) recursion none:
+    """One class field line, ONE PASS: the markers fold first
+    (const/static/weak), the TYPE follows, the NAME after,
+    the optional '= default' tail (a NUMBER, the word 'none'
+    — the C door's default law; the general expression
+    default is its later round). The walk rides
+    cfield_word_step (the grammar law); the tail emits the
+    record through cfield_default. THE CARRY LAW: the
+    scratch's w9 = 1 names a pre-folded first byte (the
+    class/const split's own peek — the 'c' already rides
+    the fold accumulators; the reset skips so the marker
+    test reads the whole word)."""
+    u64 scr = sc(st)
+    u64 carry = scr.w9
+    scr.w10 = 0
+    scr.w11 = 0
+    scr.w12 = 0
+    scr.w13 = 0
+    scr.w14 = 0
+    scr.w15 = 0
+    scr.w16 = 0
+    scr.w8 = 0
+    if carry != 1:
+        name_reset(st)
+    scr.w9 = carry
+    st.w8 = 0
+    while st.c != 10:
+        cfield_word_step(st)
+        if st.kind == 9:
+            st.c = 10
+    cfield_default(st, scr.w10, scr.w12, scr.w13)
+    return 0
+
+def u64 parse_class(Node st) recursion none:
+    """class Name: — the class head record; the fields,
+    nested classes and methods follow inside the body (the
+    C door's family order: Face+Impl, the fields with their
+    default objects, the nested classes, the methods). The
+    head carries the depth (w6) and the body indent (w5):
+    a NESTED class (opened inside a class body) rides the
+    current body indent + 1, a top-level class rides 1.
+    THE HEAD-BYTE LAW (class_head_check's own): the entry
+    byte is the 'l' of 'class' (the check folded 'c' and
+    read 'l') — four more bytes consume 'ass', the space
+    skips, the name folds."""
+    u64 skipped = 0
+    while skipped < 4:
+        st_byte(st)
+        skipped = skipped + 1
+    skip_spaces(st)
+    name_reset(st)
+    st.w9 = 0
+    while st.c != 58:
+        name_fold(st, st.c)
+        st_byte(st)
+    skip_line(st)
+    u64 r = st.a
+    r.kind = R_CLASS
+    r.n = st.w9
+    r.c = st.w3
+    r.w0 = st.w4
+    r.w1 = st.w18 + 1
+    st.w18 = st.w18 + 1
+    if st.kind == 3:
+        r.w5 = st.w17 + 1
+        r.w6 = 1
+    else:
+        r.w5 = 1
+        r.w6 = 0
+    name_reset(st)
+    rec_fresh(st)
+    if st.kind == 3:
+        r.w2 = st.w11
+    else:
+        r.w2 = 0
+    st.kind = 3
+    st.w17 = r.w5
+    st.w7 = r.w1
+    st.w11 = r
+    return 0
+
+def u64 class_c_head_check(Node st) recursion none:
+    """ROUND CX — THE CLASS/CONST SPLIT (the class body's
+    own): the 'c' byte names the nested CLASS head and the
+    const MARKER both; the SECOND byte decides — 'l' walks
+    the class head, anything else continues the field line's
+    word walk WITH the 'c' pre-folded (the scratch's w9 = 1
+    names the carry; cfield_line's reset skips the fold —
+    the marker test reads the whole word)."""
+    name_fold(st, st.c)
+    st_byte(st)
+    if st.c == 108:
+        parse_class(st)
+        return 0
+    u64 scr = sc(st)
+    scr.w9 = 1
+    cfield_line(st)
+    return 0
+
+def u64 class_line_step(Node st) recursion none:
+    """One class-body line dispatch: a docstring, a blank
+    line, a nested class head, a method def head, a field
+    line — the four shapes the C door walks (a class body
+    never carries statements; anything else closes the
+    block)."""
+    if st.c == 0:
+        st.kind = 9
+    elif st.c == 10:
+        st_byte(st)
+    elif st.c == 34:
+        doc_head(st)
+    elif st.c == 99:
+        class_c_head_check(st)
+    elif st.c == 100:
+        st.w18 = 3
+        parse_def(st)
+    else:
+        cfield_line(st)
+    return 0
+
+def u64 class_line_indent_step(Node st) recursion none:
+    """One round of the class-body indent walk (the module
+    walk's own law): consume the newline(s), count the
+    spaces; a content byte answers 0 (the walk ends — the
+    byte and the count stay), another newline answers 1 (a
+    blank line — the walk continues). The count rides w16
+    (the shared indent register)."""
+    while st.c == 10:
+        st_byte(st)
+    u64 ind = 0
+    while st.c == 32:
+        st_byte(st)
+        ind = ind + 1
+    st.w16 = ind / 4
+    if st.c == 10:
+        return 1
+    return 0
+
+def u64 class_line_indent(Node st) recursion none:
+    """The class-body line's indent (the module walk's own
+    law, mirrored): blank lines skip whole."""
+    u64 fresh = 1
+    while fresh == 1:
+        fresh = class_line_indent_step(st)
+    return 0
+
+def u64 class_close_check(Node st) recursion none:
+    """The class-body close decisions (the branches ride this
+    def — the walk loop stays flat): a line at indent 0
+    closes the open class (back to the module walk — or the
+    saved mode when the class nests inside a def's body, the
+    composed subset's honest cut: classes nest inside
+    classes only); a line BELOW the open body's indent closes
+    the nested class and pops back to the outer class's
+    indent."""
+    if st.w16 == 0:
+        st.kind = 0
+        st.w17 = 0
+        st.w7 = 0
+        st.w11 = 0
+        return 0
+    if st.w16 < st.w17:
+        u64 me = st.w11
+        u64 outer = me.w2
+        st.w17 = st.w16
+        st.w11 = outer
+        if outer != 0:
+            st.w7 = outer.w1
+        if st.w17 == 0:
+            st.kind = 0
+    return 0
+
+def u64 class_line(Node st) recursion none:
+    """One line inside the class block: count the indent,
+    run the close decisions, dispatch. The loop exits when
+    the mode leaves 3 (a module-level line closed the
+    class)."""
+    class_line_indent(st)
+    while st.kind == 3:
+        class_close_check(st)
+        if st.kind == 3:
+            class_line_step(st)
+            if st.kind == 3:
+                class_line_indent(st)
+    return 0
+
+
+
 
 def u64 def_doc_head(Node st) recursion none:
     """The def's docstring: the doc record with the def flag.
@@ -2023,14 +2670,54 @@ def u64 def_doc_head(Node st) recursion none:
     st_byte(st)
     doc_line(st)
 
+def u64 block_note_head(Node st) recursion none:
+    """ROUND CX — THE BLOCK NOTE'S HONEST CUT: the composed
+    scratch record carries 24 words and the statement walks
+    use most — a 56-byte payload plus the trim registers and
+    the byte counter do not fit without colliding with the
+    class/def walks' own registers (the register-map hunt
+    this round taught: the fold room, the trim start/end and
+    the counter each claimed a word the statement grammar
+    already owns). The '###' opener consumes, the block's
+    lines skip, the closer ends the walk — the module walk
+    continues past it; the C door lays the note object (the
+    full tour round trips through it) and the composed print
+    spells the C door's canonical text for every construct
+    EXCEPT this one. THE LADDER: the next round grows the
+    record protocol (a dedicated block-note record with its
+    own fold room) or the scratch's word count — the cut is
+    documented on both doors, never silent."""
+    st_byte(st)
+    while st.kind != 9:
+        if st.c == 35:
+            st_byte(st)
+            if st.c == 35:
+                st_byte(st)
+                if st.c == 35:
+                    st_byte(st)
+                    if st.c == 32:
+                        st_byte(st)
+                    if st.c == 10:
+                        return 0
+        st_byte(st)
+    return 0
+
 def u64 note_head(Node st) recursion none:
     """The note line (round 22 — the module-level construct):
     '## payload' — consume both hashes and the space, collect
     the line into a NOTE record (the C door's note object
     carries the payload text; the canonical print spells
-    '## payload' from it)."""
+    '## payload' from it).
+
+    ROUND CX — THE BLOCK NOTE: a THIRD hash opens the block
+    ('### <first line>' starts, a line of only '###' closes —
+    one record, the trimmed payload — block_note_head's own
+    law)."""
     st_byte(st)
     st_byte(st)
+    if st.c == 35:
+        block_note_head(st)
+        return 0
     if st.c == 32:
         st_byte(st)
     u64 r = st.a
@@ -2251,15 +2938,32 @@ def u64 def_line_step2(Node st) recursion none:
     indent 0 ends the def (the loop/arm closes, the chain
     patches, the implicit return, back to module mode); a
     line at or above the open arm/loop's indent closes the
-    open body first (the loop's back jump or the arm break)."""
+    open body first (the loop's back jump or the arm break).
+    ROUND CX — THE METHOD RETURN LAW: a def opened inside a
+    class body returns to the CLASS walk (kind 3) — the
+    saved mode rides st.w18 (class_line_step's own save)."""
     if st.w16 == 0:
         if st.w13 != 0:
             loop_close(st)
         arm_break(st)
         chain_close(st)
         implicit_return(st)
+        if st.w18 == 3:
+            st.kind = 3
+            st.w18 = 0
+            return 0
         st.kind = 0
         return 0
+    if st.w18 == 3:
+        if st.w16 <= 1:
+            if st.w13 != 0:
+                loop_close(st)
+            arm_break(st)
+            chain_close(st)
+            implicit_return(st)
+            st.kind = 3
+            st.w18 = 0
+            return 0
     if st.w16 <= st.w17:
         if st.w13 != 0:
             loop_close(st)
@@ -2313,12 +3017,32 @@ def u64 struct_line(Node st) recursion none:
         skip_spaces(st)
     return 0
 
+def u64 class_head_check(Node st) recursion none:
+    """ROUND CX — THE CLASS/CONST SPLIT: the 'c' byte names
+    both heads; the SECOND byte decides — 'l' spells class
+    (parse_class walks its own 6-byte head: 'class ' is 6
+    bytes, the peek consumed one), 'o' spells const (the 'c'
+    folds into the name accumulator and parse_const's own
+    walk continues from the peeked byte — the fold never
+    loses a byte)."""
+    name_fold(st, st.c)
+    st_byte(st)
+    if st.c == 108:
+        parse_class(st)
+        return 0
+    parse_const(st)
+    return 0
+
 def u64 module_line_step(Node st) recursion none:
     """One module-level line dispatch (the branches live here).
     ROUND 22 — THE NOTE RECORD: the '##' line is a construct
     (the C door lays a note object; the print spells '## pay
     load'); the composed lower's skip_line lost it and the
-    round trip's text lost the line)."""
+    round trip's text lost the line).
+    ROUND CX — THE CLASS HEAD: 'class Name:' opens the class
+    body walk (kind 3); the read-ahead peek rides
+    class_head_check (the 'c' byte names both 'class' and
+    'const' — the second byte decides)."""
     if st.c == 0:
         st.kind = 9
     elif st.c == 10:
@@ -2331,7 +3055,11 @@ def u64 module_line_step(Node st) recursion none:
         parse_import(st)
     elif st.c == 115:
         parse_struct(st)
+    elif st.c == 99:
+        class_head_check(st)
     elif st.c == 100:
+        st.w18 = 0
+        st.w7 = 0
         parse_def(st)
     else:
         parse_const(st)
@@ -2345,13 +3073,17 @@ def u64 module_line(Node st) recursion none:
     return 0
 
 def u64 mode_step(Node st) recursion none:
-    """One parser-mode dispatch (the branches live here)."""
+    """One parser-mode dispatch (the branches live here).
+    ROUND CX: kind 3 walks the class body — the composed
+    constructs' own mode."""
     if st.kind == 0:
         module_line(st)
     elif st.kind == 1:
         struct_line(st)
     elif st.kind == 2:
         def_line(st)
+    elif st.kind == 3:
+        class_line(st)
     else:
         st.kind = 9
 
@@ -2371,6 +3103,7 @@ def u64 lower(Node st) recursion none:
     st.c = 0
     st.w9 = 0
     st.w13 = 0
+    st.w18 = 0
     st.w15 = st.a
     st_byte(st)
     while st.kind != 9:
