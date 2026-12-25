@@ -81,10 +81,9 @@ from test_rxf_selfhost22 import (
     record_fingerprint,
 )
 
-from pymergetic.rxf.intrinsic.band import save as band_save
+from pymergetic.rxf.intrinsic.compiler import arch_x86_64
 from pymergetic.rxf.intrinsic.core import word_get
 from pymergetic.rxf.intrinsic.flow import run_of
-from pymergetic.rxf.intrinsic.compiler import arch_x86_64
 
 # the round's record kinds (lower.rx's header names them)
 R_DOC = 1
