@@ -286,7 +286,8 @@ extension byte.
 border. The default section follows from the parent / container in the
 tree, not from a world word.
 
-> **Wiring status (round CH's honest matrix).** `world.density` is
+> **Wiring status (round CH's honest matrix, round IN's update).**
+> `world.density` is
 > UNWIRED today: no door writes a non-zero word and no door reads it —
 > the compaction round that would tighten bands to a policy is the
 > round that wires it. `border.reserve` is WRITTEN by the seed (every
@@ -294,6 +295,12 @@ tree, not from a world word.
 > `alloc.make`'s hole search takes the first fit, the reserve is the
 > policy a later alloc round wires. Neither bit changes in this round
 > (the caps spellings stay; the promise is named, not struck).
+> `inherit.bases.count` and `inherit.reverse.count` LEAVE the matrix
+> in round IN: the lower door writes both (the class head's bases
+> clause lays the pairs and increments every base's reverse count in
+> the same transaction), the print door reads the pair list back
+> (`class Echo(Base):`), and the release door decrements — the
+> inheritance axis is LIVE end to end.
 
 ```{raw} html
 <div class="caps-lane">

@@ -26,7 +26,7 @@
  * through the REAL C doors (mint_pool) and the door's REAL BINARY
  * (write — mmap, the executable page, the pin law on the Binary's
  * code.use.count); the run lays real objects at the drawn ids. THE
- * CENSUS pins the LX shape (6008 — the stubs retired, the doors
+ * CENSUS pins the IN shape (8212 — the bases grammar grew the sources (CX, then IN);
  * joined).
  *
  * Built and run by tests/test_rxf_selfhost21_c.py in C11 and C++20.
@@ -266,7 +266,7 @@ int main(int argc, char **argv) {
         pymergetic_rxf_intrinsic_band_open(band, band_len, &opened) == 0,
         "open: the seed band opens"
     );
-    check_eq_u64(opened.world_mint, 6008u, "open: world.mint names the LX census");
+    check_eq_u64(opened.world_mint, 8212u, "open: world.mint names the IN census");
     check(opened.world_size <= (uint64_t)band_len, "open: world.size holds the file");
 
     /* the selfhost tree resolves through the name walk: the seed

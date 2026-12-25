@@ -87,7 +87,14 @@ from pymergetic.rxf.types.uint import u64
 ## 5 struct, 6 field, 7 def, 8 frame, 9 temp, 10 refuse word,
 ## 11 stream word, 12 mint (a frame the def mints), 13 step
 ## (one stream word), 14 class (round CX — the class head: the
-## same family a struct lays, grown). A doc/note carries its
+## same family a struct lays, grown), 15 bases (round IN — ONE
+## record per inheritance base of a class head, laid right
+## after the R_CLASS it belongs to: the packed base name in
+## c/w0 with the length in n, the owning head's family id in
+## w1, the base's ordinal in w2; the composed writer resolves
+## the names at WRITE time — a miss refuses the writer run,
+## the twin honesty: the C door refuses at LOWER time). A
+## doc/note carries its
 ## bytes in the c and w0..w6 words (56 bytes; the count rides
 ## n). A name rides packed little-endian in c (bytes 0-7) and
 ## w0 (bytes 8-15).
@@ -128,6 +135,7 @@ u64 R_STREAM = 11
 u64 R_MINT = 12
 u64 R_STEP = 13
 u64 R_CLASS = 14
+u64 R_BASES = 15
 
 ## The class field's marker bits (language.md's layout.marker
 ## law — the closed set): const 1, static 2, weak 4.
@@ -2421,7 +2429,16 @@ def u64 cfield_word_step(Node st) recursion none:
     digits fold into st.w8 (the number accumulator), the word
     'none' leaves it 0 (the none-default flag: w11 == 3 and
     w8 == 0 names none). The branches ride this def (the
-    walk loop stays flat)."""
+    walk loop stays flat).
+    ROUND IN — THE END-OF-TEXT GUARD (skip_line's own law):
+    the canonical print never writes a trailing newline, so a
+    text may END on a field line — the zero byte closes the
+    walk as done (kind 9) and spells the newline the line's
+    close expects."""
+    if st.c == 0:
+        st.kind = 9
+        st.c = 10
+        return 0
     u64 scr = sc(st)
     if st.c == 32:
         if st.w9 != 0:
@@ -2500,6 +2517,88 @@ def u64 cfield_line(Node st) recursion none:
     cfield_default(st, scr.w10, scr.w12, scr.w13)
     return 0
 
+def u64 class_bases_lay(Node st, u64 owner, u64 ordinal) recursion none:
+    """ROUND IN — lay ONE R_BASES record from the folded name
+    (the accumulators w3/w4/w9), then reset them. The owner
+    family id rides w1 (the R_CLASS head's own w1), the
+    base's ordinal rides w2. Lays before its caller."""
+    u64 r = st.a
+    r.kind = R_BASES
+    r.n = st.w9
+    r.c = st.w3
+    r.w0 = st.w4
+    r.w1 = owner
+    r.w2 = ordinal
+    name_reset(st)
+    rec_fresh(st)
+    return 0
+
+def u64 class_name_step(Node st) recursion none:
+    """ROUND IN — one byte of the class head's name fold: the
+    stop flag rides st.w13 (0 folding, 1 stopped — the '(' of
+    the bases clause or the ':' of the plain head, both stay
+    UNCONSUMED: the caller decides which walk follows). The
+    branches ride this def (the grammar law: no branch inside
+    a while body). THE END-OF-TEXT GUARD (skip_line's own law):
+    a text may end inside the head — the zero byte stops the
+    fold (the head's records lay, the walk ends done)."""
+    if st.c == 0:
+        st.w13 = 1
+        return 0
+    if st.c == 40:
+        st.w13 = 1
+    else:
+        if st.c == 58:
+            st.w13 = 1
+        else:
+            name_fold(st, st.c)
+            st_byte(st)
+    return 0
+
+def u64 class_bases_step(Node st, u64 owner) recursion none:
+    """ROUND IN — one byte of the bases clause walk: the
+    ordinal rides the scratch's w10, the more flag its w11
+    (1 walking, 0 done — the ')' or the malformed ':' ends
+    the walk); the ',' lays the folded base record and bumps
+    the ordinal; a leading space (no name folded yet) skips,
+    anything else folds. The branches ride this def.
+    THE END-OF-TEXT GUARD (skip_line's own law): the zero
+    byte ends the walk done. THE CAP (the streaming law,
+    the C door's own round): 4 bases at most — a FIFTH ends
+    the walk done (kind 9), the same budget the C door's
+    LOWER_MAX_BASES refuses OVERFLOW with."""
+    u64 scr = sc(st)
+    if st.c == 0:
+        scr.w11 = 0
+        return 0
+    if scr.w10 > 3:
+        scr.w11 = 0
+        st.kind = 9
+        st.c = 10
+        return 0
+    if st.c == 41:
+        scr.w11 = 0
+    else:
+        if st.c == 44:
+            class_bases_lay(st, owner, scr.w10)
+            scr.w10 = scr.w10 + 1
+            st_byte(st)
+            skip_spaces(st)
+        else:
+            if st.c == 58:
+                scr.w11 = 0
+            else:
+                if st.c == 32:
+                    if st.w9 == 0:
+                        st_byte(st)
+                    else:
+                        name_fold(st, st.c)
+                        st_byte(st)
+                else:
+                    name_fold(st, st.c)
+                    st_byte(st)
+    return 0
+
 def u64 parse_class(Node st) recursion none:
     """class Name: — the class head record; the fields,
     nested classes and methods follow inside the body (the
@@ -2511,7 +2610,22 @@ def u64 parse_class(Node st) recursion none:
     THE HEAD-BYTE LAW (class_head_check's own): the entry
     byte is the 'l' of 'class' (the check folded 'c' and
     read 'l') — four more bytes consume 'ass', the space
-    skips, the name folds."""
+    skips, the name folds.
+    ROUND IN — THE BASES CLAUSE: `class Name(B1, B2):` —
+    the name fold stops at the '(' (the round-17 ':'
+    stop stays for the plain head); the bases walk ONE
+    R_BASES record per base (kind 15 — lower.rx's header
+    names the kinds), laid right after the head in the
+    record chain: the packed name rides c/w0 with the
+    length in n, the owning head's family id rides w1
+    (the fields' own owner law), the base's ordinal rides
+    w2. THE RESOLVE CUT (the twin honesty, documented on
+    both doors): the C door resolves the base names at
+    LOWER time against the module scope and refuses TYPE;
+    the composed door carries the NAMES as records — the
+    composed WRITER resolves them at write time and a
+    miss refuses the writer run. THE CAP (the streaming
+    law): 4 bases at most — the C door's own round."""
     u64 skipped = 0
     while skipped < 4:
         st_byte(st)
@@ -2519,10 +2633,9 @@ def u64 parse_class(Node st) recursion none:
     skip_spaces(st)
     name_reset(st)
     st.w9 = 0
-    while st.c != 58:
-        name_fold(st, st.c)
-        st_byte(st)
-    skip_line(st)
+    st.w13 = 0
+    while st.w13 == 0:
+        class_name_step(st)
     u64 r = st.a
     r.kind = R_CLASS
     r.n = st.w9
@@ -2546,6 +2659,19 @@ def u64 parse_class(Node st) recursion none:
     st.w17 = r.w5
     st.w7 = r.w1
     st.w11 = r
+    if st.c == 40:
+        st_byte(st)
+        skip_spaces(st)
+        u64 scr = sc(st)
+        scr.w10 = 0
+        scr.w11 = 1
+        while scr.w11 == 1:
+            class_bases_step(st, r.w1)
+        if st.w9 != 0:
+            class_bases_lay(st, r.w1, scr.w10)
+        skip_line(st)
+    else:
+        skip_line(st)
     return 0
 
 def u64 class_c_head_check(Node st) recursion none:

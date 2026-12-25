@@ -63,7 +63,17 @@ from pymergetic.rxf.intrinsic.band import write
 
 ## The record protocol (lower.rx's own): kind 1 doc, 2 note, 3
 ## import, 4 const, 5 struct, 6 field, 7 def, 8 frame, 9 temp,
-## 10 refuse word, 11 stream word, 12 mint, 13 step.
+## 10 refuse word, 11 stream word, 12 mint, 13 step, 14 class,
+## 15 bases (round IN — ONE record per inheritance base of a
+## class head; the writer RESOLVES the base names at write time
+## through the record pool's own class heads — a miss sets the
+## refuse marker and ends the walk: THE TWIN HONESTY, the C door
+## refuses at LOWER time, the composed door at WRITE time. The
+## class family's own object lay — the Face + Impl with the
+## inherit pairs and the reverse increments — is the writer's
+## NEXT rung, the same honest cut round CX kept for the class
+## records; what this round wires is the RESOLUTION and its
+## refusal, proven in the tests).
 
 u64 R_DOC = 1
 u64 R_NOTE = 2
@@ -78,6 +88,8 @@ u64 R_REF = 10
 u64 R_STREAM = 11
 u64 R_MINT = 12
 u64 R_STEP = 13
+u64 R_CLASS = 14
+u64 R_BASES = 15
 
 ## The role kinds (lower.rx's own): 0 a raw word, 1 a mint
 ## ordinal, 2 the const table's index, 3 the field table's, 4
@@ -259,11 +271,36 @@ def u64 def_close(Node st) recursion none:
     write(st.w10, st.w7)
     return 0
 
+def u64 bases_resolve(Node st, u64 r) recursion none:
+    """ROUND IN — resolve ONE base name at write time: walk
+    the record pool from its head (st.w3 — the entry's own
+    anchor), find the R_CLASS head whose packed name equals
+    the base record's. A hit answers 1 (the pair resolves:
+    st.w17 counts the resolved pairs — the class family's own
+    object lay rides the writer's next rung, the documented
+    cut); a miss answers 0 — the caller sets the refuse marker
+    (st.w15 = 1) and ends the walk: THE TWIN HONESTY (the C
+    door refuses at LOWER time, the composed at WRITE time).
+    Lays before its caller."""
+    u64 cur = st.w3
+    while cur != 0:
+        if cur.kind == R_CLASS:
+            if cur.n == r.n:
+                if cur.c == r.c:
+                    if cur.w0 == r.w0:
+                        st.w17 = st.w17 + 1
+                        return 1
+        cur = cur.next
+    return 0
+
 def u64 record_emit(Node st, u64 r) recursion none:
     """One record's lay (the dispatch rides this def): the def
     records close the open def then open the next, the mint
     records lay frame objects, the step records lay stream
-    words."""
+    words. ROUND IN — the bases records resolve at write time
+    (bases_resolve); a miss sets the refuse marker and the
+    walk ends (no half resolution — the transaction's own
+    law, mirrored)."""
     if r.kind == R_DEF:
         def_close(st)
         def_open(st, r)
@@ -274,18 +311,33 @@ def u64 record_emit(Node st, u64 r) recursion none:
     if r.kind == R_STEP:
         step_emit(st, r)
         return 0
+    if r.kind == R_BASES:
+        u64 hit = bases_resolve(st, r)
+        if hit == 0:
+            st.w15 = 1
+            st.w16 = r
+            st.next = 0
+        return 0
     return 0
 
 def u64 writer(Node st) recursion none:
     """The entry: walk the record chain (st.next — the head
-    rides st.w3 at entry), lay the family. The FIRST def record
-    closes nothing (the chain starts empty); the walk's end
-    closes the last def."""
+    rides st.w3, saved at entry for the bases resolve), lay
+    the family. The FIRST def record closes nothing (the chain
+    starts empty); the walk's end closes the last def.
+    ROUND IN — st.w15 names the refuse
+    (0 clean, 1 a base name missed the pool's class heads),
+    st.w16 the failing record, st.w17 the resolved pair
+    count."""
     st.c = 0
     st.w14 = 0
     st.w7 = 0
     st.w8 = 0
     st.w10 = 0
+    st.w15 = 0
+    st.w16 = 0
+    st.w17 = 0
+    st.w3 = st.next
     while st.next != 0:
         u64 r = st.next
         st.next = r.next

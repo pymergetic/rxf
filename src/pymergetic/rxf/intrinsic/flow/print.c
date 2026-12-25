@@ -2193,6 +2193,60 @@ static uint64_t construct_print_nested(
                                           : nbuf[0]));
                 sink_bytes(s, nbuf + 1u, lay.name_bytes - 1u);
             }
+            /* ROUND IN — THE BASES (the inheritance axis): the Impl
+             * carries inherit.bases.count > 0 and its inherit pairs
+             * ride FIRST in the pairs span (bit-map.md's order) —
+             * every pair names (Face id, Impl id); the print spells
+             * the Face's NAME back, CamelCase (the band stores the
+             * lowercase path, the canonical text spells CamelCase).
+             * The pairs walk derives the span start: after the
+             * last word, the inherit pairs first. */
+            {
+                uint8_t ic3 = pymergetic_rxf_intrinsic_core_caps_get(&ilay.header, 3u);
+                if (is_class && (ic3 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT) != 0u
+                    && (ic3 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_REVERSE_COUNT) != 0u) {
+                    uint64_t bases_count = 0u;
+                    if (caps_word(
+                            band, ioff, &ilay, 3u,
+                            PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT, &bases_count
+                        )
+                        == 0
+                        && bases_count != 0u
+                        && bases_count <= 4u
+                        && ilay.pairs_len >= 16u * bases_count) {
+                        /* the span start: after the words, before every
+                         * other pair kind (the inherit pairs ride
+                         * first) */
+                        const uint8_t *span = band + ioff + ilay.words_start + ilay.words_len;
+                        sink_str(s, "(");
+                        for (uint64_t bi = 0u; bi < bases_count; ++bi) {
+                            if (bi != 0u) {
+                                sink_str(s, ", ");
+                            }
+                            uint64_t bface = pymergetic_rxf_intrinsic_core_word_read(
+                                span + 16u * bi, 8u
+                            );
+                            size_t bfoff = 0u;
+                            pymergetic_rxf_intrinsic_core_layout_t bflay;
+                            if (obj_at(band, band_len, bface, &bfoff, &bflay) != 0
+                                || bflay.name_bytes == 0u) {
+                                return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_SHAPE;
+                            }
+                            uint8_t bname[64];
+                            if (name_of(band, bfoff, &bflay, bname, sizeof(bname)) != 0) {
+                                return PYMERGETIC_RXF_INTRINSIC_FLOW_PRINT_REFUSE_SHAPE;
+                            }
+                            /* CamelCase: the first byte up */
+                            sink_byte(s, (uint8_t)((bname[0] >= (uint8_t)'a'
+                                                   && bname[0] <= (uint8_t)'z')
+                                                      ? (bname[0] - 32u)
+                                                      : bname[0]));
+                            sink_bytes(s, bname + 1u, bflay.name_bytes - 1u);
+                        }
+                        sink_str(s, ")");
+                    }
+                }
+            }
             sink_str(s, ":");
             /* the doc child when the Impl's *io_first child is `doc` */
             {

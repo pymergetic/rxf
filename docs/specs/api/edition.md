@@ -138,8 +138,19 @@ Impl (the live edition never unhooks). The neighbours close the ring, the Face's
 drops. Returns 0 on success; -1 when the Impl does not resolve, the reverse count is
 not 0, the Impl is current, or the ring is malformed.
 
+**Round IN — the derived release transaction.** A releasing Impl that carries
+`inherit.bases.count` is a derived edition going away: every base's
+`inherit.reverse.count` DECREMENTS first. The transaction is all-or-nothing:
+collect the base list from the pairs span (the inherit pairs ride first), verify
+every base resolves and carries the reverse word, decrement all, THEN unhook the
+ring — a base that fails mid-walk re-increments what the pass already wrote and
+refuses (the band never keeps a half release). A corrupt count (the base's
+reverse would drop below 0 — the count does not name this derived edition) hits
+the same undo and the same refusal.
+
 **Refusals.** Returns 0 on success; -1 when the Impl does not resolve, the reverse
-count is not 0, the Impl is current, or the ring is malformed.
+count is not 0, the Impl is current, the ring is malformed, a base does not
+resolve, a base carries no reverse word, or a base's reverse would go below 0.
 
 **C++** — `pymergetic::rxf::intrinsic::edition::release`:
 
