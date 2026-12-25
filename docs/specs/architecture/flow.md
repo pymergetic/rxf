@@ -46,10 +46,10 @@ objects are ordinary band citizens — a literal boxed by `value.make`,
 a call's answer, a word copied out by `word_get`. Composition does
 not invent a second value world: **a variable IS an object.**
 
-## The bind law: one step kind, two resolutions
+## The bind law: one step kind, three resolutions
 
 The `call` step binds like {doc}`code` — *Run* names it, with the
-two binds of the table there:
+binds of the table there:
 
 - **A composed target** binds live: the name resolves to the Face,
   `version.face.current` names the Impl, and the composition follows
@@ -57,9 +57,14 @@ two binds of the table there:
 - **An intrinsic target** binds through a slot: the step's target
   word carries a slot index, the runner's Impl carries the alias
   pairs (`code.alias.count`), and the slot pins the Impl id.
+- **A door target** (round DS) binds live THROUGH the Face onto the
+  door's OWN binary: an Impl that carries a binary pair, NO tier
+  word (not the native edition) and `code.door.argv` set (caps 8
+  bit 4) is a DOOR — the runner calls the door's own C ABI,
+  driven by the four shape words on the Impl.
 
-Both binds are **built** (rounds 12 and 15): the runner resolves a
-target that names a composed Face live — lookup,
+The first two binds are **built** (rounds 12 and 15): the runner
+resolves a target that names a composed Face live — lookup,
 `version.face.current`, the Impl, whose payload IS the callee's
 stream — and the OPERATOR SLOTS resolve through the alias pairs
 to the operator doors' binaries: the pair pins the door's Impl
@@ -70,11 +75,46 @@ runner pins (`code.use.count +1`), calls the entry with the
 resolved words or places, and unpins on the way back. The
 non-operator targets fall to the runner's answer hook, the
 stand-in the callers that mix in doors not yet on the band pass
-(the python bridge); `answer_for` NULL names a pure composition.
+(the python bridge); `answer_for` NULL names a pure composition
+— and, since DS, a composition that CALLS DOORS: a door target
+resolves through the runner itself, no stand-in anywhere.
 The live bind follows the edition: a later Impl of the callee's
 Face (with the stream as its payload) plus one `current` move
 changes what the NEXT call reaches — the caller's stream bytes
 never change.
+
+### The door target (DS)
+
+The runner IS the caller for a door: after the Face → current-Impl
+hop, an Impl with a binary pair, no `tier.code.word` and
+`code.door.argv` set answers the DOOR SHAPE, and the runner runs
+the door's own C ABI (the four shape words, {doc}`object/caps/
+bit-map` — *The door shape*):
+
+1. **Bind the binary** (the page cache, the pin law +1).
+2. **Resolve the argv words** (each argv id names a value object;
+   its payload word crosses).
+3. **Fill the registers positionally**: rdi = the band, rsi = the
+   band's length, then the argv words in order into rdx, rcx, r8,
+   r9; the scratch out-pointer rides the register after the value
+   words — a stack buffer of the count `code.door.scratch` names
+   (0 a fixed one word; a nonzero value names the argv position
+   holding the count), capped at 16 words.
+4. **Call the entry through the executable page** (the operator
+   doors' own mechanics), unpin on the way back.
+5. **Write back**: the argv position `code.door.inout` names has
+   its word stored back (write's frontier); the answer lands per
+   `code.door.answer` (rax into the result object, or Scratch[0]
+   with a nonzero rax REFUSING the call — the same refusal any
+   refused hop answers).
+
+The runner's C side carries NO bridge for this hop — it plants
+the registers at run time. The door binary's INTERNAL calls still
+ride the baked bridge (the seat's service: the python seat's
+ctypes dispatch, a later firmware round resolves them from the
+band). A promoted caller resolves doors too: the tier bridge's
+composed fork spells the same recognition, so a promoted body
+calls doors with its stream bytes unchanged.
 
 Both binds pick the binary for the running arch from
 `code.binary.count` the same way — except a composed target has no
@@ -377,7 +417,7 @@ callees promoted in their own turn (the whole chain native).
 | `value.make` | box a u64 as an object (a literal, a variable's first value) | built (round 11) |
 | `word.get`/`word.set` on any object | read/write a payload word | `word_get`/`word_set` cover header words; the payload word of a value object is its one word — the package face of `flow` carries the two helpers (`__init__.h`), no new door |
 | `compose.make` | lay a Face + Impl whose payload is a step stream | built (round 11) |
-| `flow.run` | the runner loop above; one intrinsic, a run per call; the live bind through `version.face.current`, the continuation chain for composed calls, the alias-table bind for the operator slots (round 15 — the slot path resolves through the band), the answer hook for the doors not yet on the band | built (rounds 11–15; round 15 is the operator slots) |
+| `flow.run` | the runner loop above; one intrinsic, a run per call; the live bind through `version.face.current`, the continuation chain for composed calls, the alias-table bind for the operator slots (round 15 — the slot path resolves through the band), the door target (round DS — the shape words drive the door's own C ABI, no bridge), the answer hook for the doors not yet on the band | built (rounds 11–15, DS; round 15 is the operator slots, DS the doors) |
 | `flow.step` | execute exactly one step and answer the next pc | built (round 11) — the proof door: a step at a time, every kind checkable |
 | `flow.lower` | the read door of the rxf language: text to band objects (language.md — the translator) | built (round 17 — the full tour, no cuts): every construct of docs/samples/echo.rx — the while loop (the exit IS a branch back: BRANCH + JUMP, no new step kind), the elif chain (nested branch else indices), the enum, the Fn<> bare binding, the number literals, the double member paths, the tail-recursive calls through the live bind, the class (markers, defaults, the nested class, methods with self on the argv), the template instantiation (Option<Packet> — same arguments, same object), the constructor call (the instance-as-defaults + run-time field.sets), the copy builtin, the method call, the nested def, the none literal, the block note; the print door `flow.print` is its twin (the round trip) |
 | `flow.print` | the print door: the laid objects back to text, the canonical form (language.md — the round-trip law) | built (round 16 — the mirror): the same constructs, the same order — the while line, the elif chain, the enum block, the binding, the folds with their parens; the round trip proven on the objects (`lower(print(O)) == O`), the printer idempotent on its own output. ROUND 22 — THE COMPOSED TWIN: print.rx (the print door's own logic in the rxf language, `pymergetic.rxf.selfhost.print`) spells the def bodies back through the composed path — the round trip proven THROUGH THE COMPOSED DOOR on the statements (both laws: lower(print(O)) == O on the records, print(lower(print(O))) == print(O) byte-exact), the printed text matching this door's own canonical output byte for byte on the round-19 statement subset (tests/test_rxf_selfhost22.py) |

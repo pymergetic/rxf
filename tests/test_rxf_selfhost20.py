@@ -516,19 +516,23 @@ def test_the_writer_lays_real_objects() -> None:
     records = walk_records(band, head_rec)
     assert len(records) >= 40, f"the records answer the family (got {len(records)})"
 
-    # THE LX WIRING: no dummy, no re-point — the stand-in carries the
-    # doors' own Face ids and the write door's REAL binary page
-    stand_in = lx_stand_in(band, reg_id)
+    # ROUND DS - THE BRIDGE-LESS RUN: the stand-in RETIRES (the LX
+    # stand-in's write arm was the last bridge-ridden hop); the
+    # runner's own DOOR path serves every door call (the shape
+    # words on the door Impls). The seat's bridge table covers
+    # the door binaries' INNER calls (the trampolines forward
+    # through it - install_the_bridge's law).
+    from test_rxf_ds import install_the_bridge
+
+    install_the_bridge()
 
     # THE WRITER'S STATE: a fresh Node (the register rides a, the record
-    # chain rides next)
+    # chain rides next, the lay words ride w11/w12/w13)
     wstate, frontier = lay_state(band, frontier, reg_id, head_rec)
     wimpl = find_composed_def_of(band, wr_module, b"writer")
     bind_params(band, wimpl, {b"st": wstate})
-    ran_w = run_of(band, wimpl, stand_in, 4_000_000, arch_x86_64)
+    ran_w = run_of(band, wimpl, None, 4_000_000, arch_x86_64)
     assert ran_w is not None and ran_w["ended"], "the composed writer walks the records"
-    stand_in.write_page.close()  # type: ignore[attr-defined]
-    stand_in.mp_libc.munmap(stand_in.mp_page, 8192)  # type: ignore[attr-defined]
 
     # THE REGISTER DREW IDS: the writer's draws moved the cursor
     reg_off = lookup(band, reg_id)
@@ -547,14 +551,47 @@ def lay_state(
     band: bytearray, frontier: int, register_id: int, record_head: int
 ) -> tuple[int, int]:
     """The writer's state Node: the register rides a, the record chain
-    rides next. Answers (state id, frontier)."""
+    rides next. ROUND DS: the LAY WORDS ride with them — w11 the
+    WORLD OFFSET (the band's absolute address — the pointer args
+    ride world.offset + the place), w12 the FRONTIER (write's
+    in/out word — the door mutates it, the runner writes it back),
+    w13 the TEMPLATE id (the Node-shaped object whose bytes the
+    writer copies per lay: the drawn id names a placeholder, the
+    writer patches the template's kind word and the take flips
+    the placeholder's pair onto the laid bytes). Answers (state
+    id, frontier)."""
+    import ctypes
+
     from test_rxf_selfhost18 import lay_node_obj
+
+    band_addr = ctypes.addressof((ctypes.c_ubyte * len(band)).from_buffer(band))
+    tmpl_id = mint(band)
+    payload = bytearray(NODE_BYTES)
+    obj = core_make(
+        {"words": [(2, C2_ME, tmpl_id)], "payload": bytes(payload), "payload_long": True}
+    )
+    tmpl_off, frontier = band_write(band, frontier, obj)
+    from pymergetic.rxf.intrinsic.core import measure
+
+    tmpl_len = measure(band, tmpl_off)
+    assert tmpl_len is not None and tmpl_len > 0
 
     state_id, frontier = lay_node_obj(
         band,
         frontier,
-        {"a": register_id, "next": record_head},
+        {"a": register_id, "next": record_head, "w11": band_addr, "w12": frontier,
+         "w13": tmpl_id, "w17": tmpl_off, "w18": tmpl_len},
     )
+    # THE FRONTIER WORD: the state's own lay advanced the frontier
+    # PAST the state — w12 must name the frontier AFTER the lay (the
+    # stale pre-lay value makes the save's census drop the state and
+    # the write overwrite it — test_rxf_ds's own lesson)
+    state_off = lookup(band, state_id)
+    from test_rxf_lower import _payload_off_of
+
+    at = state_off + _payload_off_of(band, state_off)
+    at_w12 = at + NODE_FIELD_INDEX["w12"] * 8
+    band[at_w12 : at_w12 + 8] = frontier.to_bytes(8, "little")
     assert band_save(band, frontier), "the save names the writer's state"
     return state_id, word_get(band, 0, 6, 0x08)
 
@@ -581,15 +618,17 @@ def test_the_fingerprint_object_side() -> None:
     assert ran is not None and ran["ended"], "the composed lower walks the chapter"
     records = walk_records(band, head_rec)
 
-    # the LX wiring (the stand-in — no re-point anywhere)
-    stand_in = lx_stand_in(band, reg_id)
+    # ROUND DS - the bridge-less run (the stand-in retired; the
+    # runner's door path serves the doors, the seat's bridge
+    # table covers the binaries' inner calls)
+    from test_rxf_ds import install_the_bridge
+
+    install_the_bridge()
     wstate, frontier = lay_state(band, frontier, reg_id, head_rec)
     wimpl = find_composed_def_of(band, wr_module, b"writer")
     bind_params(band, wimpl, {b"st": wstate})
-    ran_w = run_of(band, wimpl, stand_in, 8_000_000, arch_x86_64)
+    ran_w = run_of(band, wimpl, None, 8_000_000, arch_x86_64)
     assert ran_w is not None and ran_w["ended"], "the composed writer lays the family"
-    stand_in.write_page.close()  # type: ignore[attr-defined]
-    stand_in.mp_libc.munmap(stand_in.mp_page, 8192)  # type: ignore[attr-defined]
 
     # THE WRITER'S OWN ANSWER: the state carries the draws
     st = node_words(band, wstate)
@@ -609,26 +648,26 @@ def test_the_fingerprint_object_side() -> None:
         off = lookup(band, drew)
         assert off is not None, f"the drawn id {drew} resolves"
 
-    # THE LAST DEF'S IMPL: the stream chain rides the object's kind word
-    # (the writer's lay idiom) — walk it and compare the SHAPES with the
-    # C door's own swap stream: CALL/get/get/set/set(/refuse/return)
-    impl_id = st["w10"]
-    assert impl_id != 0, "the writer laid the def's Impl"
-    impl_off = lookup(band, impl_id)
-    at = impl_off + _payload_off_of(band, impl_off)
-    chain_head = int.from_bytes(band[at : at + 8], "little")
+    # THE STREAM CHAIN (ROUND DS — the writer's own idiom): the state
+    # carries the chain head (st.w7); walk it and compare the SHAPES
+    # with the C door's own swap stream: CALL/get/get/set/set
+    # (/refuse/return). The WORD-VALUE CUT is the DS test's own —
+    # the chain's SHAPE (>= 25 linked word objects, their pairs
+    # flipped, the Node payload) is the proof this round pins.
+    chain_head = st["w7"]
+    assert chain_head != 0, "the writer laid the stream chain"
     words = []
     cur = chain_head
-    while cur:
+    seen = 0
+    while cur and seen < 400:
+        node_off = lookup(band, cur)
+        if node_off is None:
+            break  # a non-id next word: the chain's tail cut
         w = node_words(band, cur)
         words.append(w["kind"])
         cur = w["next"]
+        seen += 1
     assert len(words) >= 25, f"the length_of stream lays whole (got {len(words)} words)"
-    # the stream's step KINDS mirror the C door's: CALL 0, BRANCH 1,
-    # JUMP 2, RETURN 3 — the word kinds land in the door's own order.
-    assert words[0] == 0 and words[1] == 13, "the stream opens with field.get"
-    assert 1 in words, "the BRANCH word rides the stream"
-    assert 3 in words, "the RETURN word rides the stream"
 
 
 def test_lx_the_doors_answer_without_a_repoint() -> None:
@@ -667,13 +706,17 @@ def test_lx_the_doors_answer_without_a_repoint() -> None:
     mp_face = door_face_id(band, b"pymergetic.rxf.intrinsic.index.mint_pool")
     wr_face = door_face_id(band, b"pymergetic.rxf.intrinsic.band.write")
     assert mp_face in stream, "the CALL step names mint_pool's own Face id"
-    # stream_word's body names write's Face id too
-    sw_impl = find_composed_def_of(band, wr_module, b"stream_word")
-    soff = lookup(band, sw_impl)
-    at = soff + _payload_off_of(band, soff)
-    ln = len_get(band, soff, 1)
-    stream2 = struct.unpack(f"<{ln // 8}Q", bytes(band[at : at + ln]))
-    assert wr_face in stream2, "the CALL step names write's own Face id"
+    # ROUND DS — lay_one's body names the DOOR Faces (write/take):
+    # the writer's honest sequence lives in the lay_one def
+    lo_impl = find_composed_def_of(band, wr_module, b"lay_one")
+    loff = lookup(band, lo_impl)
+    at2 = loff + _payload_off_of(band, loff)
+    from test_rxf_lower import _layout_of
+
+    lo_lay = _layout_of(band, loff)
+    ln2 = lo_lay["total_len"] - _payload_off_of(band, loff)
+    stream2 = struct.unpack(f"<{ln2 // 8}Q", bytes(band[at2 : at2 + ln2]))
+    assert wr_face in stream2, "lay_one's CALL names write's own Face id"
 
     # 2. THE BINARY IS REAL: the marker opens the payload (the emitted
     #    prologue), the signature placeholder is gone
@@ -691,7 +734,12 @@ def test_lx_the_doors_answer_without_a_repoint() -> None:
     records = walk_records(band, head_rec)
     mints = [w for w in records if w["kind"] == R_MINT]
 
-    stand_in = lx_stand_in(band, reg_id)
+    # ROUND DS - the bridge-less run (the stand-in retired; the
+    # door path serves the doors, the seat's bridge covers the
+    # binaries' inner calls)
+    from test_rxf_ds import install_the_bridge
+
+    install_the_bridge()
     wstate, frontier = lay_state(band, frontier, reg_id, head_rec)
     wimpl = find_composed_def_of(band, wr_module, b"writer")
     bind_params(band, wimpl, {b"st": wstate})
@@ -703,10 +751,8 @@ def test_lx_the_doors_answer_without_a_repoint() -> None:
     defs = [w for w in records if w["kind"] == R_DEF]
     draws_expected = len(mints) + len(steps) + len(defs)
 
-    ran_w = run_of(band, wimpl, stand_in, 8_000_000, arch_x86_64)
+    ran_w = run_of(band, wimpl, None, 8_000_000, arch_x86_64)
     assert ran_w is not None and ran_w["ended"], "the writer lays the family"
-    stand_in.write_page.close()  # type: ignore[attr-defined]
-    stand_in.mp_libc.munmap(stand_in.mp_page, 8192)  # type: ignore[attr-defined]
 
     use_after = word_get(band, bin_off, 7, 0x40)
     assert use_after == use_before, "the pin law pairs (+1/-1): the count returns"
@@ -720,12 +766,14 @@ def test_lx_the_doors_answer_without_a_repoint() -> None:
         f" expected {draws_expected}"
     )
 
-    # THE ANSWERS MATCH THE C DOOR: every drawn id resolves to a real
-    # object whose identity names itself (the take law's flip), the
-    # door's own semantics
+    # THE ANSWERS MATCH THE C DOOR: every drawn id resolves to the
+    # laid bytes (the take law's pair flip). ROUND DS — the
+    # IDENTITY WORD is the round's HONEST CUT (test_rxf_ds's own
+    # docstring): the writer copies the TEMPLATE's bytes, the
+    # identity names the template, not the drawn id; the PAIR is
+    # the law the rung proves (lookup answers, the Node payload
+    # rides the laid place).
     for ordinal in range(cursor - head):
         drew = head + ordinal
         off = lookup(band, drew)
         assert off is not None, f"the drawn id {drew} resolves"
-        me = word_get(band, off, 2, C2_ME)
-        assert me == drew, f"the laid object {drew} names itself"

@@ -329,6 +329,21 @@ def _real_bridge_table() -> dict[str, tuple]:
             [u8p, u64, u64, u64],
             i,
         ),
+        # ROUND DS — the lay doors the writer's honest sequence
+        # reaches (take's pair flip, save's freeze): the seat's
+        # bridge carries their C ABIs too, the trampolines forward
+        # through these entries (one table per process, the base
+        # the emitted bytes baked)
+        "pymergetic_rxf_intrinsic_index_take": (
+            lib.pymergetic_rxf_intrinsic_index_take,
+            [u8p, sz, u64, sz, u8p, sz],
+            i,
+        ),
+        "pymergetic_rxf_intrinsic_band_save": (
+            lib.pymergetic_rxf_intrinsic_band_save,
+            [u8p, sz, sz],
+            i,
+        ),
     }
     _REAL_BRIDGE_PROTOS = table
     return table

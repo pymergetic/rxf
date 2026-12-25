@@ -28,7 +28,7 @@ routes by id ('<parent-path>.#<id>', the hash marks the route);
 the '@' face route, the '#id' route). The placeholder mint reads
 whole (P2A): the owner word flags the series member, the
 register's deep view answers its series as a chip row. The pins:
-every object on the seed band (8212) resolves to EXACTLY ONE
+every object on the seed band (8259) resolves to EXACTLY ONE
 display path; the colliding fold-frame names (rv1v/rv1l) route
 by id; the docs anchors resolve on the routed tree; the chips
 answer (graph decode + deep view + the page's own wiring).
@@ -443,7 +443,7 @@ def test_the_sample_builder_names_the_serve_command() -> None:
 
 def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     """Round V3 — THE ID ROUTE: the seed band the owner opens
-    (8212 objects, seed.md's own census), every one wired with a
+    (8259 objects, seed.md's own census), every one wired with a
     display path that names EXACTLY ONE object. The named tree
     keeps its name routes (the C find face resolves them — one
     face, many readers), the Impls keep their '@' face routes
@@ -468,8 +468,8 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     out.write_bytes(bb)
     bandfile = BandFile(out)
     graph = bandfile.graph()
-    assert graph["world"]["world_mint"] == 8212
-    assert len(graph["objects"]) == 8212
+    assert graph["world"]["world_mint"] == 8259
+    assert len(graph["objects"]) == 8259
     paths = [o["path"] for o in graph["objects"]]
     assert None not in paths
     # THE UNIQUENESS PIN: every object resolves to exactly one
@@ -513,7 +513,7 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
     # census (3576 unnamed items, probe-honest; LX: the stubs'
     # children retired)
     unnamed_routed = [o for o in routed if not o["name"]]
-    assert len(unnamed_routed) == 5304
+    assert len(unnamed_routed) == 5335
     # the Impls keep the face route: no Impl is id-routed
     assert all(not o.get("id_routed") for o in graph["objects"] if o["kind"] == "impl")
     impl = next(o for o in graph["objects"] if o["kind"] == "impl")
@@ -532,7 +532,7 @@ def test_the_sample_band_paths_stay_unique(tmp_path: Path) -> None:
         hit = find(buf, obj["path"].encode())
         assert hit == obj["off"], f"find refuses {obj['path']}"
         checked += 1
-    assert checked == 500  # the name tree the find face answers whole (IN: the bases grammar grows the named family)
+    assert checked == 503  # the name tree the find face answers whole (DS: the writer grew, lay_one joins)
     # (the census: the seed's named modules/Faces/values outside
     # the Impl routes — the V1 pin answered 4 on the init band,
     # the seed's own tree names 436; round 22's redecl twins
@@ -811,10 +811,10 @@ def test_the_sample_band_names_the_eight_sections(tmp_path: Path) -> None:
     )  # the border + the boot chain's 163 + the section table (P2A)
     assert sections["core"] == 233  # the border + the catalog (+ the LX doors' 12) + the section table (P2A)
     # ROUND 21/22/LX/IN — the stdlib anchor filled: the border + the
-    # selfhost tree (7) + the family the floor door lowers (7673 —
-    # IN: the bases grammar grew the sources; the census re-pinned)
+    # selfhost tree (7) + the family the floor door lowers (7720 —
+    # DS: the writer grew, lay_one joins the honest sequence)
     # + the section table (P2A)
-    assert sections["stdlib"] == 1 + 7 + 7673 + 1
+    assert sections["stdlib"] == 1 + 7 + 7720 + 1
     assert sections["driver"] == 2  # the S3 anchor: the border + its table (P2A)
     assert sections["os"] == 2  # the S3 anchor: the border + its table (P2A)
     assert (
@@ -947,7 +947,7 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
     lg = lz4.graph()
     assert lg["quirks"] == []  # the viewer reads sealed bytes as bytes
     assert (
-        len(lg["objects"]) == 8212
+        len(lg["objects"]) == 8259
     )  # rounds W1/S4/P2A/21: the borders, the tables, the register + series, the selfhost family join the seed
     lby = {o["id"]: o for o in lg["objects"]}
 
@@ -1000,7 +1000,7 @@ def test_the_lz4_sample_seals_the_fat_payloads(tmp_path: Path) -> None:
     # tree + the family — the IN census); driver and os stay
     # the empty anchors
     assert (
-        sections["stdlib"] == 7682 and sections["driver"] == 2 and sections["os"] == 2
+        sections["stdlib"] == 7729 and sections["driver"] == 2 and sections["os"] == 2
     )
     assert sections["closing"] == 1  # round S4: the band's end object
 

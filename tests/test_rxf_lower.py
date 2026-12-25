@@ -105,12 +105,38 @@ def _layout_of(band: bytearray, off: int) -> dict[str, int]:
     obj_len = measure(band, off)
     assert obj_len is not None and obj_len > 0
     gate = band[off]
+    assert gate & 0x01, "an object starts here"
+    # WHICH caps bytes are named (core/__init__.h's header_read,
+    # spelled once): the gate's bits 2..6 name caps 1..5; the
+    # extension chain's bits 2..6 name five more each — the k-th
+    # ext byte (k from 0) names caps 5k+6..5k+10 (the first: 6..10
+    # — bit 4 names caps 8, ROUND DS: the door shape words ride it),
+    # bit 7 continues the chain (the demonstrated reach ends at 4).
+    present = [False] * 26
+    for bit in range(2, 7):
+        if gate & (1 << bit):
+            present[bit - 1] = True
     at = 1
+    nexts = 0
     if gate & 0x80:
-        at = 2
+        nxt = True
+        while nxt:
+            assert nexts < 4, "the chain runs past the walk's reach"
+            ext = band[off + at]
+            assert (ext & 3) == 0, "ext bits 0/1 are always 0"
+            nxt = bool(ext & 0x80)
+            for bit in range(2, 7):
+                if ext & (1 << bit):
+                    k = 5 * nexts + bit + 4
+                    assert k <= 25, "a caps byte past the reach"
+                    present[k] = True
+            nexts += 1
+            at += 1
+    # the named caps bytes stand after the gate and its chain, in
+    # NUMBER ORDER
     caps: dict[int, int] = {}
-    for k in range(1, 8):
-        if gate & (1 << (k + 1)):
+    for k in range(1, 26):
+        if present[k]:
             caps[k] = band[off + at]
             at += 1
     # the small fields
@@ -128,7 +154,7 @@ def _layout_of(band: bytearray, off: int) -> dict[str, int]:
     prefix += 1 if (c2 & 0x08) else 0  # name_len
     # the words
     nwords = 0
-    for k in range(2, 8):
+    for k in range(2, 26):
         cb = caps.get(k, 0)
         for b in range(8):
             if cb & (1 << b):

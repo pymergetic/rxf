@@ -109,11 +109,15 @@ long, both set is refused
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_NAMED` | `0xFFu` | ring + the type layout family; no free bit left |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_NAMED` | `0xFFu` | border/world/magic: every bit of byte 6 is named |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_NAMED` | `0xFFu` | code: every bit of byte 7 is named |
-| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_NAMED` | `0x0Fu` | index.range.low/high, tier.code.word, placeholder.owner; bits 4–7 free |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_NAMED` | `0xFFu` | index ranges, tier, placeholder, code.door.* (DS): every bit of byte 8 is named |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_LOW` | `0x01u` | a word (index table): the lowest id the table serves |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_HIGH` | `0x02u` | a word (index table): the highest id the table serves |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD` | `0x04u` | a word (Impl): the tier mark — 0 stream, 1 native, 2 auto |
 | `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_PLACEHOLDER_OWNER` | `0x08u` | a word (placeholder): the CPU register that owns it |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_ARGV` | `0x10u` | a word (door Impl): how many argv words cross into rdx, rcx, r8, r9 |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_ANSWER` | `0x20u` | a word (door Impl): the answer mapping, 0 rax, 1 Scratch[0] with rax refusing |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_SCRATCH` | `0x40u` | a word (door Impl): 0 a one-word scratch, nonzero the argv position naming the count |
+| `PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_INOUT` | `0x80u` | a word (door Impl): the 1-based argv position written back after the call |
 | `PYMERGETIC_RXF_TYPES_OBJECT_GATE_ANCHOR` | `0x01u` | always 1 |
 | `PYMERGETIC_RXF_TYPES_OBJECT_GATE_LOCK` | `0x02u` | the writer spinlock |
 | `PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS1` | `0x04u` | bit 2: caps byte 1 exists |

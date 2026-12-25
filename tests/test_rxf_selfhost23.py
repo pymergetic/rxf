@@ -399,7 +399,8 @@ def test_the_writer_lays_the_class_family() -> None:
     lower laid for the class text and answers REAL OBJECT
     IDS — every mint record draws an id from the pool
     register (the class family's frames included)."""
-    from test_rxf_selfhost20 import build_writer_band, lay_state, lx_stand_in
+    from test_rxf_selfhost20 import build_writer_band, lay_state
+    from test_rxf_ds import install_the_bridge
 
     band, _lo, _pr, wr_module, reg_id = build_writer_band()
     frontier = word_get(band, 0, 6, 0x08)
@@ -412,13 +413,12 @@ def test_the_writer_lays_the_class_family() -> None:
     mints = [w for w in records if w["kind"] == R_MINT]
     assert len(mints) >= 4, "the class method's frames lay as mints"
 
-    stand_in = lx_stand_in(band, reg_id)
+    install_the_bridge()
     wstate, frontier = lay_state(band, frontier, reg_id, head_rec)
     wimpl = find_composed_def(band, wr_module, b"writer")
     bind_params(band, wimpl, {b"st": wstate})
-    ran_w = run_of(band, wimpl, stand_in, 20_000_000, arch_x86_64)
+    ran_w = run_of(band, wimpl, None, 20_000_000, arch_x86_64)
     assert ran_w is not None and ran_w["ended"], "the composed writer walks the records"
-    stand_in.write_page.close()  # type: ignore[attr-defined]
 
     # the register drew ids for every record family member
     from pymergetic.rxf.intrinsic.index import lookup
@@ -634,7 +634,8 @@ def test_inherit_the_writer_resolves_the_bases() -> None:
     marker st.w15 = 1, the failing record in st.w16) — the twin
     honesty: the C door refuses at LOWER time, the composed at
     WRITE time."""
-    from test_rxf_selfhost20 import build_writer_band, lay_state, lx_stand_in
+    from test_rxf_selfhost20 import build_writer_band, lay_state
+    from test_rxf_ds import install_the_bridge
 
     band, _lo, _pr, wr_module, reg_id = build_writer_band()
     frontier = word_get(band, 0, 6, 0x08)
@@ -648,13 +649,12 @@ def test_inherit_the_writer_resolves_the_bases() -> None:
     bases = [w for w in records if w["kind"] == R_BASES]
     assert len(bases) == 4, f"the four bases lay (got {len(bases)})"
 
-    stand_in = lx_stand_in(band, reg_id)
+    install_the_bridge()
     wstate, frontier = lay_state(band, frontier, reg_id, head_rec)
     wimpl = find_composed_def(band, wr_module, b"writer")
     bind_params(band, wimpl, {b"st": wstate})
-    ran_w = run_of(band, wimpl, stand_in, 20_000_000, arch_x86_64)
+    ran_w = run_of(band, wimpl, None, 20_000_000, arch_x86_64)
     assert ran_w is not None and ran_w["ended"], "the composed writer walks the records"
-    stand_in.write_page.close()  # type: ignore[attr-defined]
 
     # the resolution: every base resolved (4 pairs)
     st = node_words(band, wstate)
@@ -671,13 +671,12 @@ def test_inherit_the_writer_resolves_the_bases() -> None:
     ran2 = run_of(band2, impl2, None, 8_000_000, arch_x86_64)
     assert ran2 is not None and ran2["ended"], "the composed lower walks the miss text"
 
-    stand_in2 = lx_stand_in(band2, reg2)
+    install_the_bridge()
     wstate2, frontier2 = lay_state(band2, frontier2, reg2, head2)
     wimpl2 = find_composed_def(band2, wr2, b"writer")
     bind_params(band2, wimpl2, {b"st": wstate2})
-    ran_w2 = run_of(band2, wimpl2, stand_in2, 8_000_000, arch_x86_64)
+    ran_w2 = run_of(band2, wimpl2, None, 8_000_000, arch_x86_64)
     assert ran_w2 is not None and ran_w2["ended"], "the writer walk ends on the refuse"
-    stand_in2.write_page.close()  # type: ignore[attr-defined]
     st2 = node_words(band2, wstate2)
     assert st2["w15"] == 1, "the missing base set the refuse marker"
     assert st2["w16"] != 0, "the failing record rides st.w16"

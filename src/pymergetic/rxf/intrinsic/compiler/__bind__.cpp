@@ -42,9 +42,10 @@ namespace pymergetic::rxf::intrinsic::compiler {
  * the emit call already holds. */
 static PyObject *bridge_holder = nullptr;
 
-static uint64_t pymergetic_rxf_intrinsic_compiler_bridge_trampoline(
-    uint64_t slot, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6
-) {
+static uint64_t pymergetic_rxf_intrinsic_compiler_bridge_trampoline(uint64_t slot, uint64_t a1,
+                                                                    uint64_t a2, uint64_t a3,
+                                                                    uint64_t a4, uint64_t a5,
+                                                                    uint64_t a6) {
     /* the GIL: the emitted code runs through ctypes/mmap without
      * it — the python call needs it held. The bridge answers
      * u64s: the words ride as Python ints; an exception inside
@@ -54,10 +55,10 @@ static uint64_t pymergetic_rxf_intrinsic_compiler_bridge_trampoline(
      * seat). */
     PyGILState_STATE gil = PyGILState_Ensure();
     uint64_t answer = 0u;
-    PyObject *args = Py_BuildValue("(KKKKKKK)", (unsigned long long)slot, (unsigned long long)a1,
-                                   (unsigned long long)a2, (unsigned long long)a3,
-                                   (unsigned long long)a4, (unsigned long long)a5,
-                                   (unsigned long long)a6);
+    PyObject *args =
+        Py_BuildValue("(KKKKKKK)", (unsigned long long)slot, (unsigned long long)a1,
+                      (unsigned long long)a2, (unsigned long long)a3, (unsigned long long)a4,
+                      (unsigned long long)a5, (unsigned long long)a6);
     if (args != nullptr) {
         PyObject *got = PyObject_CallObject(bridge_holder, args);
         Py_DECREF(args);
@@ -106,13 +107,11 @@ void __bind__(nb::module_ &cmp_m) {
         "emit_target_of_name",
         [](nb::bytes &name) -> int {
             return pymergetic_rxf_intrinsic_compiler_emit_target_of_name(
-                reinterpret_cast<const uint8_t *>(name.data()), name.size()
-            );
+                reinterpret_cast<const uint8_t *>(name.data()), name.size());
         },
         nb::arg("name"),
         "The emit target an arch name spells (S6: the NAME decides): x86_64, aarch64,"
-        " wasm32 answer their targets; every other name answers emit_target_none."
-    );
+        " wasm32 answer their targets; every other name answers emit_target_none.");
 
     /* parse: the tree of one function of the subset */
     cmp_m.def(
@@ -120,9 +119,7 @@ void __bind__(nb::module_ &cmp_m) {
         [](nb::bytes &text) -> nb::object {
             pymergetic_rxf_intrinsic_compiler_function_t fn;
             if (pymergetic_rxf_intrinsic_compiler_parse(
-                    reinterpret_cast<const uint8_t *>(text.data()), text.size(), &fn
-                )
-                != 0) {
+                    reinterpret_cast<const uint8_t *>(text.data()), text.size(), &fn) != 0) {
                 return nb::none();
             }
             nb::dict out;
@@ -167,8 +164,7 @@ void __bind__(nb::module_ &cmp_m) {
         },
         nb::arg("text"),
         "The tree of one function of the subset: name, params, the post-order nodes."
-        " None on a syntax error."
-    );
+        " None on a syntax error.");
 
     /* emit: the tree to PIC bytes for an arch (S6 — the emit reads
      * the name). The bridge carries the calls (round 7): a python
@@ -195,13 +191,11 @@ void __bind__(nb::module_ &cmp_m) {
     };
     cmp_m.def(
         "emit",
-        [](nb::bytes &text, nb::handle arch, nb::handle bridge,
-           nb::object members, nb::object types) -> nb::object {
+        [](nb::bytes &text, nb::handle arch, nb::handle bridge, nb::object members,
+           nb::object types, nb::handle slot_base) -> nb::object {
             pymergetic_rxf_intrinsic_compiler_function_t fn;
             if (pymergetic_rxf_intrinsic_compiler_parse(
-                    reinterpret_cast<const uint8_t *>(text.data()), text.size(), &fn
-                )
-                != 0) {
+                    reinterpret_cast<const uint8_t *>(text.data()), text.size(), &fn) != 0) {
                 return nb::none();
             }
             /* S6: resolve the spelling to the emit target — the
@@ -215,8 +209,7 @@ void __bind__(nb::module_ &cmp_m) {
                 }
                 size_t len = strlen(name);
                 emit_target = (uint64_t)pymergetic_rxf_intrinsic_compiler_emit_target_of_name(
-                    reinterpret_cast<const uint8_t *>(name), len
-                );
+                    reinterpret_cast<const uint8_t *>(name), len);
             } else if (PyBytes_Check(arch.ptr())) {
                 const char *raw = PyBytes_AsString(arch.ptr());
                 if (raw == nullptr) {
@@ -224,17 +217,16 @@ void __bind__(nb::module_ &cmp_m) {
                 }
                 Py_ssize_t len = PyBytes_Size(arch.ptr());
                 emit_target = (uint64_t)pymergetic_rxf_intrinsic_compiler_emit_target_of_name(
-                    reinterpret_cast<const uint8_t *>(raw), (size_t)len
-                );
+                    reinterpret_cast<const uint8_t *>(raw), (size_t)len);
             } else if (PyLong_Check(arch.ptr())) {
                 uint64_t word = PyLong_AsUnsignedLongLong(arch.ptr());
                 if (PyErr_Occurred() != nullptr) {
                     PyErr_Clear();
                     return nb::none();
                 }
-                if (word == PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64
-                    || word == PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64
-                    || word == PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32) {
+                if (word == PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64 ||
+                    word == PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64 ||
+                    word == PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32) {
                     emit_target = word; /* an abstract target handed as the branch */
                 } else {
                     int found = 0;
@@ -243,8 +235,7 @@ void __bind__(nb::module_ &cmp_m) {
                             size_t len = strlen(seed_archs[i].name);
                             emit_target =
                                 (uint64_t)pymergetic_rxf_intrinsic_compiler_emit_target_of_name(
-                                    reinterpret_cast<const uint8_t *>(seed_archs[i].name), len
-                                );
+                                    reinterpret_cast<const uint8_t *>(seed_archs[i].name), len);
                             found = 1;
                             break;
                         }
@@ -294,13 +285,12 @@ void __bind__(nb::module_ &cmp_m) {
                     }
                     Py_ssize_t size = 0;
                     const char *name = PyUnicode_AsUTF8AndSize(key.ptr(), &size);
-                    if (name == nullptr || size < 0
-                        || (size_t)size >= PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX) {
+                    if (name == nullptr || size < 0 ||
+                        (size_t)size >= PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX) {
                         return nb::none();
                     }
                     members_table[members_len].name = strdup(name);
-                    members_table[members_len].offset =
-                        nb::cast<uint32_t>(md[key]);
+                    members_table[members_len].offset = nb::cast<uint32_t>(md[key]);
                     ++members_len;
                 }
             }
@@ -320,8 +310,8 @@ void __bind__(nb::module_ &cmp_m) {
                     }
                     Py_ssize_t size = 0;
                     const char *name = PyUnicode_AsUTF8AndSize(key.ptr(), &size);
-                    if (name == nullptr || size < 0
-                        || (size_t)size >= PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX) {
+                    if (name == nullptr || size < 0 ||
+                        (size_t)size >= PYMERGETIC_RXF_INTRINSIC_COMPILER_TOKEN_MAX) {
                         return nb::none();
                     }
                     types_table[types_len].name = strdup(name);
@@ -329,12 +319,18 @@ void __bind__(nb::module_ &cmp_m) {
                     ++types_len;
                 }
             }
+            /* ROUND DS — the slot base: the bridge table's base the
+             * caller names (0 the plain slots — the old law); several
+             * units share one bridge table, their slots baked as
+             * base + index. */
+            unsigned base = 0u;
+            if (!slot_base.is_none()) {
+                base = nb::cast<unsigned>(slot_base);
+            }
             pymergetic_rxf_intrinsic_compiler_emitted_t emitted;
-            int rc = pymergetic_rxf_intrinsic_compiler_emit(
-                emit_target, &fn, cb,
-                (members_len != 0u) ? members_table : nullptr, members_len,
-                (types_len != 0u) ? types_table : nullptr, types_len, &emitted
-            );
+            int rc = pymergetic_rxf_intrinsic_compiler_emit_base(
+                emit_target, &fn, cb, base, (members_len != 0u) ? members_table : nullptr,
+                members_len, (types_len != 0u) ? types_table : nullptr, types_len, &emitted);
             for (size_t i = 0u; i < types_len; ++i) {
                 free(const_cast<char *>(types_table[i].name));
             }
@@ -346,32 +342,27 @@ void __bind__(nb::module_ &cmp_m) {
             }
             return nb::bytes(emitted.code, emitted.code_len);
         },
-        nb::arg("text"),
-        nb::arg("arch"),
-        nb::arg("bridge") = nb::none(),
-        nb::arg("members") = nb::none(),
-        nb::arg("types") = nb::none(),
+        nb::arg("text"), nb::arg("arch"), nb::arg("bridge") = nb::none(),
+        nb::arg("members") = nb::none(), nb::arg("types") = nb::none(),
+        nb::arg("slot_base") = nb::none(),
         "The PIC bytes of one function for an arch (S6: the NAME decides). The arch"
         " answers an arch name (str/bytes: x86_64, aarch64, wasm32), a seed arch id"
         " (40/41/42) or an emit target (emit_target_*); unknown spellings refuse"
         " with None. The bridge (a Callable) resolves the slots of a calling unit:"
         " bridge(slot, a1..a5) answers the callee's u64. None when the arch is not"
-        " known, the text does not parse or a calling unit has no bridge."
-    );
+        " known, the text does not parse or a calling unit has no bridge.");
 
     /* compile: the one-shot — lay the Binary onto the band */
     cmp_m.def(
         "compile",
-        [](nb::bytearray &band, nb::handle frontier, nb::handle arch_id, nb::bytes &text)
-            -> nb::object {
+        [](nb::bytearray &band, nb::handle frontier, nb::handle arch_id,
+           nb::bytes &text) -> nb::object {
             size_t at = static_cast<size_t>(nb::cast<uint64_t>(frontier));
             pymergetic_rxf_intrinsic_compiler_compiled_t compiled;
             if (pymergetic_rxf_intrinsic_compiler_compile(
                     static_cast<uint8_t *>(band.data()), band.size(), &at,
-                    nb::cast<uint64_t>(arch_id),
-                    reinterpret_cast<const uint8_t *>(text.data()), text.size(), &compiled
-                )
-                != 0) {
+                    nb::cast<uint64_t>(arch_id), reinterpret_cast<const uint8_t *>(text.data()),
+                    text.size(), &compiled) != 0) {
                 return nb::none();
             }
             nb::dict out;
@@ -382,13 +373,9 @@ void __bind__(nb::module_ &cmp_m) {
             out["frontier"] = nb::int_(at);
             return out;
         },
-        nb::arg("band"),
-        nb::arg("frontier"),
-        nb::arg("arch_id"),
-        nb::arg("text"),
+        nb::arg("band"), nb::arg("frontier"), nb::arg("arch_id"), nb::arg("text"),
         "The one-shot: parse + emit + make + write — the Binary lands on the band."
-        " Answers (binary_off, binary_id, entry, code_len, frontier). None when it fails."
-    );
+        " Answers (binary_off, binary_id, entry, code_len, frontier). None when it fails.");
 }
 
 } /* namespace pymergetic::rxf::intrinsic::compiler */

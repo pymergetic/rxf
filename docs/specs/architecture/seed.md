@@ -79,10 +79,11 @@ ROUND LX joins the **lay doors** (the composed writer's
 own verbs — the operator-doors precedent): the index module gains
 mint_pool/fill/take (Faces + Impls + Sources + Headers + one
 binary per arch each — ids 518-538), and the family mints from
-539. The census: **6008 objects** (522 tree + 17 P2A + 539→5469
+539. The census: **8259 objects** (522 tree + 17 P2A + 539→8258
 family; the writer's stub defs retired with the bridge — three
 families fewer than round 22's 6026, the doors' 21 tree objects
-more). band.write's Impl rides a REAL x86_64 binary (the unit
+more; ROUND DS grew the writer — the lay_one def joins the honest
+sequence, the family 539→8258). band.write's Impl rides a REAL x86_64 binary (the unit
 text stays inside the floor compiler's subset — the LX rewrite
 of band/write.c spells its C semantics in the subset's
 constructs). ROUND BX carries the subset the rest of the way:
@@ -92,6 +93,25 @@ rewrite rides them — its Impl carries a REAL x86_64 binary whose
 CALL slots resolve through alias pairs on the Impl (the real
 bridge dispatches each slot to the callee door's own C ABI); fill
 and take keep the signature until their bodies join the subset.
+ROUND DS lays the **door shape words** on the four writer doors
+(bit-map.md — *The door shape*; flow.md — *The door target*):
+mint_pool (argv 2 — register_id, n; the scratch names argv
+position 2, the n word, so out_ids rides r8; answer 1 —
+Scratch[0] is the drew id, a nonzero rax refuses), write
+(argv 3 — the frontier rides argv position 1 IN/OUT through rdx,
+the obj pointer and its length follow; the one-word scratch
+(out_off) rides r9; answer 1 — Scratch[0] is the offset), take
+(argv 4 — placeholder_id, dst_off, obj, obj_len; answer 0 on a
+bare call — the status lands in the discard), save (argv 1 — the
+frontier crosses rdx; answer 0). The words DESCRIBE the doors' C
+ABIs — the signatures never change; the seed tree spells them in
+the info fields (`code.door.argv → …`) and the builder lays them
+as caps-8 words on the Impls. take's and save's x86 Binaries
+carry the SEAT TRAMPOLINES (`intrinsic/index/take_seat.c`,
+`intrinsic/band/save_seat.c` — the doors' real bodies are
+outside the subset today, the trampolines spell the same C ABIs
+as one bridge call each, the seat's service; fill keeps the
+signature until its body joins the subset).
 The seed build
 lowers the selfhost texts through the
 floor C door ONCE — the last external use of the door on .rx
@@ -448,7 +468,7 @@ of an otherwise stackless band ({doc}`code`).
 <details data-kind="face">
 <summary><span class="seed-name">mint_pool</span><span class="seed-id">518</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 519</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">519</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 518 · code.alias.count → 3 · alias.0 → 154 · alias.1 → 146 · alias.2 → 147</span></summary>
+<summary><span class="seed-name">Impl</span><span class="seed-id">519</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 518 · code.alias.count → 3 · alias.0 → 154 · alias.1 → 146 · alias.2 → 147 · code.door.argv → 2 · code.door.answer → 1 · code.door.scratch → 2 · code.door.inout → 0</span></summary>
 <div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">520</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
 <div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">521</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
 <div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">522</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
@@ -470,7 +490,7 @@ of an otherwise stackless band ({doc}`code`).
 <details data-kind="face">
 <summary><span class="seed-name">take</span><span class="seed-id">532</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 533</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">533</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 532</span></summary>
+<summary><span class="seed-name">Impl</span><span class="seed-id">533</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 532 · code.door.argv → 4 · code.door.answer → 0 · code.door.scratch → 0 · code.door.inout → 0</span></summary>
 <div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">534</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10</span></div>
 <div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">535</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11</span></div>
 <div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">536</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40</span></div>
@@ -506,7 +526,7 @@ of an otherwise stackless band ({doc}`code`).
 <details data-kind="face">
 <summary><span class="seed-name">write</span><span class="seed-id">63</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 158 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">158</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 63 · band.section → bootstrap</span></summary>
+<summary><span class="seed-name">Impl</span><span class="seed-id">158</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 63 · band.section → bootstrap · code.door.argv → 3 · code.door.answer → 1 · code.door.scratch → 0 · code.door.inout → 1</span></summary>
 <div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">230</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
 <div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">231</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
 <div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">358</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
@@ -517,7 +537,7 @@ of an otherwise stackless band ({doc}`code`).
 <details data-kind="face">
 <summary><span class="seed-name">save</span><span class="seed-id">64</span><span class="seed-kind seed-kind--face">Face</span><span class="seed-info">function · version.face.current → 159 · band.section → bootstrap</span></summary>
 <details data-kind="impl">
-<summary><span class="seed-name">Impl</span><span class="seed-id">159</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 64 · band.section → bootstrap</span></summary>
+<summary><span class="seed-name">Impl</span><span class="seed-id">159</span><span class="seed-kind seed-kind--impl">Impl</span><span class="seed-info">version.impl.bind → 64 · band.section → bootstrap · code.door.argv → 1 · code.door.answer → 0 · code.door.scratch → 0 · code.door.inout → 0</span></summary>
 <div class="seed-leaf"><span class="seed-name">source</span><span class="seed-id">232</span><span class="seed-kind seed-kind--source">source</span><span class="seed-info">type.face → 10 · band.section → bootstrap</span></div>
 <div class="seed-leaf"><span class="seed-name">header</span><span class="seed-id">233</span><span class="seed-kind seed-kind--header">header</span><span class="seed-info">type.face → 11 · band.section → bootstrap</span></div>
 <div class="seed-leaf"><span class="seed-name">x86_64</span><span class="seed-id">361</span><span class="seed-kind seed-kind--binary">binary</span><span class="seed-info">type.face → 9 · arch → 40 · band.section → bootstrap</span></div>
@@ -1063,7 +1083,7 @@ round 21: 511 objects — the tree's 494 plus 8 tables plus the
 register and its 8 placeholders. ROUND 21 grows the tree to 501
 (the selfhost module, its three submodules and their three
 Sources, ids 511-517); ROUND LX grows it to **522** (the three
-lay doors' 21 objects, ids 518-538) and the band to **6008
+lay doors' 21 objects, ids 518-538) and the band to **8259
 objects**: the 522-object tree, the 17 P2A objects and the
 5469-object family the floor door lowers from the selfhost
 texts at build time (the stdlib section's own content — *The

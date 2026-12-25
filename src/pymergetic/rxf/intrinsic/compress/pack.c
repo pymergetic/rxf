@@ -8,13 +8,19 @@
  */
 #include "pymergetic/rxf/intrinsic/compress/pack.h"
 
-#include "pymergetic/rxf/intrinsic/core/__init__.h"
 #include "pymergetic/rxf/intrinsic/compress/__init__.h"
+#include "pymergetic/rxf/intrinsic/core/__init__.h"
 #include <stddef.h>
 #include <stdint.h>
 
-/* how far back a match may sit (the LZ4 window: 64 KiB) */
-#define WINDOW 65536u
+/* how far back a match may sit (the LZ4 window: 64 KiB — the
+ * offset rides the stream as a u16, so the honest reach is
+ * 65535: a match EXACTLY 65536 back would write offset 0x10000,
+ * truncating to 0 in the two-byte store (the malformed stream
+ * unpack then refuses — the round-S1 seal proof caught it on
+ * the fat sources past 100 KiB). The window keeps the u16's own
+ * law: every match offset packs lossless.) */
+#define WINDOW 65535u
 
 /* the room check */
 static int room(size_t put, size_t dst_cap, size_t n) {
@@ -28,8 +34,8 @@ static size_t best_match(const uint8_t *src, size_t src_len, size_t at, size_t *
     size_t start = at > WINDOW ? at - WINDOW : 0u;
     for (size_t cand = start; cand + 4u <= at; ++cand) {
         /* the first 4 bytes must match (the cheap gate) */
-        if (src[cand] != src[at] || src[cand + 1u] != src[at + 1u]
-            || src[cand + 2u] != src[at + 2u] || src[cand + 3u] != src[at + 3u]) {
+        if (src[cand] != src[at] || src[cand + 1u] != src[at + 1u] ||
+            src[cand + 2u] != src[at + 2u] || src[cand + 3u] != src[at + 3u]) {
             continue;
         }
         size_t len = 4u;
@@ -45,9 +51,8 @@ static size_t best_match(const uint8_t *src, size_t src_len, size_t at, size_t *
     return best_len;
 }
 
-int pymergetic_rxf_intrinsic_compress_pack(
-    const uint8_t *src, size_t src_len, uint8_t *dst, size_t dst_cap, size_t *out_len
-) {
+int pymergetic_rxf_intrinsic_compress_pack(const uint8_t *src, size_t src_len, uint8_t *dst,
+                                           size_t dst_cap, size_t *out_len) {
     size_t at = 0u;  /* the read cursor */
     size_t put = 0u; /* the write cursor */
 
@@ -55,10 +60,8 @@ int pymergetic_rxf_intrinsic_compress_pack(
     if (!room(put, dst_cap, 4u)) {
         return -1;
     }
-    pymergetic_rxf_intrinsic_core_word_write(
-        pymergetic_rxf_intrinsic_core_ptr_add_mut(dst, put), 4u,
-        PYMERGETIC_RXF_INTRINSIC_COMPRESS_SEAL
-    );
+    pymergetic_rxf_intrinsic_core_word_write(pymergetic_rxf_intrinsic_core_ptr_add_mut(dst, put),
+                                             4u, PYMERGETIC_RXF_INTRINSIC_COMPRESS_SEAL);
     put += 4u;
 
     while (at < src_len) {
@@ -98,10 +101,8 @@ int pymergetic_rxf_intrinsic_compress_pack(
         if (!room(put, dst_cap, 1u)) {
             return -1;
         }
-        pymergetic_rxf_intrinsic_core_byte_set(
-            pymergetic_rxf_intrinsic_core_ptr_add_mut(dst, put),
-            (uint8_t)((lit_field << 4u) | ml_field)
-        );
+        pymergetic_rxf_intrinsic_core_byte_set(pymergetic_rxf_intrinsic_core_ptr_add_mut(dst, put),
+                                               (uint8_t)((lit_field << 4u) | ml_field));
         ++put;
         /* the extra literal length bytes */
         if (lit_len >= 15u) {
@@ -112,8 +113,7 @@ int pymergetic_rxf_intrinsic_compress_pack(
                 }
                 pymergetic_rxf_intrinsic_core_byte_set(
                     pymergetic_rxf_intrinsic_core_ptr_add_mut(dst, put),
-                    (uint8_t)(rest >= 255u ? 255u : rest)
-                );
+                    (uint8_t)(rest >= 255u ? 255u : rest));
                 ++put;
                 if (rest < 255u) {
                     break;
@@ -127,8 +127,7 @@ int pymergetic_rxf_intrinsic_compress_pack(
         }
         for (size_t i = 0; i < lit_len; ++i) {
             pymergetic_rxf_intrinsic_core_byte_set(
-                pymergetic_rxf_intrinsic_core_ptr_add_mut(dst, put + i), src[lit_start + i]
-            );
+                pymergetic_rxf_intrinsic_core_ptr_add_mut(dst, put + i), src[lit_start + i]);
         }
         put += lit_len;
 
@@ -140,8 +139,7 @@ int pymergetic_rxf_intrinsic_compress_pack(
             return -1;
         }
         pymergetic_rxf_intrinsic_core_word_write(
-            pymergetic_rxf_intrinsic_core_ptr_add_mut(dst, put), 2u, (uint64_t)match_off
-        );
+            pymergetic_rxf_intrinsic_core_ptr_add_mut(dst, put), 2u, (uint64_t)match_off);
         put += 2u;
         size_t ml_rest = match_len - 4u;
         if (ml_field == 15u) {
@@ -152,8 +150,7 @@ int pymergetic_rxf_intrinsic_compress_pack(
                 }
                 pymergetic_rxf_intrinsic_core_byte_set(
                     pymergetic_rxf_intrinsic_core_ptr_add_mut(dst, put),
-                    (uint8_t)(rest >= 255u ? 255u : rest)
-                );
+                    (uint8_t)(rest >= 255u ? 255u : rest));
                 ++put;
                 if (rest < 255u) {
                     break;

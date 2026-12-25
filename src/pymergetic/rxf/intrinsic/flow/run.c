@@ -121,7 +121,6 @@
 #include <stdint.h>
 #include <sys/mman.h>
 
-
 /* one continuation frame of the chain (run.h — the continuation
  * law): the caller's stream, the pc after the call, the result
  * object the callee's answer lands in. The frame also parks the
@@ -136,12 +135,12 @@
  * high-water mark are the only bookkeeping (the take/return law
  * the pool comment in the header spells). */
 typedef struct {
-    const uint64_t *steps;    /* the caller's stream */
-    size_t steps_words;       /* its length in words */
-    size_t pc;                /* where the caller resumes */
-    uint64_t result_id;       /* where the answer lands */
+    const uint64_t *steps;                       /* the caller's stream */
+    size_t steps_words;                          /* its length in words */
+    size_t pc;                                   /* where the caller resumes */
+    uint64_t result_id;                          /* where the answer lands */
     pymergetic_rxf_intrinsic_core_layout_t impl; /* the caller's Impl */
-    size_t impl_off;          /* the caller's Impl's band offset */
+    size_t impl_off;                             /* the caller's Impl's band offset */
 } pymergetic_rxf_intrinsic_flow_frame_t;
 
 /* THE CONTINUATION POOL (P2B — the header comment spells the
@@ -163,6 +162,14 @@ typedef struct {
  * takes its arguments in the SysV registers, answers in rax) */
 typedef uint64_t (*pymergetic_rxf_intrinsic_flow_door_t)(uint64_t, uint64_t, uint64_t);
 
+/* ROUND DS — THE DOOR CALL'S OWN SIGNATURE: rdi/rsi carry the
+ * band and its length (the runner's own), rdx/rcx/r8/r9 the
+ * argv value words, the SysV stack slot the scratch out-pointer
+ * (the register after the value words — the C compiler places
+ * the 7th parameter there, the alignment its own law). */
+typedef uint64_t (*pymergetic_rxf_intrinsic_flow_door6_t)(uint64_t, uint64_t, uint64_t, uint64_t,
+                                                          uint64_t, uint64_t, uint64_t);
+
 /* ROUND P1 — THE RUN CONTEXT: the caches of one run, STACK in
  * run_loop's frame (the header comment spells the premise). The
  * tables are plain arrays with a round-robin hand — the tour
@@ -171,13 +178,13 @@ typedef uint64_t (*pymergetic_rxf_intrinsic_flow_door_t)(uint64_t, uint64_t, uin
 #define PYMERGETIC_RXF_INTRINSIC_FLOW_CACHE 16u
 
 typedef struct {
-    uint64_t id;   /* the remembered id (0 unused) */
-    size_t off;   /* its band offset */
+    uint64_t id; /* the remembered id (0 unused) */
+    size_t off;  /* its band offset */
 } pymergetic_rxf_intrinsic_flow_id_entry_t;
 
 typedef struct {
-    int used;  /* 0: the slot is empty (offset 0 — the root — is a real key) */
-    size_t off;  /* the remembered object's offset */
+    int used;   /* 0: the slot is empty (offset 0 — the root — is a real key) */
+    size_t off; /* the remembered object's offset */
     pymergetic_rxf_intrinsic_core_layout_t lay; /* its parsed header (the layout fact) */
 } pymergetic_rxf_intrinsic_flow_lay_entry_t;
 
@@ -195,9 +202,9 @@ typedef struct {
  * names; a re-point binds a different Binary, a different id, a
  * different page). */
 typedef struct {
-    int used;         /* 0: the slot is empty */
-    uint64_t bin_id;  /* the Binary's id (the key) */
-    void *page;       /* the mmap'ed executable copy */
+    int used;          /* 0: the slot is empty */
+    uint64_t bin_id;   /* the Binary's id (the key) */
+    void *page;        /* the mmap'ed executable copy */
     size_t page_bytes; /* its length (the munmap length) */
 } pymergetic_rxf_intrinsic_flow_page_entry_t;
 
@@ -225,10 +232,8 @@ typedef struct {
  * never moves while the object stands — the save rewrites the
  * tables only between runs. The empty mark is UINT64_MAX (the
  * root's id 0 is a real, cacheable id — 0 is not a sentinel). */
-static int ctx_lookup(
-    const uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *ctx,
-    uint64_t id, size_t *out_off
-) {
+static int ctx_lookup(const uint8_t *band, size_t band_len,
+                      pymergetic_rxf_intrinsic_flow_ctx_t *ctx, uint64_t id, size_t *out_off) {
     for (size_t i = 0u; i < PYMERGETIC_RXF_INTRINSIC_FLOW_CACHE; ++i) {
         if (ctx->ids[i].id == id && ctx->ids[i].id != UINT64_MAX) {
             *out_off = ctx->ids[i].off;
@@ -249,20 +254,16 @@ static int ctx_lookup(
  * remembered parse; a miss runs the header walk and fills. The
  * premise: an object's header never changes while it stands —
  * the payload words change, the caps never do. */
-static int ctx_layout(
-    const uint8_t *band, size_t off, pymergetic_rxf_intrinsic_flow_ctx_t *ctx,
-    pymergetic_rxf_intrinsic_core_layout_t *out_lay
-) {
+static int ctx_layout(const uint8_t *band, size_t off, pymergetic_rxf_intrinsic_flow_ctx_t *ctx,
+                      pymergetic_rxf_intrinsic_core_layout_t *out_lay) {
     for (size_t i = 0u; i < PYMERGETIC_RXF_INTRINSIC_FLOW_CACHE; ++i) {
         if (ctx->lays[i].used != 0 && ctx->lays[i].off == off) {
             *out_lay = ctx->lays[i].lay;
             return 0;
         }
     }
-    if (pymergetic_rxf_intrinsic_core_layout_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, off), out_lay
-        )
-        != 0) {
+    if (pymergetic_rxf_intrinsic_core_layout_read(pymergetic_rxf_intrinsic_core_ptr_add(band, off),
+                                                  out_lay) != 0) {
         return -1;
     }
     pymergetic_rxf_intrinsic_flow_lay_entry_t *slot = &ctx->lays[ctx->lay_cursor];
@@ -333,11 +334,9 @@ static void ctx_pages_release(pymergetic_rxf_intrinsic_flow_ctx_t *ctx) {
  * 0 with the page; -1 when mmap refuses or the payload is empty.
  * The page is NOT a pin: the caller keeps the pin law (use.count
  * +1 before the jump, -1 after) untouched. */
-static int ctx_page_of(
-    const uint8_t *band, size_t bin_off,
-    const pymergetic_rxf_intrinsic_core_layout_t *bin, uint64_t bin_id,
-    pymergetic_rxf_intrinsic_flow_ctx_t *ctx, void **out_page
-) {
+static int ctx_page_of(const uint8_t *band, size_t bin_off,
+                       const pymergetic_rxf_intrinsic_core_layout_t *bin, uint64_t bin_id,
+                       pymergetic_rxf_intrinsic_flow_ctx_t *ctx, void **out_page) {
     for (size_t i = 0u; i < 8u; ++i) {
         if (ctx->pages[i].used != 0 && ctx->pages[i].bin_id == bin_id) {
             *out_page = ctx->pages[i].page;
@@ -379,11 +378,18 @@ static int ctx_page_of(
  * the stream and its length; -1 when any hop refuses (the id
  * does not resolve, the Face carries no current, the Impl holds
  * no payload — an intrinsic callee answers a binary, not a
- * stream: refused by THIS door, the slot path runs it). */
-static int live_bind(
-    uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *ctx, uint64_t face_id,
-    const uint64_t **out_steps, size_t *out_words
-) {
+ * stream: refused by THIS door, the slot path runs it).
+ *
+ * ROUND DS — THE THIRD SHAPE: an Impl with a binary pair, NO
+ * tier word and code.door.argv set (caps 8 bit 4) is a DOOR —
+ * the answer marks it (DOOR_MARK below) and the caller runs the
+ * door's own C ABI (door_call). The stream and native answers
+ * keep their shapes; the door sits between them. */
+/* the door answer's mark: callee == 0 and the words carry the
+ * Impl offset ORed with this bit — the caller forks on it */
+#define PYMERGETIC_RXF_INTRINSIC_FLOW_DOOR_MARK ((size_t)1u << 62)
+static int live_bind(uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *ctx,
+                     uint64_t face_id, const uint64_t **out_steps, size_t *out_words) {
     /* the Face by id (through the run context's caches) */
     size_t face_off = 0u;
     if (ctx_lookup(band, band_len, ctx, face_id, &face_off) != 0) {
@@ -404,14 +410,11 @@ static int live_bind(
     }
     size_t place;
     if (pymergetic_rxf_intrinsic_core_word_place(
-            &face, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT, &place
-        )
-        != 0) {
+            &face, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT, &place) != 0) {
         return -1;
     }
     uint64_t impl_id = pymergetic_rxf_intrinsic_core_word_read(
-        pymergetic_rxf_intrinsic_core_ptr_add(band, face_off + place), 8u
-    );
+        pymergetic_rxf_intrinsic_core_ptr_add(band, face_off + place), 8u);
 
     /* the Impl by id (through the run context's caches) */
     size_t impl_off = 0u;
@@ -441,12 +444,9 @@ static int live_bind(
              * shape before it walks) */
             size_t tplace = 0u;
             if (pymergetic_rxf_intrinsic_core_word_place(
-                    &impl, 8u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD, &tplace
-                )
-                == 0) {
+                    &impl, 8u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD, &tplace) == 0) {
                 uint64_t tier = pymergetic_rxf_intrinsic_core_word_read(
-                    pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + tplace), 8u
-                );
+                    pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + tplace), 8u);
                 if (tier == 1u) {
                     *out_steps = 0;
                     *out_words = impl_off; /* the caller reads the
@@ -454,6 +454,19 @@ static int live_bind(
                     return 0;
                 }
             }
+        }
+        /* ROUND DS — THE DOOR SHAPE: a binary pair with NO tier
+         * word and code.door.argv set names the door's OWN C
+         * ABI (the four shape words, bit-map.md) — the caller
+         * runs the door through door_call, the runner IS the
+         * caller. A binary Impl WITHOUT the shape words stays
+         * what it was before this round (an intrinsic callee —
+         * the slot path's business, refused here exactly as
+         * before). */
+        if ((c8 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_ARGV) != 0u) {
+            *out_steps = 0;
+            *out_words = impl_off | PYMERGETIC_RXF_INTRINSIC_FLOW_DOOR_MARK;
+            return 0;
         }
         return -1; /* a binary without the native tier: an
                     * intrinsic Impl — the slot path's business */
@@ -464,9 +477,8 @@ static int live_bind(
     if (impl.payload_bytes < 8u || (impl.payload_bytes & 7u) != 0u) {
         return -1; /* no stream (or not word-aligned): refused */
     }
-    *out_steps = (const uint64_t *)pymergetic_rxf_intrinsic_core_ptr_add(
-        band, impl_off + impl.payload_off
-    );
+    *out_steps =
+        (const uint64_t *)pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + impl.payload_off);
     *out_words = impl.payload_bytes / 8u;
     return 0;
 }
@@ -481,24 +493,19 @@ static int live_bind(
  * (the table's own word, never a cached copy): the span cache
  * below parks the answer of THIS walk, the count rides the same
  * entry — the premise (the header comment) makes both honest. */
-static int alias_span_of(
-    uint8_t *band, const pymergetic_rxf_intrinsic_core_layout_t *impl, size_t impl_off,
-    size_t *out_pairs_at, uint64_t *out_count
-) {
+static int alias_span_of(uint8_t *band, const pymergetic_rxf_intrinsic_core_layout_t *impl,
+                         size_t impl_off, size_t *out_pairs_at, uint64_t *out_count) {
     uint8_t c7 = pymergetic_rxf_intrinsic_core_caps_get(&impl->header, 7u);
     if ((c7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_ALIAS_COUNT) == 0u) {
         return -1; /* no alias table: not a slot target */
     }
     size_t place = 0u;
     if (pymergetic_rxf_intrinsic_core_word_place(
-            impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_ALIAS_COUNT, &place
-        )
-        != 0) {
+            impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_ALIAS_COUNT, &place) != 0) {
         return -1;
     }
     uint64_t count = pymergetic_rxf_intrinsic_core_word_read(
-        pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u
-    );
+        pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
     /* the alias pairs ride AFTER the last word, behind the
      * include ids and the binary pairs (bit order — bit-map.md):
      * the pairs start walks the same arithmetic layout_read did */
@@ -506,51 +513,39 @@ static int alias_span_of(
     /* inherit.bases.count pairs (caps 3 bit 6, 16 bytes each) */
     {
         uint8_t c3 = pymergetic_rxf_intrinsic_core_caps_get(&impl->header, 3u);
-        if ((c3 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT) != 0u
-            && pymergetic_rxf_intrinsic_core_word_place(
-                   impl, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT, &place
-               )
-                == 0) {
+        if ((c3 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT) != 0u &&
+            pymergetic_rxf_intrinsic_core_word_place(
+                impl, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT, &place) == 0) {
             uint64_t n = pymergetic_rxf_intrinsic_core_word_read(
-                pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u
-            );
+                pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
             pairs_at += 16u * (size_t)n;
         }
     }
     /* layout.field.count pairs (caps 5 bit 3, 16 bytes each) */
     {
         uint8_t c5 = pymergetic_rxf_intrinsic_core_caps_get(&impl->header, 5u);
-        if ((c5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT) != 0u
-            && pymergetic_rxf_intrinsic_core_word_place(
-                   impl, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT, &place
-               )
-                == 0) {
+        if ((c5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT) != 0u &&
+            pymergetic_rxf_intrinsic_core_word_place(
+                impl, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT, &place) == 0) {
             uint64_t n = pymergetic_rxf_intrinsic_core_word_read(
-                pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u
-            );
+                pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
             pairs_at += 16u * (size_t)n;
         }
     }
     /* include ids (caps 7 bit 1, 8 bytes each) */
-    if ((c7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT) != 0u
-        && pymergetic_rxf_intrinsic_core_word_place(
-               impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT, &place
-           )
-            == 0) {
+    if ((c7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT) != 0u &&
+        pymergetic_rxf_intrinsic_core_word_place(
+            impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT, &place) == 0) {
         uint64_t n = pymergetic_rxf_intrinsic_core_word_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u
-        );
+            pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
         pairs_at += 8u * (size_t)n;
     }
     /* binary pairs (caps 7 bit 2, 16 bytes each) */
-    if ((c7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT) != 0u
-        && pymergetic_rxf_intrinsic_core_word_place(
-               impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT, &place
-           )
-            == 0) {
+    if ((c7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT) != 0u &&
+        pymergetic_rxf_intrinsic_core_word_place(
+            impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT, &place) == 0) {
         uint64_t n = pymergetic_rxf_intrinsic_core_word_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u
-        );
+            pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
         pairs_at += 16u * (size_t)n;
     }
     *out_pairs_at = pairs_at;
@@ -566,9 +561,8 @@ static int alias_span_of(
 /* THE SPAN CONSULT (both pair tables): the remembered span of
  * an Impl — the alias pairs' or the binary pairs' (where they
  * stand, how many). Answers the entry, or NULL when not in. */
-static pymergetic_rxf_intrinsic_flow_span_entry_t *span_find(
-    pymergetic_rxf_intrinsic_flow_span_entry_t *table, size_t n, size_t impl_off
-) {
+static pymergetic_rxf_intrinsic_flow_span_entry_t *
+span_find(pymergetic_rxf_intrinsic_flow_span_entry_t *table, size_t n, size_t impl_off) {
     for (size_t i = 0u; i < n; ++i) {
         if (table[i].used != 0 && table[i].impl_off == impl_off) {
             return &table[i];
@@ -579,9 +573,8 @@ static pymergetic_rxf_intrinsic_flow_span_entry_t *span_find(
 
 /* the span table's next slot: the plain round-robin hand (the
  * tour runs few Impls — the oldest entry parts first, no LRU) */
-static pymergetic_rxf_intrinsic_flow_span_entry_t *span_pick(
-    pymergetic_rxf_intrinsic_flow_span_entry_t *table, size_t n, size_t *cursor
-) {
+static pymergetic_rxf_intrinsic_flow_span_entry_t *
+span_pick(pymergetic_rxf_intrinsic_flow_span_entry_t *table, size_t n, size_t *cursor) {
     pymergetic_rxf_intrinsic_flow_span_entry_t *slot = &table[*cursor];
     *cursor = (*cursor + 1u) % n;
     return slot;
@@ -598,13 +591,10 @@ static pymergetic_rxf_intrinsic_flow_span_entry_t *span_pick(
  * pairs ride in the table's own order (never sorted — the
  * pairs hold SLOTS, the lowering lays them in use order), the
  * walk stays linear over the cached span. */
-static int alias_pair_of(
-    uint8_t *band, const pymergetic_rxf_intrinsic_core_layout_t *impl, size_t impl_off,
-    uint64_t slot, pymergetic_rxf_intrinsic_flow_ctx_t *ctx, uint64_t *out_impl_id
-) {
-    pymergetic_rxf_intrinsic_flow_span_entry_t *entry = span_find(
-        ctx->alias, 8u, impl_off
-    );
+static int alias_pair_of(uint8_t *band, const pymergetic_rxf_intrinsic_core_layout_t *impl,
+                         size_t impl_off, uint64_t slot, pymergetic_rxf_intrinsic_flow_ctx_t *ctx,
+                         uint64_t *out_impl_id) {
+    pymergetic_rxf_intrinsic_flow_span_entry_t *entry = span_find(ctx->alias, 8u, impl_off);
     size_t pairs_at = 0u;
     uint64_t count = 0u;
     if (entry != 0) {
@@ -625,18 +615,10 @@ static int alias_pair_of(
     /* the alias pairs: (slot, Impl id) in the table's order */
     for (uint64_t i = 0u; i < count; ++i) {
         uint64_t s = pymergetic_rxf_intrinsic_core_word_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(
-                band, pairs_at + 16u * (size_t)i
-            ),
-            8u
-        );
+            pymergetic_rxf_intrinsic_core_ptr_add(band, pairs_at + 16u * (size_t)i), 8u);
         if (s == slot) {
             *out_impl_id = pymergetic_rxf_intrinsic_core_word_read(
-                pymergetic_rxf_intrinsic_core_ptr_add(
-                    band, pairs_at + 16u * (size_t)i + 8u
-                ),
-                8u
-            );
+                pymergetic_rxf_intrinsic_core_ptr_add(band, pairs_at + 16u * (size_t)i + 8u), 8u);
             return 0;
         }
     }
@@ -648,10 +630,8 @@ static int alias_pair_of(
  * and the layout are immutable facts (the header's premise); the
  * WORD itself is read fresh every call (the payload bytes change
  * with every store — never cached). */
-static int arg_word(
-    uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *ctx, uint64_t id,
-    uint64_t *out_word
-) {
+static int arg_word(uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *ctx,
+                    uint64_t id, uint64_t *out_word) {
     size_t off = 0u;
     if (ctx_lookup(band, band_len, ctx, id, &off) != 0) {
         return -1;
@@ -664,8 +644,7 @@ static int arg_word(
         return -1; /* a value object holds one word */
     }
     *out_word = pymergetic_rxf_intrinsic_core_word_read(
-        pymergetic_rxf_intrinsic_core_ptr_add(band, off + lay.payload_off), 8u
-    );
+        pymergetic_rxf_intrinsic_core_ptr_add(band, off + lay.payload_off), 8u);
     return 0;
 }
 
@@ -676,10 +655,8 @@ static int arg_word(
  * object's ref.face names the scalar Face, the scalar Impl's
  * layout.width is the width). Answers the place inside the band
  * and the width; -1 on any refused hop. */
-static int field_place(
-    uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *ctx, uint64_t base_id,
-    uint64_t field_id, size_t *out_at, uint64_t *out_width
-) {
+static int field_place(uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *ctx,
+                       uint64_t base_id, uint64_t field_id, size_t *out_at, uint64_t *out_width) {
     /* the base object's word: the instance's id (the payload word
      * reads fresh — the reference the caller wrote; the id->off
      * and layout ride the caches) */
@@ -697,8 +674,7 @@ static int field_place(
             return -1;
         }
         inst_id = pymergetic_rxf_intrinsic_core_word_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, base_off + base.payload_off), 8u
-        );
+            pymergetic_rxf_intrinsic_core_ptr_add(band, base_off + base.payload_off), 8u);
     }
     size_t inst_off = 0u;
     if (ctx_lookup(band, band_len, ctx, inst_id, &inst_off) != 0) {
@@ -723,14 +699,11 @@ static int field_place(
     }
     size_t place = 0u;
     if (pymergetic_rxf_intrinsic_core_word_place(
-            &fld, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_OFFSET, &place
-        )
-        != 0) {
+            &fld, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_OFFSET, &place) != 0) {
         return -1;
     }
     uint64_t offset = pymergetic_rxf_intrinsic_core_word_read(
-        pymergetic_rxf_intrinsic_core_ptr_add(band, fld_off + place), 8u
-    );
+        pymergetic_rxf_intrinsic_core_ptr_add(band, fld_off + place), 8u);
     /* the width: the ref.face names the scalar Face; the scalar
      * Impl's layout.width answers the width. When the ref rides
      * unresolved (a test tree without the scalar width), the
@@ -747,47 +720,34 @@ static int field_place(
      * than a word (an inline instance value) is not this
      * round's law. */
     uint64_t width = 8u;
-    if ((fc5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_REF_FACE) != 0u
-        && pymergetic_rxf_intrinsic_core_word_place(
-               &fld, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_REF_FACE, &place
-           )
-            == 0) {
+    if ((fc5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_REF_FACE) != 0u &&
+        pymergetic_rxf_intrinsic_core_word_place(
+            &fld, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_REF_FACE, &place) == 0) {
         uint64_t face_id = pymergetic_rxf_intrinsic_core_word_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, fld_off + place), 8u
-        );
+            pymergetic_rxf_intrinsic_core_ptr_add(band, fld_off + place), 8u);
         size_t sface_off = 0u;
         if (ctx_lookup(band, band_len, ctx, face_id, &sface_off) == 0) {
             pymergetic_rxf_intrinsic_core_layout_t sface;
             if (ctx_layout(band, sface_off, ctx, &sface) == 0) {
                 uint8_t sc4 = pymergetic_rxf_intrinsic_core_caps_get(&sface.header, 4u);
-                if ((sc4 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT) != 0u
-                    && pymergetic_rxf_intrinsic_core_word_place(
-                           &sface, 4u,
-                           PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT, &place
-                       )
-                        == 0) {
+                if ((sc4 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT) != 0u &&
+                    pymergetic_rxf_intrinsic_core_word_place(
+                        &sface, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT,
+                        &place) == 0) {
                     uint64_t simpl_id = pymergetic_rxf_intrinsic_core_word_read(
-                        pymergetic_rxf_intrinsic_core_ptr_add(band, sface_off + place), 8u
-                    );
+                        pymergetic_rxf_intrinsic_core_ptr_add(band, sface_off + place), 8u);
                     size_t simpl_off = 0u;
                     if (ctx_lookup(band, band_len, ctx, simpl_id, &simpl_off) == 0) {
                         pymergetic_rxf_intrinsic_core_layout_t simpl;
                         if (ctx_layout(band, simpl_off, ctx, &simpl) == 0) {
-                            uint8_t sc5 = pymergetic_rxf_intrinsic_core_caps_get(
-                                &simpl.header, 5u
-                            );
-                            if ((sc5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_WIDTH) != 0u
-                                && pymergetic_rxf_intrinsic_core_word_place(
-                                       &simpl, 5u,
-                                       PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_WIDTH, &place
-                                   )
-                                    == 0) {
+                            uint8_t sc5 = pymergetic_rxf_intrinsic_core_caps_get(&simpl.header, 5u);
+                            if ((sc5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_WIDTH) != 0u &&
+                                pymergetic_rxf_intrinsic_core_word_place(
+                                    &simpl, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_WIDTH,
+                                    &place) == 0) {
                                 width = pymergetic_rxf_intrinsic_core_word_read(
-                                    pymergetic_rxf_intrinsic_core_ptr_add(
-                                        band, simpl_off + place
-                                    ),
-                                    8u
-                                );
+                                    pymergetic_rxf_intrinsic_core_ptr_add(band, simpl_off + place),
+                                    8u);
                                 /* THE REFERENCE CAP: an id word is
                                  * the widest field read (the law
                                  * above — a reference holds the
@@ -823,10 +783,9 @@ static int field_place(
  * executable page cache's key (a re-point binds a different
  * Binary, a different id; the page follows the id, the repoint
  * proof passes through the cache). */
-static int door_bind(
-    uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *ctx, uint64_t impl_id,
-    uint64_t arch_id, size_t *out_binary_off, uint64_t *out_entry, uint64_t *out_bin_id
-) {
+static int door_bind(uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *ctx,
+                     uint64_t impl_id, uint64_t arch_id, size_t *out_binary_off,
+                     uint64_t *out_entry, uint64_t *out_bin_id) {
     size_t impl_off = 0u;
     if (ctx_lookup(band, band_len, ctx, impl_id, &impl_off) != 0) {
         return -1;
@@ -842,14 +801,11 @@ static int door_bind(
     }
     size_t place = 0u;
     if (pymergetic_rxf_intrinsic_core_word_place(
-            &impl, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_BIND, &place
-        )
-        != 0) {
+            &impl, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_BIND, &place) != 0) {
         return -1;
     }
     uint64_t face_id = pymergetic_rxf_intrinsic_core_word_read(
-        pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u
-    );
+        pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
     /* the live follow: the Face's current (a re-point changes
      * what the next call reaches — the bytes unchanged) */
     size_t face_off = 0u;
@@ -865,14 +821,11 @@ static int door_bind(
         return -1;
     }
     if (pymergetic_rxf_intrinsic_core_word_place(
-            &face, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT, &place
-        )
-        != 0) {
+            &face, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT, &place) != 0) {
         return -1;
     }
     uint64_t live_id = pymergetic_rxf_intrinsic_core_word_read(
-        pymergetic_rxf_intrinsic_core_ptr_add(band, face_off + place), 8u
-    );
+        pymergetic_rxf_intrinsic_core_ptr_add(band, face_off + place), 8u);
     size_t live_off = 0u;
     if (ctx_lookup(band, band_len, ctx, live_id, &live_off) != 0) {
         return -1;
@@ -893,61 +846,47 @@ static int door_bind(
         return -1; /* the door Impl carries no binary */
     }
     if (pymergetic_rxf_intrinsic_core_word_place(
-            &live, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT, &place
-        )
-        != 0) {
+            &live, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT, &place) != 0) {
         return -1;
     }
     size_t pairs_at = 0u;
     uint64_t bcount = 0u;
     {
-        pymergetic_rxf_intrinsic_flow_span_entry_t *span = span_find(
-            ctx->bins, 8u, live_off
-        );
+        pymergetic_rxf_intrinsic_flow_span_entry_t *span = span_find(ctx->bins, 8u, live_off);
         if (span != 0) {
             pairs_at = span->pairs_at;
             bcount = span->count;
         } else {
             bcount = pymergetic_rxf_intrinsic_core_word_read(
-                pymergetic_rxf_intrinsic_core_ptr_add(band, live_off + place), 8u
-            );
+                pymergetic_rxf_intrinsic_core_ptr_add(band, live_off + place), 8u);
             pairs_at = live_off + live.words_start + live.words_len;
             {
                 uint8_t c3 = pymergetic_rxf_intrinsic_core_caps_get(&live.header, 3u);
-                if ((c3 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT) != 0u
-                    && pymergetic_rxf_intrinsic_core_word_place(
-                           &live, 3u,
-                           PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT, &place
-                       )
-                        == 0) {
+                if ((c3 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT) != 0u &&
+                    pymergetic_rxf_intrinsic_core_word_place(
+                        &live, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT, &place) ==
+                        0) {
                     uint64_t n = pymergetic_rxf_intrinsic_core_word_read(
-                        pymergetic_rxf_intrinsic_core_ptr_add(band, live_off + place), 8u
-                    );
+                        pymergetic_rxf_intrinsic_core_ptr_add(band, live_off + place), 8u);
                     pairs_at += 16u * (size_t)n;
                 }
             }
             {
                 uint8_t c5 = pymergetic_rxf_intrinsic_core_caps_get(&live.header, 5u);
-                if ((c5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT) != 0u
-                    && pymergetic_rxf_intrinsic_core_word_place(
-                           &live, 5u,
-                           PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT, &place
-                       )
-                        == 0) {
+                if ((c5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT) != 0u &&
+                    pymergetic_rxf_intrinsic_core_word_place(
+                        &live, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT, &place) ==
+                        0) {
                     uint64_t n = pymergetic_rxf_intrinsic_core_word_read(
-                        pymergetic_rxf_intrinsic_core_ptr_add(band, live_off + place), 8u
-                    );
+                        pymergetic_rxf_intrinsic_core_ptr_add(band, live_off + place), 8u);
                     pairs_at += 16u * (size_t)n;
                 }
             }
-            if ((c7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT) != 0u
-                && pymergetic_rxf_intrinsic_core_word_place(
-                       &live, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT, &place
-                   )
-                    == 0) {
+            if ((c7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT) != 0u &&
+                pymergetic_rxf_intrinsic_core_word_place(
+                    &live, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT, &place) == 0) {
                 uint64_t n = pymergetic_rxf_intrinsic_core_word_read(
-                    pymergetic_rxf_intrinsic_core_ptr_add(band, live_off + place), 8u
-                );
+                    pymergetic_rxf_intrinsic_core_ptr_add(band, live_off + place), 8u);
                 pairs_at += 8u * (size_t)n;
             }
             span = span_pick(ctx->bins, 8u, &ctx->bin_cursor);
@@ -959,11 +898,9 @@ static int door_bind(
     }
     for (uint64_t i = 0u; i < bcount; ++i) {
         uint64_t arch = pymergetic_rxf_intrinsic_core_word_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, pairs_at + 16u * (size_t)i), 8u
-        );
+            pymergetic_rxf_intrinsic_core_ptr_add(band, pairs_at + 16u * (size_t)i), 8u);
         uint64_t bid = pymergetic_rxf_intrinsic_core_word_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, pairs_at + 16u * (size_t)i + 8u), 8u
-        );
+            pymergetic_rxf_intrinsic_core_ptr_add(band, pairs_at + 16u * (size_t)i + 8u), 8u);
         if (arch != arch_id) {
             continue;
         }
@@ -982,15 +919,12 @@ static int door_bind(
             return -1;
         }
         if (pymergetic_rxf_intrinsic_core_word_place(
-                &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_ENTRY, &place
-            )
-            != 0) {
+                &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_ENTRY, &place) != 0) {
             return -1;
         }
         *out_binary_off = bin_off;
         *out_entry = pymergetic_rxf_intrinsic_core_word_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u
-        );
+            pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u);
         *out_bin_id = bid; /* the page cache's key (P2B) */
         return 0;
     }
@@ -1008,11 +942,10 @@ static int door_bind(
  *   field.get: (base, field) — the resolved place
  *   field.set: (base, field, value) — the resolved place + word
  * argc is checked per family; a wrong shape refuses. */
-static int operator_call(
-    uint8_t *band, size_t band_len, const pymergetic_rxf_intrinsic_core_layout_t *impl,
-    size_t impl_off, uint64_t slot, uint64_t arch_id, const uint64_t *argv, uint64_t argc,
-    pymergetic_rxf_intrinsic_flow_ctx_t *ctx, uint64_t *out_answer
-) {
+static int operator_call(uint8_t *band, size_t band_len,
+                         const pymergetic_rxf_intrinsic_core_layout_t *impl, size_t impl_off,
+                         uint64_t slot, uint64_t arch_id, const uint64_t *argv, uint64_t argc,
+                         pymergetic_rxf_intrinsic_flow_ctx_t *ctx, uint64_t *out_answer) {
     /* the alias pair: the slot -> the door's Impl id (through the
      * run context's span cache — round P1) */
     uint64_t door_impl = 0u;
@@ -1044,8 +977,8 @@ static int operator_call(
         if (argc != 2u && argc != 3u) {
             return -1;
         }
-        if (arg_word(band, band_len, ctx, argv[0], &a) != 0
-            || arg_word(band, band_len, ctx, argv[1], &b) != 0) {
+        if (arg_word(band, band_len, ctx, argv[0], &a) != 0 ||
+            arg_word(band, band_len, ctx, argv[1], &b) != 0) {
             return -1;
         }
     } else if (slot == 11u || slot == 12u) {
@@ -1101,19 +1034,11 @@ static int operator_call(
         if ((bc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT) != 0u) {
             size_t place = 0u;
             if (pymergetic_rxf_intrinsic_core_word_place(
-                    &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, &place
-                )
-                == 0) {
+                    &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, &place) == 0) {
                 uint64_t use = pymergetic_rxf_intrinsic_core_word_read(
-                    pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u
-                );
+                    pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u);
                 pymergetic_rxf_intrinsic_core_word_write(
-                    pymergetic_rxf_intrinsic_core_ptr_add_mut(
-                        band, bin_off + place
-                    ),
-                    8u,
-                    use + 1u
-                );
+                    pymergetic_rxf_intrinsic_core_ptr_add_mut(band, bin_off + place), 8u, use + 1u);
             }
         }
     }
@@ -1154,21 +1079,318 @@ static int operator_call(
         if ((bc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT) != 0u) {
             size_t place = 0u;
             if (pymergetic_rxf_intrinsic_core_word_place(
-                    &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, &place
-                )
-                == 0) {
+                    &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, &place) == 0) {
                 uint64_t use = pymergetic_rxf_intrinsic_core_word_read(
-                    pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u
-                );
+                    pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u);
                 pymergetic_rxf_intrinsic_core_word_write(
-                    pymergetic_rxf_intrinsic_core_ptr_add_mut(
-                        band, bin_off + place
-                    ),
-                    8u,
-                    (use != 0u) ? use - 1u : 0u
-                );
+                    pymergetic_rxf_intrinsic_core_ptr_add_mut(band, bin_off + place), 8u,
+                    (use != 0u) ? use - 1u : 0u);
             }
         }
+    }
+    *out_answer = answer;
+    return 0;
+}
+
+/* ROUND DS — THE DOOR CALL: run a door's OWN C ABI (the third
+ * callee shape, run.h's DS paragraph). The live bind walked the
+ * Face -> current-Impl hop and answered the door's Impl; the
+ * four shape words on it (bit-map.md — The door shape) drive
+ * the call:
+ *   - code.door.argv: how many argv words cross as value words
+ *     into rdx, rcx, r8, r9 (rdi/rsi are ALWAYS band/band_len —
+ *     the runner owns them; a pointer argv word rides as a u64,
+ *     the door reads the bytes through it);
+ *   - code.door.scratch: 0 a fixed ONE-word scratch out-pointer
+ *     rides the register AFTER the value words; a nonzero value
+ *     names the 1-based argv position holding the ELEMENT COUNT
+ *     (the runner answers a stack buffer of that many words,
+ *     capped at 16, refuse beyond);
+ *   - code.door.inout: the 1-based argv position whose value
+ *     word is written BACK after the call (write's frontier);
+ *   - code.door.answer: 0 the door's rax lands in the CALL's
+ *     result object; 1 Scratch[0] lands there and a nonzero rax
+ *     REFUSES the call (the same refusal any refused hop
+ *     answers).
+ * The pin law holds (use.count +1 before the jump, -1 after) and
+ * the executable page rides the run context's cache — the
+ * operator doors' own mechanics, nothing new under them. The
+ * runner IS the caller: no bridge for this hop. The door
+ * binary's INTERNAL calls still ride the baked bridge (the
+ * seat's service). Returns 0 on success; -1 on a refused hop
+ * (the argv shape does not match the step, a word does not
+ * resolve, the scratch cap, the binary, the room, or the door's
+ * own refusal under answer 1). */
+static int door_call(uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *ctx,
+                     const pymergetic_rxf_intrinsic_core_layout_t *impl, size_t impl_off,
+                     uint64_t arch_id, const uint64_t *argv, uint64_t argc, uint64_t *out_answer) {
+    /* the shape words off the door's Impl (the argv bit is the
+     * shape's own promise — the caller checked it; the other
+     * three default when absent: answer rax, one-word scratch,
+     * no inout) */
+    uint8_t c8 = pymergetic_rxf_intrinsic_core_caps_get(&impl->header, 8u);
+    size_t place = 0u;
+    if (pymergetic_rxf_intrinsic_core_word_place(
+            impl, 8u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_ARGV, &place) != 0) {
+        return -1;
+    }
+    uint64_t argv_count = pymergetic_rxf_intrinsic_core_word_read(
+        pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
+    uint64_t answer_map = 0u; /* 0: rax; 1: Scratch[0], rax refuses */
+    if ((c8 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_ANSWER) != 0u &&
+        pymergetic_rxf_intrinsic_core_word_place(
+            impl, 8u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_ANSWER, &place) == 0) {
+        answer_map = pymergetic_rxf_intrinsic_core_word_read(
+            pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
+    }
+    uint64_t scratch_word = 0u; /* 0: one word; else the argv position */
+    if ((c8 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_SCRATCH) != 0u &&
+        pymergetic_rxf_intrinsic_core_word_place(
+            impl, 8u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_SCRATCH, &place) == 0) {
+        scratch_word = pymergetic_rxf_intrinsic_core_word_read(
+            pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
+    }
+    uint64_t inout_pos = 0u; /* 0: none; else the argv position */
+    if ((c8 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_INOUT) != 0u &&
+        pymergetic_rxf_intrinsic_core_word_place(
+            impl, 8u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_INOUT, &place) == 0) {
+        inout_pos = pymergetic_rxf_intrinsic_core_word_read(
+            pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
+    }
+    /* the shape the CALL step spells must match: the step carries
+     * every argv word the shape names (it may carry the discard
+     * partner too — the comparison shape's law). The value
+     * registers end at r9: a shape past four argv words refuses
+     * (the positional law's own bound). */
+    if (argv_count > 4u || argc < argv_count) {
+        return -1; /* the step's argv does not cover the shape */
+    }
+    if (scratch_word > argv_count || inout_pos > argv_count) {
+        return -1; /* a position outside the argv map */
+    }
+
+    /* the value words: the argv objects' payload words, positional
+     * (arg_word — the existing helper; a pointer argv holds the
+     * address, the door reads the bytes through it) */
+    uint64_t words[4] = {0u, 0u, 0u, 0u};
+    for (uint64_t i = 0u; i < argv_count; ++i) {
+        if (arg_word(band, band_len, ctx, argv[i], &words[i]) != 0) {
+            return -1;
+        }
+    }
+
+    /* the scratch: the out-pointer rides the register AFTER the
+     * value words; the element count comes from the scratch word
+     * (0: one word; else the argv position names it — its VALUE
+     * word crosses as a value word, the count is the number it
+     * holds) */
+    uint64_t scratch[16];
+    for (unsigned i = 0u; i < 16u; ++i) {
+        scratch[i] = 0u;
+    }
+    uint64_t scratch_words = 1u;
+    if (scratch_word != 0u) {
+        scratch_words = words[scratch_word - 1u];
+        if (scratch_words == 0u || scratch_words > 16u) {
+            return -1; /* the scratch cap: a count past 16 refuses */
+        }
+    }
+
+    /* the binary: the Impl's OWN pair for the arch (the span walk
+     * door_bind spells — the door Impl IS the live target here,
+     * no alias hop). ROUND DS: the binary pair walk runs inline
+     * (native_enter's own shape) — door_bind re-resolves a Face
+     * and this hop already holds the live Impl. */
+    uint8_t c7 = pymergetic_rxf_intrinsic_core_caps_get(&impl->header, 7u);
+    if ((c7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT) == 0u) {
+        return -1; /* the door Impl carries no binary */
+    }
+    if (pymergetic_rxf_intrinsic_core_word_place(
+            impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT, &place) != 0) {
+        return -1;
+    }
+    size_t pairs_at = 0u;
+    uint64_t bcount = 0u;
+    {
+        pymergetic_rxf_intrinsic_flow_span_entry_t *span = span_find(ctx->bins, 8u, impl_off);
+        if (span != 0) {
+            pairs_at = span->pairs_at;
+            bcount = span->count;
+        } else {
+            bcount = pymergetic_rxf_intrinsic_core_word_read(
+                pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
+            pairs_at = impl_off + impl->words_start + impl->words_len;
+            {
+                uint8_t c3 = pymergetic_rxf_intrinsic_core_caps_get(&impl->header, 3u);
+                if ((c3 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT) != 0u &&
+                    pymergetic_rxf_intrinsic_core_word_place(
+                        impl, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT, &place) ==
+                        0) {
+                    uint64_t n = pymergetic_rxf_intrinsic_core_word_read(
+                        pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
+                    pairs_at += 16u * (size_t)n;
+                }
+            }
+            {
+                uint8_t c5 = pymergetic_rxf_intrinsic_core_caps_get(&impl->header, 5u);
+                if ((c5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT) != 0u &&
+                    pymergetic_rxf_intrinsic_core_word_place(
+                        impl, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT, &place) ==
+                        0) {
+                    uint64_t n = pymergetic_rxf_intrinsic_core_word_read(
+                        pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
+                    pairs_at += 16u * (size_t)n;
+                }
+            }
+            if ((c7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT) != 0u &&
+                pymergetic_rxf_intrinsic_core_word_place(
+                    impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT, &place) == 0) {
+                uint64_t n = pymergetic_rxf_intrinsic_core_word_read(
+                    pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
+                pairs_at += 8u * (size_t)n;
+            }
+            span = span_pick(ctx->bins, 8u, &ctx->bin_cursor);
+            span->used = 1;
+            span->impl_off = impl_off;
+            span->pairs_at = pairs_at;
+            span->count = bcount;
+        }
+    }
+    size_t bin_off = 0u;
+    uint64_t entry = 0u;
+    uint64_t bin_id = 0u;
+    {
+        int found = 0;
+        for (uint64_t i = 0u; i < bcount; ++i) {
+            uint64_t arch = pymergetic_rxf_intrinsic_core_word_read(
+                pymergetic_rxf_intrinsic_core_ptr_add(band, pairs_at + 16u * (size_t)i), 8u);
+            uint64_t bid = pymergetic_rxf_intrinsic_core_word_read(
+                pymergetic_rxf_intrinsic_core_ptr_add(band, pairs_at + 16u * (size_t)i + 8u), 8u);
+            if (arch != arch_id) {
+                continue;
+            }
+            if (ctx_lookup(band, band_len, ctx, bid, &bin_off) != 0) {
+                return -1;
+            }
+            pymergetic_rxf_intrinsic_core_layout_t bin;
+            if (ctx_layout(band, bin_off, ctx, &bin) != 0) {
+                return -1;
+            }
+            uint8_t bc7 = pymergetic_rxf_intrinsic_core_caps_get(&bin.header, 7u);
+            if ((bc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_ENTRY) == 0u) {
+                return -1;
+            }
+            if (pymergetic_rxf_intrinsic_core_word_place(
+                    &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_ENTRY, &place) != 0) {
+                return -1;
+            }
+            entry = pymergetic_rxf_intrinsic_core_word_read(
+                pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u);
+            bin_id = bid;
+            found = 1;
+            break;
+        }
+        if (found == 0) {
+            return -1; /* no binary for the arch */
+        }
+    }
+    pymergetic_rxf_intrinsic_core_layout_t bin;
+    if (ctx_layout(band, bin_off, ctx, &bin) != 0) {
+        return -1;
+    }
+
+    /* THE IN/OUT CELL: the argv position the inout word names
+     * holds the frontier VALUE — the door mutates the word the
+     * pointer names, so the runner hands a cell it owns and
+     * writes the mutated word back after the call. The argv word
+     * the position names crosses a REGISTER, the cell's ADDRESS
+     * crosses it (write's rdx is size_t* — the door writes
+     * through the pointer). */
+    uint64_t inout_cell = 0u;
+    uint64_t inout_id = 0u;
+    if (inout_pos != 0u) {
+        inout_id = argv[inout_pos - 1u];
+        inout_cell = words[inout_pos - 1u]; /* the value word */
+    }
+
+    /* pin: code.use.count +1 on the Binary (before the jump) */
+    {
+        uint8_t bc7 = pymergetic_rxf_intrinsic_core_caps_get(&bin.header, 7u);
+        if ((bc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT) != 0u &&
+            pymergetic_rxf_intrinsic_core_word_place(
+                &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, &place) == 0) {
+            uint64_t use = pymergetic_rxf_intrinsic_core_word_read(
+                pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u);
+            pymergetic_rxf_intrinsic_core_word_write(
+                pymergetic_rxf_intrinsic_core_ptr_add_mut(band, bin_off + place), 8u, use + 1u);
+        }
+    }
+
+    /* THE REGISTERS, POSITIONALLY (bit-map.md — the positional
+     * law): rdi=band, rsi=band_len, the argv words in order into
+     * rdx, rcx, r8, r9; the scratch out-pointer rides the NEXT
+     * slot — the register the value words did not take, the
+     * SysV stack slot when all four carry words. The inout
+     * cell's address crosses where the shape named it (the argv
+     * word IS the cell's address). The 7-word signature lets
+     * the C compiler place every argument by its own ABI law —
+     * the runner plants the words, the compiler the bytes. */
+    uint64_t answer = 0u;
+    {
+        void *page = 0;
+        if (ctx_page_of(band, bin_off, &bin, bin_id, ctx, &page) != 0) {
+            return -1;
+        }
+        uint8_t *dst = (uint8_t *)page;
+        if (inout_pos != 0u) {
+            words[inout_pos - 1u] = (uint64_t)(uintptr_t)&inout_cell;
+        }
+        uint64_t args7[7] = {0u, 0u, 0u, 0u, 0u, 0u, 0u};
+        args7[0] = (uint64_t)(uintptr_t)band;
+        args7[1] = (uint64_t)band_len;
+        for (uint64_t i = 0u; i < argv_count; ++i) {
+            args7[2u + i] = words[i];
+        }
+        args7[2u + argv_count] = (uint64_t)(uintptr_t)scratch;
+        union {
+            void *data;
+            pymergetic_rxf_intrinsic_flow_door6_t fn;
+        } cast;
+        cast.data = (void *)(dst + (size_t)entry);
+        answer = cast.fn(args7[0], args7[1], args7[2], args7[3], args7[4], args7[5], args7[6]);
+    }
+
+    /* unpin: code.use.count -1 on the way back */
+    {
+        uint8_t bc7 = pymergetic_rxf_intrinsic_core_caps_get(&bin.header, 7u);
+        if ((bc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT) != 0u &&
+            pymergetic_rxf_intrinsic_core_word_place(
+                &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, &place) == 0) {
+            uint64_t use = pymergetic_rxf_intrinsic_core_word_read(
+                pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u);
+            pymergetic_rxf_intrinsic_core_word_write(
+                pymergetic_rxf_intrinsic_core_ptr_add_mut(band, bin_off + place), 8u,
+                (use != 0u) ? use - 1u : 0u);
+        }
+    }
+
+    /* the write-back: the mutated word lands in its value object */
+    if (inout_pos != 0u) {
+        if (pymergetic_rxf_intrinsic_flow_value_word_write(band, band_len, inout_id, inout_cell) !=
+            0) {
+            return -1;
+        }
+    }
+
+    /* the answer: rax or Scratch[0] (a nonzero rax under answer
+     * 1 REFUSES the call — the same refusal any refused hop
+     * answers) */
+    if (answer_map != 0u) {
+        if (answer != 0u) {
+            return -1; /* the door refused: the run ends with the word */
+        }
+        *out_answer = scratch[0];
+        return 0;
     }
     *out_answer = answer;
     return 0;
@@ -1179,35 +1401,30 @@ static int operator_call(
  * driver reads; the Binary's +1/-1 pin pair is a holder count,
  * this word is a run count). A MISSING word is not an error —
  * the older bands keep their answers, no heat is counted. */
-static void tier_heat_impl(
-    uint8_t *band, const pymergetic_rxf_intrinsic_core_layout_t *impl, size_t impl_off
-) {
+static void tier_heat_impl(uint8_t *band, const pymergetic_rxf_intrinsic_core_layout_t *impl,
+                           size_t impl_off) {
     uint8_t c7 = pymergetic_rxf_intrinsic_core_caps_get(&impl->header, 7u);
     if ((c7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT) == 0u) {
         return;
     }
     size_t place = 0u;
     if (pymergetic_rxf_intrinsic_core_word_place(
-            impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, &place
-        )
-        != 0) {
+            impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, &place) != 0) {
         return;
     }
     uint64_t use = pymergetic_rxf_intrinsic_core_word_read(
-        pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u
-    );
+        pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
     pymergetic_rxf_intrinsic_core_word_write(
-        pymergetic_rxf_intrinsic_core_ptr_add_mut(band, impl_off + place), 8u, use + 1u
-    );
+        pymergetic_rxf_intrinsic_core_ptr_add_mut(band, impl_off + place), 8u, use + 1u);
 }
 /* THE NATIVE ENTRY (run.h — T1): the machine signature the tier
  * emit lays. band/band_len/impl_off/arch_id ride the SysV
  * argument registers; ctx is the promoted call's own room (the
  * bridge reads its caches through it). Answers the run's last
  * word. */
-typedef uint64_t (*pymergetic_rxf_intrinsic_flow_native_t)(
-    const uint8_t *band, size_t band_len, size_t impl_off, uint64_t arch_id, void *ctx
-);
+typedef uint64_t (*pymergetic_rxf_intrinsic_flow_native_t)(const uint8_t *band, size_t band_len,
+                                                           size_t impl_off, uint64_t arch_id,
+                                                           void *ctx);
 
 /* ROUND T2 — THE ARGV BIND, LIFTED: the words a caller hands a
  * composed callee cross through the CALLEE'S param frames — the
@@ -1220,10 +1437,9 @@ typedef uint64_t (*pymergetic_rxf_intrinsic_flow_native_t)(
  * native_call's own law, spelled once for the two callers T2
  * names: the stream->native call (run_walk) and the promoted
  * body's bridge (tier_bridge). */
-static int composed_argv_bind(
-    uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *runctx,
-    uint64_t face_id, const uint64_t *argv, uint64_t argc
-) {
+static int composed_argv_bind(uint8_t *band, size_t band_len,
+                              pymergetic_rxf_intrinsic_flow_ctx_t *runctx, uint64_t face_id,
+                              const uint64_t *argv, uint64_t argc) {
     /* the frames' owner: the stream edition of the Face's ring */
     size_t frames_impl_off = 0u;
     int have_frames = 0;
@@ -1237,12 +1453,9 @@ static int composed_argv_bind(
                     size_t hplace = 0u;
                     if (pymergetic_rxf_intrinsic_core_word_place(
                             &face, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_HEAD,
-                            &hplace
-                        )
-                        == 0) {
+                            &hplace) == 0) {
                         uint64_t head_id = pymergetic_rxf_intrinsic_core_word_read(
-                            pymergetic_rxf_intrinsic_core_ptr_add(band, face_off + hplace), 8u
-                        );
+                            pymergetic_rxf_intrinsic_core_ptr_add(band, face_off + hplace), 8u);
                         /* the ring walk: head, then prev (the ring's
                          * newest), then prev again — find the Impl
                          * with NO binary pair; give up after 32
@@ -1258,28 +1471,21 @@ static int composed_argv_bind(
                             if (ctx_layout(band, cur_off, runctx, &clay) != 0) {
                                 break;
                             }
-                            uint8_t cc7 = pymergetic_rxf_intrinsic_core_caps_get(
-                                &clay.header, 7u
-                            );
-                            if ((cc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT) == 0u
-                                && clay.payload_bytes >= 8u && (clay.payload_bytes & 7u) == 0u) {
+                            uint8_t cc7 = pymergetic_rxf_intrinsic_core_caps_get(&clay.header, 7u);
+                            if ((cc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT) == 0u &&
+                                clay.payload_bytes >= 8u && (clay.payload_bytes & 7u) == 0u) {
                                 frames_impl_off = cur_off; /* the stream edition */
                                 have_frames = 1;
                                 break;
                             }
                             size_t pplace = 0u;
                             if (pymergetic_rxf_intrinsic_core_word_place(
-                                    &clay, 4u,
-                                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_PREV,
-                                    &pplace
-                                )
-                                != 0) {
+                                    &clay, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_IMPL_PREV,
+                                    &pplace) != 0) {
                                 break;
                             }
                             cur_id = pymergetic_rxf_intrinsic_core_word_read(
-                                pymergetic_rxf_intrinsic_core_ptr_add(band, cur_off + pplace),
-                                8u
-                            );
+                                pymergetic_rxf_intrinsic_core_ptr_add(band, cur_off + pplace), 8u);
                         }
                     }
                 }
@@ -1296,12 +1502,9 @@ static int composed_argv_bind(
     uint64_t pcount = 0u;
     size_t cplace = 0u;
     if (pymergetic_rxf_intrinsic_core_word_place(
-            &cimpl, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_COUNT, &cplace
-        )
-        == 0) {
+            &cimpl, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_HOLD_INST_COUNT, &cplace) == 0) {
         pcount = pymergetic_rxf_intrinsic_core_word_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, frames_impl_off + cplace), 8u
-        );
+            pymergetic_rxf_intrinsic_core_ptr_add(band, frames_impl_off + cplace), 8u);
     }
     if (pcount > argc) {
         pcount = argc;
@@ -1312,20 +1515,14 @@ static int composed_argv_bind(
     uint64_t fhead = 0u;
     uint64_t fcount = 0u;
     if (pymergetic_rxf_intrinsic_core_word_place(
-            &cimpl, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD, &cplace
-        )
-        == 0) {
+            &cimpl, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_HEAD, &cplace) == 0) {
         fhead = pymergetic_rxf_intrinsic_core_word_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, frames_impl_off + cplace), 8u
-        );
+            pymergetic_rxf_intrinsic_core_ptr_add(band, frames_impl_off + cplace), 8u);
     }
     if (pymergetic_rxf_intrinsic_core_word_place(
-            &cimpl, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, &cplace
-        )
-        == 0) {
+            &cimpl, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_BAG_COUNT, &cplace) == 0) {
         fcount = pymergetic_rxf_intrinsic_core_word_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, frames_impl_off + cplace), 8u
-        );
+            pymergetic_rxf_intrinsic_core_ptr_add(band, frames_impl_off + cplace), 8u);
     }
     uint64_t fcur = fhead;
     uint64_t bound = 0u;
@@ -1343,18 +1540,16 @@ static int composed_argv_bind(
         if (flay.name_bytes == 9u || flay.name_bytes == 6u) {
             int64_t got = pymergetic_rxf_intrinsic_core_bytes_get(
                 pymergetic_rxf_intrinsic_core_ptr_add(band, foff),
-                pymergetic_rxf_intrinsic_core_bytes_name, nbuf, sizeof(nbuf)
-            );
-            if (got == 9 && nbuf[0] == (uint8_t)'r' && nbuf[1] == (uint8_t)'e'
-                && nbuf[2] == (uint8_t)'c' && nbuf[3] == (uint8_t)'u'
-                && nbuf[4] == (uint8_t)'r' && nbuf[5] == (uint8_t)'s'
-                && nbuf[6] == (uint8_t)'i' && nbuf[7] == (uint8_t)'o'
-                && nbuf[8] == (uint8_t)'n') {
+                pymergetic_rxf_intrinsic_core_bytes_name, nbuf, sizeof(nbuf));
+            if (got == 9 && nbuf[0] == (uint8_t)'r' && nbuf[1] == (uint8_t)'e' &&
+                nbuf[2] == (uint8_t)'c' && nbuf[3] == (uint8_t)'u' && nbuf[4] == (uint8_t)'r' &&
+                nbuf[5] == (uint8_t)'s' && nbuf[6] == (uint8_t)'i' && nbuf[7] == (uint8_t)'o' &&
+                nbuf[8] == (uint8_t)'n') {
                 is_reserved = 1;
             }
-            if (got == 6 && nbuf[0] == (uint8_t)'s' && nbuf[1] == (uint8_t)'t'
-                && nbuf[2] == (uint8_t)'a' && nbuf[3] == (uint8_t)'t'
-                && nbuf[4] == (uint8_t)'u' && nbuf[5] == (uint8_t)'s') {
+            if (got == 6 && nbuf[0] == (uint8_t)'s' && nbuf[1] == (uint8_t)'t' &&
+                nbuf[2] == (uint8_t)'a' && nbuf[3] == (uint8_t)'t' && nbuf[4] == (uint8_t)'u' &&
+                nbuf[5] == (uint8_t)'s') {
                 is_reserved = 1;
             }
         }
@@ -1365,9 +1560,7 @@ static int composed_argv_bind(
             uint64_t nx = 0u;
             if (pymergetic_rxf_intrinsic_core_word_get(
                     pymergetic_rxf_intrinsic_core_ptr_add(band, foff), 3u,
-                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, &nx
-                )
-                != 0) {
+                    PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, &nx) != 0) {
                 break;
             }
             fcur = nx;
@@ -1384,9 +1577,7 @@ static int composed_argv_bind(
         uint64_t nx = 0u;
         if (pymergetic_rxf_intrinsic_core_word_get(
                 pymergetic_rxf_intrinsic_core_ptr_add(band, foff), 3u,
-                PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, &nx
-            )
-            != 0) {
+                PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_ITEM_NEXT, &nx) != 0) {
             break;
         }
         fcur = nx;
@@ -1402,27 +1593,21 @@ static int composed_argv_bind(
  * page, call, unpin. The answer lands in the CALL's result
  * object by the caller (the step walk writes it — the promoted
  * body keeps the interpreter's last-word law). */
-static int native_run(
-    uint8_t *band, size_t band_len, size_t impl_off, uint64_t arch_id, uint64_t *out_last
-);
-static int native_enter(
-    uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *nctx, size_t impl_off,
-    uint64_t arch_id, uint64_t *out_last
-);
+static int native_run(uint8_t *band, size_t band_len, size_t impl_off, uint64_t arch_id,
+                      uint64_t *out_last);
+static int native_enter(uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *nctx,
+                        size_t impl_off, uint64_t arch_id, uint64_t *out_last);
 /* T2 — the bridge's composed fork runs a stream callee through
  * the runner's own loop; run_loop is defined below the bridge,
  * so the declaration rides here (the C one-pass law) */
-static int run_loop(
-    uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words,
-    const pymergetic_rxf_intrinsic_core_layout_t *impl, size_t impl_off,
-    uint64_t (*answer_for)(uint64_t target, const uint64_t *args, unsigned argc, void *ctx),
-    void *ctx, size_t max_steps, uint64_t arch_id, pymergetic_rxf_intrinsic_flow_ran_t *out
-);
-static int native_call(
-    uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *runctx,
-    uint64_t arch_id, uint64_t face_id, size_t impl_off, const uint64_t *cur, size_t pc,
-    uint64_t argc, uint64_t *out_answer
-) {
+static int
+run_loop(uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words,
+         const pymergetic_rxf_intrinsic_core_layout_t *impl, size_t impl_off,
+         uint64_t (*answer_for)(uint64_t target, const uint64_t *args, unsigned argc, void *ctx),
+         void *ctx, size_t max_steps, uint64_t arch_id, pymergetic_rxf_intrinsic_flow_ran_t *out);
+static int native_call(uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *runctx,
+                       uint64_t arch_id, uint64_t face_id, size_t impl_off, const uint64_t *cur,
+                       size_t pc, uint64_t argc, uint64_t *out_answer) {
     /* THE ARGV BIND (T2 — the lifted walk): the promoted Impl
      * carries no frames (its body is the binary); the param
      * frames hang under the STREAM edition — composed_argv_bind
@@ -1453,9 +1638,8 @@ static int native_call(
  * run context on its stack (the thread law), runs the body,
  * releases the pages. The body's own bridge calls pass THIS ctx
  * back — the caches of one promoted call, never shared. */
-static int native_run(
-    uint8_t *band, size_t band_len, size_t impl_off, uint64_t arch_id, uint64_t *out_last
-) {
+static int native_run(uint8_t *band, size_t band_len, size_t impl_off, uint64_t arch_id,
+                      uint64_t *out_last) {
     pymergetic_rxf_intrinsic_flow_ctx_t nctx;
     ctx_init(&nctx);
     /* the body's binary pair: bind, pin, page, enter */
@@ -1475,10 +1659,8 @@ static int native_run(
  * emitted body carries: (band, band_len, impl_off, arch_id,
  * ctx) — the ctx rides r8 of the entry's registers, the bridge
  * receives it back as its sixth word. */
-static int native_enter(
-    uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *nctx, size_t impl_off,
-    uint64_t arch_id, uint64_t *out_last
-) {
+static int native_enter(uint8_t *band, size_t band_len, pymergetic_rxf_intrinsic_flow_ctx_t *nctx,
+                        size_t impl_off, uint64_t arch_id, uint64_t *out_last) {
     pymergetic_rxf_intrinsic_core_layout_t impl;
     if (ctx_layout(band, impl_off, nctx, &impl) != 0) {
         return -1;
@@ -1492,9 +1674,7 @@ static int native_enter(
     }
     size_t place = 0u;
     if (pymergetic_rxf_intrinsic_core_word_place(
-            &impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT, &place
-        )
-        != 0) {
+            &impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT, &place) != 0) {
         return -1;
     }
     /* the span (where the pairs stand): the same walk the slot
@@ -1508,44 +1688,35 @@ static int native_enter(
             bcount = span->count;
         } else {
             bcount = pymergetic_rxf_intrinsic_core_word_read(
-                pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u
-            );
+                pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
             pairs_at = impl_off + impl.words_start + impl.words_len;
             {
                 uint8_t c3 = pymergetic_rxf_intrinsic_core_caps_get(&impl.header, 3u);
-                if ((c3 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT) != 0u
-                    && pymergetic_rxf_intrinsic_core_word_place(
-                           &impl, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT,
-                           &place
-                       )
-                        == 0) {
+                if ((c3 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT) != 0u &&
+                    pymergetic_rxf_intrinsic_core_word_place(
+                        &impl, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT, &place) ==
+                        0) {
                     uint64_t n = pymergetic_rxf_intrinsic_core_word_read(
-                        pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u
-                    );
+                        pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
                     pairs_at += 16u * (size_t)n;
                 }
             }
             {
                 uint8_t c5 = pymergetic_rxf_intrinsic_core_caps_get(&impl.header, 5u);
-                if ((c5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT) != 0u
-                    && pymergetic_rxf_intrinsic_core_word_place(
-                           &impl, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT, &place
-                       )
-                        == 0) {
+                if ((c5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT) != 0u &&
+                    pymergetic_rxf_intrinsic_core_word_place(
+                        &impl, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT, &place) ==
+                        0) {
                     uint64_t n = pymergetic_rxf_intrinsic_core_word_read(
-                        pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u
-                    );
+                        pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
                     pairs_at += 16u * (size_t)n;
                 }
             }
-            if ((c7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT) != 0u
-                && pymergetic_rxf_intrinsic_core_word_place(
-                       &impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT, &place
-                   )
-                    == 0) {
+            if ((c7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT) != 0u &&
+                pymergetic_rxf_intrinsic_core_word_place(
+                    &impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT, &place) == 0) {
                 uint64_t n = pymergetic_rxf_intrinsic_core_word_read(
-                    pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u
-                );
+                    pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
                 pairs_at += 8u * (size_t)n;
             }
             span = span_pick(nctx->bins, 8u, &nctx->bin_cursor);
@@ -1558,11 +1729,9 @@ static int native_enter(
     /* the arch's pair */
     for (uint64_t i = 0u; i < bcount; ++i) {
         uint64_t arch = pymergetic_rxf_intrinsic_core_word_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, pairs_at + 16u * (size_t)i), 8u
-        );
+            pymergetic_rxf_intrinsic_core_ptr_add(band, pairs_at + 16u * (size_t)i), 8u);
         uint64_t bid = pymergetic_rxf_intrinsic_core_word_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, pairs_at + 16u * (size_t)i + 8u), 8u
-        );
+            pymergetic_rxf_intrinsic_core_ptr_add(band, pairs_at + 16u * (size_t)i + 8u), 8u);
         if (arch != arch_id) {
             continue;
         }
@@ -1579,29 +1748,22 @@ static int native_enter(
             return -1;
         }
         if (pymergetic_rxf_intrinsic_core_word_place(
-                &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_ENTRY, &place
-            )
-            != 0) {
+                &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_ENTRY, &place) != 0) {
             return -1;
         }
         uint64_t entry = pymergetic_rxf_intrinsic_core_word_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u
-        );
+            pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u);
         /* the Binary's pin (the run's own law: +1 before the
          * jump, -1 after — the Impl's heat is the run-of count
          * the door above already made, never a per-op count) */
         {
-            if ((bc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT) != 0u
-                && pymergetic_rxf_intrinsic_core_word_place(
-                       &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, &place
-                   )
-                    == 0) {
+            if ((bc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT) != 0u &&
+                pymergetic_rxf_intrinsic_core_word_place(
+                    &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, &place) == 0) {
                 uint64_t use = pymergetic_rxf_intrinsic_core_word_read(
-                    pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u
-                );
+                    pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u);
                 pymergetic_rxf_intrinsic_core_word_write(
-                    pymergetic_rxf_intrinsic_core_ptr_add_mut(band, bin_off + place), 8u, use + 1u
-                );
+                    pymergetic_rxf_intrinsic_core_ptr_add_mut(band, bin_off + place), 8u, use + 1u);
             }
         }
         /* THE ORIGIN: the Binary's code.edition.bind names the
@@ -1610,14 +1772,11 @@ static int native_enter(
          * baked arithmetic). The entry receives THE ORIGIN's
          * offset: the body addresses the band through it. */
         size_t origin_off = impl_off;
-        if ((bc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_EDITION_BIND) != 0u
-            && pymergetic_rxf_intrinsic_core_word_place(
-                   &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_EDITION_BIND, &place
-               )
-                == 0) {
+        if ((bc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_EDITION_BIND) != 0u &&
+            pymergetic_rxf_intrinsic_core_word_place(
+                &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_EDITION_BIND, &place) == 0) {
             uint64_t origin_id = pymergetic_rxf_intrinsic_core_word_read(
-                pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u
-            );
+                pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u);
             if (ctx_lookup(band, band_len, nctx, origin_id, &origin_off) != 0) {
                 return -1; /* the origin does not resolve */
             }
@@ -1641,18 +1800,14 @@ static int native_enter(
          * the caller's next read — the run's own heat count,
          * exactly the stream runner's composed pin) */
         {
-            if ((bc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT) != 0u
-                && pymergetic_rxf_intrinsic_core_word_place(
-                       &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, &place
-                   )
-                    == 0) {
+            if ((bc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT) != 0u &&
+                pymergetic_rxf_intrinsic_core_word_place(
+                    &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, &place) == 0) {
                 uint64_t use = pymergetic_rxf_intrinsic_core_word_read(
-                    pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u
-                );
+                    pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u);
                 pymergetic_rxf_intrinsic_core_word_write(
                     pymergetic_rxf_intrinsic_core_ptr_add_mut(band, bin_off + place), 8u,
-                    (use != 0u) ? use - 1u : 0u
-                );
+                    (use != 0u) ? use - 1u : 0u);
             }
         }
         return rc;
@@ -1674,10 +1829,8 @@ static int native_enter(
  * ctx_in pointer is the promoted call's OWN run context — the
  * one native_entry built on its stack (the thread law: one
  * context per call, never static). */
-static uint64_t tier_bridge(
-    const uint8_t *band_in, size_t band_len, size_t impl_off, uint64_t arch_id, size_t step_off,
-    void *ctx_in
-) {
+static uint64_t tier_bridge(const uint8_t *band_in, size_t band_len, size_t impl_off,
+                            uint64_t arch_id, size_t step_off, void *ctx_in) {
     uint8_t *band = (uint8_t *)(uintptr_t)band_in;
     pymergetic_rxf_intrinsic_flow_ctx_t *ctx = (pymergetic_rxf_intrinsic_flow_ctx_t *)ctx_in;
     if (band == 0 || ctx == 0) {
@@ -1720,14 +1873,11 @@ static uint64_t tier_bridge(
         }
         size_t fplace = 0u;
         if (pymergetic_rxf_intrinsic_core_word_place(
-                &face, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT, &fplace
-            )
-            != 0) {
+                &face, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT, &fplace) != 0) {
             return 0u;
         }
         uint64_t impl_id = pymergetic_rxf_intrinsic_core_word_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, face_off + fplace), 8u
-        );
+            pymergetic_rxf_intrinsic_core_ptr_add(band, face_off + fplace), 8u);
         size_t callee_off = 0u;
         if (ctx_lookup(band, band_len, ctx, impl_id, &callee_off) != 0) {
             return 0u;
@@ -1752,21 +1902,30 @@ static uint64_t tier_bridge(
             uint8_t cc7 = pymergetic_rxf_intrinsic_core_caps_get(&callee.header, 7u);
             uint8_t cc8 = pymergetic_rxf_intrinsic_core_caps_get(&callee.header, 8u);
             int is_native = 0;
-            if ((cc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT) != 0u
-                && (cc8 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD) != 0u) {
+            if ((cc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT) != 0u &&
+                (cc8 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD) != 0u) {
                 size_t tplace = 0u;
                 if (pymergetic_rxf_intrinsic_core_word_place(
-                        &callee, 8u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD, &tplace
-                    )
-                    == 0) {
-                    is_native = pymergetic_rxf_intrinsic_core_word_read(
-                                   pymergetic_rxf_intrinsic_core_ptr_add(band, callee_off + tplace),
-                                   8u
-                               )
-                        == 1u;
+                        &callee, 8u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD, &tplace) ==
+                    0) {
+                    is_native =
+                        pymergetic_rxf_intrinsic_core_word_read(
+                            pymergetic_rxf_intrinsic_core_ptr_add(band, callee_off + tplace), 8u) ==
+                        1u;
                 }
             }
-            if (is_native) {
+            if (is_native == 0 && (cc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT) != 0u &&
+                (cc8 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_ARGV) != 0u) {
+                /* ROUND DS — THE DOOR CALLEE: the promoted body's
+                 * bridge runs the door through the runner's own
+                 * door path — the mirror of run_walk's fork (a
+                 * promoted caller also resolves doors; the body's
+                 * bytes stay unchanged) */
+                if (door_call(band, band_len, ctx, &callee, callee_off, arch_id, step + 3u, argc,
+                              &answer) != 0) {
+                    return 0u; /* the door refused: the honest answer */
+                }
+            } else if (is_native) {
                 /* the promoted callee: its own room, its own
                  * pages, its own answer (native_run's law) */
                 if (native_run(band, band_len, callee_off, arch_id, &answer) != 0) {
@@ -1782,15 +1941,11 @@ static uint64_t tier_bridge(
                     return 0u; /* no stream: refused */
                 }
                 pymergetic_rxf_intrinsic_flow_ran_t ran;
-                if (run_loop(
-                        band, band_len,
-                        (const uint64_t *)pymergetic_rxf_intrinsic_core_ptr_add(
-                            band, callee_off + callee.payload_off
-                        ),
-                        callee.payload_bytes / 8u, &callee, callee_off, 0, 0, 100000u, arch_id,
-                        &ran
-                    )
-                    != 0) {
+                if (run_loop(band, band_len,
+                             (const uint64_t *)pymergetic_rxf_intrinsic_core_ptr_add(
+                                 band, callee_off + callee.payload_off),
+                             callee.payload_bytes / 8u, &callee, callee_off, 0, 0, 100000u, arch_id,
+                             &ran) != 0) {
                     return 0u;
                 }
                 answer = ran.last_word;
@@ -1800,9 +1955,7 @@ static uint64_t tier_bridge(
          * same law the slot path writes) */
         {
             uint64_t result_id = step[3u + argc];
-            (void)pymergetic_rxf_intrinsic_flow_value_word_write(
-                band, band_len, result_id, answer
-            );
+            (void)pymergetic_rxf_intrinsic_flow_value_word_write(band, band_len, result_id, answer);
         }
         return answer;
     }
@@ -1811,9 +1964,7 @@ static uint64_t tier_bridge(
      * resolves through the Impl the body names (impl_off) */
     pymergetic_rxf_intrinsic_core_layout_t impl;
     if (pymergetic_rxf_intrinsic_core_layout_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off), &impl
-        )
-        != 0) {
+            pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off), &impl) != 0) {
         return 0u;
     }
     uint64_t answer = 0u;
@@ -1845,8 +1996,8 @@ static uint64_t tier_bridge(
         int ok = 0;
         if (slot <= 10u) {
             if (argc == 2u || argc == 3u) {
-                ok = arg_word(band, band_len, ctx, argv[0u], &a) == 0
-                    && arg_word(band, band_len, ctx, argv[1u], &b) == 0;
+                ok = arg_word(band, band_len, ctx, argv[0u], &a) == 0 &&
+                     arg_word(band, band_len, ctx, argv[1u], &b) == 0;
             }
         } else if (slot == 11u || slot == 12u) {
             if (argc == 1u || argc == 2u) {
@@ -1870,8 +2021,8 @@ static uint64_t tier_bridge(
             size_t at = 0u;
             uint64_t width = 0u;
             if (argc == 3u) {
-                ok = field_place(band, band_len, ctx, argv[0u], argv[1u], &at, &width) == 0
-                    && arg_word(band, band_len, ctx, argv[2u], &c) == 0;
+                ok = field_place(band, band_len, ctx, argv[0u], argv[1u], &at, &width) == 0 &&
+                     arg_word(band, band_len, ctx, argv[2u], &c) == 0;
                 if (ok) {
                     a = (uint64_t)at;
                     b = width;
@@ -1887,16 +2038,12 @@ static uint64_t tier_bridge(
             if ((bc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT) != 0u) {
                 size_t place = 0u;
                 if (pymergetic_rxf_intrinsic_core_word_place(
-                        &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, &place
-                    )
-                    == 0) {
+                        &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, &place) == 0) {
                     uint64_t use = pymergetic_rxf_intrinsic_core_word_read(
-                        pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u
-                    );
+                        pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u);
                     pymergetic_rxf_intrinsic_core_word_write(
                         pymergetic_rxf_intrinsic_core_ptr_add_mut(band, bin_off + place), 8u,
-                        use + 1u
-                    );
+                        use + 1u);
                 }
             }
         }
@@ -1924,16 +2071,12 @@ static uint64_t tier_bridge(
             if ((bc7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT) != 0u) {
                 size_t place = 0u;
                 if (pymergetic_rxf_intrinsic_core_word_place(
-                        &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, &place
-                    )
-                    == 0) {
+                        &bin, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, &place) == 0) {
                     uint64_t use = pymergetic_rxf_intrinsic_core_word_read(
-                        pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u
-                    );
+                        pymergetic_rxf_intrinsic_core_ptr_add(band, bin_off + place), 8u);
                     pymergetic_rxf_intrinsic_core_word_write(
                         pymergetic_rxf_intrinsic_core_ptr_add_mut(band, bin_off + place), 8u,
-                        (use != 0u) ? use - 1u : 0u
-                    );
+                        (use != 0u) ? use - 1u : 0u);
                 }
             }
         }
@@ -1967,14 +2110,12 @@ static uint64_t tier_cond(const uint8_t *band, size_t band_len, void *ctx, uint6
  * release path (the page cache dies with the run, every exit).
  * The walk keeps run_loop's old shape verbatim: the same stream
  * variables, the same bind order, the same refusal words. */
-static int run_walk(
-    uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words,
-    const pymergetic_rxf_intrinsic_core_layout_t *impl, size_t impl_off,
-    uint64_t (*answer_for)(uint64_t target, const uint64_t *args, unsigned argc, void *ctx),
-    void *ctx, size_t max_steps, uint64_t arch_id,
-    pymergetic_rxf_intrinsic_flow_ctx_t *runctx, pymergetic_rxf_intrinsic_flow_pool_t *pool,
-    pymergetic_rxf_intrinsic_flow_ran_t *out
-) {
+static int
+run_walk(uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words,
+         const pymergetic_rxf_intrinsic_core_layout_t *impl, size_t impl_off,
+         uint64_t (*answer_for)(uint64_t target, const uint64_t *args, unsigned argc, void *ctx),
+         void *ctx, size_t max_steps, uint64_t arch_id, pymergetic_rxf_intrinsic_flow_ctx_t *runctx,
+         pymergetic_rxf_intrinsic_flow_pool_t *pool, pymergetic_rxf_intrinsic_flow_ran_t *out) {
 
     /* the current stream — the loop never nests: a composed call
      * switches this pointer, return switches it back */
@@ -2034,6 +2175,62 @@ static int run_walk(
             const uint64_t *callee = 0;
             size_t callee_words = 0u;
             if (live_bind(band, band_len, runctx, target, &callee, &callee_words) == 0) {
+                /* ROUND DS — THE DOOR CALLEE: the live bind
+                 * answered a DOOR Impl (callee == 0, the words
+                 * carry its offset ORed with the door mark): the
+                 * runner IS the caller — door_call binds the
+                 * Impl's own binary, resolves the argv value
+                 * words, plants the registers positionally, and
+                 * calls the door's own C ABI. The answer lands in
+                 * the CALL's result object by the step walk
+                 * below (the same law every callee's answer
+                 * follows); a refusal ends the run. No
+                 * continuation parks (the door is machine code,
+                 * not a stream). */
+                if (callee == 0 && (callee_words & PYMERGETIC_RXF_INTRINSIC_FLOW_DOOR_MARK) != 0u) {
+                    size_t door_off = callee_words & ~PYMERGETIC_RXF_INTRINSIC_FLOW_DOOR_MARK;
+                    pymergetic_rxf_intrinsic_core_layout_t dimpl;
+                    if (ctx_layout(band, door_off, runctx, &dimpl) != 0) {
+                        return -1;
+                    }
+                    uint64_t door_answer = 0u;
+                    if (door_call(band, band_len, runctx, &dimpl, door_off, arch_id, &cur[pc + 3u],
+                                  argc, &door_answer) != 0) {
+                        return -1;
+                    }
+                    pymergetic_rxf_intrinsic_flow_stepped_t one;
+                    if (pymergetic_rxf_intrinsic_flow_step(band, band_len, cur, cur_words, pc,
+                                                           door_answer, &one) != 0) {
+                        return -1;
+                    }
+                    last = door_answer; /* the answer-word law */
+                    ++ran;
+                    pc = one.pc;
+                    if (one.ended != 0) {
+                        if (pool->depth != 0u) {
+                            /* the door's answer crosses the pool's
+                             * pop like any step that ends a stream */
+                            --pool->depth;
+                            uint64_t result_id = pool->frames[pool->depth].result_id;
+                            if (pymergetic_rxf_intrinsic_flow_value_word_write(
+                                    band, band_len, result_id, last) != 0) {
+                                return -1;
+                            }
+                            cur = pool->frames[pool->depth].steps;
+                            cur_words = pool->frames[pool->depth].steps_words;
+                            pc = pool->frames[pool->depth].pc;
+                            cur_impl_lay = pool->frames[pool->depth].impl;
+                            cur_impl = &cur_impl_lay;
+                            cur_impl_off = pool->frames[pool->depth].impl_off;
+                            continue;
+                        }
+                        out->steps_run = ran;
+                        out->ended = 1;
+                        out->last_word = last;
+                        return 0;
+                    }
+                    continue;
+                }
                 /* ROUND T1 — THE NATIVE CALLEE: the live bind
                  * answered a PROMOTED Impl (callee == 0, the
                  * words carry its band offset): the argv words
@@ -2051,11 +2248,8 @@ static int run_walk(
                      * callee_words (live_bind's answer for the
                      * native shape) */
                     uint64_t native_answer = 0u;
-                    if (native_call(
-                            band, band_len, runctx, arch_id, target, callee_words, cur, pc,
-                            (uint64_t)argc, &native_answer
-                        )
-                        != 0) {
+                    if (native_call(band, band_len, runctx, arch_id, target, callee_words, cur, pc,
+                                    (uint64_t)argc, &native_answer) != 0) {
                         return -1;
                     }
                     /* the step walk writes the answer into the
@@ -2063,10 +2257,8 @@ static int run_walk(
                      * the same word native_call already landed)
                      * and advances the pc */
                     pymergetic_rxf_intrinsic_flow_stepped_t one;
-                    if (pymergetic_rxf_intrinsic_flow_step(
-                            band, band_len, cur, cur_words, pc, native_answer, &one
-                        )
-                        != 0) {
+                    if (pymergetic_rxf_intrinsic_flow_step(band, band_len, cur, cur_words, pc,
+                                                           native_answer, &one) != 0) {
                         return -1;
                     }
                     last = native_answer; /* the answer-word law:
@@ -2111,8 +2303,7 @@ static int run_walk(
                  * latent flaw: it bound the CURRENT Impl's frames,
                  * which a frame-less hot edition makes a no-op —
                  * the round-16 tests masked it by hand-binding). */
-                if (composed_argv_bind(band, band_len, runctx, target, &cur[pc + 3u], argc)
-                    != 0) {
+                if (composed_argv_bind(band, band_len, runctx, target, &cur[pc + 3u], argc) != 0) {
                     return -1;
                 }
                 cur = callee;
@@ -2128,34 +2319,23 @@ static int run_walk(
                     if (ctx_lookup(band, band_len, runctx, target, &face_off) == 0) {
                         pymergetic_rxf_intrinsic_core_layout_t face;
                         if (ctx_layout(band, face_off, runctx, &face) == 0) {
-                            uint8_t c4 = pymergetic_rxf_intrinsic_core_caps_get(
-                                &face.header, 4u
-                            );
-                            if ((c4 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT)
-                                != 0u) {
+                            uint8_t c4 = pymergetic_rxf_intrinsic_core_caps_get(&face.header, 4u);
+                            if ((c4 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT) !=
+                                0u) {
                                 size_t place = 0u;
                                 if (pymergetic_rxf_intrinsic_core_word_place(
                                         &face, 4u,
                                         PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT,
-                                        &place
-                                    )
-                                    == 0) {
-                                    uint64_t impl_id =
-                                        pymergetic_rxf_intrinsic_core_word_read(
-                                            pymergetic_rxf_intrinsic_core_ptr_add(
-                                                band, face_off + place
-                                            ),
-                                            8u
-                                        );
+                                        &place) == 0) {
+                                    uint64_t impl_id = pymergetic_rxf_intrinsic_core_word_read(
+                                        pymergetic_rxf_intrinsic_core_ptr_add(band,
+                                                                              face_off + place),
+                                        8u);
                                     size_t callee_impl_off = 0u;
-                                    if (ctx_lookup(
-                                            band, band_len, runctx, impl_id, &callee_impl_off
-                                        )
-                                        == 0) {
-                                        if (ctx_layout(
-                                                band, callee_impl_off, runctx, &cur_impl_lay
-                                            )
-                                            == 0) {
+                                    if (ctx_lookup(band, band_len, runctx, impl_id,
+                                                   &callee_impl_off) == 0) {
+                                        if (ctx_layout(band, callee_impl_off, runctx,
+                                                       &cur_impl_lay) == 0) {
                                             cur_impl = &cur_impl_lay;
                                             cur_impl_off = callee_impl_off;
                                         }
@@ -2171,11 +2351,8 @@ static int run_walk(
             /* the operator slots: the CURRENT Impl's alias table */
             if (cur_impl != 0) {
                 uint64_t slot_answer = 0u;
-                if (operator_call(
-                        band, band_len, cur_impl, cur_impl_off, target, arch_id,
-                        &cur[pc + 3u], argc, runctx, &slot_answer
-                    )
-                    == 0) {
+                if (operator_call(band, band_len, cur_impl, cur_impl_off, target, arch_id,
+                                  &cur[pc + 3u], argc, runctx, &slot_answer) == 0) {
                     answer = slot_answer;
                 } else if (answer_for != 0) {
                     answer = answer_for(target, &cur[pc + 3u], (unsigned)argc, ctx);
@@ -2189,10 +2366,8 @@ static int run_walk(
             }
         }
         pymergetic_rxf_intrinsic_flow_stepped_t one;
-        if (pymergetic_rxf_intrinsic_flow_step(
-                band, band_len, cur, cur_words, pc, answer, &one
-            )
-            != 0) {
+        if (pymergetic_rxf_intrinsic_flow_step(band, band_len, cur, cur_words, pc, answer, &one) !=
+            0) {
             return -1;
         }
         ++ran;
@@ -2217,10 +2392,8 @@ static int run_walk(
                  * and the caller's loop resumes at its pc. */
                 --pool->depth;
                 uint64_t result_id = pool->frames[pool->depth].result_id;
-                if (pymergetic_rxf_intrinsic_flow_value_word_write(
-                        band, band_len, result_id, last
-                    )
-                    != 0) {
+                if (pymergetic_rxf_intrinsic_flow_value_word_write(band, band_len, result_id,
+                                                                   last) != 0) {
                     return -1;
                 }
                 cur = pool->frames[pool->depth].steps;
@@ -2248,21 +2421,18 @@ static int run_walk(
  * it — every cached page dies with the run, no exit skips the
  * walk (the header comment's lifetime law). The pool needs no
  * release: its frames are this frame's own storage. */
-static int run_loop(
-    uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words,
-    const pymergetic_rxf_intrinsic_core_layout_t *impl, size_t impl_off,
-    uint64_t (*answer_for)(uint64_t target, const uint64_t *args, unsigned argc, void *ctx),
-    void *ctx, size_t max_steps, uint64_t arch_id, pymergetic_rxf_intrinsic_flow_ran_t *out
-) {
+static int
+run_loop(uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words,
+         const pymergetic_rxf_intrinsic_core_layout_t *impl, size_t impl_off,
+         uint64_t (*answer_for)(uint64_t target, const uint64_t *args, unsigned argc, void *ctx),
+         void *ctx, size_t max_steps, uint64_t arch_id, pymergetic_rxf_intrinsic_flow_ran_t *out) {
     pymergetic_rxf_intrinsic_flow_ctx_t runctx;
     ctx_init(&runctx);
     pymergetic_rxf_intrinsic_flow_pool_t pool;
     pool.depth = 0u;
     pool.hwm = 0u;
-    int rc = run_walk(
-        band, band_len, steps, steps_words, impl, impl_off, answer_for, ctx, max_steps, arch_id,
-        &runctx, &pool, out
-    );
+    int rc = run_walk(band, band_len, steps, steps_words, impl, impl_off, answer_for, ctx,
+                      max_steps, arch_id, &runctx, &pool, out);
     ctx_pages_release(&runctx);
     return rc;
 }
@@ -2270,31 +2440,26 @@ static int run_loop(
 int pymergetic_rxf_intrinsic_flow_run(
     uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words,
     uint64_t (*answer_for)(uint64_t target, const uint64_t *args, unsigned argc, void *ctx),
-    void *ctx, size_t max_steps, pymergetic_rxf_intrinsic_flow_ran_t *out
-) {
+    void *ctx, size_t max_steps, pymergetic_rxf_intrinsic_flow_ran_t *out) {
     /* a bare stream: no top-level Impl, the x86_64 arch (the
      * seed's first arch; the band's arch objects are the later
      * wiring) */
-    return run_loop(
-        band, band_len, steps, steps_words, 0, 0u, answer_for, ctx, max_steps, 40u, out
-    );
+    return run_loop(band, band_len, steps, steps_words, 0, 0u, answer_for, ctx, max_steps, 40u,
+                    out);
 }
 
 int pymergetic_rxf_intrinsic_flow_run_arch(
     uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words,
     uint64_t (*answer_for)(uint64_t target, const uint64_t *args, unsigned argc, void *ctx),
-    void *ctx, size_t max_steps, uint64_t arch_id, pymergetic_rxf_intrinsic_flow_ran_t *out
-) {
-    return run_loop(
-        band, band_len, steps, steps_words, 0, 0u, answer_for, ctx, max_steps, arch_id, out
-    );
+    void *ctx, size_t max_steps, uint64_t arch_id, pymergetic_rxf_intrinsic_flow_ran_t *out) {
+    return run_loop(band, band_len, steps, steps_words, 0, 0u, answer_for, ctx, max_steps, arch_id,
+                    out);
 }
 
 int pymergetic_rxf_intrinsic_flow_run_of(
     uint8_t *band, size_t band_len, uint64_t impl_id,
     uint64_t (*answer_for)(uint64_t target, const uint64_t *args, unsigned argc, void *ctx),
-    void *ctx, size_t max_steps, uint64_t arch_id, pymergetic_rxf_intrinsic_flow_ran_t *out
-) {
+    void *ctx, size_t max_steps, uint64_t arch_id, pymergetic_rxf_intrinsic_flow_ran_t *out) {
     /* THE LOWERED-PROGRAM DOOR: the Impl's payload IS the stream,
      * its alias table IS the top-level table — a whole lowered
      * .rx function runs from the band through this one hop.
@@ -2310,9 +2475,7 @@ int pymergetic_rxf_intrinsic_flow_run_of(
     }
     pymergetic_rxf_intrinsic_core_layout_t impl;
     if (pymergetic_rxf_intrinsic_core_layout_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off), &impl
-        )
-        != 0) {
+            pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off), &impl) != 0) {
         return -1;
     }
     /* the tier recognition: a binary pair + tier word 1 -> the
@@ -2325,12 +2488,9 @@ int pymergetic_rxf_intrinsic_flow_run_of(
         if (has_binary && (c8 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD) != 0u) {
             size_t place = 0u;
             if (pymergetic_rxf_intrinsic_core_word_place(
-                    &impl, 8u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD, &place
-                )
-                == 0) {
+                    &impl, 8u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD, &place) == 0) {
                 uint64_t tier = pymergetic_rxf_intrinsic_core_word_read(
-                    pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u
-                );
+                    pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + place), 8u);
                 if (tier == 1u) {
                     uint64_t last = 0u;
                     if (native_run(band, band_len, impl_off, arch_id, &last) != 0) {
@@ -2358,20 +2518,17 @@ int pymergetic_rxf_intrinsic_flow_run_of(
      * count rides every run_of of a composed body: cheap, the
      * layout is already in hand. */
     tier_heat_impl(band, &impl, impl_off);
-    return run_loop(
-        band, band_len, steps, impl.payload_bytes / 8u, &impl, impl_off, answer_for, ctx,
-        max_steps, arch_id, out
-    );
+    return run_loop(band, band_len, steps, impl.payload_bytes / 8u, &impl, impl_off, answer_for,
+                    ctx, max_steps, arch_id, out);
 }
 
 /* ------------------------------------------------------------------ */
 /* ROUND T1 — THE PROMOTION DRIVER (flow.md — The tier)                */
 /* ------------------------------------------------------------------ */
 
-int pymergetic_rxf_intrinsic_flow_promote(
-    uint8_t *band, size_t band_len, size_t *io_frontier, uint64_t face_id, uint64_t arch_id,
-    pymergetic_rxf_intrinsic_flow_promoted_t *out
-) {
+int pymergetic_rxf_intrinsic_flow_promote(uint8_t *band, size_t band_len, size_t *io_frontier,
+                                          uint64_t face_id, uint64_t arch_id,
+                                          pymergetic_rxf_intrinsic_flow_promoted_t *out) {
     /* the Face by id */
     size_t face_off = 0u;
     if (pymergetic_rxf_intrinsic_index_lookup(band, band_len, face_id, &face_off) != 0) {
@@ -2379,9 +2536,7 @@ int pymergetic_rxf_intrinsic_flow_promote(
     }
     pymergetic_rxf_intrinsic_core_layout_t face;
     if (pymergetic_rxf_intrinsic_core_layout_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, face_off), &face
-        )
-        != 0) {
+            pymergetic_rxf_intrinsic_core_ptr_add(band, face_off), &face) != 0) {
         return -1;
     }
     /* current names the live Impl */
@@ -2391,23 +2546,18 @@ int pymergetic_rxf_intrinsic_flow_promote(
     }
     size_t place = 0u;
     if (pymergetic_rxf_intrinsic_core_word_place(
-            &face, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT, &place
-        )
-        != 0) {
+            &face, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT, &place) != 0) {
         return -1;
     }
     uint64_t impl_id = pymergetic_rxf_intrinsic_core_word_read(
-        pymergetic_rxf_intrinsic_core_ptr_add(band, face_off + place), 8u
-    );
+        pymergetic_rxf_intrinsic_core_ptr_add(band, face_off + place), 8u);
     size_t impl_off = 0u;
     if (pymergetic_rxf_intrinsic_index_lookup(band, band_len, impl_id, &impl_off) != 0) {
         return -1;
     }
     pymergetic_rxf_intrinsic_core_layout_t impl;
     if (pymergetic_rxf_intrinsic_core_layout_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off), &impl
-        )
-        != 0) {
+            pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off), &impl) != 0) {
         return -1;
     }
 
@@ -2432,14 +2582,11 @@ int pymergetic_rxf_intrinsic_flow_promote(
     }
     size_t use_place = 0u;
     if (pymergetic_rxf_intrinsic_core_word_place(
-            &impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, &use_place
-        )
-        != 0) {
+            &impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_USE_COUNT, &use_place) != 0) {
         return -1;
     }
     uint64_t heat = pymergetic_rxf_intrinsic_core_word_read(
-        pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + use_place), 8u
-    );
+        pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + use_place), 8u);
     if (heat < (uint64_t)PYMERGETIC_RXF_INTRINSIC_FLOW_PROMOTE_HEAT) {
         return -1; /* not hot: the driver is a policy door, the law stays */
     }
@@ -2452,13 +2599,9 @@ int pymergetic_rxf_intrinsic_flow_promote(
     if ((c8 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD) != 0u) {
         size_t tplace = 0u;
         if (pymergetic_rxf_intrinsic_core_word_place(
-                &impl, 8u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD, &tplace
-            )
-            == 0) {
+                &impl, 8u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD, &tplace) == 0) {
             if (pymergetic_rxf_intrinsic_core_word_read(
-                    pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + tplace), 8u
-                )
-                == 1u) {
+                    pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + tplace), 8u) == 1u) {
                 return -1; /* tier word 1: the ALREADY-NATIVE mark — the driver refuses */
             }
         }
@@ -2478,11 +2621,10 @@ int pymergetic_rxf_intrinsic_flow_promote(
         uint8_t arch_name[64];
         size_t arch_name_len = 0u;
         int target = pymergetic_rxf_intrinsic_compiler_emit_target_of_arch(
-            band, band_len, arch_id, arch_name, sizeof(arch_name), &arch_name_len
-        );
-        if (target != (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64
-            && target != (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64
-            && target != (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32) {
+            band, band_len, arch_id, arch_name, sizeof(arch_name), &arch_name_len);
+        if (target != (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64 &&
+            target != (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64 &&
+            target != (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32) {
             return -1; /* the arch has no stream-emit back end */
         }
     }
@@ -2490,10 +2632,8 @@ int pymergetic_rxf_intrinsic_flow_promote(
     /* THE EMIT: the stream -> the arch's bytes (compiler/tier.h —
      * the arch fork) */
     pymergetic_rxf_intrinsic_compiler_tier_emitted_t em;
-    if (pymergetic_rxf_intrinsic_compiler_tier_emit_arch(
-            band, band_len, impl_off, arch_id, tier_bridge, tier_cond, &em
-        )
-        != 0) {
+    if (pymergetic_rxf_intrinsic_compiler_tier_emit_arch(band, band_len, impl_off, arch_id,
+                                                         tier_bridge, tier_cond, &em) != 0) {
         return -1;
     }
 
@@ -2509,14 +2649,11 @@ int pymergetic_rxf_intrinsic_flow_promote(
     {
         uint8_t ic7 = pymergetic_rxf_intrinsic_core_caps_get(&impl.header, 7u);
         size_t aplace = 0u;
-        if ((ic7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_ALIAS_COUNT) != 0u
-            && pymergetic_rxf_intrinsic_core_word_place(
-                   &impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_ALIAS_COUNT, &aplace
-               )
-                == 0) {
+        if ((ic7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_ALIAS_COUNT) != 0u &&
+            pymergetic_rxf_intrinsic_core_word_place(
+                &impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_ALIAS_COUNT, &aplace) == 0) {
             uint64_t count = pymergetic_rxf_intrinsic_core_word_read(
-                pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + aplace), 8u
-            );
+                pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + aplace), 8u);
             /* the span: after the last word, behind inherit/field
              * pairs, include ids and BINARY pairs — the hot Impl
              * carries none of those (a composed body); the walk
@@ -2524,40 +2661,31 @@ int pymergetic_rxf_intrinsic_flow_promote(
             size_t pairs_at = impl_off + impl.words_start + impl.words_len;
             {
                 uint8_t ic3 = pymergetic_rxf_intrinsic_core_caps_get(&impl.header, 3u);
-                if ((ic3 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT) != 0u
-                    && pymergetic_rxf_intrinsic_core_word_place(
-                           &impl, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT,
-                           &aplace
-                       )
-                        == 0) {
+                if ((ic3 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT) != 0u &&
+                    pymergetic_rxf_intrinsic_core_word_place(
+                        &impl, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT,
+                        &aplace) == 0) {
                     uint64_t n = pymergetic_rxf_intrinsic_core_word_read(
-                        pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + aplace), 8u
-                    );
+                        pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + aplace), 8u);
                     pairs_at += 16u * (size_t)n;
                 }
             }
             {
                 uint8_t ic5 = pymergetic_rxf_intrinsic_core_caps_get(&impl.header, 5u);
-                if ((ic5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT) != 0u
-                    && pymergetic_rxf_intrinsic_core_word_place(
-                           &impl, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT,
-                           &aplace
-                       )
-                        == 0) {
+                if ((ic5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT) != 0u &&
+                    pymergetic_rxf_intrinsic_core_word_place(
+                        &impl, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT, &aplace) ==
+                        0) {
                     uint64_t n = pymergetic_rxf_intrinsic_core_word_read(
-                        pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + aplace), 8u
-                    );
+                        pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + aplace), 8u);
                     pairs_at += 16u * (size_t)n;
                 }
             }
-            if ((ic7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT) != 0u
-                && pymergetic_rxf_intrinsic_core_word_place(
-                       &impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT, &aplace
-                   )
-                    == 0) {
+            if ((ic7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT) != 0u &&
+                pymergetic_rxf_intrinsic_core_word_place(
+                    &impl, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT, &aplace) == 0) {
                 uint64_t n = pymergetic_rxf_intrinsic_core_word_read(
-                    pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + aplace), 8u
-                );
+                    pymergetic_rxf_intrinsic_core_ptr_add(band, impl_off + aplace), 8u);
                 pairs_at += 8u * (size_t)n;
             }
             if (count > 16u || pairs_at + 16u * (size_t)count > band_len) {
@@ -2566,8 +2694,7 @@ int pymergetic_rxf_intrinsic_flow_promote(
             for (uint64_t i = 0u; i < count; ++i) {
                 for (unsigned b = 0u; b < 16u; ++b) {
                     alias_pairs_copy[alias_bytes + b] = *pymergetic_rxf_intrinsic_core_ptr_add(
-                        band, pairs_at + 16u * (size_t)i + (size_t)b
-                    );
+                        band, pairs_at + 16u * (size_t)i + (size_t)b);
                 }
                 alias_bytes += 16u;
                 ++nalias;
@@ -2649,10 +2776,8 @@ int pymergetic_rxf_intrinsic_flow_promote(
             return -1;
         }
         size_t bin_off = 0u;
-        if (pymergetic_rxf_intrinsic_band_write(
-                band, band_len, io_frontier, obj, obj_len, &bin_off
-            )
-            != 0) {
+        if (pymergetic_rxf_intrinsic_band_write(band, band_len, io_frontier, obj, obj_len,
+                                                &bin_off) != 0) {
             return -1;
         }
         out->binary_id = bin_id;
@@ -2697,11 +2822,8 @@ int pymergetic_rxf_intrinsic_flow_promote(
         extra[nextra * 3u + 2u] = 1u;
         ++nextra;
         pymergetic_rxf_intrinsic_edition_made_t made;
-        if (pymergetic_rxf_intrinsic_edition_make(
-                band, band_len, io_frontier, face_id, extra, nextra, 0, 0u, pairs, pairs_bytes,
-                &made
-            )
-            != 0) {
+        if (pymergetic_rxf_intrinsic_edition_make(band, band_len, io_frontier, face_id, extra,
+                                                  nextra, 0, 0u, pairs, pairs_bytes, &made) != 0) {
             return -1;
         }
         out->impl_id = made.impl_id;

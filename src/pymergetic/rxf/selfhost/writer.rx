@@ -15,6 +15,23 @@ Source, id 517) and the builder lowers it through the floor door
 ONCE at build time — the family it lays rides the stdlib
 section of every seed band.
 
+ROUND DS — THE DOOR SHAPE: the LX stand-in RETIRES. The runner
+knows the DOOR callee shape (flow.md — The door target): a CALL
+whose target resolves to a door Impl (a binary pair, no tier
+word, code.door.argv set) runs the door's OWN C ABI through the
+four shape words on the Impl — the argv words cross positionally
+into rdx, rcx, r8, r9, the scratch out-pointer rides the register
+after the value words, the inout word is written back, the answer
+lands per code.door.answer (a nonzero rax under answer 1 REFUSES
+the call). The writer imports take and save beside mint_pool and
+write (all four doors carry the shape words; take's and save's
+x86 Binaries carry the SEAT TRAMPOLINES — the doors' real bodies
+are outside the subset today, the trampolines forward through the
+one baked bridge word, the seat's service; the INNER door-to-door
+hops ride the bridge — the OUTER hop, the runner, is bridge-less).
+run_of(wimpl, None) answers the whole lay: no answer_for anywhere
+in the writer's path.
+
 ROUND LX — THE LAY DOORS' OWN BINARIES: the answer-stub bridge
 RETIRES. The writer IMPORTS the lay doors' Faces
 (pymergetic.rxf.intrinsic.index.mint_pool,
@@ -58,8 +75,8 @@ with the stream as its payload.
 """
 
 from pymergetic.rxf.types.uint import u64
-from pymergetic.rxf.intrinsic.index import mint_pool
-from pymergetic.rxf.intrinsic.band import write
+from pymergetic.rxf.intrinsic.index import mint_pool, take
+from pymergetic.rxf.intrinsic.band import write, save
 
 ## The record protocol (lower.rx's own): kind 1 doc, 2 note, 3
 ## import, 4 const, 5 struct, 6 field, 7 def, 8 frame, 9 temp,
@@ -116,6 +133,22 @@ u64 ROLE_DEF = 4
 ## record), w14 = the ids base (the register's cursor at the
 ## def's first mint — the ordinal -> id map's origin), next =
 ## the record chain cursor.
+##
+## ROUND DS — THE LAY WORDS: w11 = the WORLD OFFSET (the band's
+## own absolute address — the root's band.world.offset word 6
+## bit 2 names the physical place; the writer's pointer args
+## ride world.offset + the band place), w12 = the FRONTIER (the
+## lay frontier — write's in/out word: the door mutates the
+## runner's cell, and every lay advances the state's own w12 by
+## the object's length — the next lay starts where the last
+## ended), w13 = the TEMPLATE id (the Node-shaped object whose
+## bytes the writer copies: the writer patches its kind word
+## through a field.set — the field doors resolve the template
+## BY ID), w17 = the template's band OFFSET (the pointer
+## arithmetic's half: the addr the doors read rides
+## world.offset + offset), w18 = the template's whole length
+## (the object's measure — the one-word byte count write and
+## take both spell).
 
 struct Node:
     u64 kind
@@ -188,12 +221,39 @@ def u64 id_of(Node st, u64 ordn) recursion none:
 ## payload.
 ## -----------------------------------------------------------------
 
+def u64 lay_one(Node st, u64 id, u64 w) recursion none:
+    """ROUND DS — THE HONEST SEQUENCE: lay one drawn object.
+    The drawn id names a PLACEHOLDER (the register's series —
+    a real mini object standing at the id); the writer patches
+    the TEMPLATE's kind word (the field store: the template
+    carries the Node shape, its kind word the stream spells),
+    then write copies the template's bytes onto fresh space
+    (the frontier rides w12 — write's in/out word: the door
+    mutates the word the runner's cell holds, and the lay
+    advances the state's own w12 by the object's length — the
+    next lay starts where this one ended) and take flips the
+    placeholder's pair onto the laid bytes (the take law's own
+    copy writes them again, idempotent — the bytes never
+    change). The pointer args ride world.offset + the
+    template's place (w17 — the state carries the OFFSET; a
+    pointer is a u64, code.md). The kind word rides the
+    template: every lay re-patches it before the copy (the
+    writes serialize through the state — one writer, one
+    band)."""
+    u64 tmpl = st.w13
+    tmpl.kind = w
+    u64 addr = st.w11 + st.w17
+    u64 off = write(st.w12, addr, st.w18)
+    st.w12 = off + st.w18
+    take(id, off, addr, st.w18)
+    return off
+
 def u64 stream_word(Node st, u64 w) recursion none:
     """Lay one stream word: draw an id, lay a payload Node at
     it (the word rides the kind field), append to the chain
     (st.w7 the head, st.w8 the tail)."""
     u64 id = draw_id(st)
-    write(id, w)
+    u64 off = lay_one(st, id, w)
     if st.w7 == 0:
         st.w7 = id
     else:
@@ -211,7 +271,7 @@ def u64 mint_emit(Node st, u64 r) recursion none:
     mint's words from the records), the laid object carries
     its identity word."""
     u64 id = draw_id(st)
-    write(id, id)
+    u64 off = lay_one(st, id, id)
     return 0
 
 ## -----------------------------------------------------------------
@@ -268,7 +328,7 @@ def u64 def_close(Node st) recursion none:
     tail close lawful too."""
     if st.w10 == 0:
         return 0
-    write(st.w10, st.w7)
+    u64 off = lay_one(st, st.w10, st.w7)
     return 0
 
 def u64 bases_resolve(Node st, u64 r) recursion none:
@@ -328,7 +388,13 @@ def u64 writer(Node st) recursion none:
     ROUND IN — st.w15 names the refuse
     (0 clean, 1 a base name missed the pool's class heads),
     st.w16 the failing record, st.w17 the resolved pair
-    count."""
+    count.
+    ROUND DS — the walk OPENS with a save (the freeze names
+    the drawn ids' placeholders — the take flips need the
+    pair tables whole) and CLOSES with a save (the laid
+    family's pairs ride the root table: the tables name the
+    family, the fingerprint law the tests prove). The save
+    door takes the frontier word — the run's own in/out."""
     st.c = 0
     st.w14 = 0
     st.w7 = 0
@@ -338,9 +404,11 @@ def u64 writer(Node st) recursion none:
     st.w16 = 0
     st.w17 = 0
     st.w3 = st.next
+    save(st.w12)
     while st.next != 0:
         u64 r = st.next
         st.next = r.next
         record_emit(st, r)
     def_close(st)
+    save(st.w12)
     return 0

@@ -65,9 +65,7 @@ static const uint8_t ARG_REGS[6] = {7u, 6u, 2u, 1u, 8u, 9u};
 /* THE ONE NAME->BRANCH MAPPING (emit.h's law): the spellings
  * the arch objects carry as identity.name. The dispatch reads
  * only the target this door answers — never a mint number. */
-int pymergetic_rxf_intrinsic_compiler_emit_target_of_name(
-    const uint8_t *name, size_t name_len
-) {
+int pymergetic_rxf_intrinsic_compiler_emit_target_of_name(const uint8_t *name, size_t name_len) {
     static const struct {
         const char *spelling;
         size_t len;
@@ -100,14 +98,11 @@ int pymergetic_rxf_intrinsic_compiler_emit_target_of_name(
  * 0 on success; -1 when the object carries no name (the S5 law:
  * the Face names the type, the object's name is the arch — an
  * arch object without one refuses). */
-static int arch_name_of(
-    const uint8_t *band, size_t arch_off, uint8_t *dst, size_t dst_cap, size_t *out_len
-) {
+static int arch_name_of(const uint8_t *band, size_t arch_off, uint8_t *dst, size_t dst_cap,
+                        size_t *out_len) {
     pymergetic_rxf_intrinsic_core_layout_t lay;
     if (pymergetic_rxf_intrinsic_core_layout_read(
-            pymergetic_rxf_intrinsic_core_ptr_add(band, arch_off), &lay
-        )
-        != 0) {
+            pymergetic_rxf_intrinsic_core_ptr_add(band, arch_off), &lay) != 0) {
         return -1;
     }
     if (lay.name_len == 0u || lay.name_bytes == 0u) {
@@ -118,8 +113,7 @@ static int arch_name_of(
     }
     int64_t got = pymergetic_rxf_intrinsic_core_bytes_get(
         pymergetic_rxf_intrinsic_core_ptr_add(band, arch_off),
-        pymergetic_rxf_intrinsic_core_bytes_name, dst, dst_cap
-    );
+        pymergetic_rxf_intrinsic_core_bytes_name, dst, dst_cap);
     if (got < 0 || (size_t)got != lay.name_bytes) {
         return -1;
     }
@@ -139,17 +133,15 @@ static int arch_name_of(
  * knows (out_name/out_name_len answer the refused word so the
  * caller's refusal can name it: "the arch is not known:
  * <name>"). */
-int pymergetic_rxf_intrinsic_compiler_emit_target_of_arch(
-    const uint8_t *band, size_t band_len, uint64_t arch_id, uint8_t *out_name,
-    size_t out_name_cap, size_t *out_name_len
-) {
+int pymergetic_rxf_intrinsic_compiler_emit_target_of_arch(const uint8_t *band, size_t band_len,
+                                                          uint64_t arch_id, uint8_t *out_name,
+                                                          size_t out_name_cap,
+                                                          size_t *out_name_len) {
     size_t at = 0u;
     while (at < band_len) {
         pymergetic_rxf_intrinsic_core_layout_t lay;
         if (pymergetic_rxf_intrinsic_core_layout_read(
-                pymergetic_rxf_intrinsic_core_ptr_add(band, at), &lay
-            )
-            != 0) {
+                pymergetic_rxf_intrinsic_core_ptr_add(band, at), &lay) != 0) {
             return -1; /* a malformed object refuses the walk */
         }
         if (lay.total_len == 0u || at + lay.total_len > band_len) {
@@ -159,26 +151,21 @@ int pymergetic_rxf_intrinsic_compiler_emit_target_of_arch(
         if ((c2 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME) != 0u) {
             size_t place = 0u;
             if (pymergetic_rxf_intrinsic_core_word_place(
-                    &lay, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, &place
-                )
-                == 0) {
+                    &lay, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, &place) == 0) {
                 uint64_t id = pymergetic_rxf_intrinsic_core_word_read(
-                    pymergetic_rxf_intrinsic_core_ptr_add(band, at + place), 8u
-                );
+                    pymergetic_rxf_intrinsic_core_ptr_add(band, at + place), 8u);
                 if (id == arch_id) {
                     /* the object: its NAME decides (S6) */
                     size_t name_len = 0u;
                     if (arch_name_of(band, at, out_name, out_name_cap, &name_len) != 0) {
                         return -1; /* an arch object with no name refuses */
                     }
-                    int target = pymergetic_rxf_intrinsic_compiler_emit_target_of_name(
-                        out_name, name_len
-                    );
+                    int target =
+                        pymergetic_rxf_intrinsic_compiler_emit_target_of_name(out_name, name_len);
                     if (out_name_len != 0) {
                         *out_name_len = name_len;
                     }
-                    if (target
-                        == (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_NONE) {
+                    if (target == (int)PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_NONE) {
                         return -1; /* the arch is not known: <name> — out_name carries it */
                     }
                     return target;
@@ -195,11 +182,17 @@ typedef struct {
     size_t len;
     size_t cap;
     int err;
-    pymergetic_rxf_intrinsic_compiler_bridge_t bridge; /* the call resolver */
+    pymergetic_rxf_intrinsic_compiler_bridge_t bridge;         /* the call resolver */
     const pymergetic_rxf_intrinsic_compiler_member_t *members; /* round 12b */
     size_t members_len;
     const pymergetic_rxf_intrinsic_compiler_type_t *types; /* round 12c */
     size_t types_len;
+    unsigned slot_base; /* ROUND DS — the bridge table's base: the
+                         * unit's slots are BAKED as slot_base + the
+                         * parse's index, so several units share ONE
+                         * bridge table (the python seat's one-holder
+                         * law: mint_pool's 0..2 stand beside the
+                         * trampolines' 3..4) */
 } emitter_t;
 
 static void put(emitter_t *e, uint8_t b) {
@@ -214,8 +207,8 @@ static void put(emitter_t *e, uint8_t b) {
 
 /* push rbp; mov rbp, rsp; sub rsp, imm8 */
 static void emit_prologue(emitter_t *e, unsigned nlocals) {
-    put(e, 0x55u);              /* push rbp */
-    put(e, 0x48u);              /* mov rbp, rsp */
+    put(e, 0x55u); /* push rbp */
+    put(e, 0x48u); /* mov rbp, rsp */
     put(e, 0x89u);
     put(e, 0xE5u);
     /* the room rounds up to 16: at a call the stack pointer must
@@ -228,12 +221,12 @@ static void emit_prologue(emitter_t *e, unsigned nlocals) {
     room = (room + 15u) & ~15u;
     if (room != 0u) {
         if (room <= 127u) {
-            put(e, 0x48u);      /* sub rsp, imm8 */
+            put(e, 0x48u); /* sub rsp, imm8 */
             put(e, 0x83u);
             put(e, 0xECu);
             put(e, (uint8_t)room);
         } else {
-            put(e, 0x48u);      /* sub rsp, imm32 */
+            put(e, 0x48u); /* sub rsp, imm32 */
             put(e, 0x81u);
             put(e, 0xECu);
             for (unsigned b = 0; b < 4u; ++b) {
@@ -247,19 +240,18 @@ static void emit_prologue(emitter_t *e, unsigned nlocals) {
 static void emit_epilogue(emitter_t *e) {
     put(e, 0x48u);
     put(e, 0x89u);
-    put(e, 0xECu);              /* mov rsp, rbp */
-    put(e, 0x5Du);              /* pop rbp */
-    put(e, 0xC3u);              /* ret */
+    put(e, 0xECu); /* mov rsp, rbp */
+    put(e, 0x5Du); /* pop rbp */
+    put(e, 0xC3u); /* ret */
 }
 
 /* Round 12c (the room round): the room of local i — 8 for a plain
  * value local; the registered type size for a struct local. Returns
  * 0 when a struct local's type has no registered size (the Binary
  * law: no guess bakes into the bytes). */
-static uint32_t local_room_of(
-    const pymergetic_rxf_intrinsic_compiler_function_t *fn,
-    const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len, unsigned i
-) {
+static uint32_t local_room_of(const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                              const pymergetic_rxf_intrinsic_compiler_type_t *types,
+                              size_t types_len, unsigned i) {
     uint32_t r = fn->local_rooms[i];
     if (r != 0u) {
         return r; /* a plain local: 8 */
@@ -286,10 +278,10 @@ static uint32_t local_room_of(
  * with the offset; -1 when the registry is absent or the field
  * has no registered entry. The x86 and aarch64 ADDR_MEMBER arms
  * share this one walk. */
-static int member_offset_of(
-    const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len,
-    const pymergetic_rxf_intrinsic_compiler_function_t *fn, unsigned number, uint32_t *out_off
-) {
+static int member_offset_of(const pymergetic_rxf_intrinsic_compiler_member_t *members,
+                            size_t members_len,
+                            const pymergetic_rxf_intrinsic_compiler_function_t *fn, unsigned number,
+                            uint32_t *out_off) {
     if (members == 0 || members_len == 0u) {
         return -1; /* no registry: the member address refuses */
     }
@@ -315,11 +307,9 @@ static int member_offset_of(
  * plus its own extra? The struct's room rides BELOW its 8-slot:
  * the base = rbp - 8*(i+1) - extra_leq_i, where extra_leq_i sums
  * (room_k - 8) for every struct k <= i. */
-static int local_disp_of(
-    const pymergetic_rxf_intrinsic_compiler_function_t *fn,
-    const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len, unsigned i,
-    uint32_t *out_disp
-) {
+static int local_disp_of(const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                         const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len,
+                         unsigned i, uint32_t *out_disp) {
     uint32_t disp = 8u * (i + 1u);
     for (unsigned k = 0u; k <= i; ++k) {
         uint32_t room = local_room_of(fn, types, types_len, k);
@@ -359,7 +349,7 @@ static void emit_load_local_rax(emitter_t *e, unsigned slot) {
     emit_local_addr_rax(e, slot);
     put(e, 0x48u);
     put(e, 0x8Bu);
-    put(e, 0x00u);              /* mov rax, [rax] */
+    put(e, 0x00u); /* mov rax, [rax] */
 }
 
 /* ---- the register moves ---- */
@@ -387,19 +377,19 @@ static void emit_pop_rcx(emitter_t *e) {
 /* ---- the arithmetic ---- */
 
 static void emit_add(emitter_t *e) {
-    put(e, 0x48u);              /* add rax, rcx */
+    put(e, 0x48u); /* add rax, rcx */
     put(e, 0x01u);
     put(e, 0xC8u);
 }
 
 static void emit_sub(emitter_t *e) {
-    put(e, 0x48u);              /* sub rax, rcx */
+    put(e, 0x48u); /* sub rax, rcx */
     put(e, 0x29u);
     put(e, 0xC8u);
 }
 
 static void emit_mul(emitter_t *e) {
-    put(e, 0x48u);              /* imul rax, rcx */
+    put(e, 0x48u); /* imul rax, rcx */
     put(e, 0x0Fu);
     put(e, 0xAFu);
     put(e, 0xC1u);
@@ -412,7 +402,7 @@ static void emit_div(emitter_t *e) {
     put(e, 0xD2u);
     put(e, 0x48u);
     put(e, 0xF7u);
-    put(e, 0xF9u);              /* idiv rcx: rax = quotient, rdx = remainder */
+    put(e, 0xF9u); /* idiv rcx: rax = quotient, rdx = remainder */
 }
 
 /* mod: div then take rdx (the remainder) */
@@ -422,7 +412,7 @@ static void emit_mod(emitter_t *e) {
     put(e, 0x48u);
     put(e, 0xF7u);
     put(e, 0xF9u);
-    put(e, 0x48u);             /* mov rax, rdx — the remainder */
+    put(e, 0x48u); /* mov rax, rdx — the remainder */
     put(e, 0x89u);
     put(e, 0xD0u);
 }
@@ -430,13 +420,13 @@ static void emit_mod(emitter_t *e) {
 /* and/or over the 0/1 answers: both sides evaluated (round 3's
  * honest form), the bitwise op on the answers */
 static void emit_and(emitter_t *e) {
-    put(e, 0x48u);             /* and rax, rcx */
+    put(e, 0x48u); /* and rax, rcx */
     put(e, 0x21u);
     put(e, 0xC8u);
 }
 
 static void emit_or(emitter_t *e) {
-    put(e, 0x48u);             /* or rax, rcx */
+    put(e, 0x48u); /* or rax, rcx */
     put(e, 0x09u);
     put(e, 0xC8u);
 }
@@ -444,13 +434,13 @@ static void emit_or(emitter_t *e) {
 /* not: the honest logical not — 0 becomes 1, everything else 0
  * (test; setz; movzx — not xor, which only inverts 0/1 words) */
 static void emit_not(emitter_t *e) {
-    put(e, 0x48u);             /* test rax, rax */
+    put(e, 0x48u); /* test rax, rax */
     put(e, 0x85u);
     put(e, 0xC0u);
-    put(e, 0x0Fu);             /* setz al */
+    put(e, 0x0Fu); /* setz al */
     put(e, 0x94u);
     put(e, 0xC0u);
-    put(e, 0x0Fu);             /* movzx eax, al */
+    put(e, 0x0Fu); /* movzx eax, al */
     put(e, 0xB6u);
     put(e, 0xC0u);
 }
@@ -465,13 +455,13 @@ static void emit_neg(emitter_t *e) {
 /* the comparisons: cmp rax, rcx; setcc al; movzx eax, al
  * (movzx to the 32-bit register zeroes the upper half — no REX) */
 static void emit_cmp(emitter_t *e, uint8_t cc) {
-    put(e, 0x48u);              /* cmp rax, rcx */
+    put(e, 0x48u); /* cmp rax, rcx */
     put(e, 0x39u);
     put(e, 0xC8u);
-    put(e, 0x0Fu);             /* setcc al — modrm C0 (al) */
+    put(e, 0x0Fu); /* setcc al — modrm C0 (al) */
     put(e, cc);
     put(e, 0xC0u);
-    put(e, 0x0Fu);             /* movzx eax, al */
+    put(e, 0x0Fu); /* movzx eax, al */
     put(e, 0xB6u);
     put(e, 0xC0u);
 }
@@ -488,25 +478,25 @@ static void emit_cmp(emitter_t *e, uint8_t cc) {
  * rcx, the index in rdx. movzx to a 32-bit register zeroes the
  * upper half: rax ends 0-extended. No REX (the 32-bit form). */
 static void emit_load_byte(emitter_t *e) {
-    put(e, 0x0Fu);              /* movzx eax, byte [rcx + rdx*1] */
+    put(e, 0x0Fu); /* movzx eax, byte [rcx + rdx*1] */
     put(e, 0xB6u);
     put(e, 0x04u);
-    put(e, 0x11u);              /* mod=00 reg=000(rax) rm=100 sib: base=001(rcx) index=010(rdx) */
+    put(e, 0x11u); /* mod=00 reg=000(rax) rm=100 sib: base=001(rcx) index=010(rdx) */
 }
 
 /* the byte store: mov [rcx + rdx*1], al — the value's low byte
  * in al (rax carries it), the base in rcx, the index in rdx.
  * No REX: al is the plain low byte of rax. */
 static void emit_store_byte(emitter_t *e) {
-    put(e, 0x88u);              /* mov r/m8, r8 */
-    put(e, 0x04u);              /* mod=00 reg=000(al) rm=100 sib */
-    put(e, 0x11u);              /* sib: base=001(rcx) index=010(rdx) */
+    put(e, 0x88u); /* mov r/m8, r8 */
+    put(e, 0x04u); /* mod=00 reg=000(al) rm=100 sib */
+    put(e, 0x11u); /* sib: base=001(rcx) index=010(rdx) */
 }
 
 /* mov reg, rcx-family helpers for the store path */
 static void emit_mov_rcx_local(emitter_t *e, unsigned slot) {
     emit_local_addr_rax(e, slot);
-    put(e, 0x48u);             /* mov rcx, [rax] */
+    put(e, 0x48u); /* mov rcx, [rax] */
     put(e, 0x8Bu);
     put(e, 0x08u);
 }
@@ -553,8 +543,8 @@ static void emit_load_local_rcx(emitter_t *e, unsigned slot) {
  * placeholders and records the fixups; a second pass patches. */
 
 typedef struct {
-    size_t at;        /* where the rel32 sits */
-    size_t target;    /* where it jumps to (patched when known) */
+    size_t at;     /* where the rel32 sits */
+    size_t target; /* where it jumps to (patched when known) */
     int has_target;
 } fixup_t;
 
@@ -670,8 +660,8 @@ static int emit_expr(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
         int found = 0;
         for (size_t i = 0u; i < e->members_len; ++i) {
             size_t j = 0u;
-            while (fname[j] != '\0' && e->members[i].name[j] != '\0'
-                   && fname[j] == e->members[i].name[j]) {
+            while (fname[j] != '\0' && e->members[i].name[j] != '\0' &&
+                   fname[j] == e->members[i].name[j]) {
                 ++j;
             }
             if (fname[j] == '\0' && e->members[i].name[j] == '\0') {
@@ -764,8 +754,7 @@ static int emit_expr(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
          * registered offset refuses). A PARAM base reads its
          * spill slot's address (the prologue's law). */
         uint32_t off = 0u;
-        if (member_offset_of(e->members, e->members_len, fn, (unsigned)n->number, &off)
-            != 0) {
+        if (member_offset_of(e->members, e->members_len, fn, (unsigned)n->number, &off) != 0) {
             return -1; /* no registered offset: the address refuses */
         }
         if (n->param < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS) {
@@ -878,7 +867,7 @@ static int emit_expr(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
         emit_pop_rcx(e);
         put(e, 0x48u);
         put(e, 0x89u);
-        put(e, 0xCAu);                          /* mov rdx, rcx: the index */
+        put(e, 0xCAu); /* mov rdx, rcx: the index */
         if (n->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_INDEX_PARAM) {
             emit_mov_rcx_local(e, fn->nlocals + n->param);
         } else {
@@ -950,25 +939,72 @@ static int emit_expr(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
             return -1; /* a call without a bridge: refused */
         }
         unsigned nargs = n->right;
-        if (nargs > 5u) {
-            return -1; /* the bridge carries five callee arguments */
+        if (nargs > 6u) {
+            return -1; /* the bridge carries six callee arguments
+                        * (ROUND DS — take's own ABI: band, band_len,
+                        * placeholder_id, dst_off, obj, obj_len —
+                        * the trampoline's forward needs the sixth) */
+        }
+        /* ROUND DS — THE SIXTH ARGUMENT RIDES THE SYSV STACK: the
+         * expression walk pushed all six (arg 0 deepest); the
+         * spill takes arg 5 into rax FIRST (the last pushed, at
+         * [rsp]), then the register pops below consume arg 4..0
+         * in reverse, then ONE push puts arg 5 back as the
+         * callee's first stack slot — the frame's own bottom sits
+         * at rsp ≡ 8 (mod 16) (push rbp; sub rsp, 16k), the five
+         * pops plus the one push land the call's rsp ≡ 0 (mod 16),
+         * the ABI's alignment law holds with no pad word. The
+         * cleanup after the call pops the one slot. */
+        if (nargs == 6u) {
+            put(e, 0x58u); /* pop rax — arg 5, the last pushed */
         }
         /* pop the arguments in reverse: the last first */
         for (unsigned k = nargs; k-- > 0u;) {
             switch (k) {
-            case 0u: put(e, 0x5Eu); break;  /* pop rsi — arg 0 */
-            case 1u: put(e, 0x5Au); break;  /* pop rdx — arg 1 */
-            case 2u: put(e, 0x59u); break;  /* pop rcx — arg 2 */
-            case 3u: put(e, 0x41u); put(e, 0x58u); break; /* pop r8 — arg 3 */
-            case 4u: put(e, 0x41u); put(e, 0x59u); break; /* pop r9 — arg 4 */
-            default: return -1;
+            case 0u:
+                put(e, 0x5Eu);
+                break; /* pop rsi — arg 0 */
+            case 1u:
+                put(e, 0x5Au);
+                break; /* pop rdx — arg 1 */
+            case 2u:
+                put(e, 0x59u);
+                break; /* pop rcx — arg 2 */
+            case 3u:
+                put(e, 0x41u);
+                put(e, 0x58u);
+                break; /* pop r8 — arg 3 */
+            case 4u:
+                put(e, 0x41u);
+                put(e, 0x59u);
+                break; /* pop r9 — arg 4 */
+            case 5u:
+                break; /* arg 5 rode the spill above */
+            default:
+                return -1;
             }
         }
-        /* the slot number into rdi: the bridge's first word */
-        emit_mov_rax_imm(e, n->param);
+        /* ROUND DS — THE ALIGNMENT PAD + ARG 5: after the
+         * balanced pops rsp sits at the frame's 16-aligned bottom;
+         * TWO pushes (the pad first — deepest — then arg 5) keep
+         * the call's rsp ≡ 0 (mod 16), exactly where the five-arg
+         * shape lands by its own arithmetic (the ABI's alignment
+         * law — the python seat's bridge uses aligned SSE loads,
+         * a misaligned call faults in Py_BuildValue). The callee
+         * reads its stack argument at the call's [rsp]: arg 5 on
+         * top, the pad free room beneath it; the cleanup pops
+         * both words. */
+        if (nargs == 6u) {
+            put(e, 0x50u); /* push rax — the alignment pad */
+            put(e, 0x50u); /* push rax — arg 5, the callee's stack slot */
+        }
+        /* the slot number into rdi: the bridge's first word
+         * (ROUND DS: the unit's slot_base rides with the parse's
+         * index — several units share one bridge table) */
+        emit_mov_rax_imm(e, (uint64_t)e->slot_base + (uint64_t)n->param);
         put(e, 0x48u);
         put(e, 0x89u);
-        put(e, 0xC7u);                          /* mov rdi, rax */
+        put(e, 0xC7u); /* mov rdi, rax */
         /* the bridge address: the emitter plants it — the host
          * proof's law is the SLOT is in the bytes, the TARGET
          * is not: the bridge address is the one external word
@@ -984,7 +1020,18 @@ static int emit_expr(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
         }
         put(e, 0x41u);
         put(e, 0xFFu);
-        put(e, 0xD2u);                          /* call r10 */
+        put(e, 0xD2u); /* call r10 */
+        /* ROUND DS — the spill's cleanup: the one stack slot the
+         * push laid pops here (the caller-owned convention — the
+         * callee does not clean caller-spilled words), so the
+         * frame's push/pop balance holds (the expression walk's
+         * own law). */
+        if (nargs == 6u) {
+            put(e, 0x48u);
+            put(e, 0x83u);
+            put(e, 0xC4u);
+            put(e, 0x10u); /* add rsp, 16 — arg 5 and the pad */
+        }
         /* the answer: rax, pushed */
         emit_push_rax(e);
         return 0;
@@ -1009,10 +1056,10 @@ static int eval_to_rax(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_fun
 }
 
 static int emit_stmt(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
-                      fixups_t *f, unsigned s);
+                     fixups_t *f, unsigned s);
 
 static int emit_stmts(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
-                       fixups_t *f, unsigned start, unsigned end) {
+                      fixups_t *f, unsigned start, unsigned end) {
     unsigned i = start;
     while (i < end) {
         const pymergetic_rxf_intrinsic_compiler_stmt_t *st = &fn->stmts[i];
@@ -1021,14 +1068,13 @@ static int emit_stmts(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_func
         }
         /* a compound statement owns its body (and else) ranges:
          * the linear walk skips what it already emitted */
-        if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE
-            || st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF) {
+        if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE ||
+            st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF) {
             unsigned next = i + 1u;
             if (st->body_end > next) {
                 next = st->body_end;
             }
-            if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF
-                && st->else_end > next) {
+            if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF && st->else_end > next) {
                 next = st->else_end;
             }
             i = next;
@@ -1040,7 +1086,7 @@ static int emit_stmts(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_func
 }
 
 static int emit_stmt(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
-                      fixups_t *f, unsigned s) {
+                     fixups_t *f, unsigned s) {
     const pymergetic_rxf_intrinsic_compiler_stmt_t *st = &fn->stmts[s];
     switch (st->kind) {
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_DECL:
@@ -1096,11 +1142,11 @@ static int emit_stmt(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
          * fixed widths — field_set's at[i]) keeps the byte-store
          * law. */
         int is_word_store = 0;
-        if (st->base_is_param && st->base_local < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS
-            && fn->param_is_ptr[st->base_local] != 0u) {
+        if (st->base_is_param && st->base_local < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS &&
+            fn->param_is_ptr[st->base_local] != 0u) {
             is_word_store = 1;
         }
-        if (eval_to_rax(e, fn, st->expr2) != 0) {  /* the value */
+        if (eval_to_rax(e, fn, st->expr2) != 0) { /* the value */
             return -1;
         }
         /* stash the value in r10 (a caller-saved the loads do
@@ -1108,12 +1154,12 @@ static int emit_stmt(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
         put(e, 0x49u);
         put(e, 0x89u);
         put(e, 0xC2u);
-        if (eval_to_rax(e, fn, st->expr) != 0) {    /* the index */
+        if (eval_to_rax(e, fn, st->expr) != 0) { /* the index */
             return -1;
         }
         put(e, 0x48u);
         put(e, 0x89u);
-        put(e, 0xC2u);                              /* mov rdx, rax: the index */
+        put(e, 0xC2u); /* mov rdx, rax: the index */
         if (st->base_is_param) {
             emit_mov_rcx_local(e, fn->nlocals + st->base_local);
         } else {
@@ -1163,16 +1209,16 @@ static int emit_stmt(emitter_t *e, const pymergetic_rxf_intrinsic_compiler_funct
         if (eval_to_rax(e, fn, st->expr) != 0) {
             return -1;
         }
-        put(e, 0x48u);              /* test rax, rax */
+        put(e, 0x48u); /* test rax, rax */
         put(e, 0x85u);
         put(e, 0xC0u);
-        emit_jcc(e, f, 0x84u);      /* je -> else/after */
+        emit_jcc(e, f, 0x84u); /* je -> else/after */
         unsigned skip = f->n - 1u;
         if (emit_stmts(e, fn, f, st->body_start, st->body_end) != 0) {
             return -1;
         }
         if (st->else_start != st->else_end) {
-            emit_jmp(e, f);         /* then jumps over the else */
+            emit_jmp(e, f); /* then jumps over the else */
             unsigned after = f->n - 1u;
             set_fixup(f, skip, e->len);
             if (emit_stmts(e, fn, f, st->else_start, st->else_end) != 0) {
@@ -1311,7 +1357,8 @@ static void wi64_const(wasm_t *e, uint64_t v) {
     for (;;) {
         uint8_t b = (uint8_t)(v & 0x7Fu);
         v >>= 7;
-        int done = ((v == 0u && (b & 0x40u) == 0u) || (v == 0x7FFFFFFFFFFFFFFFull && (b & 0x40u) != 0u));
+        int done =
+            ((v == 0u && (b & 0x40u) == 0u) || (v == 0x7FFFFFFFFFFFFFFFull && (b & 0x40u) != 0u));
         if (!done) {
             b |= 0x80u;
         }
@@ -1475,8 +1522,7 @@ static int emit_wasm_expr(wasm_t *e, const pymergetic_rxf_intrinsic_compiler_fun
 /* a statement */
 /* the wasm statement walker: skips the ranges a compound owns
  * (the x86 law — the body statements sit in the same array) */
-static int emit_wasm_stmts_range(wasm_t *e,
-                                 const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+static int emit_wasm_stmts_range(wasm_t *e, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
                                  unsigned start, unsigned end);
 
 /* widen: a comparison/NOT answers i32; a value consumer (assign,
@@ -1536,8 +1582,10 @@ static int emit_wasm_stmt(wasm_t *e, const pymergetic_rxf_intrinsic_compiler_fun
          * parser's condition says TRUE = continue: the exit is
          * the INVERTED comparison (the x86 path inverts with je;
          * wasm inverts by comparing the other way). */
-        wput(e, 0x02u); wput(e, 0x40u); /* block void */
-        wput(e, 0x03u); wput(e, 0x40u); /* loop void */
+        wput(e, 0x02u);
+        wput(e, 0x40u); /* block void */
+        wput(e, 0x03u);
+        wput(e, 0x40u); /* loop void */
         /* the inverted condition: evaluate both sides then the
          * flipped comparison */
         if (st->expr >= fn->nnodes) {
@@ -1557,17 +1605,23 @@ static int emit_wasm_stmt(wasm_t *e, const pymergetic_rxf_intrinsic_compiler_fun
         /* the flipped comparison: lt<->ge, gt<->le, eq<->ne */
         switch (cond->kind) {
         case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LT:
-            wput(e, 0x59u); break; /* i >= n exits */
+            wput(e, 0x59u);
+            break; /* i >= n exits */
         case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_GT:
-            wput(e, 0x57u); break; /* i <= n */
+            wput(e, 0x57u);
+            break; /* i <= n */
         case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LE:
-            wput(e, 0x55u); break; /* i > n */
+            wput(e, 0x55u);
+            break; /* i > n */
         case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_GE:
-            wput(e, 0x53u); break; /* i < n */
+            wput(e, 0x53u);
+            break; /* i < n */
         case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_EQ:
-            wput(e, 0x52u); break; /* i != n */
+            wput(e, 0x52u);
+            break; /* i != n */
         case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NE:
-            wput(e, 0x51u); break; /* i == n */
+            wput(e, 0x51u);
+            break; /* i == n */
         default:
             /* a non-comparison condition: emit it and test eq 0 */
             if (emit_wasm_expr(e, fn, st->expr) != 0) {
@@ -1577,22 +1631,26 @@ static int emit_wasm_stmt(wasm_t *e, const pymergetic_rxf_intrinsic_compiler_fun
             wput(e, 0x51u); /* eq 0: true -> false -> exit */
             break;
         }
-        wput(e, 0x04u); wput(e, 0x40u); /* if void */
-        wput(e, 0x0Cu); wleb(e, 2u);      /* br 2 (out) */
-        wput(e, 0x0Bu);                   /* end if */
+        wput(e, 0x04u);
+        wput(e, 0x40u); /* if void */
+        wput(e, 0x0Cu);
+        wleb(e, 2u);    /* br 2 (out) */
+        wput(e, 0x0Bu); /* end if */
         if (emit_wasm_stmts_range(e, fn, st->body_start, st->body_end) != 0) {
             return -1;
         }
-        wput(e, 0x0Cu); wleb(e, 0u);      /* br 0 (continue) */
-        wput(e, 0x0Bu);                   /* end loop */
-        wput(e, 0x0Bu);                   /* end block */
+        wput(e, 0x0Cu);
+        wleb(e, 0u);    /* br 0 (continue) */
+        wput(e, 0x0Bu); /* end loop */
+        wput(e, 0x0Bu); /* end block */
         return 0;
     }
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF: {
         if (emit_wasm_expr(e, fn, st->expr) != 0) {
             return -1;
         }
-        wput(e, 0x04u); wput(e, 0x40u); /* if void */
+        wput(e, 0x04u);
+        wput(e, 0x40u); /* if void */
         if (emit_wasm_stmts_range(e, fn, st->body_start, st->body_end) != 0) {
             return -1;
         }
@@ -1645,8 +1703,7 @@ static int emit_wasm_stmt(wasm_t *e, const pymergetic_rxf_intrinsic_compiler_fun
     }
 }
 
-static int emit_wasm_stmts_range(wasm_t *e,
-                                 const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+static int emit_wasm_stmts_range(wasm_t *e, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
                                  unsigned start, unsigned end) {
     unsigned i = start;
     while (i < end) {
@@ -1654,14 +1711,13 @@ static int emit_wasm_stmts_range(wasm_t *e,
             return -1;
         }
         const pymergetic_rxf_intrinsic_compiler_stmt_t *st = &fn->stmts[i];
-        if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE
-            || st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF) {
+        if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE ||
+            st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF) {
             unsigned next = i + 1u;
             if (st->body_end > next) {
                 next = st->body_end;
             }
-            if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF
-                && st->else_end > next) {
+            if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF && st->else_end > next) {
                 next = st->else_end;
             }
             i = next;
@@ -1677,8 +1733,7 @@ static int pymergetic_rxf_intrinsic_compiler_emit_wasm(
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
     const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len,
     const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len,
-    pymergetic_rxf_intrinsic_compiler_emitted_t *out
-) {
+    pymergetic_rxf_intrinsic_compiler_emitted_t *out) {
     (void)members;
     (void)members_len;
     (void)types;
@@ -1691,27 +1746,33 @@ static int pymergetic_rxf_intrinsic_compiler_emit_wasm(
     e.err = 0;
 
     /* the module magic */
-    wput(&e, 0x00u); wput(&e, 0x61u); wput(&e, 0x73u); wput(&e, 0x6Du);
-    wput(&e, 0x01u); wput(&e, 0x00u); wput(&e, 0x00u); wput(&e, 0x00u);
+    wput(&e, 0x00u);
+    wput(&e, 0x61u);
+    wput(&e, 0x73u);
+    wput(&e, 0x6Du);
+    wput(&e, 0x01u);
+    wput(&e, 0x00u);
+    wput(&e, 0x00u);
+    wput(&e, 0x00u);
 
     /* the type section: one type (i64 x nparams -> i64) */
     {
         size_t at = wsection_open(&e, 0x01u);
-        wleb(&e, 1u);       /* one type */
-        wput(&e, 0x60u);     /* func */
+        wleb(&e, 1u);    /* one type */
+        wput(&e, 0x60u); /* func */
         wleb(&e, fn->nparams);
         for (unsigned i = 0; i < fn->nparams; ++i) {
             wput(&e, 0x7Eu); /* i64 */
         }
-        wleb(&e, 1u);       /* one result */
-        wput(&e, 0x7Eu);     /* i64 */
+        wleb(&e, 1u);    /* one result */
+        wput(&e, 0x7Eu); /* i64 */
         wsection_close(&e, at);
     }
     /* the function section */
     {
         size_t at = wsection_open(&e, 0x03u);
-        wleb(&e, 1u);   /* one function */
-        wleb(&e, 0u);  /* type 0 */
+        wleb(&e, 1u); /* one function */
+        wleb(&e, 0u); /* type 0 */
         wsection_close(&e, at);
     }
     /* the memory section (round W2): one memory, min 1 page —
@@ -1720,9 +1781,9 @@ static int pymergetic_rxf_intrinsic_compiler_emit_wasm(
      * between function and export (the module law's order). */
     {
         size_t at = wsection_open(&e, 0x05u);
-        wleb(&e, 1u);   /* one memory */
+        wleb(&e, 1u);    /* one memory */
         wput(&e, 0x00u); /* the limits flag: min only */
-        wleb(&e, 1u);   /* min: 1 page (65536 bytes) */
+        wleb(&e, 1u);    /* min: 1 page (65536 bytes) */
         wsection_close(&e, at);
     }
     /* the export section: "f" and the memory (round W2: the seat
@@ -1730,23 +1791,23 @@ static int pymergetic_rxf_intrinsic_compiler_emit_wasm(
      * the aarch64 twin's data page pattern) */
     {
         size_t at = wsection_open(&e, 0x07u);
-        wleb(&e, 2u);                     /* two exports */
-        wput(&e, 0x01u);                   /* the name length */
+        wleb(&e, 2u);    /* two exports */
+        wput(&e, 0x01u); /* the name length */
         wput(&e, (uint8_t)PYMERGETIC_RXF_INTRINSIC_COMPILER_WASM_NAME);
-        wput(&e, 0x00u);                   /* kind: function */
-        wleb(&e, 0u);                      /* index 0 */
-        wput(&e, 0x03u);                   /* the name length: "mem" */
+        wput(&e, 0x00u); /* kind: function */
+        wleb(&e, 0u);    /* index 0 */
+        wput(&e, 0x03u); /* the name length: "mem" */
         wput(&e, 'm');
         wput(&e, 'e');
         wput(&e, 'm');
-        wput(&e, 0x02u);                   /* kind: memory */
-        wleb(&e, 0u);                      /* index 0 */
+        wput(&e, 0x02u); /* kind: memory */
+        wleb(&e, 0u);    /* index 0 */
         wsection_close(&e, at);
     }
     /* the code section */
     {
         size_t at = wsection_open(&e, 0x0Au);
-        wleb(&e, 1u);   /* one body */
+        wleb(&e, 1u); /* one body */
         /* the body: locals group (the user locals after the
          * params), the statements, the implicit return 0. The
          * body size placeholder takes the 5-byte LEB law (the
@@ -1778,14 +1839,13 @@ static int pymergetic_rxf_intrinsic_compiler_emit_wasm(
                 returned = 1;
             }
             const pymergetic_rxf_intrinsic_compiler_stmt_t *st = &fn->stmts[i];
-            if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE
-                || st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF) {
+            if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE ||
+                st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF) {
                 unsigned next = i + 1u;
                 if (st->body_end > next) {
                     next = st->body_end;
                 }
-                if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF
-                    && st->else_end > next) {
+                if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF && st->else_end > next) {
                     next = st->else_end;
                 }
                 i = next;
@@ -1806,8 +1866,8 @@ static int pymergetic_rxf_intrinsic_compiler_emit_wasm(
         return -1;
     }
     out->code_len = e.len;
-    out->entry = 0u;       /* the export IS the entry */
-    out->nslots = 0u;      /* round 5: no calls on wasm32 */
+    out->entry = 0u;  /* the export IS the entry */
+    out->nslots = 0u; /* round 5: no calls on wasm32 */
     return 0;
 }
 
@@ -1832,11 +1892,14 @@ typedef struct {
     size_t len;
     size_t cap;
     int err;
-    pymergetic_rxf_intrinsic_compiler_bridge_t bridge; /* the call resolver */
+    pymergetic_rxf_intrinsic_compiler_bridge_t bridge;         /* the call resolver */
     const pymergetic_rxf_intrinsic_compiler_member_t *members; /* round 12b */
     size_t members_len;
     const pymergetic_rxf_intrinsic_compiler_type_t *types; /* round 12c */
     size_t types_len;
+    unsigned slot_base; /* ROUND DS — the bridge table's base (the
+                         * x86 arm's own law; the arm stays 0 until
+                         * an arm door needs a shared table) */
 } a64_t;
 
 static void aput(a64_t *e, uint32_t insn) {
@@ -1894,8 +1957,8 @@ static void a64_sdiv(a64_t *e, unsigned rd, unsigned rn, unsigned rm) {
  * llvm-mc: msub x0, x1, x2, x0 = 0x9B028020 (bit 15 set). Ra rides
  * bits 14..10. */
 static void a64_msub(a64_t *e, unsigned rd, unsigned rn, unsigned rm, unsigned ra) {
-    aput(e, 0x9B008000u | ((uint32_t)rm << 16) | ((uint32_t)ra << 10) | ((uint32_t)rn << 5)
-             | (uint32_t)rd);
+    aput(e, 0x9B008000u | ((uint32_t)rm << 16) | ((uint32_t)ra << 10) | ((uint32_t)rn << 5) |
+                (uint32_t)rd);
 }
 
 /* neg rd, rn */
@@ -1925,13 +1988,12 @@ static void a64_cset(a64_t *e, unsigned rd, uint32_t cond) {
      * 1 00 11010 110 Rm inv 01 Rn Rd with Rm = Rn = 31 (xzr); the six
      * answers verified against llvm-mc (cset x0, lt = 0x9A9FA7E0). */
     uint32_t inv = cond ^ 1u;
-    aput(e, 0x9A9F0000u | (31u << 16) | (inv << 12) | (1u << 10) | (31u << 5)
-             | (uint32_t)rd);
+    aput(e, 0x9A9F0000u | (31u << 16) | (inv << 12) | (1u << 10) | (31u << 5) | (uint32_t)rd);
 }
 
 /* the b.cond: imm19 in units of 4 (the fixup law) */
 typedef struct {
-    size_t at;        /* where the imm19 sits */
+    size_t at; /* where the imm19 sits */
     size_t target;
     int has_target;
 } a64_fixup_t;
@@ -1963,7 +2025,7 @@ static void a64_set_fixup(a64_fixups_t *f, unsigned idx, size_t target) {
 /* b.cond with a placeholder imm19 (0) — the fixup patches */
 static void a64_bcond(a64_t *e, a64_fixups_t *f, uint32_t cond) {
     aput(e, 0x54000000u | (cond << 0)); /* b.cond: bits 23..5 = imm19 */
-    a64_add_fixup(f, e->len); /* the imm19 sits AFTER the instruction */
+    a64_add_fixup(f, e->len);           /* the imm19 sits AFTER the instruction */
 }
 
 /* b (unconditional) */
@@ -2024,11 +2086,10 @@ static int emit_a64_expr(a64_t *e, a64_fixups_t *f,
  * extra room of the struct locals at or below it — this helper
  * takes the room walk (the aarch64 emitter's frame keeps the same
  * law the x86 one spells). */
-static size_t a64_slot_place(
-    size_t frame_base, unsigned nparams, unsigned slot,
-    const pymergetic_rxf_intrinsic_compiler_function_t *fn,
-    const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len
-) {
+static size_t a64_slot_place(size_t frame_base, unsigned nparams, unsigned slot,
+                             const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+                             const pymergetic_rxf_intrinsic_compiler_type_t *types,
+                             size_t types_len) {
     if (slot < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS) {
         return frame_base + 8u * (size_t)slot;
     }
@@ -2042,8 +2103,8 @@ static size_t a64_slot_place(
             const char *tname = fn->local_types[k];
             for (size_t i = 0u; i < types_len; ++i) {
                 size_t j = 0u;
-                while (tname[j] != '\0' && types[i].name[j] != '\0'
-                       && tname[j] == types[i].name[j]) {
+                while (tname[j] != '\0' && types[i].name[j] != '\0' &&
+                       tname[j] == types[i].name[j]) {
                     ++j;
                 }
                 if (tname[j] == '\0' && types[i].name[j] == '\0') {
@@ -2096,7 +2157,8 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
         a64_mov_imm(e, 0u, n->number);
         return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_PARAM:
-        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param, fn, e->types, e->types_len));
+        a64_ldr_x0_x29(
+            e, (uint32_t)a64_slot_place(frame_base, nparams, n->param, fn, e->types, e->types_len));
         return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_ADD:
         a64_pop_x1(e);
@@ -2122,14 +2184,14 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
         /* x0 % x1 = x0 - x1 * (x0 / x1) — msub x0, x1, x2, x0 with x2=quot */
         a64_pop_x1(e);
         a64_pop_x0(e);
-        a64_sdiv(e, 2u, 0u, 1u);   /* x2 = x0 / x1 */
+        a64_sdiv(e, 2u, 0u, 1u);     /* x2 = x0 / x1 */
         a64_msub(e, 0u, 1u, 2u, 0u); /* x0 = x0 - x1*x2 */
         return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_LT:
         a64_pop_x1(e);
         a64_pop_x0(e);
-        a64_cmp(e, 0u, 1u);         /* cmp x0, x1 */
-        a64_cset(e, 0u, A64_LT);    /* x0 = (x0 < x1) */
+        a64_cmp(e, 0u, 1u);      /* cmp x0, x1 */
+        a64_cset(e, 0u, A64_LT); /* x0 = (x0 < x1) */
         return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_GT:
         a64_pop_x1(e);
@@ -2193,7 +2255,8 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
         /* the index child sits on the stack (the walker pushed it):
          * pop it into x1, load the base into x0, ldrb w0, [x0, x1] */
         a64_pop_x1(e);
-        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param, fn, e->types, e->types_len));
+        a64_ldr_x0_x29(
+            e, (uint32_t)a64_slot_place(frame_base, nparams, n->param, fn, e->types, e->types_len));
         a64_ldrb_reg(e);
         return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_MEMBER: {
@@ -2207,8 +2270,8 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
         int found = 0;
         for (size_t i = 0u; i < e->members_len; ++i) {
             size_t j = 0u;
-            while (fname[j] != '\0' && e->members[i].name[j] != '\0'
-                   && fname[j] == e->members[i].name[j]) {
+            while (fname[j] != '\0' && e->members[i].name[j] != '\0' &&
+                   fname[j] == e->members[i].name[j]) {
                 ++j;
             }
             if (fname[j] == '\0' && e->members[i].name[j] == '\0') {
@@ -2220,7 +2283,8 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
         if (!found) {
             return -1;
         }
-        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param, fn, e->types, e->types_len));
+        a64_ldr_x0_x29(
+            e, (uint32_t)a64_slot_place(frame_base, nparams, n->param, fn, e->types, e->types_len));
         /* ldr x0, [x0, #off] — imm12 = off/8 (the u64 words stay
          * aligned; a non-multiple offset refuses) */
         if ((off & 7u) != 0u || off > 32760u) {
@@ -2247,8 +2311,7 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
          * x0, x0, #off carries the imm12 (the wider offsets pay
          * movz/movk first). */
         uint32_t off = 0u;
-        if (member_offset_of(e->members, e->members_len, fn, (unsigned)n->number, &off)
-            != 0) {
+        if (member_offset_of(e->members, e->members_len, fn, (unsigned)n->number, &off) != 0) {
             return -1; /* no registered offset: the address refuses */
         }
         size_t place = a64_slot_place(frame_base, nparams, n->param, fn, e->types, e->types_len);
@@ -2266,7 +2329,8 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_DEREF: {
         /* *slot (round 7): load the pointer's u64, then the u64 it
          * names: ldr x0, [x0] */
-        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, n->param, fn, e->types, e->types_len));
+        a64_ldr_x0_x29(
+            e, (uint32_t)a64_slot_place(frame_base, nparams, n->param, fn, e->types, e->types_len));
         aput(e, 0xF9400000u | (0u << 10) | (0u << 5) | 0u); /* ldr x0, [x0] */
         return 0;
     }
@@ -2287,7 +2351,13 @@ static int emit_a64_node(a64_t *e, a64_fixups_t *f,
         }
         unsigned nargs = n->right;
         if (nargs > 5u) {
-            return -1; /* the bridge carries five callee arguments */
+            return -1; /* the bridge carries five callee arguments.
+                        * ROUND DS grew the x86 arm to six (take's
+                        * trampoline); the AAPCS64 sixth-arg stack
+                        * slot is a later round's emit law — the
+                        * arm's door bodies carry at most five
+                        * today, the honest cut the refusal
+                        * names. */
         }
         /* pop the arguments in reverse: the last pushed first —
          * arg k lands in x(1+k): ldr x(1+k), [sp], #8 */
@@ -2355,8 +2425,8 @@ static int emit_a64_expr(a64_t *e, a64_fixups_t *f,
 
 /* the statement walker (the owned-range law) */
 static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
-                          const pymergetic_rxf_intrinsic_compiler_function_t *fn, unsigned s,
-                          size_t frame_base, unsigned nparams);
+                         const pymergetic_rxf_intrinsic_compiler_function_t *fn, unsigned s,
+                         size_t frame_base, unsigned nparams);
 
 static int emit_a64_stmts_range(a64_t *e, a64_fixups_t *f,
                                 const pymergetic_rxf_intrinsic_compiler_function_t *fn,
@@ -2367,8 +2437,8 @@ static int emit_a64_stmts_range(a64_t *e, a64_fixups_t *f,
             return -1;
         }
         const pymergetic_rxf_intrinsic_compiler_stmt_t *st = &fn->stmts[i];
-        if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE
-            || st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF) {
+        if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE ||
+            st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF) {
             unsigned next = i + 1u;
             if (st->body_end > next) {
                 next = st->body_end;
@@ -2385,8 +2455,8 @@ static int emit_a64_stmts_range(a64_t *e, a64_fixups_t *f,
 }
 
 static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
-                          const pymergetic_rxf_intrinsic_compiler_function_t *fn, unsigned s,
-                          size_t frame_base, unsigned nparams) {
+                         const pymergetic_rxf_intrinsic_compiler_function_t *fn, unsigned s,
+                         size_t frame_base, unsigned nparams) {
     const pymergetic_rxf_intrinsic_compiler_stmt_t *st = &fn->stmts[s];
     switch (st->kind) {
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_DECL:
@@ -2402,7 +2472,8 @@ static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
         }
         /* mov x1, x0; str x1, [sp, #slot] */
         a64_mov(e, 1u, 0u);
-        a64_str_x1_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, st->local, fn, e->types, e->types_len));
+        a64_str_x1_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, st->local, fn, e->types,
+                                                   e->types_len));
         return 0;
     case PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_RETURN:
         if (st->expr != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
@@ -2428,7 +2499,8 @@ static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
             a64_mov_imm(e, 0u, 0u);
         }
         /* the pointer slot value into x1 through the two-window place */
-        a64_ldr_x1_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, st->local, fn, e->types, e->types_len));
+        a64_ldr_x1_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, st->local, fn, e->types,
+                                                   e->types_len));
         /* str x0, [x1]: 11111001 00 imm12 00 Rn Rt — imm12 = 0 */
         aput(e, 0xF9000000u | (0u << 10) | (1u << 5) | 0u);
         return 0;
@@ -2443,7 +2515,8 @@ static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
         a64_cmp(e, 0u, 31u);
         a64_bcond(e, f, A64_EQ);
         unsigned out_fix = f->n - 1u;
-        if (emit_a64_stmts_range(e, f, fn, st->body_start, st->body_end, frame_base, nparams) != 0) {
+        if (emit_a64_stmts_range(e, f, fn, st->body_start, st->body_end, frame_base, nparams) !=
+            0) {
             return -1;
         }
         /* b top */
@@ -2460,16 +2533,16 @@ static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
         a64_cmp(e, 0u, 31u);
         a64_bcond(e, f, A64_EQ);
         unsigned skip = f->n - 1u;
-        if (emit_a64_stmts_range(e, f, fn, st->body_start, st->body_end, frame_base, nparams) != 0) {
+        if (emit_a64_stmts_range(e, f, fn, st->body_start, st->body_end, frame_base, nparams) !=
+            0) {
             return -1;
         }
         if (st->else_start != st->else_end) {
             a64_b(e, f);
             unsigned after = f->n - 1u;
             a64_set_fixup(f, skip, e->len);
-            if (emit_a64_stmts_range(e, f, fn, st->else_start, st->else_end, frame_base,
-                                      nparams)
-                != 0) {
+            if (emit_a64_stmts_range(e, f, fn, st->else_start, st->else_end, frame_base, nparams) !=
+                0) {
                 return -1;
             }
             a64_set_fixup(f, after, e->len);
@@ -2489,8 +2562,8 @@ static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
          * the fixed widths — field_set's at[i]) keeps the
          * byte-store law. */
         int is_word_store = 0;
-        if (st->base_is_param && st->base_local < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS
-            && fn->param_is_ptr[st->base_local] != 0u) {
+        if (st->base_is_param && st->base_local < PYMERGETIC_RXF_INTRINSIC_COMPILER_MAX_PARAMS &&
+            fn->param_is_ptr[st->base_local] != 0u) {
             is_word_store = 1;
         }
         if (st->expr2 != PYMERGETIC_RXF_INTRINSIC_COMPILER_NODE_NONE) {
@@ -2511,7 +2584,8 @@ static int emit_a64_stmt(a64_t *e, a64_fixups_t *f,
         /* the index sits in x0 (the expr left it there — no push):
          * mov x1, x0; the base loads from its two-window slot */
         a64_mov(e, 1u, 0u); /* x1 = the index */
-        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, st->base_local, fn, e->types, e->types_len));
+        a64_ldr_x0_x29(e, (uint32_t)a64_slot_place(frame_base, nparams, st->base_local, fn,
+                                                   e->types, e->types_len));
         if (is_word_store) {
             /* str x2, [x0, x1, lsl 3]: the register-offset store —
              * opc(00) 1 Rm option(011) S(1) 10 Rn Rt, the same
@@ -2546,8 +2620,7 @@ static int pymergetic_rxf_intrinsic_compiler_emit_aarch64(
     pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
     const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len,
     const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len,
-    pymergetic_rxf_intrinsic_compiler_emitted_t *out
-) {
+    pymergetic_rxf_intrinsic_compiler_emitted_t *out) {
     a64_t e;
     e.code = out->code;
     e.len = 0u;
@@ -2558,6 +2631,7 @@ static int pymergetic_rxf_intrinsic_compiler_emit_aarch64(
     e.members_len = members_len;
     e.types = types;
     e.types_len = types_len;
+    e.slot_base = 0u; /* ROUND DS: the arm keeps the plain slots */
     a64_fixups_t f;
     f.n = 0u;
     f.err = 0;
@@ -2604,8 +2678,8 @@ static int pymergetic_rxf_intrinsic_compiler_emit_aarch64(
             returned = 1;
         }
         const pymergetic_rxf_intrinsic_compiler_stmt_t *st = &fn->stmts[i];
-        if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE
-            || st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF) {
+        if (st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_WHILE ||
+            st->kind == PYMERGETIC_RXF_INTRINSIC_COMPILER_STMT_IF) {
             unsigned next = i + 1u;
             if (st->body_end > next) {
                 next = st->body_end;
@@ -2645,9 +2719,9 @@ static int pymergetic_rxf_intrinsic_compiler_emit_aarch64(
         }
         int64_t off = delta / 4;
         /* b.cond (0x54...) or b (0x14...)? read the opcode */
-        uint32_t op = (uint32_t)e.code[insn_at] | ((uint32_t)e.code[insn_at + 1u] << 8)
-                    | ((uint32_t)e.code[insn_at + 2u] << 16)
-                    | ((uint32_t)e.code[insn_at + 3u] << 24);
+        uint32_t op = (uint32_t)e.code[insn_at] | ((uint32_t)e.code[insn_at + 1u] << 8) |
+                      ((uint32_t)e.code[insn_at + 2u] << 16) |
+                      ((uint32_t)e.code[insn_at + 3u] << 24);
         if ((op & 0xFF000000u) == 0x54000000u) {
             /* b.cond: signed imm19 at bits 23..5 */
             if (off < -0x40000 || off > 0x3FFFF) {
@@ -2679,26 +2753,23 @@ static int pymergetic_rxf_intrinsic_compiler_emit_aarch64(
     return 0;
 }
 
-int pymergetic_rxf_intrinsic_compiler_emit(
+int pymergetic_rxf_intrinsic_compiler_emit_base(
     uint64_t emit_target, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
-    pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
+    pymergetic_rxf_intrinsic_compiler_bridge_t bridge, unsigned slot_base,
     const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len,
     const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len,
-    pymergetic_rxf_intrinsic_compiler_emitted_t *out
-) {
+    pymergetic_rxf_intrinsic_compiler_emitted_t *out) {
     /* S6: the dispatch reads the NAME's target — the caller
      * resolved it (emit_target_of_name here, emit_target_of_arch
      * in the band-side doors); the raw seed ids are never
      * compared. */
     if (emit_target == PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32) {
-        return pymergetic_rxf_intrinsic_compiler_emit_wasm(
-            fn, bridge, members, members_len, types, types_len, out
-        );
+        return pymergetic_rxf_intrinsic_compiler_emit_wasm(fn, bridge, members, members_len, types,
+                                                           types_len, out);
     }
     if (emit_target == PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64) {
-        return pymergetic_rxf_intrinsic_compiler_emit_aarch64(
-            fn, bridge, members, members_len, types, types_len, out
-        );
+        return pymergetic_rxf_intrinsic_compiler_emit_aarch64(fn, bridge, members, members_len,
+                                                              types, types_len, out);
     }
     if (emit_target != PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64) {
         return -1; /* the arch is not known (the name spelled a target the emit has none) */
@@ -2713,6 +2784,7 @@ int pymergetic_rxf_intrinsic_compiler_emit(
     e.members_len = members_len;
     e.types = types;
     e.types_len = types_len;
+    e.slot_base = slot_base; /* ROUND DS: the bridge table's base */
     fixups_t f;
     f.n = 0u;
     f.err = 0;
@@ -2739,8 +2811,8 @@ int pymergetic_rxf_intrinsic_compiler_emit(
                 int found = 0;
                 for (size_t k = 0u; k < e.types_len; ++k) {
                     size_t j = 0u;
-                    while (tname[j] != '\0' && e.types[k].name[j] != '\0'
-                           && tname[j] == e.types[k].name[j]) {
+                    while (tname[j] != '\0' && e.types[k].name[j] != '\0' &&
+                           tname[j] == e.types[k].name[j]) {
                         ++j;
                     }
                     if (tname[j] == '\0' && e.types[k].name[j] == '\0') {
@@ -2757,7 +2829,7 @@ int pymergetic_rxf_intrinsic_compiler_emit(
                 room += r;
             }
         }
-        room += 8u * fn->nparams; /* the spills */
+        room += 8u * fn->nparams;                        /* the spills */
         emit_prologue(&e, (unsigned)((room + 7u) / 8u)); /* the slot count the helpers stride on */
     }
     for (unsigned i = 0; i < fn->nparams && i < 6u; ++i) {
@@ -2839,4 +2911,17 @@ int pymergetic_rxf_intrinsic_compiler_emit(
     out->code_len = e.len;
     out->nslots = fn->ncalls; /* the alias table the caller writes */
     return 0;
+}
+
+/* the plain entry (the old signature): slot_base 0 — the emitted
+ * bytes stay byte-identical for every existing caller (the alias
+ * pairs the caller lays are the plain parse slots). */
+int pymergetic_rxf_intrinsic_compiler_emit(
+    uint64_t emit_target, const pymergetic_rxf_intrinsic_compiler_function_t *fn,
+    pymergetic_rxf_intrinsic_compiler_bridge_t bridge,
+    const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len,
+    const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len,
+    pymergetic_rxf_intrinsic_compiler_emitted_t *out) {
+    return pymergetic_rxf_intrinsic_compiler_emit_base(emit_target, fn, bridge, 0u, members,
+                                                       members_len, types, types_len, out);
 }

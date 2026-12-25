@@ -489,12 +489,29 @@ callee's param frames and runs the callee's own shape — a stream edition throu
 runner's own loop, a promoted edition through the native entry. THE BRIDGE-PER-CALL
 COST IS THE HONEST FLOOR (the perf record's T2 row): a composed callee pays one C hop
 more than a slot callee; the answers stay byte-identical through any re-point of the
-callee, in both directions. ROUND T1 — THE HEAT: every run_of of a COMPOSED body counts
-— code.use.count +1 on the stream Impl at the run's start, MONOTONIC, never unpinned
-(the +1/-1 pin pair is the BINARY's holder count; this word is the RUN count — the heat
-signal the promotion driver reads, use.md's word under the tier's policy). A use.count
-word ABSENT means no heat is counted (bands whose composed Impls carry no word keep
-their answers; the promote door refuses them). Naming
+callee, in both directions. ROUND DS — THE DOOR SHAPE: the third callee shape. After
+the Face -> current-Impl hop, an Impl that carries a binary pair, NO tier word (not the
+native edition) and code.door.argv set (caps 8 bit 4) is a DOOR: the runner calls the
+door's OWN C ABI, driven by the four shape words on the Impl (bit-map.md — The door
+shape): - code.door.argv: how many CALL-argv words cross as value words, positionally
+into rdx, rcx, r8, r9 — rdi/rsi are ALWAYS the band and its length, the runner's own; -
+code.door.scratch: 0 a fixed ONE-word scratch out-pointer rides the register after the
+value words; a nonzero value names the 1-based argv position holding the ELEMENT COUNT
+(the runner answers a stack buffer, capped 16 words); - code.door.inout: the 1-based
+argv position whose value word is written BACK after the call (0 none); -
+code.door.answer: 0 the door's rax lands in the CALL's result object; 1 Scratch[0]
+lands there and a nonzero rax REFUSES the call (the same refusal any refused hop
+answers). The pin law holds (use.count +1/-1 around the jump, the operator doors' own
+mechanics); the runner IS the caller — no bridge for this hop. The door binary's
+INTERNAL calls still ride the baked bridge (the seat's service). The tier bridge's
+composed fork mirrors the recognition, so a promoted caller also resolves doors. The
+answer_for stand-in stays for the doors whose shapes are not on the band (a stream
+callee that needs it keeps the old path). ROUND T1 — THE HEAT: every run_of of a
+COMPOSED body counts — code.use.count +1 on the stream Impl at the run's start,
+MONOTONIC, never unpinned (the +1/-1 pin pair is the BINARY's holder count; this word
+is the RUN count — the heat signal the promotion driver reads, use.md's word under the
+tier's policy). A use.count word ABSENT means no heat is counted (bands whose composed
+Impls carry no word keep their answers; the promote door refuses them). Naming
 (docs/specs/architecture/module-layout.md): the file is the path — every name below
 carries the prefix of this folder.
 
@@ -561,10 +578,11 @@ int pymergetic_rxf_intrinsic_flow_run_of(uint8_t *band, size_t band_len, uint64_
 
 Run a lowered function FROM THE BAND (round 15 — the whole program door): the Impl's
 payload IS the stream, its alias table IS the top-level table — the slot calls resolve
-through the operator doors for the arch the caller names, the non-operator targets fall
-to answer_for. This is the door a lowered .rx module runs through: no stand-in, the
-whole thing on the band. Returns 0 on success; -1 on a malformed Impl, a refused hop,
-the cap or the depth.
+through the operator doors for the arch the caller names, a target that names a DOOR
+Face resolves through the runner's own door path (round DS — the shape words on the
+door's Impl), the non-operator, non-door targets fall to answer_for. This is the door a
+lowered .rx module runs through: no stand-in, the whole thing on the band. Returns 0 on
+success; -1 on a malformed Impl, a refused hop, the cap or the depth.
 
 **Refusals.** Returns 0 on success; -1 on a malformed Impl, a refused hop, the cap or
 the depth.

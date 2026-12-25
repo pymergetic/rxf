@@ -122,6 +122,26 @@ order: first the `include` ids, then the `binary` pairs, then the
 `alias` pairs. A count of 0 is still a word. Caps 5 keeps the everyday
 words: {doc}`ring`.
 
+## The door shape (round DS)
+
+A door Impl — an intrinsic whose binary a composed CALL reaches
+through its Face — carries four more words beside the code family,
+on caps 8 ({doc}`bit-map` — *The door shape*): `code.door.argv`,
+`code.door.answer`, `code.door.scratch` and `code.door.inout`.
+They map the door's own C ABI onto the CALL step: how many argv
+words cross as value words (positionally into rdx, rcx, r8, r9 —
+rdi/rsi are always the band and its length, the runner's own),
+how the answer maps back (rax into the result object, or
+Scratch[0] with a nonzero rax refusing the call), where the
+scratch out-pointer rides (the register after the value words;
+the count word names how many words the runner answers, capped
+at 16), and which argv word is written back after the call
+(write's frontier). The words DESCRIBE an ABI the door already
+carries — the C signature never changes; the shape words make
+it legible to the runner. The seed's writer path rides them:
+`mint_pool`, `write`, `take` and `save` each carry the four
+words ({doc}`../../seed`).
+
 ## Who carries which end
 
 | path | on | like |
@@ -134,18 +154,24 @@ words: {doc}`ring`.
 | `code.binary.entry` | Binary | `size` — a length inside the object |
 | `code.use.count` | Binary | `hold.inst.count` — how many, without a ring |
 | `code.edition.bind` | Source, Header, Binary | `version.impl.bind` — the way back to the Impl |
+| `code.door.argv` | door Impl | `code.alias.count` — a shape word on the Impl |
+| `code.door.answer` | door Impl | `code.alias.count` — a shape word on the Impl |
+| `code.door.scratch` | door Impl | `code.alias.count` — a shape word on the Impl |
+| `code.door.inout` | door Impl | `code.alias.count` — a shape word on the Impl |
 
 An intrinsic Impl carries `code.source.text`, `code.include.count`,
 `code.binary.count` and `code.alias.count`. A Binary carries
 `code.binary.arch`, `code.binary.entry`, `code.use.count` and
 `code.edition.bind`. A Header may carry `code.include.count` for the
 headers it pulls in, and `code.edition.bind` names its Impl. A Source
-carries `code.edition.bind`. A composed function, a type Impl and
+carries `code.edition.bind`. A door Impl additionally carries the four
+`code.door.*` shape words (caps 8). A composed function, a type Impl and
 every instance carry no `code` bit.
 
 **Law:** the source names the unit, the include names the headers, the
 binary names the machine code, the alias names the slots, the use names
-the runners, the edition names the holder. A slot points at an Impl,
+the runners, the edition names the holder, the door words name the ABI.
+A slot points at an Impl,
 never at a Face. Never the other way around: a Binary names no source,
 an Impl names no arch.
 

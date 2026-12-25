@@ -103,6 +103,87 @@ static uint64_t g_bin_id;  /* write's x86_64 Binary id */
 static size_t g_bin_off;   /* its band offset */
 static size_t g_frontier;  /* the lay frontier (0: read world.size lazy) */
 
+/* ------------------------------------------------------------------
+ * ROUND DS — THE SEAT'S BRIDGE: the door bodies' INTERNAL calls
+ * (mint_pool's lookup/word_get/word_set, the take/save
+ * trampolines' one call each) jump the ONE EXTERNAL WORD the emit
+ * baked (code.md — Binary: "the bridge address is the one
+ * external word the seat patches"). The python seat installs its
+ * ctypes table; THIS seat patches the band's Binary payloads with
+ * the address of the C bridge below — the dispatch is the SLOT
+ * the bytes carry (slot_base included: mint_pool 0..2, take 3,
+ * save 4). The seats' law, spelled: the binary holds no address
+ * beyond this one word, and the seat owns it.
+ * ------------------------------------------------------------------ */
+static uint64_t seat_bridge(uint64_t slot, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4,
+                            uint64_t a5, uint64_t a6) {
+    switch (slot) {
+    case 0u: { /* lookup(band, len, id, &off) */
+        size_t off = 0u;
+        if (pymergetic_rxf_intrinsic_index_lookup((uint8_t *)(uintptr_t)a1, (size_t)a2, a3, &off) !=
+            0) {
+            return UINT64_MAX;
+        }
+        if (a4 != 0u) {
+            *(size_t *)(uintptr_t)a4 = off;
+        }
+        return 0u;
+    }
+    case 1u: { /* word_get(band?, caps_k, bit, &word) — the emitted
+                * call passes the OBJECT POINTER in a1 (the unit's
+                * &local hand) */
+        uint64_t word = 0u;
+        if (pymergetic_rxf_intrinsic_core_word_get((const uint8_t *)(uintptr_t)a1, (uint8_t)a2,
+                                                   (uint8_t)a3, &word) != 0) {
+            return UINT64_MAX;
+        }
+        if (a4 != 0u) {
+            *(uint64_t *)(uintptr_t)a4 = word;
+        }
+        return 0u;
+    }
+    case 2u: /* word_set(obj, caps_k, bit, word) */
+        return (uint64_t)(int64_t)pymergetic_rxf_intrinsic_core_word_set(
+            (uint8_t *)(uintptr_t)a1, (uint8_t)a2, (uint8_t)a3, a4);
+    case 3u: /* take(band, len, placeholder_id, dst_off, obj, obj_len) */
+        return (uint64_t)(int64_t)pymergetic_rxf_intrinsic_index_take(
+            (uint8_t *)(uintptr_t)a1, (size_t)a2, a3, (size_t)a4, (const uint8_t *)(uintptr_t)a5,
+            (size_t)a6);
+    case 4u: /* save(band, len, frontier) */
+        return (uint64_t)(int64_t)pymergetic_rxf_intrinsic_band_save((uint8_t *)(uintptr_t)a1,
+                                                                     (size_t)a2, (size_t)a3);
+    default:
+        return UINT64_MAX; /* a slot the table does not name: refused */
+    }
+}
+
+/* THE PATCH: rewrite the one bridge word inside a door Binary's
+ * payload. The x86_64 emit lays `49 BA <imm64>` (mov r10, imm64)
+ * before every `call r10`; the seat scans the payload for the
+ * pattern and plants its own bridge address. Returns the number
+ * of patched words (0: the pattern never rode — the seat's own
+ * build, honest). */
+static size_t patch_bridge_word(uint8_t *payload, size_t len, uint64_t from_addr,
+                                uint64_t to_addr) {
+    size_t patched = 0u;
+    for (size_t i = 0u; i + 10u <= len; ++i) {
+        if (payload[i] == 0x49u && payload[i + 1u] == 0xBAu) {
+            uint64_t addr = 0u;
+            for (unsigned b = 0u; b < 8u; ++b) {
+                addr |= (uint64_t)payload[i + 2u + b] << (8u * b);
+            }
+            if (addr == from_addr) {
+                for (unsigned b = 0u; b < 8u; ++b) {
+                    payload[i + 2u + b] = (uint8_t)(to_addr >> (8u * b));
+                }
+                ++patched;
+                i += 9u;
+            }
+        }
+    }
+    return patched;
+}
+
 /* the value law: a variable IS an object — the word rides the
  * payload of the object the argv names */
 static uint64_t lx_word_of(uint64_t obj_id) {
@@ -253,11 +334,9 @@ int main(int argc, char **argv) {
      * 511 of rounds S4/P2A — the CX family joins (7950 — the
      * composed constructs grew the sources) */
     pymergetic_rxf_intrinsic_band_opened_t opened;
-    check(
-        pymergetic_rxf_intrinsic_band_open(band, band_len, &opened) == 0,
-        "open: the seed band opens"
-    );
-    check_eq_u64(opened.world_mint, 8212u, "open: world.mint names the IN census");
+    check(pymergetic_rxf_intrinsic_band_open(band, band_len, &opened) == 0,
+          "open: the seed band opens");
+    check_eq_u64(opened.world_mint, 8259u, "open: world.mint names the DS census");
     check(opened.world_size <= (uint64_t)band_len, "open: world.size holds the file");
 
     /* the selfhost tree resolves through the name walk: the seed
@@ -622,7 +701,69 @@ int main(int argc, char **argv) {
         }
 
         /* the writer's state Node: a = the register, next = the head
-         * record (the writer's own entry law) */
+         * record (the writer's own entry law). ROUND DS — THE LAY
+         * WORDS: w11 = the WORLD OFFSET (a plain in-memory band
+         * carries no offset word — the address IS the buffer's own
+         * place, the seat's band pointer), w12 = the FRONTIER
+         * (write's in/out word, patched to the frontier AFTER the
+         * state's own lay — the python seat's lay_state_ds law),
+         * w13 = the TEMPLATE id, w17/w18 = the template's place
+         * and length (the writer's pointer args ride world.offset
+         * + the template's OFFSET — a pointer is a u64) */
+        uint64_t tmpl_id = 0u;
+        {
+            /* the template: a Node-shaped object the writer copies
+             * per lay (the placeholder's bytes are already real;
+             * the writer patches the kind word per lay) */
+            check(pymergetic_rxf_intrinsic_index_mint(band, band_len, &tmpl_id) == 0,
+                  "DS: the template mints");
+            uint8_t payload[24u * 8u];
+            for (size_t b = 0u; b < sizeof(payload); ++b) {
+                payload[b] = 0u;
+            }
+            pymergetic_rxf_intrinsic_core_make_t spec;
+            memset(&spec.len, 0, sizeof(spec.len));
+            unsigned w = 0u;
+            spec.words[w].caps_k = 2u;
+            spec.words[w].bit = PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME;
+            spec.words[w].value = tmpl_id;
+            ++w;
+            spec.nwords = w;
+            spec.pairs = 0;
+            spec.pairs_bytes = 0u;
+            spec.len.payload = payload;
+            spec.len.payload_bytes = sizeof(payload);
+            spec.len.payload_short = 1u;
+            uint8_t obj[512];
+            size_t obj_len = 0u;
+            check(pymergetic_rxf_intrinsic_core_make_measure(&spec, &obj_len) == 0 &&
+                      obj_len <= sizeof(obj),
+                  "DS: the template measures");
+            check(pymergetic_rxf_intrinsic_core_make_write(&spec, obj, sizeof(obj)) == 0,
+                  "DS: the template makes");
+            size_t laid = 0u;
+            check(pymergetic_rxf_intrinsic_band_write(band, band_len, &frontier, obj, obj_len,
+                                                      &laid) == 0,
+                  "DS: the template lays");
+        }
+        check(pymergetic_rxf_intrinsic_band_save(band, band_len, frontier) == 0,
+              "DS: the save names the template");
+        {
+            uint64_t ws = 0u;
+            (void)pymergetic_rxf_intrinsic_core_word_get(
+                band, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_SIZE, &ws);
+            frontier = (size_t)ws;
+        }
+        size_t tmpl_off = 0u;
+        check(pymergetic_rxf_intrinsic_index_lookup(band, band_len, tmpl_id, &tmpl_off) == 0,
+              "DS: the template resolves");
+        size_t tmpl_len = 0u;
+        {
+            pymergetic_rxf_intrinsic_core_layout_t tlay;
+            check(pymergetic_rxf_intrinsic_core_layout_read(band + tmpl_off, &tlay) == 0,
+                  "DS: the template walks");
+            tmpl_len = tlay.total_len;
+        }
         uint64_t state_id = 0u;
         check(pymergetic_rxf_intrinsic_index_mint(band, band_len, &state_id) == 0,
               "LX: the state mints");
@@ -635,6 +776,17 @@ int main(int argc, char **argv) {
             pymergetic_rxf_intrinsic_core_word_write(payload + 2u * 8u, 8u, reg_id);
             /* next rides word 23 */
             pymergetic_rxf_intrinsic_core_word_write(payload + 23u * 8u, 8u, rec_ids[0]);
+            /* ROUND DS — the lay words: w11 (word 15) the world
+             * offset, w12 (word 16) the frontier (patched below to
+             * the frontier AFTER this lay), w13 (word 17) the
+             * template id, w17 (word 21) the template's offset,
+             * w18 (word 22) the template's length */
+            pymergetic_rxf_intrinsic_core_word_write(payload + 15u * 8u, 8u,
+                                                     (uint64_t)(uintptr_t)band);
+            pymergetic_rxf_intrinsic_core_word_write(payload + 16u * 8u, 8u, (uint64_t)frontier);
+            pymergetic_rxf_intrinsic_core_word_write(payload + 17u * 8u, 8u, tmpl_id);
+            pymergetic_rxf_intrinsic_core_word_write(payload + 21u * 8u, 8u, (uint64_t)tmpl_off);
+            pymergetic_rxf_intrinsic_core_word_write(payload + 22u * 8u, 8u, (uint64_t)tmpl_len);
             pymergetic_rxf_intrinsic_core_make_t spec;
             memset(&spec.len, 0, sizeof(spec.len));
             unsigned w = 0u;
@@ -659,8 +811,145 @@ int main(int argc, char **argv) {
                                                       &laid) == 0,
                   "LX: the state lays");
         }
+        /* ROUND DS — THE FRONTIER PATCH: w12 must name the
+         * frontier AFTER the state's own lay (the lay advanced it;
+         * a stale pre-lay value makes the save drop the state and
+         * the write overwrite it — the python seat's lay_state_ds
+         * law, spelled here on the C seat) */
+        {
+            uint64_t ws = 0u;
+            (void)pymergetic_rxf_intrinsic_core_word_get(
+                band, 6u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_WORLD_SIZE, &ws);
+            frontier = (size_t)ws;
+            size_t soff = 0u;
+            check(pymergetic_rxf_intrinsic_index_lookup(band, band_len, state_id, &soff) == 0,
+                  "DS: the state resolves");
+            pymergetic_rxf_intrinsic_core_layout_t slay;
+            check(pymergetic_rxf_intrinsic_core_layout_read(band + soff, &slay) == 0,
+                  "DS: the state walks");
+            pymergetic_rxf_intrinsic_core_word_write(band + soff + slay.payload_off + 16u * 8u, 8u,
+                                                     (uint64_t)frontier);
+        }
         check(pymergetic_rxf_intrinsic_band_save(band, band_len, frontier) == 0,
               "LX: the save names the state");
+        /* ROUND DS — THE SEAT'S PATCH: the door bodies' binaries
+         * carry the PYTHON seat's trampoline address as their one
+         * external word; this process owns a different address
+         * space. Patch every door Binary's payload with the C
+         * seat's bridge (the pattern scan rewrites only the
+         * matching mov r10, imm64). The runner then resolves the
+         * writer's door CALLs bridge-less through the band's own
+         * shape words. */
+        {
+            static const char *const door_paths[4] = {
+                "pymergetic.rxf.intrinsic.index.mint_pool",
+                "pymergetic.rxf.intrinsic.band.write",
+                "pymergetic.rxf.intrinsic.index.take",
+                "pymergetic.rxf.intrinsic.band.save",
+            };
+            size_t patched_total = 0u;
+            for (unsigned d = 0u; d < 4u; ++d) {
+                size_t doff = 0u;
+                check(pymergetic_rxf_intrinsic_core_find(band, band_len,
+                                                         (const uint8_t *)door_paths[d],
+                                                         strlen(door_paths[d]), &doff) == 0,
+                      "DS: the door Face resolves");
+                uint64_t face = 0u;
+                (void)pymergetic_rxf_intrinsic_core_word_get(
+                    band + doff, 2u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS2_IDENTITY_ME, &face);
+                size_t foff = 0u;
+                check(pymergetic_rxf_intrinsic_index_lookup(band, band_len, face, &foff) == 0,
+                      "DS: the door Face object resolves");
+                uint64_t current = 0u;
+                (void)pymergetic_rxf_intrinsic_core_word_get(
+                    band + foff, 4u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_VERSION_FACE_CURRENT,
+                    &current);
+                size_t ioff = 0u;
+                check(pymergetic_rxf_intrinsic_index_lookup(band, band_len, current, &ioff) == 0,
+                      "DS: the door Impl resolves");
+                pymergetic_rxf_intrinsic_core_layout_t ilay;
+                check(pymergetic_rxf_intrinsic_core_layout_read(band + ioff, &ilay) == 0,
+                      "DS: the door Impl walks");
+                /* the binary pairs ride after the last word (the
+                 * same span walk the runner spells) */
+                size_t dpairs_at = ioff + ilay.words_start + ilay.words_len;
+                {
+                    uint8_t c3 = pymergetic_rxf_intrinsic_core_caps_get(&ilay.header, 3u);
+                    if ((c3 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT) != 0u) {
+                        size_t place = 0u;
+                        (void)pymergetic_rxf_intrinsic_core_word_place(
+                            &ilay, 3u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS3_INHERIT_BASES_COUNT,
+                            &place);
+                        uint64_t n =
+                            pymergetic_rxf_intrinsic_core_word_read(band + ioff + place, 8u);
+                        dpairs_at += 16u * (size_t)n;
+                    }
+                    uint8_t c5 = pymergetic_rxf_intrinsic_core_caps_get(&ilay.header, 5u);
+                    if ((c5 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT) != 0u) {
+                        size_t place = 0u;
+                        (void)pymergetic_rxf_intrinsic_core_word_place(
+                            &ilay, 5u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_LAYOUT_FIELD_COUNT,
+                            &place);
+                        uint64_t n =
+                            pymergetic_rxf_intrinsic_core_word_read(band + ioff + place, 8u);
+                        dpairs_at += 16u * (size_t)n;
+                    }
+                    uint8_t c7 = pymergetic_rxf_intrinsic_core_caps_get(&ilay.header, 7u);
+                    if ((c7 & PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT) != 0u) {
+                        size_t place = 0u;
+                        (void)pymergetic_rxf_intrinsic_core_word_place(
+                            &ilay, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_INCLUDE_COUNT, &place);
+                        uint64_t n =
+                            pymergetic_rxf_intrinsic_core_word_read(band + ioff + place, 8u);
+                        dpairs_at += 8u * (size_t)n;
+                    }
+                }
+                uint64_t dbcount = 0u;
+                size_t bplace = 0u;
+                check(pymergetic_rxf_intrinsic_core_word_place(
+                          &ilay, 7u, PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_BINARY_COUNT, &bplace) == 0,
+                      "DS: the door Impl carries binaries");
+                dbcount = pymergetic_rxf_intrinsic_core_word_read(band + ioff + bplace, 8u);
+                int patched_door = 0;
+                for (uint64_t p = 0u; p < dbcount; ++p) {
+                    uint64_t bid = pymergetic_rxf_intrinsic_core_word_read(
+                        band + dpairs_at + 16u * (size_t)p + 8u, 8u);
+                    size_t boff2 = 0u;
+                    check(pymergetic_rxf_intrinsic_index_lookup(band, band_len, bid, &boff2) == 0,
+                          "DS: the Binary resolves");
+                    pymergetic_rxf_intrinsic_core_layout_t blay;
+                    check(pymergetic_rxf_intrinsic_core_layout_read(band + boff2, &blay) == 0,
+                          "DS: the Binary walks");
+                    /* the x86_64 binary only (the seat runs arch 40) */
+                    uint64_t arch = pymergetic_rxf_intrinsic_core_word_read(
+                        band + dpairs_at + 16u * (size_t)p, 8u);
+                    if (arch != 40u) {
+                        continue;
+                    }
+                    uint8_t *payload =
+                        band + boff2 + blay.payload_off; /* the patch rides IN PLACE */
+                    /* the from-address: the mov r10 imm64 the
+                     * python seat baked — scan for the FIRST one
+                     * and read it, then patch every word carrying
+                     * it (the one trampoline address) */
+                    uint64_t from = 0u;
+                    for (size_t i = 0u; i + 10u <= blay.payload_bytes; ++i) {
+                        if (payload[i] == 0x49u && payload[i + 1u] == 0xBAu) {
+                            for (unsigned b = 0u; b < 8u; ++b) {
+                                from |= (uint64_t)payload[i + 2u + b] << (8u * b);
+                            }
+                            break;
+                        }
+                    }
+                    size_t patched = patch_bridge_word(payload, blay.payload_bytes, from,
+                                                       (uint64_t)(uintptr_t)&seat_bridge);
+                    patched_total += patched;
+                    patched_door = 1;
+                }
+                check(patched_door, "DS: the door's x86_64 binary patched");
+            }
+            check(patched_total > 0u, "DS: the seat bridge rides the binaries");
+        }
 
         /* the writer's entry def: the module's Face child by name */
         size_t wmod_off = 0u;

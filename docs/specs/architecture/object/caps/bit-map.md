@@ -66,7 +66,10 @@ Every bit of caps 1 to 5 and what it adds. A word is 8 bytes; *prefix*,
 | 8 | 1 | <span class="caps-tag fam--index">alloc.index.range.high</span> | a word — the largest id this index table serves | words |
 | 8 | 2 | <span class="caps-tag fam--tier">tier.code.word</span> | a word — the tier mark: 0 stream, 1 native, 2 auto | words |
 | 8 | 3 | <span class="caps-tag fam--placeholder">alloc.placeholder.owner</span> | a word — the id of the CPU register that owns this placeholder (the pool mint's series; id-index — *The placeholder mint*) | words |
-| 8 | 4–7 | free | | |
+| 8 | 4 | <span class="caps-tag fam--door">code.door.argv</span> | a word — how many CALL-argv words cross into the door's argument registers as value words, positionally from rdx (rdi/rsi are always the band and its length, the runner's own) | words |
+| 8 | 5 | <span class="caps-tag fam--door">code.door.answer</span> | a word — 0 the door's rax lands in the CALL's result object; 1 Scratch[0] (the out word) lands there and a nonzero rax refuses the call | words |
+| 8 | 6 | <span class="caps-tag fam--door">code.door.scratch</span> | a word — 0 a fixed one-word scratch out-pointer rides the register after the value words; nonzero the 1-based argv position naming the scratch element count (the out pointer still rides the register after the value words) | words |
+| 8 | 7 | <span class="caps-tag fam--door">code.door.inout</span> | a word — the 1-based argv position whose value word is written back after the call (0 none) | words |
 | 9 | 0–7 | free | | |
 | 10 | 0–7 | free | | |
 
@@ -107,3 +110,50 @@ pairs. A free bit must be 0 — the named mask of a byte decides which
 bits those are, and caps 5 names all eight (the `ring` and `type`
 families above). Caps 6–10 need the first extension
 byte. Bits of caps 11 and up are not named yet.
+
+## The door shape (round DS)
+
+Caps 8 bits 4–7 carry the **door shape** — the C-ABI map an
+intrinsic Impl hands the runner when a composed CALL reaches the
+door's own binary ({doc}`../../flow` — *The bind law*). The four
+words spell one call:
+
+- **`code.door.argv`** names how many argv words of the CALL step
+  cross into the door's argument registers **as value words** —
+  in argv order, positionally: argv[0] → rdx, argv[1] → rcx,
+  argv[2] → r8, argv[3] → r9. `rdi`/`rsi` are ALWAYS the band
+  and its length — the runner owns them, they never appear in
+  the argv map.
+- **`code.door.scratch`** places the out pointer: 0 names a fixed
+  ONE-word scratch (the count is 1); a nonzero value is the
+  1-based argv position whose value word names the element
+  count. Either way the out pointer rides the register AFTER
+  the value words — r9+1 when all four value registers carry
+  words, else the first free one. The runner answers the
+  scratch as a stack buffer of that many words, capped at 16;
+  a count past the cap refuses the call.
+- **`code.door.inout`** names the 1-based argv position whose
+  value word the runner writes BACK after the call (0: none) —
+  the door mutates the word the argv object holds (write's
+  frontier). The argv position counts among the argv words (it
+  crossed a value register), so the write-back is a plain
+  payload store into that object.
+- **`code.door.answer`** maps the answer: 0 the door's rax lands
+  in the CALL's result object; 1 Scratch[0] — the out word the
+  door filled — lands there, and a nonzero rax REFUSES the call:
+  the runner ends the run with the refusal, exactly as any
+  refused hop does (a malformed step, a missing object).
+
+**The positional law:** the argv words map to registers in order,
+no slice table. When the door takes a scratch out AND fewer than
+four value words (mint_pool: argv 2 — rdx, rcx), the scratch
+pointer takes the NEXT register (r8) and any remaining argv
+words follow it. Four value registers exist (rdx, rcx, r8, r9);
+a shape that needs a scratch past them spills the pointer onto
+the stack — a later round's law, never named by these bits.
+
+**The forever-0 promise holds**: bits past 7 of caps 8 stay 0
+(caps 9 and 10 are free bytes), an old reader refuses the four
+shape words it does not know (per-object, the band needs no
+version), and the doors' C ABIs never change — the shape words
+only DESCRIBE an ABI the door already carries.

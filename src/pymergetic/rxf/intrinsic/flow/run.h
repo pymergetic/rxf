@@ -141,6 +141,34 @@
  * answers stay byte-identical through any re-point of the
  * callee, in both directions.
  *
+ * ROUND DS — THE DOOR SHAPE: the third callee shape. After the
+ * Face -> current-Impl hop, an Impl that carries a binary pair,
+ * NO tier word (not the native edition) and code.door.argv set
+ * (caps 8 bit 4) is a DOOR: the runner calls the door's OWN C
+ * ABI, driven by the four shape words on the Impl (bit-map.md —
+ * The door shape):
+ *   - code.door.argv: how many CALL-argv words cross as value
+ *     words, positionally into rdx, rcx, r8, r9 — rdi/rsi are
+ *     ALWAYS the band and its length, the runner's own;
+ *   - code.door.scratch: 0 a fixed ONE-word scratch out-pointer
+ *     rides the register after the value words; a nonzero value
+ *     names the 1-based argv position holding the ELEMENT COUNT
+ *     (the runner answers a stack buffer, capped 16 words);
+ *   - code.door.inout: the 1-based argv position whose value
+ *     word is written BACK after the call (0 none);
+ *   - code.door.answer: 0 the door's rax lands in the CALL's
+ *     result object; 1 Scratch[0] lands there and a nonzero rax
+ *     REFUSES the call (the same refusal any refused hop
+ *     answers).
+ * The pin law holds (use.count +1/-1 around the jump, the
+ * operator doors' own mechanics); the runner IS the caller — no
+ * bridge for this hop. The door binary's INTERNAL calls still
+ * ride the baked bridge (the seat's service). The tier bridge's
+ * composed fork mirrors the recognition, so a promoted caller
+ * also resolves doors. The answer_for stand-in stays for the
+ * doors whose shapes are not on the band (a stream callee that
+ * needs it keeps the old path).
+ *
  * ROUND T1 — THE HEAT: every run_of of a COMPOSED body counts
  * — code.use.count +1 on the stream Impl at the run's start,
  * MONOTONIC, never unpinned (the +1/-1 pin pair is the BINARY's
@@ -206,16 +234,15 @@ typedef struct {
  * stay byte-identical. Returns 0 on success; -1 on any refused
  * hop (not hot, no stream, already promoted, the arch has no
  * stream-emit back end, the band lacks room). */
-int pymergetic_rxf_intrinsic_flow_promote(
-    uint8_t *band, size_t band_len, size_t *io_frontier, uint64_t face_id, uint64_t arch_id,
-    pymergetic_rxf_intrinsic_flow_promoted_t *out
-);
+int pymergetic_rxf_intrinsic_flow_promote(uint8_t *band, size_t band_len, size_t *io_frontier,
+                                          uint64_t face_id, uint64_t arch_id,
+                                          pymergetic_rxf_intrinsic_flow_promoted_t *out);
 
 /* the answer of a run */
 typedef struct {
     size_t steps_run;   /* how many steps executed */
-    int ended;           /* 1 when the stream returned */
-    uint64_t last_word;  /* the last result word that landed */
+    int ended;          /* 1 when the stream returned */
+    uint64_t last_word; /* the last result word that landed */
 } pymergetic_rxf_intrinsic_flow_ran_t;
 
 /* Run the stream from pc 0. The bind order (the law above): a
@@ -233,8 +260,7 @@ typedef struct {
 int pymergetic_rxf_intrinsic_flow_run(
     uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words,
     uint64_t (*answer_for)(uint64_t target, const uint64_t *args, unsigned argc, void *ctx),
-    void *ctx, size_t max_steps, pymergetic_rxf_intrinsic_flow_ran_t *out
-);
+    void *ctx, size_t max_steps, pymergetic_rxf_intrinsic_flow_ran_t *out);
 
 /* Run the stream for a named arch — the operator-door bind of
  * the law above (round 15): the slot targets call their door's
@@ -243,24 +269,22 @@ int pymergetic_rxf_intrinsic_flow_run(
 int pymergetic_rxf_intrinsic_flow_run_arch(
     uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words,
     uint64_t (*answer_for)(uint64_t target, const uint64_t *args, unsigned argc, void *ctx),
-    void *ctx, size_t max_steps, uint64_t arch_id,
-    pymergetic_rxf_intrinsic_flow_ran_t *out
-);
+    void *ctx, size_t max_steps, uint64_t arch_id, pymergetic_rxf_intrinsic_flow_ran_t *out);
 
 /* Run a lowered function FROM THE BAND (round 15 — the whole
  * program door): the Impl's payload IS the stream, its alias
  * table IS the top-level table — the slot calls resolve through
- * the operator doors for the arch the caller names, the
- * non-operator targets fall to answer_for. This is the door a
- * lowered .rx module runs through: no stand-in, the whole thing
- * on the band. Returns 0 on success; -1 on a malformed Impl, a
- * refused hop, the cap or the depth. */
+ * the operator doors for the arch the caller names, a target
+ * that names a DOOR Face resolves through the runner's own door
+ * path (round DS — the shape words on the door's Impl), the
+ * non-operator, non-door targets fall to answer_for. This is the
+ * door a lowered .rx module runs through: no stand-in, the whole
+ * thing on the band. Returns 0 on success; -1 on a malformed
+ * Impl, a refused hop, the cap or the depth. */
 int pymergetic_rxf_intrinsic_flow_run_of(
     uint8_t *band, size_t band_len, uint64_t impl_id,
     uint64_t (*answer_for)(uint64_t target, const uint64_t *args, unsigned argc, void *ctx),
-    void *ctx, size_t max_steps, uint64_t arch_id,
-    pymergetic_rxf_intrinsic_flow_ran_t *out
-);
+    void *ctx, size_t max_steps, uint64_t arch_id, pymergetic_rxf_intrinsic_flow_ran_t *out);
 
 #ifdef __cplusplus
 } /* extern "C" */
@@ -273,33 +297,28 @@ inline constexpr size_t max_continuations = PYMERGETIC_RXF_INTRINSIC_FLOW_MAX_CO
 inline constexpr uint64_t promote_heat = PYMERGETIC_RXF_INTRINSIC_FLOW_PROMOTE_HEAT;
 
 static inline int promote(uint8_t *band, size_t band_len, size_t &frontier, uint64_t face_id,
-                           uint64_t arch_id, promoted_t &out) {
-    return pymergetic_rxf_intrinsic_flow_promote(
-        band, band_len, &frontier, face_id, arch_id, &out
-    );
+                          uint64_t arch_id, promoted_t &out) {
+    return pymergetic_rxf_intrinsic_flow_promote(band, band_len, &frontier, face_id, arch_id, &out);
 }
 
 static inline int run(uint8_t *band, size_t band_len, const uint64_t *steps, size_t steps_words,
                       uint64_t (*answer_for)(uint64_t, const uint64_t *, unsigned, void *),
                       void *ctx, size_t max_steps, ran_t &out) {
-    return pymergetic_rxf_intrinsic_flow_run(
-        band, band_len, steps, steps_words, answer_for, ctx, max_steps, &out
-    );
+    return pymergetic_rxf_intrinsic_flow_run(band, band_len, steps, steps_words, answer_for, ctx,
+                                             max_steps, &out);
 }
 static inline int run_arch(uint8_t *band, size_t band_len, const uint64_t *steps,
                            size_t steps_words,
                            uint64_t (*answer_for)(uint64_t, const uint64_t *, unsigned, void *),
                            void *ctx, size_t max_steps, uint64_t arch_id, ran_t &out) {
-    return pymergetic_rxf_intrinsic_flow_run_arch(
-        band, band_len, steps, steps_words, answer_for, ctx, max_steps, arch_id, &out
-    );
+    return pymergetic_rxf_intrinsic_flow_run_arch(band, band_len, steps, steps_words, answer_for,
+                                                  ctx, max_steps, arch_id, &out);
 }
 static inline int run_of(uint8_t *band, size_t band_len, uint64_t impl_id,
                          uint64_t (*answer_for)(uint64_t, const uint64_t *, unsigned, void *),
                          void *ctx, size_t max_steps, uint64_t arch_id, ran_t &out) {
-    return pymergetic_rxf_intrinsic_flow_run_of(
-        band, band_len, impl_id, answer_for, ctx, max_steps, arch_id, &out
-    );
+    return pymergetic_rxf_intrinsic_flow_run_of(band, band_len, impl_id, answer_for, ctx, max_steps,
+                                                arch_id, &out);
 }
 } /* namespace pymergetic::rxf::intrinsic::flow */
 #endif /* __cplusplus */

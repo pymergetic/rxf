@@ -275,6 +275,19 @@ resolved is not one the emitter knows — the refusal names the word), a call ha
 bridge, a member has no registered offset, or the tree does not fit the buffer. out
 answers the bytes and the slot count (the alias table the caller writes on the Impl).
 
+### `pymergetic_rxf_intrinsic_compiler_emit_base`
+
+```c
+int pymergetic_rxf_intrinsic_compiler_emit_base(uint64_t emit_target, const pymergetic_rxf_intrinsic_compiler_function_t *fn, pymergetic_rxf_intrinsic_compiler_bridge_t bridge, unsigned slot_base, const pymergetic_rxf_intrinsic_compiler_member_t *members, size_t members_len, const pymergetic_rxf_intrinsic_compiler_type_t *types, size_t types_len, pymergetic_rxf_intrinsic_compiler_emitted_t *out)
+```
+
+ROUND DS — THE SLOT-BASED EMIT: the same law as the entry above, with the BRIDGE
+TABLE'S BASE spelled: the unit's CALL slots are baked as slot_base + the parse's index,
+so several units share ONE bridge table (the python seat's one-holder law — mint_pool's
+slots 0..2 stand beside the seat trampolines' 3..4 in one table; the emitted bytes
+differ ONLY in the slot immediates). The alias pairs the caller lays on the Impl shift
+the same way (the baked slot names the callee's Impl id).
+
 ### `pymergetic_rxf_intrinsic_compiler_emitted_t`
 
 the emit buffer: the PIC bytes and where the entry sits. The slot count names how many
@@ -331,11 +344,11 @@ relative to the local's room start.
 
 | constant | value | says |
 |---|---|---|
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_NONE` | `0u` | no target: the name did not resolve |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64` | `1u` | the SysV floor: rdi rsi rdx rcx r8 r9, the answer in rax |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64` | `2u` | the arm floor: the cross-emit round's target |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32` | `3u` | the wasm floor: a module payload, the export names the entry |
-| `PYMERGETIC_RXF_INTRINSIC_COMPILER_WASM_NAME` | `'f'` | the wasm export the module names its single function |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_NONE` | `\` | ROUND S6 — THE EMIT READS THE NAME. code.md's own compiler law (code.md — Compiler: "It resolves that id to the arch object, reads the name of that object, and builds the Binary for that name"): the NAME is the identity, the id a seed-build detail. The emit's dispatch therefore branches on an abstract EMIT TARGET — never on a seed mint number — and the band-side doors resolve an arch id to its object's identity.name first (emit.c — emit_target_of_arch: the flat identity walk, the name read through the layout the way find.c spells it). A band whose arch objects carry SHIFTED ids still compiles — the name decides; an arch object with no name refuses; a name the emit does not know refuses (the refusal names the word — "the arch is not known: <name>"). |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_X86_64` | `\` | no target: the name did not resolve |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_AARCH64` | `\` | the SysV floor: rdi rsi rdx rcx r8 r9, the answer in rax |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_EMIT_TARGET_WASM32` | `\` | the arm floor: the cross-emit round's target |
+| `PYMERGETIC_RXF_INTRINSIC_COMPILER_WASM_NAME` | `\` | the wasm32 emission: a WASM MODULE is the Binary's payload — the PIC law of the wasm arch (code.md — Binary: "the bytes hold no absolute address"; wasm enforces it by design: the module is position-independent by construction, the linear memory base is the runtime's). The emitted_t.code holds the module bytes; the entry is 0 (the module's single exported function IS the entry — the seat's wasm runtime resolves the export, not a word in the payload). Round 5 carried the module envelope: type (i64 x params -> i64), function, export "f", code. Round W2 grew the memory section (one memory, min 1 page — the honest minimum) and the byte shapes: the pointer doors' at[i] lowers to i32.load8_u/i32.store8 on linear memory (a pointer is a u64 whose wasm meaning is an i32 offset), the memory rides the export "mem" so the seat seeds and reads it. The node runtime executes the proof. |
 
 **C++** — `pymergetic::rxf::intrinsic::compiler::emit_target_of_name`:
 

@@ -125,19 +125,34 @@ extern "C" {
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_NAMED 0xFFu /* ring + the type layout family; no free bit left */
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_NAMED 0xFFu /* border/world/magic: every bit of byte 6 is named */
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_NAMED 0xFFu /* code: every bit of byte 7 is named */
-#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_NAMED 0x0Fu /* index.range.low/high, tier.code.word, placeholder.owner; bits 4–7 free */
-/* ---- caps byte 8: the index ranges, the tier mark, the placeholder ---- */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_NAMED 0xFFu /* index ranges, tier, placeholder, code.door.* (DS): every bit of byte 8 is named */
+/* ---- caps byte 8: the index ranges, the tier mark, the
+ * placeholder, the door shape (ROUND DS) ---- */
 /* The words the fast readers weigh: an index table names the id range
  * it serves (the walk jumps straight to the table whose range holds
  * the id), a composed Impl names its tier (0 stream, 1 native,
  * 2 auto — the promotion driver's mark), and a placeholder names the
  * CPU register that owns it (the pool mint's series — id-index.md,
- * *The placeholder mint*). */
+ * *The placeholder mint*).
+ *
+ * ROUND DS — THE DOOR SHAPE: an intrinsic Impl that a composed
+ * CALL reaches through its Face carries the DOOR's own C-ABI map
+ * (flow.md — The bind law): four words that tell the runner how
+ * many argv words cross into the door's argument registers, how
+ * the answer maps back, where the scratch out-pointer rides, and
+ * which argv word is written back after the call. rdi/rsi are
+ * ALWAYS the band and its length — the runner owns them; the
+ * argv words cross positionally into rdx, rcx, r8, r9 (bit-map.md
+ * — the positional law). */
 
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_LOW 0x01u /* a word (index table): the lowest id the table serves */
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_HIGH 0x02u /* a word (index table): the highest id the table serves */
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD 0x04u /* a word (Impl): the tier mark — 0 stream, 1 native, 2 auto */
 #define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_PLACEHOLDER_OWNER 0x08u /* a word (placeholder): the CPU register that owns it */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_ARGV 0x10u /* a word (door Impl): how many argv words cross into rdx, rcx, r8, r9 */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_ANSWER 0x20u /* a word (door Impl): the answer mapping, 0 rax, 1 Scratch[0] with rax refusing */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_SCRATCH 0x40u /* a word (door Impl): 0 a one-word scratch, nonzero the argv position naming the count */
+#define PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_INOUT 0x80u /* a word (door Impl): the 1-based argv position written back after the call */
 
 
 /* The named mask of caps byte k (1..): which bits the grammar of
@@ -247,6 +262,10 @@ inline constexpr uint8_t caps8_index_range_low = PYMERGETIC_RXF_TYPES_OBJECT_CAP
 inline constexpr uint8_t caps8_index_range_high = PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_HIGH;
 inline constexpr uint8_t caps8_tier_code_word = PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD;
 inline constexpr uint8_t caps8_placeholder_owner = PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_PLACEHOLDER_OWNER;
+inline constexpr uint8_t caps8_door_argv = PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_ARGV;
+inline constexpr uint8_t caps8_door_answer = PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_ANSWER;
+inline constexpr uint8_t caps8_door_scratch = PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_SCRATCH;
+inline constexpr uint8_t caps8_door_inout = PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_INOUT;
 
 static inline uint8_t named_mask(unsigned caps_k) {
     return pymergetic_rxf_types_object_named_mask(caps_k);

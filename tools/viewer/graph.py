@@ -128,6 +128,10 @@ CAPS8_INDEX_RANGE_LOW = 0x01
 CAPS8_INDEX_RANGE_HIGH = 0x02
 CAPS8_TIER_CODE_WORD = 0x04
 CAPS8_PLACEHOLDER_OWNER = 0x08
+CAPS8_DOOR_ARGV = 0x10  # ROUND DS — the door shape words
+CAPS8_DOOR_ANSWER = 0x20
+CAPS8_DOOR_SCRATCH = 0x40
+CAPS8_DOOR_INOUT = 0x80
 
 GATE_ANCHOR = 0x01
 GATE_LOCK = 0x02
@@ -196,6 +200,12 @@ WORD_BITS: dict[tuple[int, int], tuple[str, str]] = {
     (8, CAPS8_INDEX_RANGE_HIGH): ("index", "range.high"),
     (8, CAPS8_TIER_CODE_WORD): ("tier", "code.word"),
     (8, CAPS8_PLACEHOLDER_OWNER): ("placeholder", "owner"),
+    # ROUND DS — the door shape words (bit-map.md — The door
+    # shape): the groups stay implicit (code's door family)
+    (8, CAPS8_DOOR_ARGV): ("door", "argv"),
+    (8, CAPS8_DOOR_ANSWER): ("door", "answer"),
+    (8, CAPS8_DOOR_SCRATCH): ("door", "scratch"),
+    (8, CAPS8_DOOR_INOUT): ("door", "inout"),
 }
 
 # the small prefix fields (not words) the page shows as flags
