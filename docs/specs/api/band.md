@@ -152,6 +152,10 @@ subset (the seat's service, save_seat.c's own law).
 int pymergetic_rxf_intrinsic_band_save_seat(uint8_t *band, size_t band_len, size_t frontier)
 ```
 
+The seat trampoline: patch the save door's frontier word (band, band_len, frontier) and
+hand the words to the door — the trampoline carries the one baked bridge word, the door
+owns the freeze (the tables, world.size).
+
 **C++** — `pymergetic::rxf::intrinsic::band::save_seat`:
 
 ```cpp

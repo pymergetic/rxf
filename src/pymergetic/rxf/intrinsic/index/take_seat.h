@@ -17,6 +17,10 @@
 extern "C" {
 #endif
 
+/* The seat trampoline: flip the drawn placeholder's pair to the
+ * laid object (band, band_len, placeholder_id, dst_off, obj,
+ * obj_len) — the one baked bridge word hands the words to the
+ * take door, the door owns the flip (the pair names the object). */
 int pymergetic_rxf_intrinsic_index_take_seat(
     uint8_t *band, size_t band_len, uint64_t placeholder_id, size_t dst_off,
     const uint8_t *obj, size_t obj_len

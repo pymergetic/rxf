@@ -199,11 +199,15 @@ pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS4_NAMED: u32 = 255;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS5_NAMED: u32 = 255;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS6_NAMED: u32 = 255;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS7_NAMED: u32 = 255;
-pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_NAMED: u32 = 15;
+pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_NAMED: u32 = 255;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_LOW: u32 = 1;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_INDEX_RANGE_HIGH: u32 = 2;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_TIER_CODE_WORD: u32 = 4;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_PLACEHOLDER_OWNER: u32 = 8;
+pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_ARGV: u32 = 16;
+pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_ANSWER: u32 = 32;
+pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_SCRATCH: u32 = 64;
+pub const PYMERGETIC_RXF_TYPES_OBJECT_CAPS8_DOOR_INOUT: u32 = 128;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_GATE_ANCHOR: u32 = 1;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_GATE_LOCK: u32 = 2;
 pub const PYMERGETIC_RXF_TYPES_OBJECT_GATE_CAPS1: u32 = 4;
@@ -1657,6 +1661,19 @@ unsafe extern "C" {
         emit_target: u64,
         fn_: *const pymergetic_rxf_intrinsic_compiler_function_t,
         bridge: pymergetic_rxf_intrinsic_compiler_bridge_t,
+        members: *const pymergetic_rxf_intrinsic_compiler_member_t,
+        members_len: usize,
+        types: *const pymergetic_rxf_intrinsic_compiler_type_t,
+        types_len: usize,
+        out: *mut pymergetic_rxf_intrinsic_compiler_emitted_t,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn pymergetic_rxf_intrinsic_compiler_emit_base(
+        emit_target: u64,
+        fn_: *const pymergetic_rxf_intrinsic_compiler_function_t,
+        bridge: pymergetic_rxf_intrinsic_compiler_bridge_t,
+        slot_base: ::std::os::raw::c_uint,
         members: *const pymergetic_rxf_intrinsic_compiler_member_t,
         members_len: usize,
         types: *const pymergetic_rxf_intrinsic_compiler_type_t,
