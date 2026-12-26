@@ -43,8 +43,8 @@ The section holds three forms:
 | cluster | page | doors |
 |---|---|---|
 | `core` | {doc}`core` | 10 |
-| `index` | {doc}`cluster_index` | 8 |
-| `band` | {doc}`band` | 4 |
+| `index` | {doc}`cluster_index` | 9 |
+| `band` | {doc}`band` | 5 |
 | `alloc` | {doc}`alloc` | 4 |
 | `edition` | {doc}`edition` | 3 |
 | `compiler` | {doc}`compiler` | 6 |

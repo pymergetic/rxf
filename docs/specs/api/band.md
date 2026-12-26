@@ -139,6 +139,27 @@ static inline int save(uint8_t *band, size_t band_len, size_t frontier)
 
 **Python** — `from pymergetic.rxf.intrinsic.band import save`.
 
+## `pymergetic.rxf.intrinsic.band.save_seat`
+
+pymergetic.rxf.intrinsic.band.save_seat — the seat's trampoline for the save door
+(ROUND DS). The header is the ABI: one function forwarding the save door's own C ABI —
+the trampoline the seed's Binary carries when the door's real body stays outside the
+subset (the seat's service, save_seat.c's own law).
+
+### `pymergetic_rxf_intrinsic_band_save_seat`
+
+```c
+int pymergetic_rxf_intrinsic_band_save_seat(uint8_t *band, size_t band_len, size_t frontier)
+```
+
+**C++** — `pymergetic::rxf::intrinsic::band::save_seat`:
+
+```cpp
+static inline int save_seat(uint8_t *band, size_t band_len, size_t frontier)
+```
+
+**Python** — the binding of this package carries no name of this leaf.
+
 ## `pymergetic.rxf.intrinsic.band.walk`
 
 pymergetic.rxf.intrinsic.band.walk — step object by object: gate, size, next — the scan

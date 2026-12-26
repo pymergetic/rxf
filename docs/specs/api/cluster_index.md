@@ -413,3 +413,24 @@ static inline int take(uint8_t *band, size_t band_len, uint64_t placeholder_id, 
 
 **Python** — `from pymergetic.rxf.intrinsic.index import take`.
 
+## `pymergetic.rxf.intrinsic.index.take_seat`
+
+pymergetic.rxf.intrinsic.index.take_seat — the seat's trampoline for the take door
+(ROUND DS). The header is the ABI: one function forwarding the take door's own C ABI —
+the trampoline the seed's Binary carries when the door's real body stays outside the
+subset (the seat's service, take_seat.c's own law).
+
+### `pymergetic_rxf_intrinsic_index_take_seat`
+
+```c
+int pymergetic_rxf_intrinsic_index_take_seat(uint8_t *band, size_t band_len, uint64_t placeholder_id, size_t dst_off, const uint8_t *obj, size_t obj_len)
+```
+
+**C++** — `pymergetic::rxf::intrinsic::index::take_seat`:
+
+```cpp
+static inline int take_seat(uint8_t *band, size_t band_len, uint64_t placeholder_id, size_t dst_off, const uint8_t *obj, size_t obj_len)
+```
+
+**Python** — the binding of this package carries no name of this leaf.
+
